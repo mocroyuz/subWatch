@@ -1023,62 +1023,46 @@ function FeaturesSection({ i }: { i: number }) {
 }
 
 function AlternativePanel({ onAdd, subscriptions }: { onAdd: () => void; subscriptions: TrackedSubscription[] }) {
-  const activeSubscriptions = useMemo(() => {
-    return subscriptions
-      .filter((item) => item.status === "active")
-      .map((subscription) => {
-        let annualAmount: number | null;
-        switch (subscription.frequency) {
-          case "weekly":
-            annualAmount = subscription.amount * 52;
-            break;
-          case "monthly":
-            annualAmount = subscription.amount * 12;
-            break;
-          case "quarterly":
-            annualAmount = subscription.amount * 4;
-            break;
-          case "yearly":
-            annualAmount = subscription.amount;
-            break;
-          case "one_time":
-            annualAmount = null;
-            break;
-        }
+  const activeSubscriptions = useMemo(
+    () => subscriptions.filter((item) => item.status === "active"),
+    [subscriptions],
+  );
 
-        return {
-          subscription,
-          monthlyAmount: annualAmount === null ? null : annualAmount / 12,
-          annualAmount,
-        };
-      })
-      .sort((a, b) => (b.annualAmount ?? 0) - (a.annualAmount ?? 0));
-  }, [subscriptions]);
+  const spending = useMemo(() => {
+    const groups = new Map<string, {
+      currency: string;
+      monthlyTotal: number;
+      annualTotal: number;
+      items: { subscription: TrackedSubscription; monthlyAmount: number }[];
+    }>();
 
-  const currencySummaries = useMemo(() => {
-    const grouped = new Map<
-      string,
-      { currency: string; monthlyTotal: number; annualTotal: number; hasRecurring: boolean }
-    >();
+    activeSubscriptions.forEach((subscription) => {
+      if (subscription.frequency === "one_time") return;
 
-    activeSubscriptions.forEach((item) => {
-      const currency = item.subscription.currency || "EUR";
-      const summary = grouped.get(currency) ?? {
+      let monthlyAmount = subscription.amount;
+      if (subscription.frequency === "weekly") monthlyAmount = (subscription.amount * 52) / 12;
+      if (subscription.frequency === "quarterly") monthlyAmount = subscription.amount / 3;
+      if (subscription.frequency === "yearly") monthlyAmount = subscription.amount / 12;
+
+      const currency = subscription.currency || "EUR";
+      const group = groups.get(currency) ?? {
         currency,
         monthlyTotal: 0,
         annualTotal: 0,
-        hasRecurring: false,
+        items: [],
       };
-
-      if (item.monthlyAmount !== null && item.annualAmount !== null) {
-        summary.monthlyTotal += item.monthlyAmount;
-        summary.annualTotal += item.annualAmount;
-        summary.hasRecurring = true;
-      }
-      grouped.set(currency, summary);
+      group.monthlyTotal += monthlyAmount;
+      group.annualTotal += monthlyAmount * 12;
+      group.items.push({ subscription, monthlyAmount });
+      groups.set(currency, group);
     });
 
-    return Array.from(grouped.values()).sort((a, b) => a.currency.localeCompare(b.currency));
+    return Array.from(groups.values())
+      .map((group) => ({
+        ...group,
+        items: group.items.sort((a, b) => b.monthlyAmount - a.monthlyAmount),
+      }))
+      .sort((a, b) => a.currency.localeCompare(b.currency));
   }, [activeSubscriptions]);
 
   const formatPrice = (amount: number, currency: string) => {
@@ -1094,128 +1078,132 @@ function AlternativePanel({ onAdd, subscriptions }: { onAdd: () => void; subscri
     }
   };
 
-  const billingPeriod: Record<TrackedSubscription["frequency"], string> = {
-    weekly: "Billed weekly",
-    monthly: "Billed monthly",
-    quarterly: "Billed quarterly",
-    yearly: "Billed yearly",
-    one_time: "One-time payment",
-  };
+  const hasOneTimePayments = activeSubscriptions.some((item) => item.frequency === "one_time");
 
   return (
-    <Land
-      i={1}
-      className="cb-pane col-span-12 flex flex-col overflow-hidden"
-      label="Subscriptions"
-    >
-      <div className="flex flex-wrap items-end justify-between gap-4 px-6 pb-5 pt-6 max-sm:px-4">
-        <div className="min-w-0">
-          <p className="cb-faint mb-1.5 text-[9px] font-semibold uppercase tracking-[.16em]">Your spending</p>
-          <h2 className="text-[20px] font-semibold tracking-[-.045em] text-ink">Active subscriptions</h2>
-          <p className="cb-muted mt-1.5 max-w-[540px] text-[12px] leading-relaxed">
-            A clear view of the services you pay for and their recurring cost.
-          </p>
-        </div>
-        <div className="flex shrink-0 items-center gap-3">
-          {activeSubscriptions.length > 0 && (
-            <span className="cb-faint text-[11px]">
-              {activeSubscriptions.length} {activeSubscriptions.length === 1 ? "subscription" : "subscriptions"}
-            </span>
-          )}
-          <button type="button" onClick={onAdd} className="cb-btn cb-btn-ink">
-            <Plus size={13} aria-hidden="true" /> Add subscription
+    <div className="col-span-12 grid min-w-0 grid-cols-1 gap-4 lg:grid-cols-[minmax(0,3fr)_minmax(0,7fr)]">
+      <Land
+        i={1}
+        className="cb-pane flex min-w-0 flex-col overflow-hidden p-5 max-sm:p-4"
+        label="Active subscriptions"
+      >
+        <div className="mb-4 flex items-center justify-between gap-3">
+          <div className="min-w-0">
+            <h2 className="text-[15px] font-semibold tracking-[-.035em] text-ink">Active apps</h2>
+            <p className="cb-muted mt-1 text-[11px]">{activeSubscriptions.length} active</p>
+          </div>
+          <button
+            type="button"
+            onClick={onAdd}
+            aria-label="Add subscription"
+            className="cb-muted grid h-8 w-8 shrink-0 place-items-center rounded-full border border-[var(--cb-line)] transition-colors hover:bg-[var(--cb-well)]"
+          >
+            <Plus size={15} aria-hidden="true" />
           </button>
         </div>
-      </div>
 
-      {activeSubscriptions.length > 0 ? (
-        <>
-          <div className="mx-6 mb-5 grid grid-cols-1 gap-3 sm:grid-cols-2 max-sm:mx-4">
-            {currencySummaries.map((summary) => (
-              <div
-                key={summary.currency}
-                className="rounded-[16px] border border-[var(--cb-line)] bg-[var(--cb-well)] px-4 py-4"
-              >
-                <div className="cb-faint mb-3 text-[9px] font-semibold uppercase tracking-[.14em]">
-                  Recurring spend · {summary.currency}
-                </div>
-                <div className="grid grid-cols-2 gap-4">
-                  <div className="min-w-0">
-                    <p className="cb-muted text-[10px]">Per month</p>
-                    <p className="mt-1 truncate text-[19px] font-semibold tracking-[-.045em] tabular-nums text-ink">
-                      {summary.hasRecurring ? formatPrice(summary.monthlyTotal, summary.currency) : "—"}
-                    </p>
-                  </div>
-                  <div className="min-w-0 border-l border-[var(--cb-line)] pl-4">
-                    <p className="cb-muted text-[10px]">Per year</p>
-                    <p className="mt-1 truncate text-[19px] font-semibold tracking-[-.045em] tabular-nums text-ink">
-                      {summary.hasRecurring ? formatPrice(summary.annualTotal, summary.currency) : "—"}
-                    </p>
-                  </div>
-                </div>
-              </div>
+        {activeSubscriptions.length > 0 ? (
+          <ul className="m-0 list-none divide-y divide-[var(--cb-line)] p-0">
+            {activeSubscriptions.map((subscription) => (
+              <li key={subscription.id} className="flex min-w-0 items-center gap-2.5 py-3 first:pt-1 last:pb-1">
+                <SubscriptionLogo name={subscription.name} className="h-8 w-8 shrink-0 rounded-[10px]" />
+                <span className="min-w-0 truncate text-[12px] font-medium text-ink">{subscription.name}</span>
+              </li>
             ))}
+          </ul>
+        ) : (
+          <div className="flex flex-1 flex-col items-start justify-center py-8">
+            <p className="text-[13px] font-medium text-ink">No active subscriptions</p>
+            <p className="cb-muted mt-1.5 text-[11px]">Add an app to start tracking your spending.</p>
+            <button type="button" onClick={onAdd} className="cb-btn cb-btn-ink mt-4">
+              Add subscription <ArrowRight size={13} aria-hidden="true" />
+            </button>
           </div>
+        )}
+      </Land>
 
-          <div className="mx-6 mb-5 overflow-hidden rounded-[16px] border border-[var(--cb-line)] max-sm:mx-4">
-            <div className="hidden grid-cols-[minmax(0,1fr)_minmax(115px,.55fr)_minmax(115px,.55fr)] gap-4 bg-[var(--cb-well)] px-4 py-3 sm:grid">
-              <span className="cb-faint text-[9px] font-semibold uppercase tracking-[.12em]">Service</span>
-              <span className="cb-faint text-[9px] font-semibold uppercase tracking-[.12em]">Equivalent / month</span>
-              <span className="cb-faint text-[9px] font-semibold uppercase tracking-[.12em]">Equivalent / year</span>
-            </div>
-            <div className="divide-y divide-[var(--cb-line)]">
-              {activeSubscriptions.map(({ subscription, monthlyAmount, annualAmount }, index) => (
-                <motion.article
-                  key={subscription.id}
-                  className="grid grid-cols-1 items-center gap-3 bg-[var(--cb-float)] px-4 py-3.5 transition-colors duration-200 hover:bg-[var(--cb-surface-2)] sm:grid-cols-[minmax(0,1fr)_minmax(115px,.55fr)_minmax(115px,.55fr)] sm:gap-4"
-                  initial={{ opacity: 0, y: 5 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  transition={{ duration: 0.22, delay: Math.min(index, 6) * 0.035 }}
-                >
-                  <div className="flex min-w-0 items-center gap-3">
-                    <SubscriptionLogo name={subscription.name} className="h-10 w-10 shrink-0 rounded-[11px]" />
-                    <div className="min-w-0">
-                      <p className="truncate text-[12px] font-semibold text-ink">{subscription.name}</p>
-                      <p className="cb-faint mt-1 truncate text-[10px]">{billingPeriod[subscription.frequency]}</p>
-                    </div>
+      <Land
+        i={2}
+        className="cb-pane flex min-w-0 flex-col overflow-hidden p-5 max-sm:p-4"
+        label="Spending chart"
+      >
+        <div className="mb-5 flex flex-wrap items-start justify-between gap-4">
+          <div>
+            <h2 className="text-[15px] font-semibold tracking-[-.035em] text-ink">Spending overview</h2>
+            <p className="cb-muted mt-1 text-[11px]">Monthly cost by application</p>
+          </div>
+          {spending.length > 0 && (
+            <div className="flex flex-wrap gap-x-6 gap-y-3">
+              {spending.map((group) => (
+                <div key={group.currency} className="flex gap-4">
+                  <div>
+                    <p className="cb-faint text-[9px] uppercase tracking-[.1em]">Per month</p>
+                    <p className="mt-1 text-[15px] font-semibold tabular-nums text-ink">
+                      {formatPrice(group.monthlyTotal, group.currency)}
+                    </p>
                   </div>
-                  <div className="flex items-center justify-between gap-3 sm:block">
-                    <span className="cb-faint text-[10px] sm:hidden">Per month</span>
-                    <span className="text-[12px] font-medium tabular-nums text-ink">
-                      {monthlyAmount === null ? "—" : formatPrice(monthlyAmount, subscription.currency)}
-                    </span>
+                  <div className="border-l border-[var(--cb-line)] pl-4">
+                    <p className="cb-faint text-[9px] uppercase tracking-[.1em]">Per year</p>
+                    <p className="mt-1 text-[15px] font-semibold tabular-nums text-ink">
+                      {formatPrice(group.annualTotal, group.currency)}
+                    </p>
                   </div>
-                  <div className="flex items-center justify-between gap-3 sm:block">
-                    <span className="cb-faint text-[10px] sm:hidden">Per year</span>
-                    <span className="text-[12px] font-medium tabular-nums text-ink">
-                      {annualAmount === null ? "—" : formatPrice(annualAmount, subscription.currency)}
-                    </span>
-                  </div>
-                </motion.article>
+                </div>
               ))}
             </div>
-          </div>
-          {activeSubscriptions.some((item) => item.annualAmount === null) && (
-            <p className="cb-faint px-6 pb-4 text-[10px] max-sm:px-4">
-              One-time payments are shown in the list but excluded from recurring totals.
-            </p>
           )}
-        </>
-      ) : (
-        <div className="mx-6 mb-6 flex flex-col items-start rounded-[16px] border border-[var(--cb-line)] bg-[var(--cb-float)] px-5 py-6 max-sm:mx-4">
-          <span className="cb-muted mb-4 grid h-10 w-10 place-items-center rounded-[12px] bg-[var(--cb-well)]">
-            <Plus size={17} aria-hidden="true" />
-          </span>
-          <p className="text-[14px] font-semibold tracking-[-.02em] text-ink">No active subscriptions yet</p>
-          <p className="cb-muted mt-1.5 max-w-[480px] text-[11.5px] leading-relaxed">
-            Add your subscriptions to see your monthly and yearly spending here.
-          </p>
-          <button type="button" onClick={onAdd} className="cb-btn cb-btn-ink mt-5 shrink-0">
-            Add subscription <ArrowRight size={13} aria-hidden="true" />
-          </button>
         </div>
-      )}
-    </Land>
+
+        {spending.length > 0 ? (
+          <div className="flex flex-col gap-5">
+            {spending.map((group) => {
+              const maximum = Math.max(...group.items.map((item) => item.monthlyAmount), 0);
+              return (
+                <section key={group.currency} aria-label={`Monthly spending in ${group.currency}`}>
+                  {spending.length > 1 && (
+                    <p className="cb-faint mb-3 text-[9px] font-semibold uppercase tracking-[.13em]">{group.currency}</p>
+                  )}
+                  <div className="flex flex-col gap-4">
+                    {group.items.map(({ subscription, monthlyAmount }) => (
+                      <div key={subscription.id} className="min-w-0">
+                        <div className="mb-2 flex items-baseline justify-between gap-3">
+                          <span className="truncate text-[11px] font-medium text-ink">{subscription.name}</span>
+                          <span className="cb-muted shrink-0 text-[11px] tabular-nums">
+                            {formatPrice(monthlyAmount, group.currency)}<span className="cb-faint"> / mo</span>
+                          </span>
+                        </div>
+                        <div className="h-[7px] overflow-hidden rounded-full bg-[var(--cb-well)]">
+                          <motion.div
+                            className="h-full rounded-full bg-[var(--cb-primary)]"
+                            initial={{ width: 0 }}
+                            animate={{ width: `${maximum > 0 ? (monthlyAmount / maximum) * 100 : 0}%` }}
+                            transition={{ duration: 0.65, ease: EXPO }}
+                          />
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </section>
+              );
+            })}
+          </div>
+        ) : (
+          <div className="flex flex-1 items-center justify-center py-10">
+            <p className="cb-muted text-[12px]">
+              {activeSubscriptions.length > 0
+                ? "No recurring payments to display. One-time payments are excluded from this chart."
+                : "Your spending chart will appear here when you add active subscriptions."}
+            </p>
+          </div>
+        )}
+
+        {hasOneTimePayments && spending.length > 0 && (
+          <p className="cb-faint mt-4 border-t border-[var(--cb-line)] pt-3 text-[10px]">
+            One-time payments are excluded from recurring spending totals.
+          </p>
+        )}
+      </Land>
+    </div>
   );
 }
 
