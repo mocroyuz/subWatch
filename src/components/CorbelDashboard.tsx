@@ -2613,7 +2613,7 @@ export default function CorbelDashboard({
   const [deleteTarget, setDeleteTarget] = useState<TrackedSubscription | null>(null);
   const [deleting, setDeleting] = useState(false);
   const [confirmText, setConfirmText] = useState("");
-  const [hoverSub, setHoverSub] = useState<{ sub: TrackedSubscription; top: number; left: number } | null>(null);
+  const [hoverSub, setHoverSub] = useState<{ sub: TrackedSubscription; top: number; left: number; placement: "side" | "above" } | null>(null);
   const [editTarget, setEditTarget] = useState<TrackedSubscription | null>(null);
   const [tab, setTab] = useState<TabId>("overview");
   const sheetBtnRef = useRef<HTMLButtonElement | null>(null);
@@ -2623,7 +2623,16 @@ export default function CorbelDashboard({
   const closeManage = useCallback(() => { setDeleteTarget(null); setConfirmText(""); }, []);
   const openSubMenu = useCallback((sub: TrackedSubscription, el: HTMLElement) => {
     const r = el.getBoundingClientRect();
-    setHoverSub({ sub, top: r.top + r.height / 2, left: r.right });
+    const opensAbove = window.innerWidth < 1024;
+    const left = opensAbove
+      ? Math.min(Math.max(r.left + r.width / 2, 96), window.innerWidth - 96)
+      : r.right;
+    setHoverSub({
+      sub,
+      top: opensAbove ? Math.max(12, r.top - 10) : r.top + r.height / 2,
+      left,
+      placement: opensAbove ? "above" : "side",
+    });
   }, []);
 
 
@@ -3018,13 +3027,13 @@ export default function CorbelDashboard({
         {/* "…" menu next to a subscription icon: edit or delete */}
         <AnimatePresence>
           {hoverSub && (
-            <div key="sub-menu-layer" className="hidden lg:block">
+            <div key="sub-menu-layer">
               <div className="fixed inset-0 z-[69]" onClick={() => setHoverSub(null)} aria-hidden="true" />
               <motion.div
                 role="menu"
                 aria-label={hoverSub.sub.name}
                 className="cb-float fixed z-[70] grid min-w-[168px] gap-0.5 rounded-[16px] p-1.5"
-                style={{ top: hoverSub.top, left: hoverSub.left + 12, translateY: "-50%" }}
+                style={{ top: hoverSub.top, left: hoverSub.placement === "above" ? hoverSub.left : hoverSub.left + 12, translate: hoverSub.placement === "above" ? "-50% -100%" : "0 -50%" }}
                 initial={{ opacity: 0, x: -6 }}
                 animate={{ opacity: 1, x: 0 }}
                 exit={{ opacity: 0, transition: { duration: 0.1 } }}
@@ -3036,7 +3045,7 @@ export default function CorbelDashboard({
                   <Pencil size={14} aria-hidden="true" />
                   Edit
                 </button>
-                <button type="button" role="menuitem" className="flex h-9 items-center gap-2.5 rounded-[10px] px-2.5 text-left text-[13px] font-semibold text-[var(--cb-down)] transition-colors hover:bg-[var(--cb-well)]" onClick={() => { setConfirmText(""); setDeleteTarget(hoverSub.sub); setHoverSub(null); }}>
+                <button type="button" role="menuitem" className="flex h-9 items-center gap-2.5 rounded-[10px] bg-red-500/10 px-2.5 text-left text-[13px] font-semibold text-red-600 transition-colors hover:bg-red-500/20" onClick={() => { setConfirmText(""); setDeleteTarget(hoverSub.sub); setHoverSub(null); }}>
                   <Trash2 size={14} aria-hidden="true" />
                   Delete
                 </button>
@@ -3086,7 +3095,7 @@ export default function CorbelDashboard({
                 />
                 <div className="mt-5 flex justify-end gap-2">
                   <button type="button" className="cb-btn cb-btn-sm" disabled={deleting} onClick={closeManage}>Cancel</button>
-                  <button type="submit" className="cb-btn cb-btn-ink cb-btn-sm disabled:cursor-not-allowed disabled:opacity-40" disabled={deleting || confirmText.trim().toLowerCase() !== "confirm"}>
+                  <button type="submit" className="cb-btn cb-btn-sm !bg-red-600 !text-white hover:!bg-red-700 disabled:cursor-not-allowed disabled:opacity-40" disabled={deleting || confirmText.trim().toLowerCase() !== "confirm"}>
                     {deleting ? <LoaderCircle size={14} className="animate-spin" aria-hidden="true" /> : <Trash2 size={14} aria-hidden="true" />}
                     Delete
                   </button>
