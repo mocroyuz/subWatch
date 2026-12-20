@@ -3158,9 +3158,11 @@ export default function CorbelDashboard({
           <main ref={mainRef} className={`cb-scroll min-w-0 flex-1 px-4 pb-[120px] sm:px-6 lg:overflow-y-auto lg:pb-10 lg:pl-[104px] lg:pr-7 ${locked || view === "settings" ? "lg:flex lg:flex-col" : ""}`}>
             {/* page heading: a personalised greeting on the home screen */}
             {view !== "settings" && (
-              <div className="mb-5 flex min-h-12 flex-wrap items-center gap-x-[clamp(20px,2.4vw,36px)] gap-y-3 max-md:mb-4">
+              <div className={`mb-5 flex min-h-12 w-full flex-wrap items-center gap-x-[clamp(20px,2.4vw,36px)] gap-y-3 max-md:mb-4 ${view === "dashboard" ? "justify-center text-center" : ""}`}>
                 {view === "dashboard" ? (
-                  <RiseTitle key={view} text={`${greeting}, ${greetingName}`} />
+                  <div className="w-full text-center">
+                    <RiseTitle key={view} text={`${greeting}, ${greetingName}`} />
+                  </div>
                 ) : (
                   <RiseTitle key={view} text={TITLES[view]} />
                 )}
