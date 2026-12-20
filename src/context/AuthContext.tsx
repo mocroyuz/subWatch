@@ -1,10 +1,11 @@
-import { createContext, useCallback, useContext, useMemo, useState, type ReactNode } from 'react'
-import { mockAuthService, type AuthService } from '../services/authService'
+import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react'
+import { supabaseAuthService, type AuthService } from '../services/authService'
 import type { User } from '../types'
 
 interface AuthContextValue {
   user: User | null
   isAuthenticated: boolean
+  isLoading: boolean
   login: AuthService['login']
   signup: AuthService['signup']
   logout: () => Promise<void>
@@ -17,8 +18,34 @@ interface AuthProviderProps {
   service?: AuthService
 }
 
-export function AuthProvider({ children, service = mockAuthService }: AuthProviderProps) {
-  const [user, setUser] = useState<User | null>(() => service.getSession())
+export function AuthProvider({ children, service = supabaseAuthService }: AuthProviderProps) {
+  const [user, setUser] = useState<User | null>(null)
+  const [isLoading, setIsLoading] = useState(true)
+
+  useEffect(() => {
+    let active = true
+    const unsubscribe = service.onAuthStateChange((nextUser) => {
+      if (!active) return
+      setUser(nextUser)
+      setIsLoading(false)
+    })
+
+    service.getSession()
+      .then((sessionUser) => {
+        if (active) setUser(sessionUser)
+      })
+      .catch(() => {
+        if (active) setUser(null)
+      })
+      .finally(() => {
+        if (active) setIsLoading(false)
+      })
+
+    return () => {
+      active = false
+      unsubscribe()
+    }
+  }, [service])
 
   const login = useCallback<AuthService['login']>(
     async (input) => {
@@ -32,7 +59,7 @@ export function AuthProvider({ children, service = mockAuthService }: AuthProvid
   const signup = useCallback<AuthService['signup']>(
     async (input) => {
       const next = await service.signup(input)
-      setUser(next)
+      if (next) setUser(next)
       return next
     },
     [service],
@@ -44,8 +71,8 @@ export function AuthProvider({ children, service = mockAuthService }: AuthProvid
   }, [service])
 
   const value = useMemo(
-    () => ({ user, isAuthenticated: user !== null, login, signup, logout }),
-    [user, login, signup, logout],
+    () => ({ user, isAuthenticated: user !== null, isLoading, login, signup, logout }),
+    [user, isLoading, login, signup, logout],
   )
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>
