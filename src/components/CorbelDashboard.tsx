@@ -1636,7 +1636,7 @@ function SettingsView({ theme, palette, onTheme, onPalette, owner, store, onSave
                 aria-current={active ? "page" : undefined}
                 className={`flex min-h-11 items-center justify-between gap-3 rounded-xl px-3 py-2.5 text-left text-[13px] font-semibold transition-all duration-400 ${active ? "bg-[var(--cb-pill)] text-[var(--cb-on-pill)] shadow-[var(--cb-shadow-lift)]" : "cb-muted hover:bg-[var(--cb-glass-2)] hover:text-[var(--cb-text)]"}`}>
                 <span>{item.label}</span>
-                <ChevronRight size={15} aria-hidden="true" className={active ? "opacity-90" : "opacity-40"} />
+                <ArrowRight size={15} aria-hidden="true" className={active ? "opacity-90" : "opacity-40"} />
               </button>
             );
           })}
