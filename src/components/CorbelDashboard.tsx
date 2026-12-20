@@ -1669,9 +1669,11 @@ function SettingsView({ theme, onTheme, user, toast, onAvatarChange }: {
             </section>
 
             <footer className="flex flex-wrap items-center justify-between gap-3 border-t border-[var(--cb-line)] pt-5">
-              <p className="cb-faint text-[11.5px]">
-                {dirty ? "You have unsaved notification changes." : "Your notification preferences are up to date."}
-              </p>
+              {dirty && (
+                <p className="cb-faint text-[11.5px]">
+                  You have unsaved notification changes.
+                </p>
+              )}
               <div className="flex items-center justify-end gap-2.5">
                 <button type="button" className="cb-btn cb-btn-ghost disabled:cursor-not-allowed disabled:opacity-40" disabled={!dirty} onClick={discard}>Discard</button>
                 <button type="button" className="cb-btn cb-btn-ink disabled:cursor-not-allowed disabled:opacity-40" disabled={!dirty} onClick={save}>
