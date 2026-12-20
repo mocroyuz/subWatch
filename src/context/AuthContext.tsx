@@ -11,6 +11,7 @@ interface AuthContextValue {
   signInWithGoogle: AuthService['signInWithGoogle']
   requestPasswordReset: AuthService['requestPasswordReset']
   updatePassword: AuthService['updatePassword']
+  updateAvatar: (file: File) => Promise<User>
   logout: () => Promise<void>
 }
 
@@ -77,6 +78,13 @@ export function AuthProvider({ children, service = supabaseAuthService }: AuthPr
     [service],
   )
 
+  const updateAvatar = useCallback(async (file: File) => {
+    if (!service.updateAvatar) throw new Error('Profile photo updates are not available.')
+    const next = await service.updateAvatar(file)
+    setUser(next)
+    return next
+  }, [service])
+
   const logout = useCallback(async () => {
     await service.logout()
     setUser(null)
@@ -92,9 +100,10 @@ export function AuthProvider({ children, service = supabaseAuthService }: AuthPr
       signInWithGoogle,
       requestPasswordReset,
       updatePassword,
+      updateAvatar,
       logout,
     }),
-    [user, isLoading, login, signup, signInWithGoogle, requestPasswordReset, updatePassword, logout],
+    [user, isLoading, login, signup, signInWithGoogle, requestPasswordReset, updatePassword, updateAvatar, logout],
   )
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>
