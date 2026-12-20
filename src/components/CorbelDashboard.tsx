@@ -2612,8 +2612,14 @@ export default function CorbelDashboard({
   const { user, logout } = useAuth();
   const rootRef = useRef<HTMLDivElement>(null);
   const mainRef = useRef<HTMLElement>(null);
-  const [theme, setTheme] = useState<CorbelTheme>(themeProp);
-  useEffect(() => { setTheme(themeProp); }, [themeProp]);
+  const [theme, setTheme] = useState<CorbelTheme>(() => {
+    try {
+      const saved = window.localStorage.getItem("subwatch-theme");
+      return saved === "dark" || saved === "light" ? saved : themeProp;
+    } catch {
+      return themeProp;
+    }
+  });
   /* props set the starting look and names; Settings owns them afterwards */
   const [palette, setPalette] = useState<CorbelPalette>(paletteProp);
   useEffect(() => { setPalette(paletteProp); }, [paletteProp]);
@@ -2667,7 +2673,11 @@ export default function CorbelDashboard({
   const toggleTheme = (btn: HTMLElement | null) => setThemeTo(theme === "dark" ? "light" : "dark", btn);
   const setThemeTo = (next: CorbelTheme, btn?: HTMLElement | null) => {
     if (next === theme) return;
-    const flip = () => { if (rootRef.current) rootRef.current.dataset.theme = next; setTheme(next); };
+    const flip = () => {
+      if (rootRef.current) rootRef.current.dataset.theme = next;
+      setTheme(next);
+      try { window.localStorage.setItem("subwatch-theme", next); } catch { /* storage may be unavailable */ }
+    };
     const doc = document as Document & { startViewTransition?: (cb: () => void) => { ready: Promise<void> } };
     if (!doc.startViewTransition || reduce || !btn) { flip(); return; }
     const r = btn.getBoundingClientRect();
