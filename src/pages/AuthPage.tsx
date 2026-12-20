@@ -143,7 +143,7 @@ export function AuthPage({ mode }: { mode: Mode }) {
               type="button"
               disabled={submitting}
               onClick={() => void handleGoogleSignIn()}
-              className="flex h-[44px] w-full items-center justify-center gap-2 rounded-[8px] border border-[#303034] bg-black text-[12px] font-medium text-white transition-colors hover:bg-[#151518] disabled:cursor-not-allowed disabled:opacity-60"
+              className="flex h-[44px] w-full items-center justify-center gap-2 rounded-xl border border-[#303034] bg-black text-[12px] font-medium text-white transition-colors hover:bg-[#151518] disabled:cursor-not-allowed disabled:opacity-60"
             >
               <GoogleIcon />
               Continue with Google
@@ -219,7 +219,7 @@ export function AuthPage({ mode }: { mode: Mode }) {
                   <button
                     type="button"
                     onClick={() => setNotice('Password reset is not set up yet.')}
-                    className="text-white transition-colors hover:text-[#c7a2ff]"
+                    className="text-white transition-colors hover:text-[#4ade80]"
                   >
                     Forgot password?
                   </button>
@@ -238,7 +238,7 @@ export function AuthPage({ mode }: { mode: Mode }) {
             {notice && (
               <p
                 role="status"
-                className="mt-4 rounded-lg border border-[#38303f] bg-[#17131d] px-3 py-2.5 text-center text-[11px] text-[#d8c6ef]"
+                className="mt-4 rounded-lg border border-[#244b35] bg-[#101c15] px-3 py-2.5 text-center text-[11px] text-[#b7f7ce]"
               >
                 {notice}
               </p>
@@ -248,7 +248,7 @@ export function AuthPage({ mode }: { mode: Mode }) {
               {isLogin ? 'Don’t have an account? ' : 'Already have an account? '}
               <Link
                 to={isLogin ? '/signup' : '/login'}
-                className="font-medium text-white transition-colors hover:text-[#c7a2ff]"
+                className="font-medium text-white transition-colors hover:text-[#4ade80]"
               >
                 {isLogin ? 'Sign up' : 'Log in'}
               </Link>
