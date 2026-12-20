@@ -18,14 +18,32 @@ function mapUser(user: {
   id: string
   email?: string
   user_metadata?: Record<string, unknown>
+  identities?: Array<{
+    provider?: string
+    identity_data?: Record<string, unknown> | null
+  }> | null
 }): User {
-  const metadataName = user.user_metadata?.full_name ?? user.user_metadata?.name
+  const metadata = user.user_metadata ?? {}
+  const metadataName = metadata.full_name ?? metadata.name
   const email = user.email ?? ''
   const fallbackName = email.split('@')[0]?.replace(/[._-]+/g, ' ') ?? 'SubWatch user'
   const name = typeof metadataName === 'string' && metadataName.trim() ? metadataName.trim() : fallbackName
-  const nameParts = name.split(/\s+/).filter(Boolean)
-  const firstName = user.user_metadata?.first_name
-  const lastName = user.user_metadata?.last_name
+  const nameParts = name.split(/\\s+/).filter(Boolean)
+  const firstName = metadata.first_name
+  const lastName = metadata.last_name
+  const googleIdentity = user.identities?.find((identity) => identity.provider === 'google')
+  const googleIdentityData = googleIdentity?.identity_data ?? {}
+  const googleAvatarUrl = [
+    googleIdentityData.picture,
+    metadata.picture,
+    googleIdentityData.avatar_url,
+  ].find((value): value is string => typeof value === 'string' && value.trim().length > 0)
+  const profileAvatarUrl = metadata.profile_avatar_url
+  const legacyAvatarUrl = metadata.avatar_url
+  const avatarUrl =
+    (typeof profileAvatarUrl === 'string' && profileAvatarUrl.trim() ? profileAvatarUrl : undefined) ??
+    googleAvatarUrl ??
+    (typeof legacyAvatarUrl === 'string' && legacyAvatarUrl.trim() ? legacyAvatarUrl : undefined)
 
   return {
     id: user.id,
@@ -33,7 +51,7 @@ function mapUser(user: {
     firstName: typeof firstName === 'string' ? firstName : nameParts[0] ?? '',
     lastName: typeof lastName === 'string' ? lastName : nameParts.slice(1).join(' '),
     email,
-    avatarUrl: typeof user.user_metadata?.avatar_url === "string" ? user.user_metadata.avatar_url : typeof user.user_metadata?.picture === "string" ? user.user_metadata.picture : undefined,
+    avatarUrl,
   }
 }
 
@@ -157,7 +175,7 @@ export const supabaseAuthService: AuthService = {
     const { data: publicUrlData } = supabase.storage.from('avatars').getPublicUrl(filePath)
     const avatarUrl = `${publicUrlData.publicUrl}?v=${Date.now()}`
     const { data, error } = await supabase.auth.updateUser({
-      data: { avatar_url: avatarUrl },
+      data: { profile_avatar_url: avatarUrl },
     })
     if (error) throw error
     if (!data.user) throw new Error('Your photo was uploaded but the profile could not be refreshed.')
