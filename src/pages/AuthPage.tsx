@@ -133,7 +133,7 @@ export function AuthPage({ mode }: { mode: Mode }) {
             to="/"
             aria-label="Return to landing page"
             title="Return to landing page"
-            className="absolute left-5 top-5 inline-flex size-9 items-center justify-center rounded-full border border-[#303034] text-[#a6a6ac] transition-colors duration-300 hover:border-[#55555b] hover:bg-[#151518] hover:text-white sm:left-7 sm:top-7"
+            className="absolute right-5 top-5 inline-flex size-9 items-center justify-center rounded-full border border-[#303034] text-[#a6a6ac] transition-colors duration-300 hover:border-[#55555b] hover:bg-[#151518] hover:text-white sm:right-7 sm:top-7"
           >
             <span aria-hidden="true" className="text-lg leading-none">←</span>
           </Link>
