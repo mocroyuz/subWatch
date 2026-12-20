@@ -1724,6 +1724,7 @@ function SettingsView({ theme, onTheme, user, toast, onAvatarChange }: {
                 </button>
               </div>
             </footer>
+        </div>
       </div>
     </div>
   );
