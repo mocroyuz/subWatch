@@ -29,7 +29,7 @@ export function Sidebar({ onNavigate }: SidebarProps) {
         {navSections.map((section) => (
           <div key={section.title} className="mt-7 first:mt-6">
             <p className="px-3 pb-2 text-[10px] font-bold uppercase tracking-[.16em] text-ink-3/80">{section.title}</p>
-            <ul className="space-y-1">
+            <ul className="list-none space-y-1">
               {section.items.map((item) => (
                 <li key={item.to}>
                   <NavLink
@@ -37,7 +37,7 @@ export function Sidebar({ onNavigate }: SidebarProps) {
                     end={item.end}
                     onClick={onNavigate}
                     className={({ isActive }) =>
-                      `group flex items-center gap-3 rounded-[13px] px-3 py-[10px] text-[13px] transition-all duration-200 ${
+                      `group flex list-none items-center gap-3 rounded-[13px] px-3 py-[10px] text-[13px] transition-all duration-200 before:hidden after:hidden ${
                         isActive
                           ? 'bg-[#203c30] font-semibold text-white shadow-[0_7px_18px_-10px_rgba(32,60,48,.8)]'
                           : 'text-ink-2 hover:bg-white/80 hover:text-ink'
