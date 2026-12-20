@@ -1416,10 +1416,6 @@ function Stack({ label, hint, children }: { label: string; hint?: string; childr
   );
 }
 
-function FieldErr({ msg }: { msg?: string | null }) {
-  return msg ? <span className="mt-1.5 block text-[12px] font-semibold text-[var(--cb-down)]">{msg}</span> : null;
-}
-
 /** Light / dark theme cards: a small preview of the app in each theme, a check on the active one. */
 interface ThemeSwatch { bg: string; side: string; bar: string; barSoft: string; card: string; btn: string; onBtn: string; line: string; dot: string }
 const THEME_OPTS: { id: CorbelTheme; label: string; desc: string; c: ThemeSwatch }[] = [
