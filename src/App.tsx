@@ -6,9 +6,8 @@ import { AuthProvider } from './context/AuthContext'
 import { SubscriptionsProvider } from './context/SubscriptionsContext'
 import { aboutContent, privacyContent, termsContent } from './data/content'
 import { LandingPage } from './pages/LandingPage'
-import { LoginPage } from './pages/LoginPage'
+import { AuthPage } from './pages/AuthPage'
 import { NotFoundPage } from './pages/NotFoundPage'
-import { SignupPage } from './pages/SignupPage'
 import { AlternativesPage } from './pages/dashboard/AlternativesPage'
 import { AnalyticsPage } from './pages/dashboard/AnalyticsPage'
 import { CalendarPage } from './pages/dashboard/CalendarPage'
@@ -34,8 +33,8 @@ export default function App() {
             </Route>
 
             <Route element={<GuestOnly />}>
-              <Route path="login" element={<LoginPage />} />
-              <Route path="signup" element={<SignupPage />} />
+              <Route path="login" element={<AuthPage mode="login" />} />
+              <Route path="signup" element={<AuthPage mode="signup" />} />
             </Route>
 
             <Route path="app" element={<RequireAuth />}>
