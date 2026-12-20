@@ -17,6 +17,7 @@ interface CorbelAddSubscriptionModalProps {
   open: boolean;
   onClose: () => void;
   triggerRef: RefObject<HTMLElement | null>;
+  onSave: (subscription: SavedSubscription) => Promise<{ replaced: boolean }>;
   /**
    * "auto"   : l'intro ne s'affiche qu'à la première ouverture (défaut)
    * "always" : l'intro s'affiche à chaque ouverture
@@ -25,9 +26,6 @@ interface CorbelAddSubscriptionModalProps {
   intro?: IntroMode;
 }
 
-export const SUBSCRIPTIONS_STORAGE_KEY = "subwatch-subscriptions";
-export const SUBSCRIPTIONS_UPDATED_EVENT = "subwatch-subscriptions-updated";
-const STORAGE_KEY = SUBSCRIPTIONS_STORAGE_KEY;
 const SEEN_KEY = "subwatch-onboarding-seen";
 const CUSTOM_ID = "__custom__";
 
@@ -322,6 +320,7 @@ export function CorbelAddSubscriptionModal({
   open,
   onClose,
   triggerRef,
+  onSave,
   intro = "auto",
 }: CorbelAddSubscriptionModalProps) {
   const reduce = useReducedMotion() ?? false;
@@ -339,6 +338,8 @@ export function CorbelAddSubscriptionModal({
   const [frequency, setFrequency] = useState<Frequency>("monthly");
   const [note, setNote] = useState("");
   const [result, setResult] = useState<{ entry: SavedSubscription; replaced: boolean } | null>(null);
+  const [saving, setSaving] = useState(false);
+  const [saveError, setSaveError] = useState<string | null>(null);
 
   const q = normalize(query);
   const items = useMemo<Item[]>(() => {
@@ -383,6 +384,8 @@ export function CorbelAddSubscriptionModal({
     setFrequency("monthly");
     setNote("");
     setResult(null);
+    setSaving(false);
+    setSaveError(null);
   }, [intro]);
 
   useEffect(() => {
@@ -453,8 +456,8 @@ export function CorbelAddSubscriptionModal({
     setStep("price");
   };
 
-  const save = () => {
-    if (value === null || !serviceName) return;
+  const save = async () => {
+    if (value === null || !serviceName || saving) return;
 
     const entry: SavedSubscription = {
       name: serviceName,
@@ -464,25 +467,18 @@ export function CorbelAddSubscriptionModal({
       frequency,
     };
 
-    let replaced = false;
+    setSaving(true);
+    setSaveError(null);
     try {
-      const raw = window.localStorage.getItem(STORAGE_KEY);
-      const parsed: unknown = raw ? JSON.parse(raw) : [];
-      const current = Array.isArray(parsed) ? (parsed as SavedSubscription[]) : [];
-      const key = serviceName.toLowerCase();
-      replaced = current.some((item) => item.name.toLowerCase() === key);
-      window.localStorage.setItem(
-        STORAGE_KEY,
-        JSON.stringify([...current.filter((item) => item.name.toLowerCase() !== key), entry]),
-      );
-    } catch {
-      // Le stockage local peut être indisponible : la confirmation reste affichée.
+      const { replaced } = await onSave(entry);
+      setResult({ entry, replaced });
+      setDirection(1);
+      setStep("saved");
+    } catch (error) {
+      setSaveError(error instanceof Error ? error.message : "Impossible d'enregistrer cet abonnement. Réessaie.");
+    } finally {
+      setSaving(false);
     }
-    window.dispatchEvent(new Event(SUBSCRIPTIONS_UPDATED_EVENT));
-
-    setResult({ entry, replaced });
-    setDirection(1);
-    setStep("saved");
   };
 
   const next = () => {
@@ -871,7 +867,7 @@ export function CorbelAddSubscriptionModal({
                 </AnimatePresence>
               </div>
 
-              <footer className={`relative z-10 h-[116px] shrink-0 pb-5 pt-3 ${pad}`}>
+              <footer className={`relative z-10 min-h-[116px] shrink-0 pb-5 pt-3 ${pad}`}>
                 {step === "saved" ? (
                   <>
                     <button type="button" onClick={close} className={ctaClass(true)}>
@@ -887,14 +883,15 @@ export function CorbelAddSubscriptionModal({
                   </>
                 ) : (
                   <>
+                    {saveError && <p className="mb-2 text-[12px] leading-snug text-[#c6533f]" role="alert">{saveError}</p>}
                     <motion.button
                       type="button"
                       onClick={next}
-                      disabled={!canContinue}
-                      whileTap={canContinue ? { scale: 0.985 } : undefined}
-                      className={ctaClass(canContinue)}
+                      disabled={!canContinue || saving}
+                      whileTap={canContinue && !saving ? { scale: 0.985 } : undefined}
+                      className={ctaClass(canContinue && !saving)}
                     >
-                      {step === "intro" ? "Commencer" : step === "note" ? "Ajouter" : "Continuer"}
+                      {saving ? "Enregistrement…" : step === "intro" ? "Commencer" : step === "note" ? "Ajouter" : "Continuer"}
                     </motion.button>
                     <p
                       aria-hidden="true"
