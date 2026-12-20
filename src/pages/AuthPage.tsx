@@ -216,13 +216,12 @@ export function AuthPage({ mode }: { mode: Mode }) {
                     />
                     Remember me
                   </label>
-                  <button
-                    type="button"
-                    onClick={() => setNotice('Password reset is not set up yet.')}
-                    className="cursor-pointer text-white transition-colors hover:text-[#4ade80]"
+                  <Link
+                    to="/forgot-password"
+                    className="cursor-pointer text-white transition-colors duration-500 hover:text-[#a6a6ac]"
                   >
                     Forgot password?
-                  </button>
+                  </Link>
                 </div>
               )}
 
