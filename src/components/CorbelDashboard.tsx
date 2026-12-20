@@ -1547,10 +1547,10 @@ function SettingsView({ theme, onTheme, owner, onSave, toast }: {
       window.setTimeout(() => document.getElementById("cb-set-email")?.focus(), 80);
       return;
     }
-    const next = { ...draft, name: draft.name.trim() || saved.name, email: draft.email.trim() };
-    setSaved(next);
-    setDraft(next);
-    onSave({ name: next.name });
+    const nextDraft = { ...draft, name: draft.name.trim() || saved.name, email: draft.email.trim() };
+    setSaved(nextDraft);
+    setDraft(nextDraft);
+    onSave({ name: nextDraft.name });
     toast("Settings saved");
   };
 
@@ -1565,81 +1565,82 @@ function SettingsView({ theme, onTheme, owner, onSave, toast }: {
       <div className="mx-auto w-full max-w-[920px]">
         <header className="mb-6">
           <h1 className="text-[clamp(24px,2.4vw,30px)] font-semibold tracking-[-.035em]">Settings</h1>
-          <p className="cb-faint mt-1 text-[13.5px]">Manage your profile, appearance and notification preferences.</p>
+          <p className="cb-faint mt-1 text-[13.5px]">Manage your profile, notification preferences and appearance.</p>
         </header>
 
-        <div className="grid gap-5">
-          <section aria-labelledby="settings-profile" className="rounded-[18px] bg-[var(--cb-float)] p-5 shadow-[inset_0_0_0_1px_var(--cb-line-2),0_14px_34px_-24px_rgba(0,0,0,.4)] sm:p-6">
-            <header className="flex items-start gap-3">
-              <span className="grid size-9 flex-none place-items-center rounded-[10px] shadow-[inset_0_0_0_1px_var(--cb-line-2)]"><UserRound size={17} aria-hidden="true" /></span>
-              <div className="min-w-0">
-                <h2 id="settings-profile" className="text-[17px] font-semibold tracking-[-.01em]">Profile</h2>
-                <p className="cb-faint mt-0.5 text-[13px]">Your personal account information.</p>
-              </div>
-            </header>
-            <Dots />
-            <div className="grid gap-4 sm:grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)] sm:items-start">
-              <div className="flex items-center gap-3.5 rounded-[14px] bg-[var(--cb-well)] p-3.5">
-                <Avatar m={{ initials: initialsOf(draft.name) || "U", name: draft.name, hue: 206 }} size={50} />
-                <span className="grid min-w-0">
-                  <b className="truncate text-[15px] font-semibold">{draft.name || "Your profile"}</b>
-                  <small className="cb-faint text-[12.5px]">Personal account</small>
-                </span>
-              </div>
-              <div className="grid gap-4">
-                <Stack label="Full name" hint="This name is shown in your account.">
-                  <input aria-label="Full name" className={INPUT} value={draft.name} maxLength={60} autoComplete="name" onChange={(e) => set("name", e.target.value)} />
-                </Stack>
-                <Stack label="Email" hint="The address used for account notifications.">
-                  <input aria-label="Email" id="cb-set-email" className={INPUT} type="email" value={draft.email} autoComplete="email" aria-invalid={!!errs.email}
-                    onChange={(e) => { set("email", e.target.value); if (errs.email && EMAIL_RE.test(e.target.value.trim())) setErrs((x) => ({ ...x, email: undefined })); }} />
-                  <FieldErr msg={errs.email} />
-                </Stack>
-              </div>
-            </div>
-          </section>
-
-          <section aria-labelledby="settings-appearance" className="rounded-[18px] bg-[var(--cb-float)] p-5 shadow-[inset_0_0_0_1px_var(--cb-line-2),0_14px_34px_-24px_rgba(0,0,0,.4)] sm:p-6">
-            <header className="flex items-start gap-3">
-              <span className="grid size-9 flex-none place-items-center rounded-[10px] shadow-[inset_0_0_0_1px_var(--cb-line-2)]"><SunMoon size={17} aria-hidden="true" /></span>
-              <div className="min-w-0">
-                <h2 id="settings-appearance" className="text-[17px] font-semibold tracking-[-.01em]">Appearance</h2>
-                <p className="cb-faint mt-0.5 text-[13px]">Choose the theme used across SubWatch.</p>
-              </div>
-            </header>
-            <Dots />
-            <ThemePicker value={theme} onChange={(t) => onTheme(t, document.activeElement instanceof HTMLElement ? document.activeElement : null)} />
-            <small className="cb-faint mt-3 block text-[12px]">Your choice is applied immediately on this device.</small>
-          </section>
-
-          <section aria-labelledby="settings-notifications" className="rounded-[18px] bg-[var(--cb-float)] p-5 shadow-[inset_0_0_0_1px_var(--cb-line-2),0_14px_34px_-24px_rgba(0,0,0,.4)] sm:p-6">
-            <header className="flex items-start gap-3">
-              <span className="grid size-9 flex-none place-items-center rounded-[10px] shadow-[inset_0_0_0_1px_var(--cb-line-2)]"><Bell size={17} aria-hidden="true" /></span>
-              <div className="min-w-0">
-                <h2 id="settings-notifications" className="text-[17px] font-semibold tracking-[-.01em]">Notifications</h2>
-                <p className="cb-faint mt-0.5 text-[13px]">Choose which updates you receive by email.</p>
-              </div>
-            </header>
-            <Dots />
-            <ul className="m-0 grid list-none p-0">
-              {NOTIFY.map((n) => (
-                <li key={n.id} className="flex items-center justify-between gap-4 border-b border-[var(--cb-line)] py-3.5 first:pt-0 last:border-b-0 last:pb-0">
-                  <span className="grid min-w-0 gap-px">
-                    <b className="text-[13.5px] font-semibold">{n.label}</b>
-                    <small className="cb-faint text-[12.5px]">{n.desc}</small>
+        <div className="rounded-[22px] bg-[var(--cb-float)] p-5 shadow-none sm:p-7">
+          <div className="grid gap-8">
+            <section aria-labelledby="settings-profile">
+              <header className="flex items-start gap-3">
+                <span className="grid size-9 flex-none place-items-center rounded-[10px] bg-[var(--cb-well)]"><UserRound size={17} aria-hidden="true" /></span>
+                <div className="min-w-0">
+                  <h2 id="settings-profile" className="text-[17px] font-semibold tracking-[-.01em]">Profile</h2>
+                  <p className="cb-faint mt-0.5 text-[13px]">Your personal account information.</p>
+                </div>
+              </header>
+              <div className="mt-5 grid gap-4 sm:grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)] sm:items-start">
+                <div className="flex items-center gap-3.5 rounded-[14px] bg-[var(--cb-well)] p-3.5">
+                  <Avatar m={{ initials: initialsOf(draft.name) || "U", name: draft.name, hue: 206 }} size={50} />
+                  <span className="grid min-w-0">
+                    <b className="truncate text-[15px] font-semibold">{draft.name || "Your profile"}</b>
+                    <small className="cb-faint text-[12.5px]">Personal account</small>
                   </span>
-                  <Switch on={draft.notify[n.id]} label={n.label} onChange={(v) => set("notify", { ...draft.notify, [n.id]: v })} />
-                </li>
-              ))}
-            </ul>
-          </section>
+                </div>
+                <div className="grid gap-4">
+                  <Stack label="Full name" hint="This name is shown in your account.">
+                    <input aria-label="Full name" className={INPUT} value={draft.name} maxLength={60} autoComplete="name" onChange={(e) => set("name", e.target.value)} />
+                  </Stack>
+                  <Stack label="Email" hint="The address used for account notifications.">
+                    <input aria-label="Email" id="cb-set-email" className={INPUT} type="email" value={draft.email} autoComplete="email" aria-invalid={!!errs.email}
+                      onChange={(e) => { set("email", e.target.value); if (errs.email && EMAIL_RE.test(e.target.value.trim())) setErrs((x) => ({ ...x, email: undefined })); }} />
+                    <FieldErr msg={errs.email} />
+                  </Stack>
+                </div>
+              </div>
+            </section>
 
-          <div className="flex flex-wrap items-center justify-between gap-3 rounded-[16px] border border-[var(--cb-line-2)] bg-[var(--cb-float)] px-4 py-3.5">
-            <p className="cb-faint text-[12px]">Appearance changes apply immediately. Save your profile and notification updates.</p>
-            <div className="flex justify-end gap-2.5">
-              <button type="button" className="cb-btn cb-btn-ghost disabled:cursor-not-allowed disabled:opacity-45" disabled={!dirty} onClick={discard}>Discard</button>
-              <button type="button" className="cb-btn cb-btn-ink disabled:cursor-not-allowed disabled:opacity-45" disabled={!dirty} onClick={save}>Save changes</button>
-            </div>
+            <section aria-labelledby="settings-notifications">
+              <header className="flex items-start gap-3">
+                <span className="grid size-9 flex-none place-items-center rounded-[10px] bg-[var(--cb-well)]"><Bell size={17} aria-hidden="true" /></span>
+                <div className="min-w-0">
+                  <h2 id="settings-notifications" className="text-[17px] font-semibold tracking-[-.01em]">Notifications</h2>
+                  <p className="cb-faint mt-0.5 text-[13px]">Choose which updates you receive by email.</p>
+                </div>
+              </header>
+              <ul className="mt-4 m-0 grid list-none p-0">
+                {NOTIFY.map((n) => (
+                  <li key={n.id} className="flex items-center justify-between gap-4 border-b border-[var(--cb-line)] py-3.5 first:pt-0 last:border-b-0 last:pb-0">
+                    <span className="grid min-w-0 gap-px">
+                      <b className="text-[13.5px] font-semibold">{n.label}</b>
+                      <small className="cb-faint text-[12.5px]">{n.desc}</small>
+                    </span>
+                    <Switch on={draft.notify[n.id]} label={n.label} onChange={(v) => set("notify", { ...draft.notify, [n.id]: v })} />
+                  </li>
+                ))}
+              </ul>
+            </section>
+
+            <section aria-labelledby="settings-appearance">
+              <header className="flex items-start gap-3">
+                <span className="grid size-9 flex-none place-items-center rounded-[10px] bg-[var(--cb-well)]"><SunMoon size={17} aria-hidden="true" /></span>
+                <div className="min-w-0">
+                  <h2 id="settings-appearance" className="text-[17px] font-semibold tracking-[-.01em]">Appearance</h2>
+                  <p className="cb-faint mt-0.5 text-[13px]">Choose the theme used across SubWatch.</p>
+                </div>
+              </header>
+              <div className="mt-4">
+                <ThemePicker value={theme} onChange={(t) => onTheme(t, document.activeElement instanceof HTMLElement ? document.activeElement : null)} />
+                <small className="cb-faint mt-3 block text-[12px]">Your choice is applied immediately on this device.</small>
+              </div>
+            </section>
+
+            <footer className="flex flex-wrap items-center justify-between gap-3">
+              <p className="cb-faint text-[12px]">Appearance changes apply immediately. Save your profile and notification updates.</p>
+              <div className="flex justify-end gap-2.5">
+                <button type="button" className="cb-btn cb-btn-ghost disabled:cursor-not-allowed disabled:opacity-45" disabled={!dirty} onClick={discard}>Discard</button>
+                <button type="button" className="cb-btn cb-btn-ink disabled:cursor-not-allowed disabled:opacity-45" disabled={!dirty} onClick={save}>Save changes</button>
+              </div>
+            </footer>
           </div>
         </div>
       </div>
