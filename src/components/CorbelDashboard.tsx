@@ -76,10 +76,9 @@ import {
    and Orders (a status-filtered queue with a fulfilment sheet). Settings
    works too (profile, appearance,
    store, notifications, team). Every other page of the template sits in
-   the nav as a preview of what it holds. Light and dark, four palettes.
+   the nav as a preview of what it holds. Light and dark themes.
    ========================================================================= */
 
-export type CorbelPalette = "mono" | "pastel" | "ocean" | "sage";
 export type CorbelTheme = "light" | "dark";
 
 export interface CorbelDashboardProps {
@@ -87,8 +86,6 @@ export interface CorbelDashboardProps {
   storeName?: string;
   /** The signed-in owner; initials are taken from it. */
   ownerName?: string;
-  /** Starting colour palette: black and white (the default), pastel, ocean or sage. Settings changes it afterwards. */
-  palette?: CorbelPalette;
   /** Starting theme; the dock button and Settings switch it afterwards. */
   theme?: CorbelTheme;
   className?: string;
@@ -223,7 +220,7 @@ const NOTICES: Notice[] = [
 ];
 
 /* =========================================================================
-   Styles: tokens per palette and theme, the tiles, a few keyframes.
+   Styles: tokens per theme, the tiles, a few keyframes.
    ========================================================================= */
 const STYLE = `
 .cb{
@@ -298,32 +295,7 @@ const STYLE = `
   --cb-heat-0:#1a1a1a;--cb-heat-1:#2e2e2e;--cb-heat-2:#4c4c4a;--cb-heat-3:#8a8a86;--cb-heat-4:#ededeb;
   --cb-sea:#c4c4bf;--cb-sea-soft:rgba(255,255,255,.1);
 }
-.cb[data-palette="ocean"]{
-  --cb-bg:#e4ebf0;--cb-mesh-a:#b4d3ef;--cb-mesh-b:#b6e2e6;--cb-mesh-c:#cfe0f3;
-  --cb-sky:#9fcbef;--cb-mint:#9fdce0;--cb-lemon:#cfe3f5;--cb-coral:#8fc6d6;
-  --cb-ocean:#173f5f;--cb-oc-1:#9fcbef;--cb-oc-2:#9fdce0;--cb-oc-3:#ffffff;
-}
-.cb[data-palette="ocean"][data-theme="dark"]{
-  --cb-bg:#0a1118;--cb-mesh-a:rgba(60,130,200,.34);--cb-mesh-b:rgba(40,160,170,.24);--cb-mesh-c:rgba(90,140,210,.16);
-  --cb-ocean:#1e4c70;
-}
-.cb[data-palette="sage"]{
-  --cb-bg:#e9ebe4;--cb-mesh-a:#cfe3c8;--cb-mesh-b:#e6e2c6;--cb-mesh-c:#c9e2d6;
-  --cb-primary:#2f6b4f;--cb-primary-2:#9ccdb2;--cb-primary-ink:#245640;--cb-primary-soft:#dcede3;
-  --cb-sky:#bfe0c4;--cb-mint:#a9dcc6;--cb-lemon:#ece2a8;--cb-coral:#e9c9a7;
-  --cb-ocean:#234a3a;--cb-oc-1:#bfe0c4;--cb-oc-2:#ece2a8;--cb-oc-3:#ffffff;
-  --cb-c1:#2f6b4f;--cb-c2:#9ccdb2;--cb-c3:#5c9a3e;--cb-c4:#d0864f;--cb-c5:#c79a2a;
-  --cb-hatch:rgba(47,107,79,.22);--cb-hatch-bg:rgba(47,107,79,.05);
-  --cb-heat-0:#e5ebe3;--cb-heat-1:#cfe5d6;--cb-heat-2:#9fcbb0;--cb-heat-3:#5f9e7c;--cb-heat-4:#2f6b4f;
-}
-.cb[data-palette="sage"][data-theme="dark"]{
-  --cb-bg:#0c120f;--cb-mesh-a:rgba(80,160,110,.28);--cb-mesh-b:rgba(200,180,90,.14);--cb-mesh-c:rgba(60,150,130,.2);
-  --cb-primary:#8fd1ad;--cb-primary-2:#b9e3c8;--cb-primary-ink:#b9e3c8;--cb-primary-soft:rgba(143,209,173,.15);--cb-ocean:#2a5845;
-  --cb-c1:#8fd1ad;--cb-c2:#c9e8d3;--cb-c3:#a6d36f;--cb-c4:#f0a576;--cb-c5:#e7c159;
-  --cb-hatch:rgba(150,215,175,.26);--cb-hatch-bg:rgba(150,215,175,.06);
-  --cb-heat-0:#151d18;--cb-heat-1:#1d3a2b;--cb-heat-2:#295c43;--cb-heat-3:#3f8d64;--cb-heat-4:#8fd1ad;
-}
-/* Deep, neutral dark surfaces across every palette. */
+/* Deep, neutral dark surfaces in the dark theme. */
 .cb[data-theme="dark"]{
   --cb-bg:#030303;
   --cb-mesh-a:rgba(255,255,255,.018);--cb-mesh-b:rgba(255,255,255,.012);--cb-mesh-c:rgba(255,255,255,.01);
@@ -1395,8 +1367,8 @@ function OrderSheet({ order, onClose, onAdvance }: { order: Order | null; onClos
 }
 
 /* =========================================================================
-   Settings: the template's own page. Profile with Appearance (theme and the
-   four palettes, applied at once), Store, Notifications and Team. Profile,
+   Settings: the template's own page. Profile with Appearance (light or dark theme,
+   applied at once), Store, Notifications and Team. Profile,
    Store and Notifications edit a draft; a save bar rises with Save and
    Discard. Appearance and Team act straight away.
    ========================================================================= */
@@ -1421,13 +1393,6 @@ const ZONES: [string, string][] = [
   ["Europe/London", "United Kingdom, London"], ["Europe/Berlin", "Central Europe, Berlin"],
 ];
 const ROLES = ["Admin", "Store manager", "Marketing", "Fulfilment", "Support", "Viewer"];
-/** The palettes on offer; each swatch shows its four tile colours. */
-const PALETTE_OPTS: { id: CorbelPalette; label: string; sw: string[] }[] = [
-  { id: "mono", label: "Mono", sw: ["#121212", "#ffffff", "#e2e2de", "#a6a6a1"] },
-  { id: "pastel", label: "Pastel", sw: ["#a9d2f1", "#a7e1ca", "#f1e08f", "#f6b4a3"] },
-  { id: "ocean", label: "Ocean", sw: ["#173f5f", "#9fcbef", "#9fdce0", "#8fc6d6"] },
-  { id: "sage", label: "Sage", sw: ["#234a3a", "#bfe0c4", "#ece2a8", "#e9c9a7"] },
-];
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 const CALM: [number, number, number, number] = [0.22, 1, 0.36, 1];
 
@@ -1503,52 +1468,67 @@ function Row({ title, desc, children, id }: { title: string; desc: string; child
   );
 }
 
-function PalettePicker({ value, onChange }: { value: CorbelPalette; onChange: (p: CorbelPalette) => void }) {
+/** Light / dark theme cards: a small preview of the app in each theme, a check on the active one. */
+const THEME_OPTS: { id: CorbelTheme; label: string; c: { bg: string; side: string; bar: string; barSoft: string; btn: string; line: string } }[] = [
+  { id: "light", label: "Light", c: { bg: "#f1efeb", side: "#e5e3df", bar: "#d3d1cc", barSoft: "#dedcd8", btn: "#171717", line: "rgba(0,0,0,.08)" } },
+  { id: "dark", label: "Dark", c: { bg: "#0b0b0b", side: "#1a1a1a", bar: "#2e2e2e", barSoft: "#222222", btn: "#ffffff", line: "rgba(255,255,255,.08)" } },
+];
+
+function ThemePicker({ value, onChange }: { value: CorbelTheme; onChange: (t: CorbelTheme) => void }) {
   const refs = useRef<(HTMLButtonElement | null)[]>([]);
   const onKey = (i: number) => (e: ReactKeyboardEvent<HTMLButtonElement>) => {
     const d = e.key === "ArrowRight" || e.key === "ArrowDown" ? 1 : e.key === "ArrowLeft" || e.key === "ArrowUp" ? -1 : 0;
     if (!d) return;
     e.preventDefault();
-    const n = (i + d + PALETTE_OPTS.length) % PALETTE_OPTS.length;
-    const opt = PALETTE_OPTS[n];
+    const n = (i + d + THEME_OPTS.length) % THEME_OPTS.length;
+    const opt = THEME_OPTS[n];
     if (!opt) return;
     onChange(opt.id);
     refs.current[n]?.focus();
   };
   return (
-    <div role="radiogroup" aria-labelledby="cb-set-pal" className="grid w-full grid-cols-2 gap-2 sm:w-auto sm:grid-cols-4">
-      {PALETTE_OPTS.map((p, i) => {
-        const on = p.id === value;
+    <div role="radiogroup" aria-label="Theme" className="grid w-full grid-cols-1 gap-4 sm:grid-cols-2">
+      {THEME_OPTS.map((t, i) => {
+        const on = t.id === value;
         return (
           <button
-            key={p.id}
+            key={t.id}
             ref={(el) => { refs.current[i] = el; }}
             type="button"
             role="radio"
             aria-checked={on}
             tabIndex={on ? 0 : -1}
-            onClick={() => onChange(p.id)}
+            onClick={() => onChange(t.id)}
             onKeyDown={onKey(i)}
-            className={`relative flex items-center gap-2.5 rounded-[14px] p-2 pr-3.5 text-[13px] font-semibold transition-[background-color,box-shadow] duration-300 ${on ? "bg-[var(--cb-glass-3)] shadow-[inset_0_0_0_1.5px_var(--cb-text)]" : "bg-[var(--cb-glass-2)] shadow-[inset_0_0_0_1px_var(--cb-line-2)] hover:bg-[var(--cb-glass-3)]"}`}
+            className={`grid gap-3 rounded-[20px] bg-[var(--cb-float)] p-3.5 pb-3 text-left text-[15px] font-semibold transition-[box-shadow,background-color] duration-300 ${on ? "shadow-[inset_0_0_0_1.5px_var(--cb-text),0_6px_18px_-8px_rgba(0,0,0,.25)]" : "shadow-[inset_0_0_0_1px_var(--cb-line-2)] hover:shadow-[inset_0_0_0_1px_var(--cb-text)]"} ${on ? "" : "text-[var(--cb-muted)]"}`}
           >
-            <span aria-hidden="true" className="grid h-8 w-8 flex-none grid-cols-2 overflow-hidden rounded-[10px] shadow-[inset_0_0_0_1px_rgba(0,0,0,.08)]">
-              {p.sw.map((c) => <i key={c} style={{ background: c }} />)}
+            <span aria-hidden="true" className="relative flex h-[104px] overflow-hidden rounded-[14px]" style={{ background: t.c.bg, boxShadow: `inset 0 0 0 1px ${t.c.line}` }}>
+              <span className="grid w-[25%] flex-none content-start gap-1.5 p-2.5" style={{ background: t.c.side }}>
+                <i className="h-1.5 w-full rounded-full" style={{ background: t.c.bar }} />
+                <i className="h-1.5 w-3/5 rounded-full" style={{ background: t.c.bar }} />
+                <i className="h-1.5 w-2/3 rounded-full" style={{ background: t.c.bar }} />
+              </span>
+              <span className="grid flex-1 content-start gap-1.5 p-3">
+                <i className="h-2.5 w-3/5 rounded-full" style={{ background: t.c.bar }} />
+                <i className="mt-1 h-1.5 w-full rounded-full" style={{ background: t.c.barSoft }} />
+                <i className="h-1.5 w-4/5 rounded-full" style={{ background: t.c.barSoft }} />
+                <i className="mt-1.5 h-3.5 w-10 rounded-[5px]" style={{ background: t.c.btn }} />
+              </span>
+              <AnimatePresence initial={false}>
+                {on && (
+                  <motion.span
+                    className="absolute right-2.5 top-2.5 grid h-6 w-6 place-items-center rounded-full bg-[#10b981] text-white shadow-[0_2px_6px_rgba(0,0,0,.25)]"
+                    initial={{ opacity: 0, scale: 0.7 }}
+                    animate={{ opacity: 1, scale: 1 }}
+                    exit={{ opacity: 0, scale: 0.7 }}
+                    transition={{ duration: 0.35, ease: CALM }}
+                  >
+                    <Check size={14} strokeWidth={3} />
+                  </motion.span>
+                )}
+              </AnimatePresence>
             </span>
-            {p.label}
-            <AnimatePresence initial={false}>
-              {on && (
-                <motion.span
-                  aria-hidden="true"
-                  className="ml-auto grid h-[18px] w-[18px] place-items-center rounded-full bg-[var(--cb-pill)] text-[var(--cb-on-pill)]"
-                  initial={{ opacity: 0, scale: 0.7 }}
-                  animate={{ opacity: 1, scale: 1 }}
-                  exit={{ opacity: 0, scale: 0.7 }}
-                  transition={{ duration: 0.35, ease: CALM }}
-                >
-                  <Check size={11} strokeWidth={3} />
-                </motion.span>
-              )}
-            </AnimatePresence>
+            <span className={on ? "text-[var(--cb-text)]" : ""}>{t.label}</span>
           </button>
         );
       })}
@@ -1558,9 +1538,9 @@ function PalettePicker({ value, onChange }: { value: CorbelPalette; onChange: (p
 
 const INPUT = "cb-input";
 
-function SettingsView({ theme, palette, onTheme, onPalette, owner, store, onSave, toast, team }: {
-  theme: CorbelTheme; palette: CorbelPalette;
-  onTheme: (t: CorbelTheme, el?: HTMLElement | null) => void; onPalette: (p: CorbelPalette) => void;
+function SettingsView({ theme, onTheme, owner, store, onSave, toast, team }: {
+  theme: CorbelTheme;
+  onTheme: (t: CorbelTheme, el?: HTMLElement | null) => void;
   owner: string; store: string; onSave: (v: { name: string; store: string }) => void;
   toast: (t: string) => void; team: Member[];
 }) {
@@ -1681,19 +1661,7 @@ function SettingsView({ theme, palette, onTheme, onPalette, owner, store, onSave
                 </div>
               </SetCard>
               <SetCard i={1} title="Appearance" sub="Applies straight away, on this device.">
-                <Row title="Theme" desc="Dark is easier on the eyes in the evening.">
-                  <Segmented<CorbelTheme>
-                    items={[{ id: "light", label: "Light" }, { id: "dark", label: "Dark" }]}
-                    value={theme}
-                    label="Theme"
-                    onChange={(t) => onTheme(t, document.activeElement instanceof HTMLElement ? document.activeElement : null)}
-                  />
-                </Row>
-                <div className="border-t border-[var(--cb-line)] pt-4">
-                  <Row id="cb-set-pal" title="Colour" desc="Black and white by default. Status colours keep their meaning in every palette.">
-                    <PalettePicker value={palette} onChange={onPalette} />
-                  </Row>
-                </div>
+                <ThemePicker value={theme} onChange={(t) => onTheme(t, document.activeElement instanceof HTMLElement ? document.activeElement : null)} />
               </SetCard>
             </>
           )}
@@ -2599,7 +2567,6 @@ function MoreSheet({ view, onGo, onClose, triggerRef }: { view: View; onGo: (v: 
 export default function CorbelDashboard({
   storeName: storeProp = "Corbel Supply Co.",
   ownerName: ownerProp = "Mara Reyes",
-  palette: paletteProp = "mono",
   theme: themeProp = "light",
   className = "",
 }: CorbelDashboardProps) {
@@ -2617,8 +2584,6 @@ export default function CorbelDashboard({
     }
   });
   /* props set the starting look and names; Settings owns them afterwards */
-  const [palette, setPalette] = useState<CorbelPalette>(paletteProp);
-  useEffect(() => { setPalette(paletteProp); }, [paletteProp]);
   const [ownerName, setOwnerName] = useState(ownerProp);
   useEffect(() => { setOwnerName(ownerProp); }, [ownerProp]);
   const [storeName, setStoreName] = useState(storeProp);
@@ -2740,7 +2705,7 @@ export default function CorbelDashboard({
       <div
         ref={rootRef}
         data-theme={theme}
-        data-palette={palette}
+        data-palette="mono"
         className={`cb relative isolate w-full min-w-0 overflow-x-clip lg:h-[100dvh] lg:overflow-hidden ${className}`}
       >
         <style>{STYLE}</style>
@@ -2927,9 +2892,7 @@ export default function CorbelDashboard({
                 {view === "settings" && (
                   <SettingsView
                     theme={theme}
-                    palette={palette}
                     onTheme={setThemeTo}
-                    onPalette={setPalette}
                     owner={ownerName}
                     store={storeName}
                     onSave={({ name, store }) => { setOwnerName(name); setStoreName(store); }}
