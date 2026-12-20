@@ -18,7 +18,6 @@ import {
   useState,
   type ButtonHTMLAttributes,
   type CSSProperties,
-  type FormEvent,
   type KeyboardEvent as ReactKeyboardEvent,
   type ReactNode,
   type RefObject,
