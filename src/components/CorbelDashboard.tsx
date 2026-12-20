@@ -209,8 +209,6 @@ const orderTotal = (o: Order) => subtotal(o) + shippingOf(o);
 const itemsOf = (o: Order) => o.lines.reduce((s, l) => s + l.qty, 0);
 const isOpen = (o: Order) => o.status === "pending" || o.status === "paid" || o.status === "packed";
 
-interface Member { initials: string; name: string; hue: number }
-
 /* ── notifications ──────────────────────────────────────────────────────── */
 interface Notice { id: string; icon: LucideIcon; text: string; ago: number }
 const NOTICES: Notice[] = [
@@ -2451,13 +2449,6 @@ export default function CorbelDashboard({
   const closeSheet = useCallback(() => setMoreSheet(false), []);
   const closeAdd = useCallback(() => setAddOpen(false), []);
 
-  const team: Member[] = useMemo(() => [
-    { initials: initialsOf(ownerName) || "MR", name: ownerName, hue: 206 },
-    { initials: "JO", name: "Jonah Okafor", hue: 162 },
-    { initials: "AP", name: "Ana Petrova", hue: 12 },
-    { initials: "LT", name: "Leo Tanaka", hue: 181 },
-    { initials: "PS", name: "Priya Shah", hue: 330 },
-  ], [ownerName]);
 
   const toast = useCallback((text: string) => {
     const id = Date.now() + Math.random();
