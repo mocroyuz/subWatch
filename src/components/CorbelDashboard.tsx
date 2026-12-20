@@ -1546,42 +1546,58 @@ function SettingsView({ theme, onTheme, user, toast }: {
         <div className="rounded-[26px] bg-[var(--cb-float)] p-5 shadow-[0_24px_70px_-54px_rgba(0,0,0,.42)] sm:p-7 lg:p-9">
           <div className="grid gap-8 sm:gap-9">
             <section aria-labelledby="settings-profile">
-              <header className="flex items-start gap-3.5">
-                <span className="grid size-10 flex-none place-items-center rounded-[13px] bg-[var(--cb-glass-2)] text-[var(--cb-muted)]">
-                  <UserRound size={18} strokeWidth={1.8} aria-hidden="true" />
-                </span>
-                <div className="min-w-0 pt-0.5">
-                  <h2 id="settings-profile" className="text-[16px] font-semibold tracking-[-.02em]">Profile</h2>
-                  <p className="cb-faint mt-0.5 text-[12.5px]">Your details from your signed-in SubWatch account.</p>
+              <header className="flex items-start justify-between gap-5">
+                <div className="flex min-w-0 items-start gap-3.5">
+                  <span className="grid size-10 flex-none place-items-center rounded-[13px] bg-[var(--cb-glass-2)] text-[var(--cb-muted)]">
+                    <UserRound size={18} strokeWidth={1.8} aria-hidden="true" />
+                  </span>
+                  <div className="min-w-0 pt-0.5">
+                    <h2 id="settings-profile" className="text-[16px] font-semibold tracking-[-.02em]">Profile</h2>
+                    <p className="cb-faint mt-0.5 text-[12.5px]">Your details from your signed-in SubWatch account.</p>
+                  </div>
+                </div>
+
+                <div className="flex flex-none flex-col items-center gap-1.5">
+                  <span className="relative grid size-[72px] place-items-center overflow-hidden rounded-full bg-[var(--cb-pill)] text-[17px] font-bold tracking-[-.03em] text-[var(--cb-on-pill)] shadow-[0_8px_20px_-10px_rgba(0,0,0,.4)] ring-4 ring-[var(--cb-well)]">
+                    {user?.avatarUrl ? (
+                      <img src={user.avatarUrl} alt={`Profile photo of ${displayName}`} referrerPolicy="no-referrer" className="h-full w-full object-cover" />
+                    ) : initials}
+                  </span>
+                  <span className="cb-faint text-[10px] font-semibold uppercase tracking-[.1em]">Profile photo</span>
                 </div>
               </header>
 
-              <div className="mt-5 grid gap-5 lg:grid-cols-[minmax(210px,.78fr)_minmax(0,1.4fr)] lg:gap-7">
-                <div className="flex items-center gap-3.5 rounded-[17px] bg-[var(--cb-well)] p-4">
-                  <span className="relative grid size-[54px] flex-none place-items-center overflow-hidden rounded-full bg-[var(--cb-pill)] text-[14px] font-bold tracking-[-.03em] text-[var(--cb-on-pill)] shadow-[0_5px_14px_-8px_rgba(0,0,0,.45)]">
-                    {user?.avatarUrl ? (
-                      <img src={user.avatarUrl} alt="" referrerPolicy="no-referrer" className="h-full w-full object-cover" />
-                    ) : initials}
-                  </span>
-                  <span className="grid min-w-0 gap-0.5">
-                    <b className="truncate text-[14px] font-semibold">{displayName}</b>
-                    <small className="cb-faint truncate text-[11.5px]">Signed-in account</small>
-                  </span>
-                </div>
+              <form className="mt-6 grid max-w-[680px] gap-4" onSubmit={(event) => event.preventDefault()}>
+                <Stack label="Full name" hint="Loaded from your SubWatch account.">
+                  <input
+                    type="text"
+                    name="full-name"
+                    autoComplete="name"
+                    value={displayName}
+                    readOnly
+                    aria-label="Full name"
+                    className="cb-input cursor-default"
+                  />
+                </Stack>
 
-                <div className="grid gap-4 sm:grid-cols-2">
-                  <Stack label="Full name" hint="Loaded from your account profile.">
-                    <p className="min-h-10 rounded-[13px] bg-[var(--cb-glass-2)] px-3.5 py-2.5 text-[13px] font-medium text-[var(--cb-text)]">
-                      {displayName}
-                    </p>
-                  </Stack>
-                  <Stack label="Email address" hint="Your authenticated email address.">
-                    <p className="min-h-10 break-all rounded-[13px] bg-[var(--cb-glass-2)] px-3.5 py-2.5 text-[13px] font-medium text-[var(--cb-text)]">
-                      {displayEmail}
-                    </p>
-                  </Stack>
-                </div>
-              </div>
+                <Stack label="Email address" hint="The email address linked to your account.">
+                  <input
+                    type="email"
+                    name="email"
+                    autoComplete="email"
+                    value={displayEmail === "—" ? "" : displayEmail}
+                    placeholder="No email available"
+                    readOnly
+                    aria-label="Email address"
+                    className="cb-input cursor-default"
+                  />
+                </Stack>
+
+                <p className="cb-faint flex items-center gap-2 pt-1 text-[11.5px]">
+                  <Lock size={13} aria-hidden="true" />
+                  These details are managed by your sign-in account.
+                </p>
+              </form>
             </section>
 
             <div aria-hidden="true" className="h-px bg-[var(--cb-line)]" />
