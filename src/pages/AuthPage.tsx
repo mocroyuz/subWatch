@@ -130,6 +130,13 @@ export function AuthPage({ mode }: { mode: Mode }) {
 
         <section className="flex items-center justify-center px-4 py-8 sm:px-6 lg:px-8">
           <div className="w-full max-w-[340px]">
+            <Link
+              to="/"
+              className="mb-6 inline-flex items-center gap-2 text-[12px] font-medium text-[#a6a6ac] transition-colors duration-300 hover:text-white"
+            >
+              <span aria-hidden="true">←</span>
+              Back to home
+            </Link>
             <div className="mb-6 text-center">
               <h1 className="text-[23px] font-semibold tracking-[-0.035em] text-white sm:text-[25px]">
                 {copy[mode].title}
