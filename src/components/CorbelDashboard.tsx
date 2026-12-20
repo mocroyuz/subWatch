@@ -1537,9 +1537,9 @@ function ThemePicker({ value, onChange }: { value: CorbelTheme; onChange: (t: Co
 
 const INPUT = "cb-input";
 
-function SettingsView({ theme, onTheme, onGo, owner, store, onSave, toast, team }: {
+function SettingsView({ theme, onTheme, owner, store, onSave, toast, team }: {
   theme: CorbelTheme;
-  onTheme: (t: CorbelTheme, el?: HTMLElement | null) => void; onGo: (v: View) => void;
+  onTheme: (t: CorbelTheme, el?: HTMLElement | null) => void;
   owner: string; store: string; onSave: (v: { name: string; store: string }) => void;
   toast: (t: string) => void; team: Member[];
 }) {
@@ -1608,55 +1608,12 @@ function SettingsView({ theme, onTheme, onGo, owner, store, onSave, toast, team 
   const curTab = SET_TABS.find((t) => t.id === tab) ?? SET_TABS[0]!;
   const TabIcon = curTab.icon;
   const hasFooter = tab === "profile" || tab === "store" || tab === "notifications";
-  const sideItem = (active: boolean) => `flex min-h-9 w-full items-center gap-2.5 rounded-[10px] px-2.5 text-left text-[13.5px] font-semibold transition-colors duration-200 ${active ? "bg-[var(--cb-float)] text-[var(--cb-text)] shadow-[inset_0_0_0_1px_var(--cb-line-2),0_1px_2px_rgba(0,0,0,.1)]" : "cb-muted hover:bg-[var(--cb-well)] hover:text-[var(--cb-text)]"}`;
-  const groupLabel = "cb-faint px-2.5 pb-1 text-[11px] font-semibold uppercase tracking-[.09em]";
 
   return (
     <div className="w-full lg:my-auto">
-      <div className="mx-auto flex w-full max-w-[1120px] overflow-hidden rounded-[20px] bg-[var(--cb-surface)] shadow-[inset_0_0_0_1px_var(--cb-line-2),0_44px_90px_-44px_rgba(0,0,0,.55)] lg:h-[min(740px,calc(100dvh-56px))]">
-        {/* the app sidebar */}
-        <aside className="hidden w-[228px] flex-none flex-col gap-5 border-r border-[var(--cb-line)] bg-[var(--cb-glass)] p-3 md:flex" aria-label="App navigation">
-          <div className="flex items-center gap-2.5 px-1.5 pt-1">
-            <span className="grid size-8 flex-none place-items-center rounded-[10px] bg-[var(--cb-pill)] text-[var(--cb-on-pill)]"><Logo className="h-4 w-4" /></span>
-            <b className="truncate text-[14.5px] font-semibold">{store}</b>
-          </div>
-          <div className="grid gap-4">
-            <div className="grid gap-0.5">
-              <p className={groupLabel}>Workspace</p>
-              <button type="button" className={sideItem(false)} onClick={() => onGo("dashboard")}><House size={17} aria-hidden="true" />Home</button>
-              <button type="button" className={sideItem(false)} onClick={() => onGo("orders")}><ShoppingCart size={17} aria-hidden="true" />Orders</button>
-            </div>
-            <div className="grid gap-0.5">
-              <p className={groupLabel}>Account</p>
-              <button type="button" className={sideItem(true)} aria-current="page"><Settings size={17} aria-hidden="true" />Settings</button>
-              <button type="button" className={sideItem(false)} onClick={() => onGo("help")}><CircleHelp size={17} aria-hidden="true" />Help center</button>
-              <div className={`${sideItem(false)} justify-between hover:bg-transparent`}>
-                <span className="flex items-center gap-2.5"><SunMoon size={17} aria-hidden="true" />Appearance</span>
-                <button type="button" aria-label={theme === "dark" ? "Switch to light theme" : "Switch to dark theme"} onClick={(e) => onTheme(theme === "dark" ? "light" : "dark", e.currentTarget)}
-                  className="grid size-7 place-items-center rounded-full shadow-[inset_0_0_0_1px_var(--cb-line-2)] hover:bg-[var(--cb-well)]">
-                  {theme === "dark" ? <Sun size={14} aria-hidden="true" /> : <Moon size={14} aria-hidden="true" />}
-                </button>
-              </div>
-            </div>
-          </div>
-          <div className="mt-auto flex items-center gap-2.5 rounded-[12px] p-1.5">
-            <Avatar m={{ initials: initialsOf(saved.name) || "MR", name: saved.name, hue: 206 }} size={34} />
-            <span className="grid min-w-0 leading-tight">
-              <b className="truncate text-[13px] font-semibold">{saved.name}</b>
-              <small className="cb-faint truncate text-[11.5px]">{saved.email}</small>
-            </span>
-          </div>
-        </aside>
-
-        {/* the page */}
-        <div className="flex min-w-0 flex-1 flex-col">
-          <div className="flex h-12 flex-none items-center justify-between gap-3 border-b border-[var(--cb-line)] px-5">
-            <span className="flex items-center gap-2 text-[13.5px] font-semibold"><Settings size={15} aria-hidden="true" className="cb-muted" />Settings</span>
-            <span className="cb-well inline-flex items-center gap-2 rounded-full px-3 py-1.5 text-[12px] font-semibold">
-              <span className="size-1.5 rounded-full bg-[var(--cb-accent)]" /> Your workspace
-            </span>
-          </div>
-          <div className="cb-scroll flex-1 overflow-y-auto bg-[var(--cb-well)] px-5 py-6 sm:px-8">
+      <div className="mx-auto w-full max-w-[760px]">
+        <div>
+          <div>
             <h1 className="text-[clamp(24px,2.4vw,30px)] font-semibold tracking-[-.035em]">Settings</h1>
             <p className="cb-faint mt-1 text-[13.5px]">Manage your account, preferences and notifications.</p>
 
@@ -2772,7 +2729,7 @@ export default function CorbelDashboard({
 
         <div className="relative mx-auto flex w-full max-w-[100rem] flex-col lg:h-full">
           {/* the dock: a dark pill at the left edge (lg+), a bar at the bottom below */}
-          <div className={`fixed inset-x-0 bottom-[max(12px,env(safe-area-inset-bottom))] z-40 flex justify-center ${view === "settings" ? "lg:hidden" : "lg:absolute lg:inset-x-auto lg:bottom-0 lg:left-5 lg:top-0 lg:items-center"}`}>
+          <div className="fixed inset-x-0 bottom-[max(12px,env(safe-area-inset-bottom))] z-40 flex justify-center lg:absolute lg:inset-x-auto lg:bottom-0 lg:left-5 lg:top-0 lg:items-center">
             <div className="relative">
             {/* add a subscription: a button as wide as the dock, right above it (lg+), black in light theme, white in dark */}
             <motion.button
@@ -2914,7 +2871,7 @@ export default function CorbelDashboard({
 
           {/* top bar */}
           <motion.header
-            className={`grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3.5 px-4 pb-3 pt-4 sm:px-6 lg:grid-cols-[auto_1fr_auto] ${view === "settings" ? "lg:hidden" : ""} lg:gap-5 lg:pb-5 lg:pl-[104px] lg:pr-7 lg:pt-[22px]`}
+            className={`grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3.5 px-4 pb-3 pt-4 sm:px-6 lg:grid-cols-[auto_1fr_auto] lg:gap-5 lg:pb-5 lg:pl-[104px] lg:pr-7 lg:pt-[22px]`}
             initial={{ opacity: 0, y: -10 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.7, ease: EXPO }}
@@ -2938,7 +2895,7 @@ export default function CorbelDashboard({
 
           </motion.header>
 
-          <main ref={mainRef} className={`cb-scroll min-w-0 flex-1 px-4 pb-[120px] sm:px-6 lg:overflow-y-auto lg:pb-10 ${view === "settings" ? "lg:px-7 lg:py-7" : "lg:pl-[104px] lg:pr-7"} ${locked || view === "settings" ? "lg:flex lg:flex-col" : ""}`}>
+          <main ref={mainRef} className={`cb-scroll min-w-0 flex-1 px-4 pb-[120px] sm:px-6 lg:overflow-y-auto lg:pb-10 lg:pl-[104px] lg:pr-7 ${locked || view === "settings" ? "lg:flex lg:flex-col" : ""}`}>
             {/* page head: the title */}
             {view !== "settings" && (
               <div className="mb-5 flex min-h-12 flex-wrap items-center gap-x-[clamp(20px,2.4vw,36px)] gap-y-3 max-md:mb-4">
@@ -2954,7 +2911,6 @@ export default function CorbelDashboard({
                   <SettingsView
                     theme={theme}
                     onTheme={setThemeTo}
-                    onGo={go}
                     owner={ownerName}
                     store={storeName}
                     onSave={({ name, store }) => { setOwnerName(name); setStoreName(store); }}
