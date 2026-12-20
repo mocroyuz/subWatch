@@ -9,6 +9,8 @@ interface AuthContextValue {
   login: AuthService['login']
   signup: AuthService['signup']
   signInWithGoogle: AuthService['signInWithGoogle']
+  requestPasswordReset: AuthService['requestPasswordReset']
+  updatePassword: AuthService['updatePassword']
   logout: () => Promise<void>
 }
 
@@ -65,14 +67,34 @@ export function AuthProvider({ children, service = supabaseAuthService }: AuthPr
     [service],
   )
 
+  const requestPasswordReset = useCallback<AuthService['requestPasswordReset']>(
+    (email) => service.requestPasswordReset(email),
+    [service],
+  )
+
+  const updatePassword = useCallback<AuthService['updatePassword']>(
+    (password) => service.updatePassword(password),
+    [service],
+  )
+
   const logout = useCallback(async () => {
     await service.logout()
     setUser(null)
   }, [service])
 
   const value = useMemo(
-    () => ({ user, isAuthenticated: user !== null, isLoading, login, signup, signInWithGoogle, logout }),
-    [user, isLoading, login, signup, signInWithGoogle, logout],
+    () => ({
+      user,
+      isAuthenticated: user !== null,
+      isLoading,
+      login,
+      signup,
+      signInWithGoogle,
+      requestPasswordReset,
+      updatePassword,
+      logout,
+    }),
+    [user, isLoading, login, signup, signInWithGoogle, requestPasswordReset, updatePassword, logout],
   )
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>
