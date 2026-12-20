@@ -40,7 +40,7 @@ export function Features() {
           </p>
         </div>
 
-        <div className="mt-10 grid gap-4 sm:grid-cols-2">
+        <div className="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
           {features.map((feature) => (
             <div key={feature.title} className="min-h-[220px] rounded-2xl border border-line bg-surface p-7 shadow-xs transition-all duration-500 ease-out hover:-translate-y-1 hover:border-line-strong hover:shadow-md">
               <span className="inline-flex size-8 items-center justify-center rounded-md border border-line bg-surface text-ink">
