@@ -1125,18 +1125,17 @@ function OrdersView({ orders, onOpen }: { orders: Order[]; onOpen: (id: string) 
   const week = orders.filter((o) => o.placed < 7 * 1440);
   const weekRev = week.reduce((s, o) => s + orderTotal(o), 0);
   const stats = [
-    { label: "Open orders", value: open.length, f: num, meta: `${money(open.reduce((s, o) => s + orderTotal(o), 0))} waiting to ship` },
     { label: "Ready to ship", value: orders.filter((o) => o.status === "packed").length, f: num, meta: "Packed and labelled" },
     { label: "Sales, last 7 days", value: weekRev, f: money, meta: `${week.length} orders` },
     { label: "Average order", value: weekRev / Math.max(1, week.length), f: money2, meta: "Online and in store" },
   ];
   return (
     <div className="flex flex-col gap-4">
-      <section aria-label="Order figures" className="grid grid-cols-2 gap-4 max-sm:gap-2.5 xl:grid-cols-4">
+      <section aria-label="Order figures" className="grid grid-cols-2 gap-4 max-sm:gap-2.5 xl:grid-cols-3">
         {stats.map((s, i) => (
           <motion.div
             key={s.label}
-            className={`${i === 0 ? "cb-tile cb-sky" : "cb-pane"} grid min-w-0 content-start gap-1.5 rounded-[22px] px-5 py-[18px] max-sm:p-4`}
+            className="cb-pane grid min-w-0 content-start gap-1.5 rounded-[22px] px-5 py-[18px] max-sm:p-4"
             initial={{ opacity: 0, y: 26, scale: 0.985 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}
             transition={{ duration: 0.9, ease: EXPO, delay: 0.1 + i * 0.07 }}
