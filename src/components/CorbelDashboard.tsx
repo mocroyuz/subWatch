@@ -874,7 +874,7 @@ function RevenueChart({ scope }: { scope: Scope }) {
   };
   const glide = entered ? { duration: 0.55, ease: EXPO } : { duration: 0.7, ease: EXPO, delay: 1.5 };
   return (
-    <>
+    <div className="flex min-h-0 flex-1 flex-col">
       <header className="mb-3.5 flex min-h-8 flex-wrap items-center gap-x-2.5 gap-y-1">
         <h2 className="flex items-center gap-1.5 text-[15px] font-semibold">Revenue <InfoDot text={`Monthly revenue. November and December ${YEAR} are the forecast.`} /></h2>
         <span className="cb-faint text-[12.5px] max-sm:order-3 max-sm:w-full">{money(total)} {year === "cur" ? "so far this year" : `in ${YEAR - 1}`}</span>
@@ -882,8 +882,8 @@ function RevenueChart({ scope }: { scope: Scope }) {
           <Segmented small label="Year" items={[{ id: "prev", label: String(YEAR - 1) }, { id: "cur", label: String(YEAR) }]} value={year} onChange={(y) => setYear(y as "cur" | "prev")} />
         </div>
       </header>
-      <div className="relative pb-7">
-        <div ref={plotRef} className="relative h-[238px] max-sm:h-[210px]">
+      <div className="relative flex flex-1 flex-col pb-7">
+        <div ref={plotRef} className="relative min-h-[238px] flex-1 max-sm:min-h-[210px]">
           {/* y axis: five dashed lines, labels count to the new scale */}
           <div className="absolute inset-0 flex flex-col justify-between" aria-hidden="true">
             {Array.from({ length: 5 }, (_, i) => (
@@ -996,7 +996,7 @@ function RevenueChart({ scope }: { scope: Scope }) {
         </div>
         <p className="sr-only" aria-live="polite">{MONTHS[shown]} {yr}: {money(v * 1000)} revenue{isFc(shown) ? " (forecast)" : ""}.</p>
       </div>
-    </>
+    </div>
   );
 }
 
@@ -1022,7 +1022,7 @@ function FeaturesSection({ i }: { i: number }) {
   );
 }
 
-function AlternativePanel({ onAdd, subscriptions }: { onAdd: () => void; subscriptions: TrackedSubscription[] }) {
+function AlternativePanel({ onAdd, subscriptions, scope }: { onAdd: () => void; subscriptions: TrackedSubscription[]; scope: Scope }) {
   const activeSubscriptions = useMemo(
     () => subscriptions.filter((item) => item.status === "active"),
     [subscriptions],
@@ -1032,7 +1032,7 @@ function AlternativePanel({ onAdd, subscriptions }: { onAdd: () => void; subscri
     <div className="col-span-12 grid min-w-0 grid-cols-1 gap-4 lg:grid-cols-[minmax(0,3fr)_minmax(0,7fr)]">
       <Land
         i={1}
-        className="cb-pane flex min-w-0 flex-col overflow-hidden p-5 max-sm:p-4"
+        className="cb-pane flex min-w-0 flex-col overflow-hidden p-5 max-sm:p-4 lg:h-0 lg:min-h-full"
         label="Active subscriptions"
       >
         <div className="mb-4 flex items-center justify-between gap-3">
@@ -1051,7 +1051,7 @@ function AlternativePanel({ onAdd, subscriptions }: { onAdd: () => void; subscri
         </div>
 
         {activeSubscriptions.length > 0 ? (
-          <ul className="m-0 list-none divide-y divide-[var(--cb-line)] p-0">
+          <ul className="m-0 min-h-0 flex-1 list-none divide-y divide-[var(--cb-line)] overflow-y-auto p-0">
             {activeSubscriptions.map((subscription) => (
               <li key={subscription.id} className="flex min-w-0 items-center gap-2.5 py-3 first:pt-1 last:pb-1">
                 <SubscriptionLogo name={subscription.name} className="h-8 w-8 shrink-0 rounded-[10px]" />
@@ -1070,21 +1070,8 @@ function AlternativePanel({ onAdd, subscriptions }: { onAdd: () => void; subscri
         )}
       </Land>
 
-      <Land
-        i={1}
-        className="cb-pane flex min-h-full min-w-0 flex-col justify-between overflow-hidden p-5 max-sm:min-h-[180px] max-sm:p-4"
-        label="Revenue"
-      >
-        <div className="flex items-center justify-between gap-3">
-          <h2 className="text-[15px] font-semibold tracking-[-.035em] text-ink">Revenue</h2>
-          <span className="grid h-8 w-8 place-items-center rounded-full bg-[var(--cb-well)] text-[var(--cb-muted)]" aria-hidden="true">
-            <ChartColumn size={16} />
-          </span>
-        </div>
-        <div className="mt-8">
-          <p className="text-[clamp(30px,4vw,48px)] font-semibold leading-none tracking-[-.055em] text-ink tabular-nums">$300,000</p>
-          <p className="cb-muted mt-2 text-[12px]">so far this year</p>
-        </div>
+      <Land i={1} className="cb-pane flex min-w-0 flex-col p-5 max-sm:p-4" label="Revenue">
+        <RevenueChart scope={scope} />
       </Land>
     </div>
   );
@@ -1148,7 +1135,6 @@ function DashboardView({ storeName, onGo, toast, onAddSubscription, subscription
                 initial={{ opacity: 0, y: 14 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ duration: 0.6, ease: [0.22, 1, 0.36, 1], delay: 0.27 + i * 0.08 }}
-                whileHover={{ y: -3, transition: { duration: 0.45, ease: [0.22, 1, 0.36, 1] } }}
               >
                 <h2 className="cb-muted flex items-center gap-1.5 text-[12.5px] font-semibold">{item.label} <InfoDot text={item.tip} /></h2>
                 <div className="flex items-end justify-between gap-3">
@@ -1164,11 +1150,7 @@ function DashboardView({ storeName, onGo, toast, onAddSubscription, subscription
             ))}
           </section>
 
-          <AlternativePanel onAdd={onAddSubscription} subscriptions={subscriptions} />
-
-          <Land i={2} className="cb-pane col-span-12 p-5 max-sm:p-4" label="Revenue">
-            <RevenueChart scope={scope} />
-          </Land>
+          <AlternativePanel onAdd={onAddSubscription} subscriptions={subscriptions} scope={scope} />
         </div>
       </div>
 
