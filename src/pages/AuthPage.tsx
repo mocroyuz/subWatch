@@ -248,7 +248,7 @@ export function AuthPage({ mode }: { mode: Mode }) {
               {isLogin ? 'Don’t have an account? ' : 'Already have an account? '}
               <Link
                 to={isLogin ? '/signup' : '/login'}
-                className="cursor-pointer font-medium text-white transition-colors hover:text-[#4ade80]"
+                className="cursor-pointer font-medium text-white transition-colors duration-500 hover:text-[#a6a6ac]"
               >
                 {isLogin ? 'Sign up' : 'Log in'}
               </Link>
