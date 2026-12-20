@@ -40,14 +40,14 @@ export function Features() {
           </p>
         </div>
 
-        <div className="mt-10 grid grid-cols-4 gap-4">
+        <div className="mt-10 grid grid-cols-4 gap-3">
           {features.map((feature) => (
-            <div key={feature.title} className="min-h-[220px] rounded-2xl border border-line bg-surface p-7 shadow-xs transition-all duration-500 ease-out hover:-translate-y-1 hover:border-line-strong hover:shadow-md">
-              <span className="inline-flex size-8 items-center justify-center rounded-md border border-line bg-surface text-ink">
-                <feature.icon className="size-4" strokeWidth={1.75} />
+            <div key={feature.title} className="min-h-[180px] rounded-2xl border border-line bg-surface p-4 shadow-xs transition-all duration-500 ease-out hover:-translate-y-1 hover:border-line-strong hover:shadow-md sm:p-5">
+              <span className="inline-flex size-7 items-center justify-center rounded-md border border-line bg-surface text-ink">
+                <feature.icon className="size-3.5" strokeWidth={1.75} />
               </span>
-              <h3 className="mt-4 text-sm font-semibold text-ink">{feature.title}</h3>
-              <p className="mt-1.5 text-[13.5px] leading-6 text-ink-2">{feature.description}</p>
+              <h3 className="mt-3 text-xs font-semibold text-ink sm:text-sm">{feature.title}</h3>
+              <p className="mt-1.5 text-[11px] leading-5 text-ink-2 sm:text-xs">{feature.description}</p>
             </div>
           ))}
         </div>
