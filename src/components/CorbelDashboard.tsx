@@ -1556,59 +1556,103 @@ function SettingsView({ theme, onTheme, owner, onSave, toast }: {
     toast("Changes discarded");
   };
 
+  const initials = initialsOf(draft.name) || "U";
+
   return (
-    <div className="w-full py-3 lg:py-5">
-      <div className="mx-auto w-full max-w-[920px]">
-        <header className="mb-6">
-          <h1 className="text-[clamp(24px,2.4vw,30px)] font-semibold tracking-[-.035em]">Settings</h1>
-          <p className="cb-faint mt-1 text-[13.5px]">Manage your profile, notification preferences and appearance.</p>
+    <div className="w-full py-4 lg:py-6">
+      <div className="mx-auto w-full max-w-[960px]">
+        <header className="mb-7 flex flex-wrap items-end justify-between gap-4">
+          <div>
+            <p className="mb-2 text-[10px] font-bold uppercase tracking-[.18em] text-[var(--cb-faint)]">Account preferences</p>
+            <h1 className="text-[clamp(27px,3vw,34px)] font-semibold tracking-[-.045em]">Settings</h1>
+            <p className="cb-faint mt-1.5 max-w-[480px] text-[13.5px]">Manage your profile, notification preferences and appearance.</p>
+          </div>
+          <span className="inline-flex items-center gap-2 rounded-full bg-[var(--cb-glass-2)] px-3 py-1.5 text-[11px] font-semibold text-[var(--cb-muted)]">
+            <span className="size-1.5 rounded-full bg-[var(--cb-up)]" />
+            Personal account
+          </span>
         </header>
 
-        <div className="rounded-[22px] bg-[var(--cb-float)] p-5 shadow-none sm:p-7">
-          <div className="grid gap-8">
+        <div className="rounded-[26px] bg-[var(--cb-float)] p-5 shadow-[0_24px_70px_-54px_rgba(0,0,0,.42)] sm:p-7 lg:p-9">
+          <div className="grid gap-8 sm:gap-9">
             <section aria-labelledby="settings-profile">
-              <header className="flex items-start gap-3">
-                <span className="grid size-9 flex-none place-items-center rounded-[10px] bg-[var(--cb-well)]"><UserRound size={17} aria-hidden="true" /></span>
-                <div className="min-w-0">
-                  <h2 id="settings-profile" className="text-[17px] font-semibold tracking-[-.01em]">Profile</h2>
-                  <p className="cb-faint mt-0.5 text-[13px]">Your personal account information.</p>
+              <header className="flex items-start gap-3.5">
+                <span className="grid size-10 flex-none place-items-center rounded-[13px] bg-[var(--cb-glass-2)] text-[var(--cb-muted)]">
+                  <UserRound size={18} strokeWidth={1.8} aria-hidden="true" />
+                </span>
+                <div className="min-w-0 pt-0.5">
+                  <h2 id="settings-profile" className="text-[16px] font-semibold tracking-[-.02em]">Profile</h2>
+                  <p className="cb-faint mt-0.5 text-[12.5px]">Your personal account information.</p>
                 </div>
               </header>
-              <div className="mt-5 grid gap-4 sm:grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)] sm:items-start">
-                <div className="flex items-center gap-3.5 rounded-[14px] bg-[var(--cb-well)] p-3.5">
-                  <Avatar m={{ initials: initialsOf(draft.name) || "U", name: draft.name, hue: 206 }} size={50} />
-                  <span className="grid min-w-0">
-                    <b className="truncate text-[15px] font-semibold">{draft.name || "Your profile"}</b>
-                    <small className="cb-faint text-[12.5px]">Personal account</small>
+
+              <div className="mt-5 grid gap-5 lg:grid-cols-[minmax(210px,.78fr)_minmax(0,1.4fr)] lg:gap-7">
+                <div className="flex items-center gap-3.5 rounded-[17px] bg-[var(--cb-well)] p-4">
+                  <span className="relative grid size-[54px] flex-none place-items-center rounded-full bg-[var(--cb-pill)] text-[14px] font-bold tracking-[-.03em] text-[var(--cb-on-pill)] shadow-[0_5px_14px_-8px_rgba(0,0,0,.45)]">
+                    {initials}
+                    <span className="absolute bottom-0 right-0 size-3 rounded-full border-[2.5px] border-[var(--cb-well)] bg-[var(--cb-up)]" />
+                  </span>
+                  <span className="grid min-w-0 gap-0.5">
+                    <b className="truncate text-[14px] font-semibold">{draft.name || "Your profile"}</b>
+                    <small className="cb-faint truncate text-[11.5px]">Account profile</small>
                   </span>
                 </div>
-                <div className="grid gap-4">
-                  <Stack label="Full name" hint="This name is shown in your account.">
-                    <input aria-label="Full name" className={INPUT} value={draft.name} maxLength={60} autoComplete="name" onChange={(e) => set("name", e.target.value)} />
+
+                <div className="grid gap-4 sm:grid-cols-2">
+                  <Stack label="Full name" hint="Displayed on your account.">
+                    <input
+                      aria-label="Full name"
+                      className={INPUT}
+                      value={draft.name}
+                      maxLength={60}
+                      autoComplete="name"
+                      placeholder="Your full name"
+                      onChange={(e) => set("name", e.target.value)}
+                    />
                   </Stack>
-                  <Stack label="Email" hint="The address used for account notifications.">
-                    <input aria-label="Email" id="cb-set-email" className={INPUT} type="email" value={draft.email} autoComplete="email" aria-invalid={!!errs.email}
-                      onChange={(e) => { set("email", e.target.value); if (errs.email && EMAIL_RE.test(e.target.value.trim())) setErrs((x) => ({ ...x, email: undefined })); }} />
+                  <Stack label="Email address" hint="Used for account notifications.">
+                    <input
+                      aria-label="Email address"
+                      id="cb-set-email"
+                      className={INPUT}
+                      type="email"
+                      value={draft.email}
+                      autoComplete="email"
+                      placeholder="you@example.com"
+                      aria-invalid={!!errs.email}
+                      onChange={(e) => {
+                        set("email", e.target.value);
+                        if (errs.email && EMAIL_RE.test(e.target.value.trim())) setErrs((x) => ({ ...x, email: undefined }));
+                      }}
+                    />
                     <FieldErr msg={errs.email} />
                   </Stack>
                 </div>
               </div>
             </section>
 
+            <div aria-hidden="true" className="h-px bg-[var(--cb-line)]" />
+
             <section aria-labelledby="settings-notifications">
-              <header className="flex items-start gap-3">
-                <span className="grid size-9 flex-none place-items-center rounded-[10px] bg-[var(--cb-well)]"><Bell size={17} aria-hidden="true" /></span>
-                <div className="min-w-0">
-                  <h2 id="settings-notifications" className="text-[17px] font-semibold tracking-[-.01em]">Notifications</h2>
-                  <p className="cb-faint mt-0.5 text-[13px]">Choose which updates you receive by email.</p>
+              <header className="flex items-start gap-3.5">
+                <span className="grid size-10 flex-none place-items-center rounded-[13px] bg-[var(--cb-glass-2)] text-[var(--cb-muted)]">
+                  <Bell size={18} strokeWidth={1.8} aria-hidden="true" />
+                </span>
+                <div className="min-w-0 pt-0.5">
+                  <h2 id="settings-notifications" className="text-[16px] font-semibold tracking-[-.02em]">Notifications</h2>
+                  <p className="cb-faint mt-0.5 text-[12.5px]">Choose which updates you receive by email.</p>
                 </div>
               </header>
-              <ul className="mt-4 m-0 grid list-none p-0">
+
+              <ul className="mt-5 m-0 grid list-none gap-1 p-0">
                 {NOTIFY.map((n) => (
-                  <li key={n.id} className="flex items-center justify-between gap-4 border-b border-[var(--cb-line)] py-3.5 first:pt-0 last:border-b-0 last:pb-0">
-                    <span className="grid min-w-0 gap-px">
-                      <b className="text-[13.5px] font-semibold">{n.label}</b>
-                      <small className="cb-faint text-[12.5px]">{n.desc}</small>
+                  <li
+                    key={n.id}
+                    className="group flex items-center justify-between gap-4 rounded-[13px] px-3.5 py-3 transition-colors duration-200 hover:bg-[var(--cb-glass-2)] sm:px-4"
+                  >
+                    <span className="grid min-w-0 gap-0.5">
+                      <b className="text-[13px] font-semibold">{n.label}</b>
+                      <small className="cb-faint text-[11.5px] leading-relaxed">{n.desc}</small>
                     </span>
                     <Switch on={draft.notify[n.id]} label={n.label} onChange={(v) => set("notify", { ...draft.notify, [n.id]: v })} />
                   </li>
@@ -1616,25 +1660,49 @@ function SettingsView({ theme, onTheme, owner, onSave, toast }: {
               </ul>
             </section>
 
+            <div aria-hidden="true" className="h-px bg-[var(--cb-line)]" />
+
             <section aria-labelledby="settings-appearance">
-              <header className="flex items-start gap-3">
-                <span className="grid size-9 flex-none place-items-center rounded-[10px] bg-[var(--cb-well)]"><SunMoon size={17} aria-hidden="true" /></span>
-                <div className="min-w-0">
-                  <h2 id="settings-appearance" className="text-[17px] font-semibold tracking-[-.01em]">Appearance</h2>
-                  <p className="cb-faint mt-0.5 text-[13px]">Choose the theme used across SubWatch.</p>
+              <header className="flex items-start gap-3.5">
+                <span className="grid size-10 flex-none place-items-center rounded-[13px] bg-[var(--cb-glass-2)] text-[var(--cb-muted)]">
+                  <SunMoon size={18} strokeWidth={1.8} aria-hidden="true" />
+                </span>
+                <div className="min-w-0 pt-0.5">
+                  <h2 id="settings-appearance" className="text-[16px] font-semibold tracking-[-.02em]">Appearance</h2>
+                  <p className="cb-faint mt-0.5 text-[12.5px]">Choose the theme used across SubWatch.</p>
                 </div>
               </header>
-              <div className="mt-4">
+              <div className="mt-5">
                 <ThemePicker value={theme} onChange={(t) => onTheme(t, document.activeElement instanceof HTMLElement ? document.activeElement : null)} />
-                <small className="cb-faint mt-3 block text-[12px]">Your choice is applied immediately on this device.</small>
+                <p className="cb-faint mt-3 flex items-center gap-2 text-[11.5px]">
+                  <Check size={13} className="text-[var(--cb-up)]" aria-hidden="true" />
+                  Your choice is applied immediately on this device.
+                </p>
               </div>
             </section>
 
-            <footer className="flex flex-wrap items-center justify-between gap-3">
-              <p className="cb-faint text-[12px]">Appearance changes apply immediately. Save your profile and notification updates.</p>
-              <div className="flex justify-end gap-2.5">
-                <button type="button" className="cb-btn cb-btn-ghost disabled:cursor-not-allowed disabled:opacity-45" disabled={!dirty} onClick={discard}>Discard</button>
-                <button type="button" className="cb-btn cb-btn-ink disabled:cursor-not-allowed disabled:opacity-45" disabled={!dirty} onClick={save}>Save changes</button>
+            <footer className="flex flex-wrap items-center justify-between gap-3 border-t border-[var(--cb-line)] pt-5">
+              <p className="cb-faint text-[11.5px]">
+                {dirty ? "You have unsaved profile or notification changes." : "Your profile and notification preferences are up to date."}
+              </p>
+              <div className="flex items-center justify-end gap-2.5">
+                <button
+                  type="button"
+                  className="cb-btn cb-btn-ghost disabled:cursor-not-allowed disabled:opacity-40"
+                  disabled={!dirty}
+                  onClick={discard}
+                >
+                  Discard
+                </button>
+                <button
+                  type="button"
+                  className="cb-btn cb-btn-ink disabled:cursor-not-allowed disabled:opacity-40"
+                  disabled={!dirty}
+                  onClick={save}
+                >
+                  Save changes
+                  <Check size={14} className="ml-1" aria-hidden="true" />
+                </button>
               </div>
             </footer>
           </div>
