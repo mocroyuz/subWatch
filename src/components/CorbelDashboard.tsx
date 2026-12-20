@@ -815,12 +815,9 @@ function Gauge({ score, scoreD }: { score: number; scoreD: number }) {
   );
 }
 
-/* ── Subscription costs: one straight line per active subscription, at its monthly price ─ */
+/* ── Spending forecast: what the active subscriptions add up to over the next 12 months ─ */
 const MONTHLY_FACTOR: Record<TrackedSubscription["frequency"], number | null> = {
   weekly: 52 / 12, monthly: 1, quarterly: 1 / 3, yearly: 1 / 12, one_time: null,
-};
-const FREQ_LABEL: Record<TrackedSubscription["frequency"], string> = {
-  weekly: "weekly", monthly: "monthly", quarterly: "every 3 months", yearly: "yearly", one_time: "one time",
 };
 const costFmt = (n: number, currency: string, digits = 2) =>
   new Intl.NumberFormat("en-US", { style: "currency", currency, minimumFractionDigits: 0, maximumFractionDigits: digits }).format(n);
@@ -832,6 +829,11 @@ const niceMax = (top: number) => {
 
 function SubscriptionCostChart({ subscriptions, onAdd }: { subscriptions: TrackedSubscription[]; onAdd: () => void }) {
   const [hovered, setHovered] = useState<number | null>(null);
+  const plotRef = useRef<HTMLDivElement>(null);
+  const months = useMemo(() => {
+    const now = new Date();
+    return Array.from({ length: 12 }, (_, i) => new Date(now.getFullYear(), now.getMonth() + i, 1));
+  }, []);
   const rows = useMemo(
     () =>
       subscriptions
@@ -847,8 +849,8 @@ function SubscriptionCostChart({ subscriptions, onAdd }: { subscriptions: Tracke
   if (rows.length === 0) {
     return (
       <div className="flex min-h-[238px] flex-1 flex-col items-start justify-center py-8">
-        <h2 className="text-[15px] font-semibold">Subscription costs</h2>
-        <p className="cb-muted mt-2 text-[12.5px]">Add a subscription to see how much each one costs.</p>
+        <h2 className="text-[15px] font-semibold">Spending forecast</h2>
+        <p className="cb-muted mt-2 text-[12.5px]">Add a subscription to see what you will spend over the next 12 months.</p>
         <button type="button" onClick={onAdd} className="cb-btn cb-btn-ink mt-4">
           Add subscription <ArrowRight size={13} aria-hidden="true" />
         </button>
@@ -859,28 +861,40 @@ function SubscriptionCostChart({ subscriptions, onAdd }: { subscriptions: Tracke
   const currency = rows[0]!.sub.currency;
   const mixed = rows.some((r) => r.sub.currency !== currency);
   const top = rows[0]!;
-  const total = rows.reduce((sum, r) => sum + r.monthly, 0);
-  const max = niceMax(top.monthly);
-  const shown = hovered ?? 0;
-  const cur = rows[shown]!;
-  const n = rows.length;
-  const slot = (i: number) => ((i + 0.5) / n) * 100;
-  const tipShift = n > 1 ? 10 + (shown / (n - 1)) * 80 : 50;
+  const monthly = rows.reduce((sum, r) => sum + r.monthly, 0);
+  const yearTotal = monthly * 12;
+  const max = niceMax(yearTotal);
+  const shown = hovered ?? 11;
+  const cum = (i: number) => (i + 1) * monthly;
+  const px = (i: number) => (i / 11) * 100;
+  const py = (i: number) => (cum(i) / max) * 100;
+  const line = months.map((_, i) => `${i ? "L" : "M"}${px(i)} ${100 - py(i)}`).join(" ");
+  const area = `${line} L100 100 L0 100 Z`;
   const digits = max < 5 ? 2 : 0;
+  const perDay = monthly / (365 / 12);
+  const topShare = Math.round((top.monthly / monthly) * 100);
+  const monthLabel = (d: Date) => d.toLocaleDateString("en-US", { month: "short" });
+  const tipShift = 10 + (shown / 11) * 80;
+
+  const onMove = (clientX: number) => {
+    const box = plotRef.current?.getBoundingClientRect();
+    if (!box || !box.width) return;
+    setHovered(Math.max(0, Math.min(11, Math.round(((clientX - box.left) / box.width) * 11))));
+  };
 
   return (
     <div className="flex min-h-0 flex-1 flex-col">
       <header className="mb-3.5 flex min-h-8 flex-wrap items-center gap-x-2.5 gap-y-1">
         <h2 className="flex items-center gap-1.5 text-[15px] font-semibold">
-          Subscription costs <InfoDot text="Monthly cost of each active subscription. Weekly, quarterly and yearly plans are converted to a monthly price." />
+          Spending forecast <InfoDot text="What your active subscriptions add up to over the next 12 months, if nothing changes. Weekly, quarterly and yearly plans are converted to a monthly price." />
         </h2>
         <span className="cb-faint text-[12.5px] max-sm:order-3 max-sm:w-full">
-          Most expensive: {top.sub.name} · {costFmt(top.monthly, top.sub.currency)} / month
+          {costFmt(yearTotal, currency, 0)} over 12 months · about {costFmt(perDay, currency)} a day
         </span>
-        <span className="cb-delta ml-auto">{costFmt(total, currency)} / month</span>
+        {rows.length > 1 && <span className="cb-delta ml-auto">{top.sub.name} is {topShare}% of it</span>}
       </header>
 
-      <div className="relative flex flex-1 flex-col pb-1">
+      <div className="relative flex flex-1 flex-col pb-7">
         <div className="relative min-h-[238px] flex-1 max-sm:min-h-[210px]">
           {/* y axis: five dashed lines */}
           <div className="absolute inset-0 flex flex-col justify-between" aria-hidden="true">
@@ -894,65 +908,77 @@ function SubscriptionCostChart({ subscriptions, onAdd }: { subscriptions: Tracke
             ))}
           </div>
 
-          <div
-            role="group"
-            aria-label="Monthly cost of each subscription, most expensive first"
-            className="absolute inset-y-0 left-11 right-0 max-sm:left-[38px]"
-            onPointerLeave={() => setHovered(null)}
-          >
-            {rows.map((r, i) => {
-              const y = (r.monthly / max) * 100;
-              const on = i === shown;
-              return (
-                <motion.i
-                  key={`line-${r.sub.id}`}
-                  aria-hidden="true"
-                  className={`pointer-events-none absolute left-0 right-0 origin-left rounded-full ${on ? "z-[2] h-[3px] bg-[var(--cb-primary)]" : "h-[2px] bg-[var(--cb-line-2)]"}`}
-                  style={{ bottom: `calc(${y}% - 1px)` }}
-                  initial={{ scaleX: 0 }}
-                  animate={{ scaleX: 1 }}
-                  transition={{ duration: 0.9, ease: EXPO, delay: 0.3 + i * 0.07 }}
+          <div className="absolute inset-y-0 left-11 right-0 max-sm:left-[38px]">
+            <div
+              ref={plotRef}
+              role="group"
+              aria-label="Cumulative spending over the next 12 months. Use the arrow keys to read each month."
+              tabIndex={0}
+              className="absolute inset-y-0 left-3 right-3 outline-offset-4"
+              onPointerMove={(e) => { if (e.pointerType === "mouse") onMove(e.clientX); }}
+              onPointerDown={(e) => onMove(e.clientX)}
+              onPointerLeave={(e) => { if (e.pointerType === "mouse") setHovered(null); }}
+              onFocus={() => setHovered((h) => h ?? 11)}
+              onBlur={() => setHovered(null)}
+              onKeyDown={(e) => {
+                if (e.key === "ArrowRight") { e.preventDefault(); setHovered(Math.min(11, shown + 1)); }
+                else if (e.key === "ArrowLeft") { e.preventDefault(); setHovered(Math.max(0, shown - 1)); }
+              }}
+            >
+              <svg viewBox="0 0 100 100" preserveAspectRatio="none" className="absolute inset-0 h-full w-full overflow-visible" aria-hidden="true">
+                <defs>
+                  <linearGradient id="cb-forecast-fill" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0%" style={{ stopColor: "var(--cb-primary)", stopOpacity: 0.28 }} />
+                    <stop offset="100%" style={{ stopColor: "var(--cb-primary)", stopOpacity: 0 }} />
+                  </linearGradient>
+                </defs>
+                <motion.path d={area} fill="url(#cb-forecast-fill)" initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 1, delay: 0.6 }} />
+                <motion.path
+                  d={line}
+                  fill="none"
+                  stroke="var(--cb-primary)"
+                  strokeWidth="2.5"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  vectorEffect="non-scaling-stroke"
+                  initial={{ pathLength: 0 }}
+                  animate={{ pathLength: 1 }}
+                  transition={{ duration: 1.2, ease: EXPO, delay: 0.3 }}
                 />
-              );
-            })}
-            {rows.map((r, i) => {
-              const y = (r.monthly / max) * 100;
-              const on = i === shown;
-              return (
-                <motion.button
-                  key={`dot-${r.sub.id}`}
-                  type="button"
-                  aria-label={`${r.sub.name}: ${costFmt(r.monthly, r.sub.currency)} per month${i === 0 ? ", most expensive" : ""}`}
-                  onPointerEnter={() => setHovered(i)}
-                  onFocus={() => setHovered(i)}
-                  onBlur={() => setHovered(null)}
-                  className={`absolute z-[3] grid h-8 w-8 -translate-x-1/2 translate-y-1/2 place-items-center rounded-[11px] bg-[var(--cb-float)] shadow-[0_0_0_2px_var(--cb-float)] transition-transform ${on ? "scale-110 ring-2 ring-[var(--cb-primary)]" : ""}`}
-                  style={{ left: `${slot(i)}%`, bottom: `${y}%` }}
-                  initial={{ opacity: 0, scale: 0.6 }}
-                  animate={{ opacity: 1, scale: 1 }}
-                  transition={{ duration: 0.5, ease: BACK, delay: 0.5 + i * 0.07 }}
-                >
-                  <SubscriptionLogo name={r.sub.name} className="h-7 w-7 rounded-[9px]" />
-                </motion.button>
-              );
-            })}
+              </svg>
 
-            {/* tooltip, riding with the selected line */}
-            <div className="pointer-events-none absolute z-[4] w-0" style={{ left: `${slot(shown)}%`, bottom: `calc(${(cur.monthly / max) * 100}% + 26px)` }} aria-hidden="true">
-              <div className="cb-tip absolute bottom-0 left-0 min-w-[176px] rounded-xl px-3 py-2.5 text-xs" style={{ transform: `translateX(-${tipShift}%)` }}>
-                <p className="mb-[7px] flex items-center justify-between gap-2 font-semibold">
-                  <span className="truncate">{cur.sub.name}</span>
-                  {shown === 0 && n > 1 && <em className="rounded-[5px] bg-[rgba(142,195,234,.25)] px-1.5 py-px text-[11px] not-italic">Most expensive</em>}
-                </p>
-                <dl className="m-0 grid gap-1">
-                  <div className="flex justify-between gap-[18px]"><dt className="opacity-70">Per month</dt><dd className="m-0 font-semibold">{costFmt(cur.monthly, cur.sub.currency)}</dd></div>
-                  <div className="flex justify-between gap-[18px]"><dt className="opacity-70">Per year</dt><dd className="m-0 font-semibold">{costFmt(cur.monthly * 12, cur.sub.currency)}</dd></div>
-                  <div className="flex justify-between gap-[18px]"><dt className="opacity-70">Billed</dt><dd className="m-0 font-semibold">{costFmt(cur.sub.amount, cur.sub.currency)} {FREQ_LABEL[cur.sub.frequency]}</dd></div>
-                </dl>
+              {/* the selected month: a guide, a dot and the tooltip */}
+              <div className="pointer-events-none absolute inset-y-0 w-px bg-[var(--cb-line-2)]" style={{ left: `${px(shown)}%` }} aria-hidden="true" />
+              <span
+                className="pointer-events-none absolute z-[2] h-3.5 w-3.5 -translate-x-1/2 translate-y-1/2 rounded-full border-[3px] border-[var(--cb-float)] bg-[var(--cb-primary)] shadow-[0_0_0_1px_var(--cb-primary)]"
+                style={{ left: `${px(shown)}%`, bottom: `${py(shown)}%` }}
+                aria-hidden="true"
+              />
+              <div className="pointer-events-none absolute z-[3] w-0" style={{ left: `${px(shown)}%`, bottom: `calc(${py(shown)}% + 16px)` }} aria-hidden="true">
+                <div className="cb-tip absolute bottom-0 left-0 min-w-[176px] rounded-xl px-3 py-2.5 text-xs" style={{ transform: `translateX(-${tipShift}%)` }}>
+                  <p className="mb-[7px] font-semibold">{months[shown]!.toLocaleDateString("en-US", { month: "long", year: "numeric" })}</p>
+                  <dl className="m-0 grid gap-1">
+                    <div className="flex justify-between gap-[18px]"><dt className="opacity-70">Spent so far</dt><dd className="m-0 font-semibold">{costFmt(cum(shown), currency)}</dd></div>
+                    <div className="flex justify-between gap-[18px]"><dt className="opacity-70">This month</dt><dd className="m-0 font-semibold">{costFmt(monthly, currency)}</dd></div>
+                    <div className="flex justify-between gap-[18px]"><dt className="opacity-70">Biggest</dt><dd className="m-0 truncate font-semibold">{top.sub.name}</dd></div>
+                  </dl>
+                </div>
               </div>
+
+              {months.map((d, i) => (
+                <span
+                  key={i}
+                  className={`absolute -bottom-[25px] -translate-x-1/2 text-[11px] transition-colors ${i === shown ? "font-semibold" : "cb-faint"}`}
+                  style={{ left: `${px(i)}%` }}
+                  aria-hidden="true"
+                >
+                  {monthLabel(d)}
+                </span>
+              ))}
             </div>
           </div>
         </div>
+        <p className="sr-only" aria-live="polite">{months[shown]!.toLocaleDateString("en-US", { month: "long", year: "numeric" })}: {costFmt(cum(shown), currency)} spent so far.</p>
         {mixed && <p className="cb-faint mt-2 text-[11px]">Subscriptions in different currencies are not converted.</p>}
       </div>
     </div>
@@ -977,115 +1003,6 @@ function FeaturesSection({ i }: { i: number }) {
           </li>
         ))}
       </ul>
-    </Land>
-  );
-}
-
-/* ── Where your money goes: each subscription's share of the budget, as a donut ─ */
-const SHARE_COLORS = ["var(--cb-c1)", "var(--cb-c4)", "var(--cb-c3)", "var(--cb-c5)", "var(--cb-c2)"];
-const shareColor = (i: number) =>
-  i < SHARE_COLORS.length ? SHARE_COLORS[i]! : `color-mix(in srgb, ${SHARE_COLORS[i % SHARE_COLORS.length]} 55%, var(--cb-float))`;
-
-function SpendingBreakdown({ subscriptions }: { subscriptions: TrackedSubscription[] }) {
-  const [hovered, setHovered] = useState<number | null>(null);
-  const rows = useMemo(
-    () =>
-      subscriptions
-        .filter((s) => s.status === "active")
-        .flatMap((s) => {
-          const f = MONTHLY_FACTOR[s.frequency];
-          return f === null ? [] : [{ sub: s, monthly: s.amount * f }];
-        })
-        .sort((x, y) => y.monthly - x.monthly),
-    [subscriptions],
-  );
-  if (rows.length === 0) return null;
-
-  const currency = rows[0]!.sub.currency;
-  const mixed = rows.some((r) => r.sub.currency !== currency);
-  const total = rows.reduce((sum, r) => sum + r.monthly, 0);
-  const R = 48;
-  const C = 2 * Math.PI * R;
-  const gap = rows.length > 1 ? 2 : 0;
-  let acc = 0;
-  const segs = rows.map((r) => {
-    const share = r.monthly / total;
-    const seg = { start: acc * C, len: Math.max(share * C - gap, 0.5), share };
-    acc += share;
-    return seg;
-  });
-  const focus = hovered ?? null;
-  const centerRow = focus === null ? null : rows[focus]!;
-
-  return (
-    <Land i={2} className="cb-pane col-span-12 p-5 max-sm:p-4" label="Where your money goes">
-      <header className="mb-4 flex flex-wrap items-center gap-x-2.5 gap-y-1">
-        <h2 className="flex items-center gap-1.5 text-[15px] font-semibold">
-          Where your money goes <InfoDot text="Each active subscription's share of your monthly spending." />
-        </h2>
-        <span className="cb-faint text-[12.5px]">{rows.length} active · {costFmt(total, currency)} / month</span>
-      </header>
-      <div className="grid items-center gap-6 lg:grid-cols-[230px_minmax(0,1fr)] lg:gap-10">
-        <div className="relative mx-auto aspect-square w-[210px] max-w-full lg:w-[230px]" onPointerLeave={() => setHovered(null)}>
-          <svg viewBox="0 0 120 120" className="h-full w-full -rotate-90" role="img" aria-label={`Spending split across ${rows.length} subscriptions`}>
-            <circle cx="60" cy="60" r={R} fill="none" stroke="var(--cb-well)" strokeWidth="14" />
-            {rows.map((r, i) => (
-              <motion.circle
-                key={r.sub.id}
-                cx="60" cy="60" r={R} fill="none"
-                stroke={shareColor(i)} strokeWidth={focus === i ? 17 : 14}
-                strokeDashoffset={-segs[i]!.start}
-                initial={{ strokeDasharray: `0 ${C}`, opacity: 1 }}
-                animate={{ strokeDasharray: `${segs[i]!.len} ${C - segs[i]!.len}`, opacity: focus === null || focus === i ? 1 : 0.3 }}
-                transition={{ strokeDasharray: { duration: 0.9, ease: EXPO, delay: 0.2 + i * 0.07 }, default: { duration: 0.25 } }}
-                style={{ cursor: "pointer", transition: "stroke-width .25s" }}
-                onPointerEnter={() => setHovered(i)}
-              />
-            ))}
-          </svg>
-          <div className="pointer-events-none absolute inset-0 grid place-content-center text-center">
-            <p className="cb-faint text-[11.5px]">{centerRow ? centerRow.sub.name : "Per year"}</p>
-            <p className="mt-0.5 text-[24px] font-semibold leading-none tracking-[-0.03em]">
-              {costFmt((centerRow ? centerRow.monthly : total) * 12, centerRow ? centerRow.sub.currency : currency, 0)}
-            </p>
-            <p className="cb-muted mt-1 text-[12px]">{centerRow ? `${Math.round(segs[focus!]!.share * 100)}% of your budget` : `${costFmt(total, currency)} / month`}</p>
-          </div>
-        </div>
-
-        <ul className="m-0 grid min-w-0 list-none gap-1 p-0" onPointerLeave={() => setHovered(null)}>
-          {rows.map((r, i) => {
-            const pct = (r.monthly / total) * 100;
-            return (
-              <li key={r.sub.id} className="min-w-0">
-                <button
-                  type="button"
-                  onPointerEnter={() => setHovered(i)}
-                  onFocus={() => setHovered(i)}
-                  onBlur={() => setHovered(null)}
-                  className={`grid w-full min-w-0 grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1.5 rounded-[12px] px-2.5 py-2 text-left ${focus === i ? "bg-[var(--cb-well)]" : ""} ${focus !== null && focus !== i ? "opacity-60" : ""}`}
-                >
-                  <SubscriptionLogo name={r.sub.name} className="h-7 w-7 shrink-0 rounded-[9px]" />
-                  <span className="min-w-0 truncate text-[13px] font-semibold">{r.sub.name}{i === 0 && rows.length > 1 && <em className="cb-faint ml-2 text-[11px] font-medium not-italic">most expensive</em>}</span>
-                  <span className="text-right text-[13px] font-semibold tabular-nums">{costFmt(r.monthly, r.sub.currency)}<span className="cb-faint font-medium"> / mo</span></span>
-                  <span className="col-span-3 flex items-center gap-3 pl-10">
-                    <span className="h-1.5 min-w-0 flex-1 overflow-hidden rounded-full bg-[var(--cb-well)]">
-                      <motion.span
-                        className="block h-full origin-left rounded-full"
-                        style={{ width: `${pct}%`, background: shareColor(i) }}
-                        initial={{ scaleX: 0 }}
-                        animate={{ scaleX: 1 }}
-                        transition={{ duration: 0.8, ease: EXPO, delay: 0.3 + i * 0.06 }}
-                      />
-                    </span>
-                    <span className="cb-faint w-9 text-right text-[12px] tabular-nums">{Math.round(pct)}%</span>
-                  </span>
-                </button>
-              </li>
-            );
-          })}
-        </ul>
-      </div>
-      {mixed && <p className="cb-faint mt-3 text-[11px]">Subscriptions in different currencies are not converted.</p>}
     </Land>
   );
 }
@@ -1138,7 +1055,7 @@ function AlternativePanel({ onAdd, subscriptions }: { onAdd: () => void; subscri
         )}
       </Land>
 
-      <Land i={1} className="cb-pane flex min-w-0 flex-col p-5 max-sm:p-4" label="Subscription costs">
+      <Land i={1} className="cb-pane flex min-w-0 flex-col p-5 max-sm:p-4" label="Spending forecast">
         <SubscriptionCostChart subscriptions={subscriptions} onAdd={onAdd} />
       </Land>
     </div>
@@ -1219,8 +1136,6 @@ function DashboardView({ storeName, onGo, toast, onAddSubscription, subscription
           </section>
 
           <AlternativePanel onAdd={onAddSubscription} subscriptions={subscriptions} />
-
-          <SpendingBreakdown subscriptions={subscriptions} />
         </div>
       </div>
 
