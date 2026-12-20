@@ -128,15 +128,16 @@ export function AuthPage({ mode }: { mode: Mode }) {
       <div className="grid min-h-[calc(100vh-1.5rem)] w-full grid-cols-1 overflow-hidden rounded-[16px] bg-black md:grid-cols-[1fr_1fr]">
         <AuthHeroPanel mode={mode} />
 
-        <section className="flex items-center justify-center px-4 py-8 sm:px-6 lg:px-8">
+        <section className="relative flex items-center justify-center px-4 py-8 sm:px-6 lg:px-8">
+          <Link
+            to="/"
+            aria-label="Return to landing page"
+            title="Return to landing page"
+            className="absolute left-5 top-5 inline-flex size-9 items-center justify-center rounded-full border border-[#303034] text-[#a6a6ac] transition-colors duration-300 hover:border-[#55555b] hover:bg-[#151518] hover:text-white sm:left-7 sm:top-7"
+          >
+            <span aria-hidden="true" className="text-lg leading-none">←</span>
+          </Link>
           <div className="w-full max-w-[340px]">
-            <Link
-              to="/"
-              className="mb-6 inline-flex items-center gap-2 text-[12px] font-medium text-[#a6a6ac] transition-colors duration-300 hover:text-white"
-            >
-              <span aria-hidden="true">←</span>
-              Back to home
-            </Link>
             <div className="mb-6 text-center">
               <h1 className="text-[23px] font-semibold tracking-[-0.035em] text-white sm:text-[25px]">
                 {copy[mode].title}
