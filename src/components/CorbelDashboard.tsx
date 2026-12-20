@@ -2625,14 +2625,26 @@ export default function CorbelDashboard({
   const [addOpen, setAddOpen] = useState(false);
   const [deleteTarget, setDeleteTarget] = useState<TrackedSubscription | null>(null);
   const [deleting, setDeleting] = useState(false);
-  const [confirmDelete, setConfirmDelete] = useState(false);
+  const [confirmText, setConfirmText] = useState("");
+  const [hoverSub, setHoverSub] = useState<{ sub: TrackedSubscription; top: number; left: number } | null>(null);
+  const hoverTimer = useRef<number | undefined>(undefined);
   const [editTarget, setEditTarget] = useState<TrackedSubscription | null>(null);
   const [tab, setTab] = useState<TabId>("overview");
   const sheetBtnRef = useRef<HTMLButtonElement | null>(null);
   const addBtnRef = useRef<HTMLButtonElement | null>(null);
   const closeSheet = useCallback(() => setMoreSheet(false), []);
   const closeAdd = useCallback(() => { setAddOpen(false); setEditTarget(null); }, []);
-  const closeManage = useCallback(() => { setDeleteTarget(null); setConfirmDelete(false); }, []);
+  const closeManage = useCallback(() => { setDeleteTarget(null); setConfirmText(""); }, []);
+  const showHover = useCallback((sub: TrackedSubscription, el: HTMLElement) => {
+    window.clearTimeout(hoverTimer.current);
+    const r = el.getBoundingClientRect();
+    setHoverSub({ sub, top: r.top + r.height / 2, left: r.right });
+  }, []);
+  const keepHover = useCallback(() => window.clearTimeout(hoverTimer.current), []);
+  const hideHover = useCallback(() => {
+    window.clearTimeout(hoverTimer.current);
+    hoverTimer.current = window.setTimeout(() => setHoverSub(null), 150);
+  }, []);
 
 
   const toast = useCallback((text: string) => {
@@ -2672,7 +2684,7 @@ export default function CorbelDashboard({
   }, []);
 
   const handleDeleteSubscription = useCallback(async () => {
-    if (!deleteTarget || deleting) return;
+    if (!deleteTarget || deleting || confirmText.trim().toLowerCase() !== "confirm") return;
     setDeleting(true);
     try {
       await deleteTrackedSubscription(deleteTarget.id);
@@ -2684,7 +2696,7 @@ export default function CorbelDashboard({
     } finally {
       setDeleting(false);
     }
-  }, [deleteTarget, deleting, toast, closeManage]);
+  }, [deleteTarget, deleting, confirmText, toast, closeManage]);
 
   const go = useCallback((v: View) => {
     setView(v);
@@ -2867,21 +2879,22 @@ export default function CorbelDashboard({
                   role="list"
                   aria-label="Your subscriptions"
                   className="hidden max-h-[min(34dvh,280px)] flex-col items-center gap-1 overflow-y-auto overscroll-contain py-1 lg:flex"
+                  onScroll={() => setHoverSub(null)}
                 >
                   {subscriptions.map((subscription) => (
                     <div key={subscription.id} role="listitem" className="contents">
                       <button
                         type="button"
-                        title={`${subscription.name} — click to edit or delete`}
-                        aria-label={`Manage ${subscription.name}`}
-                        aria-haspopup="dialog"
-                        onClick={() => setDeleteTarget(subscription)}
-                        className="group relative grid h-9 w-9 flex-none place-items-center rounded-xl transition-colors hover:bg-white/10"
+                        aria-label={`${subscription.name}: edit or delete`}
+                        aria-haspopup="menu"
+                        onMouseEnter={(e) => showHover(subscription, e.currentTarget)}
+                        onMouseLeave={hideHover}
+                        onFocus={(e) => showHover(subscription, e.currentTarget)}
+                        onBlur={hideHover}
+                        onClick={(e) => showHover(subscription, e.currentTarget)}
+                        className="relative grid h-9 w-9 flex-none place-items-center rounded-xl transition-colors hover:bg-white/10"
                       >
                         <SubscriptionLogo name={subscription.name} className="!h-8 !w-8 !rounded-[10px]" />
-                        <span aria-hidden="true" className="absolute inset-0 grid place-items-center rounded-xl bg-black/60 text-white opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100">
-                          <Pencil size={15} />
-                        </span>
                       </button>
                     </div>
                   ))}
@@ -3028,11 +3041,42 @@ export default function CorbelDashboard({
 
         <CorbelAddSubscriptionModal open={addOpen || editTarget !== null} onClose={closeAdd} triggerRef={addBtnRef} onSave={handleSaveSubscription} intro="never" editing={editTarget} />
 
-        {/* manage a subscription: edit it or delete it (with a confirmation) */}
+        {/* hover menu next to a subscription icon: edit or delete */}
+        <AnimatePresence>
+          {hoverSub && (
+            <motion.div
+              key="sub-hover-menu"
+              role="menu"
+              aria-label={hoverSub.sub.name}
+              className="fixed z-[70] hidden pl-3 lg:block"
+              style={{ top: hoverSub.top, left: hoverSub.left, translateY: "-50%" }}
+              initial={{ opacity: 0, x: -6 }}
+              animate={{ opacity: 1, x: 0 }}
+              exit={{ opacity: 0, transition: { duration: 0.1 } }}
+              transition={{ duration: 0.18 }}
+              onMouseEnter={keepHover}
+              onMouseLeave={hideHover}
+            >
+              <div className="cb-float flex items-center gap-2 rounded-[16px] p-1.5 pl-3">
+                <span className="max-w-[140px] truncate text-[12.5px] font-semibold">{hoverSub.sub.name}</span>
+                <button type="button" role="menuitem" className="cb-btn cb-btn-sm" onClick={() => { setEditTarget(hoverSub.sub); setHoverSub(null); }}>
+                  <Pencil size={13} aria-hidden="true" />
+                  Edit
+                </button>
+                <button type="button" role="menuitem" className="cb-btn cb-btn-sm" onClick={() => { setConfirmText(""); setDeleteTarget(hoverSub.sub); setHoverSub(null); }}>
+                  <Trash2 size={13} aria-hidden="true" />
+                  Delete
+                </button>
+              </div>
+            </motion.div>
+          )}
+        </AnimatePresence>
+
+        {/* delete a subscription: the word "confirm" must be typed */}
         <AnimatePresence>
           {deleteTarget && (
             <motion.div
-              key="manage-subscription"
+              key="delete-subscription"
               className="fixed inset-0 z-[95] grid place-items-center bg-black/40 p-4"
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
@@ -3040,50 +3084,41 @@ export default function CorbelDashboard({
               onClick={() => { if (!deleting) closeManage(); }}
               onKeyDown={(e) => { if (e.key === "Escape" && !deleting) closeManage(); }}
             >
-              <div
+              <form
                 role="alertdialog"
                 aria-modal="true"
-                aria-labelledby="manage-sub-title"
-                aria-describedby="manage-sub-desc"
+                aria-labelledby="delete-sub-title"
+                aria-describedby="delete-sub-desc"
                 className="cb-float w-full max-w-[360px] rounded-[22px] p-5"
                 onClick={(e) => e.stopPropagation()}
+                onSubmit={(e) => { e.preventDefault(); void handleDeleteSubscription(); }}
               >
                 <div className="flex items-center gap-3">
                   <SubscriptionLogo name={deleteTarget.name} className="h-10 w-10 shrink-0 rounded-[12px]" />
-                  <div className="min-w-0">
-                    <h2 id="manage-sub-title" className="truncate text-[15px] font-semibold">{confirmDelete ? `Delete ${deleteTarget.name}?` : deleteTarget.name}</h2>
-                    {!confirmDelete && <p className="cb-muted mt-0.5 text-[12px] tabular-nums">{new Intl.NumberFormat("en-US", { style: "currency", currency: deleteTarget.currency }).format(deleteTarget.amount)} / {deleteTarget.frequency}</p>}
-                  </div>
+                  <h2 id="delete-sub-title" className="min-w-0 truncate text-[15px] font-semibold">Delete {deleteTarget.name}?</h2>
                 </div>
-                {confirmDelete ? (
-                  <>
-                    <p id="manage-sub-desc" className="cb-muted mt-3 text-[13px] leading-relaxed">
-                      This subscription will be removed from your account. You can add it again later.
-                    </p>
-                    <div className="mt-5 flex justify-end gap-2">
-                      <button type="button" autoFocus className="cb-btn cb-btn-sm" disabled={deleting} onClick={() => setConfirmDelete(false)}>Cancel</button>
-                      <button type="button" className="cb-btn cb-btn-ink cb-btn-sm" disabled={deleting} onClick={handleDeleteSubscription}>
-                        {deleting ? <LoaderCircle size={14} className="animate-spin" aria-hidden="true" /> : <Trash2 size={14} aria-hidden="true" />}
-                        Delete
-                      </button>
-                    </div>
-                  </>
-                ) : (
-                  <>
-                    <p id="manage-sub-desc" className="sr-only">Edit or delete this subscription.</p>
-                    <div className="mt-5 flex justify-end gap-2">
-                      <button type="button" className="cb-btn cb-btn-sm" onClick={() => setConfirmDelete(true)}>
-                        <Trash2 size={14} aria-hidden="true" />
-                        Delete
-                      </button>
-                      <button type="button" autoFocus className="cb-btn cb-btn-ink cb-btn-sm" onClick={() => { setEditTarget(deleteTarget); closeManage(); }}>
-                        <Pencil size={14} aria-hidden="true" />
-                        Edit
-                      </button>
-                    </div>
-                  </>
-                )}
-              </div>
+                <p id="delete-sub-desc" className="cb-muted mt-3 text-[13px] leading-relaxed">
+                  This subscription will be removed from your account. Type <b className="text-[var(--cb-text)]">confirm</b> to delete it.
+                </p>
+                <input
+                  autoFocus
+                  value={confirmText}
+                  onChange={(e) => setConfirmText(e.target.value)}
+                  aria-label="Type confirm to delete"
+                  placeholder="confirm"
+                  autoComplete="off"
+                  spellCheck={false}
+                  disabled={deleting}
+                  className="cb-input mt-3"
+                />
+                <div className="mt-5 flex justify-end gap-2">
+                  <button type="button" className="cb-btn cb-btn-sm" disabled={deleting} onClick={closeManage}>Cancel</button>
+                  <button type="submit" className="cb-btn cb-btn-ink cb-btn-sm disabled:cursor-not-allowed disabled:opacity-40" disabled={deleting || confirmText.trim().toLowerCase() !== "confirm"}>
+                    {deleting ? <LoaderCircle size={14} className="animate-spin" aria-hidden="true" /> : <Trash2 size={14} aria-hidden="true" />}
+                    Delete
+                  </button>
+                </div>
+              </form>
             </motion.div>
           )}
         </AnimatePresence>
