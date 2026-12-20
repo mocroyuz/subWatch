@@ -9,6 +9,7 @@ export interface AuthService {
   signInWithGoogle(): Promise<void>
   requestPasswordReset(email: string): Promise<void>
   updatePassword(password: string): Promise<void>
+  updateAvatar?(file: File): Promise<User>
   logout(): Promise<void>
 }
 
@@ -89,6 +90,40 @@ export const supabaseAuthService: AuthService = {
 
     const { error } = await supabase.auth.updateUser({ password })
     if (error) throw error
+  },
+
+  async updateAvatar(file) {
+    const allowedTypes = ['image/jpeg', 'image/png', 'image/webp']
+    if (!allowedTypes.includes(file.type)) {
+      throw new Error('Choose a JPG, PNG or WebP image.')
+    }
+    if (file.size > 5 * 1024 * 1024) {
+      throw new Error('Profile photos must be 5 MB or less.')
+    }
+
+    const { data: userData, error: userError } = await supabase.auth.getUser()
+    if (userError) throw userError
+    if (!userData.user) throw new Error('You must be signed in to change your photo.')
+
+    const filePath = `${userData.user.id}/profile`
+    const { error: uploadError } = await supabase.storage
+      .from('avatars')
+      .upload(filePath, file, {
+        cacheControl: '3600',
+        contentType: file.type,
+        upsert: true,
+      })
+    if (uploadError) throw uploadError
+
+    const { data: publicUrlData } = supabase.storage.from('avatars').getPublicUrl(filePath)
+    const avatarUrl = `${publicUrlData.publicUrl}?v=${Date.now()}`
+    const { data, error } = await supabase.auth.updateUser({
+      data: { avatar_url: avatarUrl },
+    })
+    if (error) throw error
+    if (!data.user) throw new Error('Your photo was uploaded but the profile could not be refreshed.')
+
+    return mapUser(data.user)
   },
 
   async logout() {
