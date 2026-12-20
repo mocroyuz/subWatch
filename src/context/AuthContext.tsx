@@ -8,6 +8,7 @@ interface AuthContextValue {
   isLoading: boolean
   login: AuthService['login']
   signup: AuthService['signup']
+  signInWithGoogle: AuthService['signInWithGoogle']
   logout: () => Promise<void>
 }
 
@@ -47,21 +48,20 @@ export function AuthProvider({ children, service = supabaseAuthService }: AuthPr
     }
   }, [service])
 
-  const login = useCallback<AuthService['login']>(
-    async (input) => {
-      const next = await service.login(input)
-      setUser(next)
-      return next
-    },
-    [service],
-  )
+  const login = useCallback<AuthService['login']>(async (input) => {
+    const next = await service.login(input)
+    setUser(next)
+    return next
+  }, [service])
 
-  const signup = useCallback<AuthService['signup']>(
-    async (input) => {
-      const next = await service.signup(input)
-      if (next) setUser(next)
-      return next
-    },
+  const signup = useCallback<AuthService['signup']>(async (input) => {
+    const next = await service.signup(input)
+    if (next) setUser(next)
+    return next
+  }, [service])
+
+  const signInWithGoogle = useCallback<AuthService['signInWithGoogle']>(
+    () => service.signInWithGoogle(),
     [service],
   )
 
@@ -71,8 +71,8 @@ export function AuthProvider({ children, service = supabaseAuthService }: AuthPr
   }, [service])
 
   const value = useMemo(
-    () => ({ user, isAuthenticated: user !== null, isLoading, login, signup, logout }),
-    [user, isLoading, login, signup, logout],
+    () => ({ user, isAuthenticated: user !== null, isLoading, login, signup, signInWithGoogle, logout }),
+    [user, isLoading, login, signup, signInWithGoogle, logout],
   )
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>
