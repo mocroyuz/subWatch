@@ -1,74 +1,71 @@
 import type { User } from '../types'
+import { supabase } from '../lib/supabase'
 
-/**
- * Contract the UI depends on. The mock implementation below can be replaced
- * with a real backend (Supabase, Auth0, a custom API…) without touching components.
- */
 export interface AuthService {
-  getSession(): User | null
+  getSession(): Promise<User | null>
+  onAuthStateChange(callback: (user: User | null) => void): () => void
   login(input: { email: string; password: string; remember: boolean }): Promise<User>
-  signup(input: { name: string; email: string; password: string }): Promise<User>
+  signup(input: { name: string; email: string; password: string }): Promise<User | null>
   logout(): Promise<void>
 }
 
-const STORAGE_KEY = 'subwatch.session'
+function mapUser(user: {
+  id: string
+  email?: string
+  user_metadata?: Record<string, unknown>
+}): User {
+  const metadataName = user.user_metadata?.full_name
+  const email = user.email ?? ''
+  const fallbackName = email.split('@')[0]?.replace(/[._-]+/g, ' ') ?? 'SubWatch user'
 
-function readStorage(): User | null {
-  try {
-    const raw = window.localStorage.getItem(STORAGE_KEY) ?? window.sessionStorage.getItem(STORAGE_KEY)
-    return raw ? (JSON.parse(raw) as User) : null
-  } catch {
-    return null
+  return {
+    id: user.id,
+    name: typeof metadataName === 'string' && metadataName.trim() ? metadataName : fallbackName,
+    email,
   }
 }
 
-function writeStorage(user: User, remember: boolean) {
-  try {
-    const store = remember ? window.localStorage : window.sessionStorage
-    store.setItem(STORAGE_KEY, JSON.stringify(user))
-  } catch {
-    /* storage unavailable: the session simply won't persist */
-  }
-}
-
-function clearStorage() {
-  try {
-    window.localStorage.removeItem(STORAGE_KEY)
-    window.sessionStorage.removeItem(STORAGE_KEY)
-  } catch {
-    /* ignore */
-  }
-}
-
-const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
-
-function nameFromEmail(email: string): string {
-  const local = email.split('@')[0] ?? 'there'
-  return local
-    .split(/[._-]/)
-    .filter(Boolean)
-    .map((part) => part.charAt(0).toUpperCase() + part.slice(1))
-    .join(' ')
-}
-
-export const mockAuthService: AuthService = {
-  getSession: readStorage,
-
-  async login({ email, remember }) {
-    await wait(500)
-    const user: User = { id: 'user-1', name: nameFromEmail(email), email }
-    writeStorage(user, remember)
-    return user
+export const supabaseAuthService: AuthService = {
+  async getSession() {
+    const { data, error } = await supabase.auth.getSession()
+    if (error) throw error
+    return data.session?.user ? mapUser(data.session.user) : null
   },
 
-  async signup({ name, email }) {
-    await wait(600)
-    const user: User = { id: 'user-1', name, email }
-    writeStorage(user, true)
-    return user
+  onAuthStateChange(callback) {
+    const { data } = supabase.auth.onAuthStateChange((_event, session) => {
+      callback(session?.user ? mapUser(session.user) : null)
+    })
+    return () => data.subscription.unsubscribe()
+  },
+
+  async login({ email, password, remember }) {
+    window.localStorage.setItem('subwatch.remember', remember ? 'true' : 'false')
+    const { data, error } = await supabase.auth.signInWithPassword({
+      email: email.trim(),
+      password,
+    })
+    if (error) throw error
+    if (!data.user) throw new Error('Unable to sign in. Please try again.')
+    return mapUser(data.user)
+  },
+
+  async signup({ name, email, password }) {
+    window.localStorage.setItem('subwatch.remember', 'true')
+    const { data, error } = await supabase.auth.signUp({
+      email: email.trim(),
+      password,
+      options: {
+        data: { full_name: name.trim() },
+        emailRedirectTo: window.location.origin + '/login',
+      },
+    })
+    if (error) throw error
+    return data.session?.user ? mapUser(data.session.user) : null
   },
 
   async logout() {
-    clearStorage()
+    const { error } = await supabase.auth.signOut()
+    if (error) throw error
   },
 }
