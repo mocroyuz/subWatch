@@ -25,6 +25,7 @@ function mapUser(user: {
     id: user.id,
     name: typeof metadataName === 'string' && metadataName.trim() ? metadataName : fallbackName,
     email,
+    avatarUrl: typeof user.user_metadata?.avatar_url === "string" ? user.user_metadata.avatar_url : typeof user.user_metadata?.picture === "string" ? user.user_metadata.picture : undefined,
   }
 }
 
