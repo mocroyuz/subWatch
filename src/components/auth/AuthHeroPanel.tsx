@@ -25,7 +25,7 @@ export function AuthHeroPanel({ mode }: { mode: AuthMode }) {
         className="absolute inset-0"
         style={{
           background:
-            'radial-gradient(ellipse 135% 86% at 50% -16%, rgba(177,197,179,.96) 0%, rgba(108,139,112,.95) 23%, rgba(49,83,54,.96) 43%, #132615 62%, rgba(19,38,21,.55) 78%, transparent 91%), linear-gradient(180deg, #8ca590 0%, #132615 52%, #050705 100%)',
+            'radial-gradient(ellipse 112% 66% at 50% -12%, rgba(58,82,61,.64) 0%, rgba(43,66,46,.58) 30%, rgba(29,53,33,.88) 52%, rgba(19,38,21,.98) 68%, transparent 84%), linear-gradient(180deg, #132615 0%, #102013 48%, #050705 100%)',
         }}
       />
       <div aria-hidden="true" className="absolute inset-0 bg-gradient-to-b from-transparent via-[#071b10]/10 to-black/85" />
