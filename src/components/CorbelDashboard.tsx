@@ -408,6 +408,8 @@ function Logo({ className = "" }: { className?: string }) {
   );
 }
 
+interface Member { initials: string; name: string; hue: number }
+
 function Avatar({ m, size = 36, ring = false }: { m: Member; size?: number; ring?: boolean }) {
   return (
     <span
