@@ -1553,7 +1553,7 @@ function SettingsView({ theme, onTheme, user, toast }: {
               <div className="mt-5 flex flex-wrap items-center gap-4">
                 <span className="relative grid size-[68px] flex-none place-items-center overflow-hidden rounded-full bg-[var(--cb-pill)] text-[16px] font-bold tracking-[-.03em] text-[var(--cb-on-pill)] shadow-[0_5px_16px_-9px_rgba(0,0,0,.4)]">
                   {user?.avatarUrl ? (
-                    <img src={user.avatarUrl} alt={\`Profile photo of \${displayName}\`} referrerPolicy="no-referrer" className="h-full w-full object-cover" />
+                    <img src={user.avatarUrl} alt={`Profile photo of ${displayName}`} referrerPolicy="no-referrer" className="h-full w-full object-cover" />
                   ) : initials}
                 </span>
                 <div className="grid min-w-0 gap-1">
