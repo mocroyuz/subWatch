@@ -1456,10 +1456,11 @@ function ThemePicker({ value, onChange }: { value: CorbelTheme; onChange: (t: Co
             tabIndex={selected ? 0 : -1}
             onClick={() => onChange(id)}
             onKeyDown={onKey(index)}
-            className={`inline-flex min-w-[104px] items-center justify-center gap-2 rounded-lg px-4 py-2.5 text-[13px] font-medium transition-colors duration-200 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--cb-accent)] ${selected ? "bg-[var(--cb-float)] text-[var(--cb-text)] shadow-sm" : "text-[var(--cb-muted)] hover:text-[var(--cb-text)]"}`}
+            className={`inline-flex min-w-[104px] items-center justify-center gap-2 rounded-lg border px-4 py-2.5 text-[13px] font-semibold transition-colors duration-200 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--cb-accent)] ${selected ? "border-[var(--cb-pill)] bg-[var(--cb-pill)] text-[var(--cb-on-pill)] shadow-sm" : "border-transparent text-[var(--cb-muted)] hover:bg-[var(--cb-well)] hover:text-[var(--cb-text)]"}`}
           >
             <Icon size={15} strokeWidth={1.8} aria-hidden="true" />
             {label}
+            {selected && <Check size={14} strokeWidth={2.5} aria-label="Selected" />}
           </button>
         );
       })}
