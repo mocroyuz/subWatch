@@ -1486,7 +1486,7 @@ function SettingsView({ theme, onTheme, user, toast, onAvatarChange, onProfileSa
   const displayEmail = user?.email?.trim() || "—";
   const initials = initialsOf(displayName) || "U";
   const [profileDraft, setProfileDraft] = useState(() => {
-    const parts = displayName.split(/\\s+/).filter(Boolean);
+    const parts = displayName.split(/\s+/).filter(Boolean);
     return {
       firstName: user?.firstName ?? parts[0] ?? "",
       lastName: user?.lastName ?? parts.slice(1).join(" "),
@@ -1505,7 +1505,7 @@ function SettingsView({ theme, onTheme, user, toast, onAvatarChange, onProfileSa
   const [avatarSaving, setAvatarSaving] = useState(false);
 
   useEffect(() => {
-    const parts = (user?.name ?? "").trim().split(/\\s+/).filter(Boolean);
+    const parts = (user?.name ?? "").trim().split(/\s+/).filter(Boolean);
     const nextProfile = {
       firstName: user?.firstName ?? parts[0] ?? "",
       lastName: user?.lastName ?? parts.slice(1).join(" "),
