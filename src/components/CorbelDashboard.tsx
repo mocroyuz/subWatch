@@ -1409,10 +1409,6 @@ function Switch({ on, onChange, label }: { on: boolean; onChange: (v: boolean) =
   );
 }
 
-function Dots() {
-  return <div aria-hidden="true" className="my-5 h-0 border-t-2 border-dotted border-[var(--cb-line-2)]" />;
-}
-
 function Stack({ label, hint, children }: { label: string; hint?: string; children: ReactNode }) {
   return (
     <div className="grid gap-1.5">
