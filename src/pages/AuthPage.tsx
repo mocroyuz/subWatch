@@ -48,7 +48,7 @@ const socials = [
 ]
 
 export function AuthPage({ mode }: { mode: Mode }) {
-  const { login, signup } = useAuth()
+  const { login, signup, signInWithGoogle } = useAuth()
   const navigate = useNavigate()
   const location = useLocation()
   const redirectTo = (location.state as { from?: string } | null)?.from ?? '/app'
@@ -97,6 +97,17 @@ export function AuthPage({ mode }: { mode: Mode }) {
     } catch (error) {
       setNotice(error instanceof Error ? error.message : 'Something went wrong. Please try again.')
     } finally {
+      setSubmitting(false)
+    }
+  }
+
+  async function handleGoogleSignIn() {
+    setSubmitting(true)
+    setNotice(null)
+    try {
+      await signInWithGoogle()
+    } catch (error) {
+      setNotice(error instanceof Error ? error.message : 'Unable to continue with Google. Please try again.')
       setSubmitting(false)
     }
   }
@@ -223,8 +234,9 @@ export function AuthPage({ mode }: { mode: Mode }) {
                 <button
                   key={social.label}
                   type="button"
+                  disabled={submitting}
                   aria-label={`Continue with ${social.label}`}
-                  onClick={() => setNotice('Social sign-in is not available in this demo.')}
+                  onClick={() => social.label === 'Google' ? void handleGoogleSignIn() : setNotice('This sign-in option is not available yet.')}
                   className="flex h-9 items-center justify-center rounded-lg bg-[#d9d9dc] hover:bg-[#cfcfd3]"
                 >
                   {social.content}
@@ -244,7 +256,6 @@ export function AuthPage({ mode }: { mode: Mode }) {
                 {isLogin ? 'Sign up' : 'Log in'}
               </Link>
             </p>
-            {isLogin && <p className="mt-3 text-center text-[11px] text-[#9a9aa3]">Demo mode: any valid email and password works.</p>}
           </div>
         </div>
       </div>
