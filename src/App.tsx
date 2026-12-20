@@ -1,5 +1,6 @@
 import { BrowserRouter, Route, Routes } from 'react-router-dom'
 import { AppLayout } from './components/layout/AppLayout'
+import CorbelDashboard from './components/CorbelDashboard'
 import { GuestOnly, RequireAuth } from './components/layout/RouteGuards'
 import { SiteLayout } from './components/layout/SiteLayout'
 import { AuthProvider } from './context/AuthContext'
@@ -11,7 +12,6 @@ import { NotFoundPage } from './pages/NotFoundPage'
 import { AlternativesPage } from './pages/dashboard/AlternativesPage'
 import { AnalyticsPage } from './pages/dashboard/AnalyticsPage'
 import { CalendarPage } from './pages/dashboard/CalendarPage'
-import { DashboardPage } from './pages/dashboard/DashboardPage'
 import { NotificationsPage } from './pages/dashboard/NotificationsPage'
 import { PriceTrackerPage } from './pages/dashboard/PriceTrackerPage'
 import { SavingsPage } from './pages/dashboard/SavingsPage'
@@ -38,8 +38,8 @@ export default function App() {
             </Route>
 
             <Route path="app" element={<RequireAuth />}>
+              <Route index element={<CorbelDashboard />} />
               <Route element={<AppLayout />}>
-                <Route index element={<DashboardPage />} />
                 <Route path="subscriptions" element={<SubscriptionsPage />} />
                 <Route path="calendar" element={<CalendarPage />} />
                 <Route path="price-tracker" element={<PriceTrackerPage />} />
