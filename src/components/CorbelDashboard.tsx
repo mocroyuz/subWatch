@@ -2627,7 +2627,6 @@ export default function CorbelDashboard({
   const [deleting, setDeleting] = useState(false);
   const [confirmText, setConfirmText] = useState("");
   const [hoverSub, setHoverSub] = useState<{ sub: TrackedSubscription; top: number; left: number } | null>(null);
-  const hoverTimer = useRef<number | undefined>(undefined);
   const [editTarget, setEditTarget] = useState<TrackedSubscription | null>(null);
   const [tab, setTab] = useState<TabId>("overview");
   const sheetBtnRef = useRef<HTMLButtonElement | null>(null);
@@ -2635,15 +2634,9 @@ export default function CorbelDashboard({
   const closeSheet = useCallback(() => setMoreSheet(false), []);
   const closeAdd = useCallback(() => { setAddOpen(false); setEditTarget(null); }, []);
   const closeManage = useCallback(() => { setDeleteTarget(null); setConfirmText(""); }, []);
-  const showHover = useCallback((sub: TrackedSubscription, el: HTMLElement) => {
-    window.clearTimeout(hoverTimer.current);
+  const openSubMenu = useCallback((sub: TrackedSubscription, el: HTMLElement) => {
     const r = el.getBoundingClientRect();
     setHoverSub({ sub, top: r.top + r.height / 2, left: r.right });
-  }, []);
-  const keepHover = useCallback(() => window.clearTimeout(hoverTimer.current), []);
-  const hideHover = useCallback(() => {
-    window.clearTimeout(hoverTimer.current);
-    hoverTimer.current = window.setTimeout(() => setHoverSub(null), 150);
   }, []);
 
 
@@ -2882,19 +2875,19 @@ export default function CorbelDashboard({
                   onScroll={() => setHoverSub(null)}
                 >
                   {subscriptions.map((subscription) => (
-                    <div key={subscription.id} role="listitem" className="contents">
+                    <div key={subscription.id} role="listitem" className="group relative h-9 w-9 flex-none rounded-xl" title={subscription.name}>
+                      <span className="grid h-full w-full place-items-center rounded-xl">
+                        <SubscriptionLogo name={subscription.name} className="!h-8 !w-8 !rounded-[10px]" />
+                      </span>
                       <button
                         type="button"
-                        aria-label={`${subscription.name}: edit or delete`}
+                        aria-label={`${subscription.name}: more actions`}
                         aria-haspopup="menu"
-                        onMouseEnter={(e) => showHover(subscription, e.currentTarget)}
-                        onMouseLeave={hideHover}
-                        onFocus={(e) => showHover(subscription, e.currentTarget)}
-                        onBlur={hideHover}
-                        onClick={(e) => showHover(subscription, e.currentTarget)}
-                        className="relative grid h-9 w-9 flex-none place-items-center rounded-xl transition-colors hover:bg-white/10"
+                        aria-expanded={hoverSub?.sub.id === subscription.id}
+                        onClick={(e) => openSubMenu(subscription, e.currentTarget.parentElement ?? e.currentTarget)}
+                        className="absolute inset-0 grid place-items-center rounded-xl bg-black/60 text-white opacity-0 transition-opacity group-hover:opacity-100 focus-visible:opacity-100 aria-expanded:opacity-100"
                       >
-                        <SubscriptionLogo name={subscription.name} className="!h-8 !w-8 !rounded-[10px]" />
+                        <MoreHorizontal size={17} aria-hidden="true" />
                       </button>
                     </div>
                   ))}
@@ -3041,34 +3034,33 @@ export default function CorbelDashboard({
 
         <CorbelAddSubscriptionModal open={addOpen || editTarget !== null} onClose={closeAdd} triggerRef={addBtnRef} onSave={handleSaveSubscription} intro="never" editing={editTarget} />
 
-        {/* hover menu next to a subscription icon: edit or delete */}
+        {/* "…" menu next to a subscription icon: edit or delete */}
         <AnimatePresence>
           {hoverSub && (
-            <motion.div
-              key="sub-hover-menu"
-              role="menu"
-              aria-label={hoverSub.sub.name}
-              className="fixed z-[70] hidden pl-3 lg:block"
-              style={{ top: hoverSub.top, left: hoverSub.left, translateY: "-50%" }}
-              initial={{ opacity: 0, x: -6 }}
-              animate={{ opacity: 1, x: 0 }}
-              exit={{ opacity: 0, transition: { duration: 0.1 } }}
-              transition={{ duration: 0.18 }}
-              onMouseEnter={keepHover}
-              onMouseLeave={hideHover}
-            >
-              <div className="cb-float flex items-center gap-2 rounded-[16px] p-1.5 pl-3">
-                <span className="max-w-[140px] truncate text-[12.5px] font-semibold">{hoverSub.sub.name}</span>
-                <button type="button" role="menuitem" className="cb-btn cb-btn-sm" onClick={() => { setEditTarget(hoverSub.sub); setHoverSub(null); }}>
-                  <Pencil size={13} aria-hidden="true" />
+            <div key="sub-menu-layer" className="hidden lg:block">
+              <div className="fixed inset-0 z-[69]" onClick={() => setHoverSub(null)} aria-hidden="true" />
+              <motion.div
+                role="menu"
+                aria-label={hoverSub.sub.name}
+                className="cb-float fixed z-[70] grid min-w-[168px] gap-0.5 rounded-[16px] p-1.5"
+                style={{ top: hoverSub.top, left: hoverSub.left + 12, translateY: "-50%" }}
+                initial={{ opacity: 0, x: -6 }}
+                animate={{ opacity: 1, x: 0 }}
+                exit={{ opacity: 0, transition: { duration: 0.1 } }}
+                transition={{ duration: 0.18 }}
+                onKeyDown={(e) => { if (e.key === "Escape") setHoverSub(null); }}
+              >
+                <p className="cb-muted truncate px-2.5 pb-1 pt-1.5 text-[11.5px] font-semibold">{hoverSub.sub.name}</p>
+                <button type="button" role="menuitem" autoFocus className="flex h-9 items-center gap-2.5 rounded-[10px] px-2.5 text-left text-[13px] font-semibold transition-colors hover:bg-[var(--cb-well)]" onClick={() => { setEditTarget(hoverSub.sub); setHoverSub(null); }}>
+                  <Pencil size={14} aria-hidden="true" />
                   Edit
                 </button>
-                <button type="button" role="menuitem" className="cb-btn cb-btn-sm" onClick={() => { setConfirmText(""); setDeleteTarget(hoverSub.sub); setHoverSub(null); }}>
-                  <Trash2 size={13} aria-hidden="true" />
+                <button type="button" role="menuitem" className="flex h-9 items-center gap-2.5 rounded-[10px] px-2.5 text-left text-[13px] font-semibold text-[var(--cb-down)] transition-colors hover:bg-[var(--cb-well)]" onClick={() => { setConfirmText(""); setDeleteTarget(hoverSub.sub); setHoverSub(null); }}>
+                  <Trash2 size={14} aria-hidden="true" />
                   Delete
                 </button>
-              </div>
-            </motion.div>
+              </motion.div>
+            </div>
           )}
         </AnimatePresence>
 
