@@ -435,6 +435,8 @@ function Avatar({ m, size = 36, ring = false }: { m: Member; size?: number; ring
 /** A figure that counts to its value, through a formatter, from where it is. */
 function Count({ value, format, duration = 1.2, delay = 0, className }: { value: number; format: (n: number) => string; duration?: number; delay?: number; className?: string }) {
   const reduce = useReducedMotion();
+  const navigate = useNavigate();
+  const { user, logout } = useAuth();
   const mv = useMotionValue(0);
   const text = useTransform(mv, (v) => format(v));
   useEffect(() => {
@@ -2557,6 +2559,8 @@ export default function CorbelDashboard({
   const [orders, setOrders] = useState<Order[]>(SEED_ORDERS);
   const [openOrder, setOpenOrder] = useState<string | null>(null);
   const [bell, setBell] = useState(false);
+  const [profileMenu, setProfileMenu] = useState(false);
+  const [isSigningOut, setIsSigningOut] = useState(false);
   const [unread, setUnread] = useState<Set<string>>(() => new Set(["n1", "n2", "n3"]));
   const [toasts, setToasts] = useState<{ id: number; text: string }[]>([]);
   const [live, setLive] = useState(1284);
@@ -2641,6 +2645,20 @@ export default function CorbelDashboard({
     window.addEventListener("pointerdown", onDown);
     return () => { window.removeEventListener("keydown", onKey); window.removeEventListener("pointerdown", onDown); };
   }, [bell]);
+
+  const handleLogout = async () => {
+    if (isSigningOut) return;
+    setIsSigningOut(true);
+    try {
+      await logout();
+      navigate("/login", { replace: true });
+    } catch (error) {
+      toast(error instanceof Error ? error.message : "Unable to sign out. Please try again.");
+    } finally {
+      setIsSigningOut(false);
+      setProfileMenu(false);
+    }
+  };
 
   const openOrders = orders.filter(isOpen).length;
   const unreadN = unread.size;
@@ -2731,6 +2749,51 @@ export default function CorbelDashboard({
                   </button>
                 </div>
               ))}
+
+              <span className="mx-1 my-2.5 hidden h-px w-auto bg-white/15 lg:block" aria-hidden="true" />
+              <div className="relative">
+                <button
+                  type="button"
+                  onClick={() => { setBell(false); setProfileMenu((open) => !open); }}
+                  aria-label="Open account menu"
+                  aria-expanded={profileMenu}
+                  aria-haspopup="menu"
+                  className="cb-dock-btn"
+                >
+                  <span className="grid h-7 w-7 place-items-center rounded-full bg-white/15 text-[10px] font-bold text-white ring-1 ring-white/25">
+                    {initialsOf(user?.name || ownerName) || <UserRound size={15} />}
+                  </span>
+                  <span className="cb-tipr">Account</span>
+                </button>
+                <AnimatePresence>
+                  {profileMenu && (
+                    <motion.div
+                      role="menu"
+                      aria-label="Account"
+                      className="cb-float absolute bottom-[calc(100%+10px)] left-1/2 z-50 min-w-[210px] -translate-x-1/2 overflow-hidden rounded-[16px] p-1.5 text-[var(--cb-text)] lg:bottom-0 lg:left-[calc(100%+12px)] lg:translate-x-0"
+                      initial={{ opacity: 0, y: 6, scale: 0.97 }}
+                      animate={{ opacity: 1, y: 0, scale: 1 }}
+                      exit={{ opacity: 0, y: 4, scale: 0.98 }}
+                      transition={{ duration: 0.18 }}
+                    >
+                      <div className="border-b border-[var(--cb-line)] px-3 py-2.5">
+                        <b className="block truncate text-[13px]">{user?.name || ownerName}</b>
+                        <span className="cb-faint block truncate text-[11px]">{user?.email || ""}</span>
+                      </div>
+                      <button
+                        type="button"
+                        role="menuitem"
+                        onClick={handleLogout}
+                        disabled={isSigningOut}
+                        className="mt-1 flex w-full items-center gap-2.5 rounded-[10px] px-3 py-2.5 text-left text-[13px] font-semibold transition-colors hover:bg-[var(--cb-well)] disabled:cursor-wait disabled:opacity-60"
+                      >
+                        <LogOut size={15} aria-hidden="true" />
+                        {isSigningOut ? "Signing out…" : "Sign out"}
+                      </button>
+                    </motion.div>
+                  )}
+                </AnimatePresence>
+              </div>
 
               {/* notifications */}
               <AnimatePresence>
