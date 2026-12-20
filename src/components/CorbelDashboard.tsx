@@ -2847,12 +2847,12 @@ export default function CorbelDashboard({
                 </div>
               ))}
 
-              <span className="mx-1 my-2.5 hidden h-px w-auto bg-white/15 lg:block" aria-hidden="true" />
+              <span className="mx-1 my-2.5 h-6 w-px bg-white/15 lg:my-1 lg:h-px lg:w-auto" aria-hidden="true" />
               {subscriptions.length > 0 && (
                 <div
                   role="list"
                   aria-label="Your subscriptions"
-                  className="hidden max-h-[min(34dvh,280px)] flex-col items-center gap-1 overflow-y-auto overscroll-contain py-1 lg:flex"
+                  className="flex max-h-[min(34dvh,280px)] flex-col items-center gap-1 overflow-y-auto overscroll-contain py-1 max-lg:max-h-none max-lg:flex-row max-lg:overflow-visible lg:flex"
                   onScroll={() => setHoverSub(null)}
                 >
                   {subscriptions.map((subscription) => (
