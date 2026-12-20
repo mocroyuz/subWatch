@@ -127,7 +127,7 @@ export function DashboardPage() {
             <Link to="/app/analytics" className="text-xs font-semibold text-ink-2 hover:text-ink">Details <ArrowRight size={13} className="ml-1 inline" /></Link>
           </div>
           <div className="my-6 flex items-center justify-center">
-            <div className="relative grid size-40 place-items-center rounded-full" style={{ background: `conic-gradient(${categoryRows.map(([name, value], i) => {
+            <div className="relative grid size-40 place-items-center rounded-full" style={{ background: `conic-gradient(${categoryRows.map(([, value], i) => {
               const total = categoryRows.reduce((sum, row) => sum + row[1], 0) || 1
               const start = categoryRows.slice(0, i).reduce((sum, row) => sum + row[1], 0) / total * 100
               const end = start + value / total * 100
