@@ -25,14 +25,17 @@ interface CorbelAddSubscriptionModalProps {
   intro?: IntroMode;
 }
 
-const STORAGE_KEY = "subwatch-subscriptions";
+export const SUBSCRIPTIONS_STORAGE_KEY = "subwatch-subscriptions";
+export const SUBSCRIPTIONS_UPDATED_EVENT = "subwatch-subscriptions-updated";
+const STORAGE_KEY = SUBSCRIPTIONS_STORAGE_KEY;
 const SEEN_KEY = "subwatch-onboarding-seen";
 const CUSTOM_ID = "__custom__";
 
 const SERVICES = [
-  "Netflix", "Spotify", "Deezer", "YouTube Premium", "Disney+", "Amazon Prime",
-  "iCloud+", "ChatGPT Plus", "Claude Pro", "Adobe Creative Cloud", "Xbox Game Pass",
-  "PlayStation Plus", "Dropbox", "Notion", "Audible", "Fitness Park", "Basic-Fit", "Keepcool",
+  "Netflix", "Crunchyroll", "Spotify", "Deezer", "YouTube Premium", "Disney+", "Amazon Prime",
+  "iCloud+", "Google One", "Dropbox", "ChatGPT Plus", "Claude Pro", "Gemini Advanced",
+  "Adobe Creative Cloud", "Canva Pro", "Xbox Game Pass", "PlayStation Plus",
+  "Notion", "Obsidian", "Audible", "Storytel", "Fitness Park", "Basic-Fit", "Keepcool",
 ] as const;
 
 const CURRENCIES = [
@@ -475,6 +478,7 @@ export function CorbelAddSubscriptionModal({
     } catch {
       // Le stockage local peut être indisponible : la confirmation reste affichée.
     }
+    window.dispatchEvent(new Event(SUBSCRIPTIONS_UPDATED_EVENT));
 
     setResult({ entry, replaced });
     setDirection(1);
