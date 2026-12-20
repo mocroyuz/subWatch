@@ -1126,14 +1126,16 @@ function AlternativePanel({ onAdd }: { onAdd: () => void }) {
     const items: { current: string; alternative: string; note: string }[] = [];
     for (const subscription of subscriptions) {
       const currentKey = subscription.name.trim().toLowerCase();
-      for (const option of ALTERNATIVE_OPTIONS[currentKey] ?? []) {
-        const alternativeKey = option.name.toLowerCase();
-        const key = `${currentKey}::${alternativeKey}`;
-        if (seen.has(key) || subscriptions.some((saved) => saved.name.trim().toLowerCase() === alternativeKey)) continue;
-        seen.add(key);
-        items.push({ current: subscription.name, alternative: option.name, note: option.note });
-        if (items.length === 3) return items;
-      }
+      const option = (ALTERNATIVE_OPTIONS[currentKey] ?? []).find((candidate) =>
+        !subscriptions.some((saved) => saved.name.trim().toLowerCase() === candidate.name.toLowerCase()),
+      );
+      if (!option) continue;
+      const alternativeKey = option.name.toLowerCase();
+      const key = `${currentKey}::${alternativeKey}`;
+      if (seen.has(key)) continue;
+      seen.add(key);
+      items.push({ current: subscription.name, alternative: option.name, note: option.note });
+      if (items.length === 3) return items;
     }
     return items;
   }, [subscriptions]);
