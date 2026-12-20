@@ -1573,13 +1573,11 @@ function SettingsView({ theme, onTheme, user, toast, onAvatarChange }: {
     <div className="w-full py-4 lg:py-6">
       <div className="mx-auto w-full max-w-[960px]">
         <header className="mb-7">
-          <p className="mb-2 text-[10px] font-bold uppercase tracking-[.18em] text-[var(--cb-faint)]">Account preferences</p>
           <h1 className="text-[clamp(27px,3vw,34px)] font-semibold tracking-[-.045em]">Settings</h1>
           <p className="cb-faint mt-1.5 max-w-[480px] text-[13.5px]">Manage your profile, notification preferences and appearance.</p>
         </header>
 
-        <div className="rounded-[26px] bg-[var(--cb-float)] p-5 shadow-[0_24px_70px_-54px_rgba(0,0,0,.42)] sm:p-7 lg:p-9">
-          <div className="grid gap-8 sm:gap-9">
+        <div className="grid gap-8 sm:gap-9">
             <section aria-labelledby="settings-profile">
               <header className="flex items-start gap-3.5">
                 <span className="grid size-10 flex-none place-items-center rounded-[13px] bg-[var(--cb-glass-2)] text-[var(--cb-muted)]">
@@ -1726,8 +1724,6 @@ function SettingsView({ theme, onTheme, user, toast, onAvatarChange }: {
                 </button>
               </div>
             </footer>
-          </div>
-        </div>
       </div>
     </div>
   );
