@@ -1035,7 +1035,7 @@ function AlternativePanel({ onAdd, subscriptions, scope }: { onAdd: () => void; 
       >
         <div className="mb-4 flex items-center justify-between gap-3">
           <div className="min-w-0">
-            <h2 className="text-[15px] font-semibold tracking-[-.035em] text-ink">Active apps</h2>
+            <h2 className="text-[15px] font-semibold tracking-[-.035em] text-[var(--cb-text)]">Active apps</h2>
             <p className="cb-muted mt-1 text-[11px]">{activeSubscriptions.length} active</p>
           </div>
           <button
@@ -1053,13 +1053,13 @@ function AlternativePanel({ onAdd, subscriptions, scope }: { onAdd: () => void; 
             {activeSubscriptions.map((subscription) => (
               <li key={subscription.id} className="flex min-w-0 items-center gap-2.5 py-3 first:pt-1 last:pb-1">
                 <SubscriptionLogo name={subscription.name} className="h-8 w-8 shrink-0 rounded-[10px]" />
-                <span className="min-w-0 truncate text-[12px] font-medium text-ink">{subscription.name}</span>
+                <span className="min-w-0 truncate text-[12px] font-medium text-[var(--cb-text)]">{subscription.name}</span>
               </li>
             ))}
           </ul>
         ) : (
           <div className="flex flex-1 flex-col items-start justify-center py-8">
-            <p className="text-[13px] font-medium text-ink">No active subscriptions</p>
+            <p className="text-[13px] font-medium text-[var(--cb-text)]">No active subscriptions</p>
             <p className="cb-muted mt-1.5 text-[11px]">Add an app to start tracking your subscriptions.</p>
             <button type="button" onClick={onAdd} className="cb-btn cb-btn-ink mt-4">
               Add subscription <ArrowRight size={13} aria-hidden="true" />
