@@ -57,7 +57,7 @@ export function AuthHeroPanel({ mode }: { mode: AuthMode }) {
             >
               <span
                 className={`flex size-5 shrink-0 items-center justify-center rounded-full text-[10px] font-semibold ${
-                  index === 0 ? 'bg-[#17131d] text-white' : 'bg-white/15 text-white/80'
+                  index === 0 ? 'bg-[#132615] text-white' : 'bg-white/15 text-white/80'
                 }`}
               >
                 {index + 1}
