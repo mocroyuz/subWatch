@@ -111,7 +111,6 @@ const BACK: [number, number, number, number] = [0.22, 1, 0.36, 1];
 /* ── formatters ─────────────────────────────────────────────────────────── */
 const money = (n: number) => `$${Math.round(n).toLocaleString("en-US")}`;
 const money2 = (n: number) => `$${n.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
-const moneyK = (n: number) => `$${(n / 1000).toFixed(1)}k`;
 const num = (n: number) => Math.round(n).toLocaleString("en-US");
 const pct = (n: number, d = 0) => `${(n * 100).toFixed(d)}%`;
 const initialsOf = (name: string) =>
@@ -149,12 +148,6 @@ function revenue(scope: Scope, year: "cur" | "prev"): number[] {
   if (scope !== "all") return REV[scope][year].slice();
   return REV.online[year].map((v, i) => +(v + (REV.store[year][i] ?? 0)).toFixed(1));
 }
-function axisMax(s: Scope) {
-  const top = Math.max(...revenue(s, "cur"), ...revenue(s, "prev")) * 1.04;
-  const step = [5, 10, 15, 20, 25, 30].find((st) => st * 4 >= top) ?? 30;
-  return step * 4;
-}
-const AOV: Record<Scope, number> = { all: 71, online: 64, store: 86 };
 const KPI: Record<Scope, { active: number; activeD: number; units: number; unitsD: number; conv: number; convD: number; score: number; scoreD: number; note: [string, string] }> = {
   all: { active: 48320, activeD: 0.142, units: 3842, unitsD: 0.064, conv: 0.048, convD: -0.002, score: 86, scoreD: 3, note: ["Ahead of plan", "Both channels beat last month. Online did most of the lifting."] },
   online: { active: 31140, activeD: 0.186, units: 2316, unitsD: 0.098, conv: 0.039, convD: -0.004, score: 91, scoreD: 6, note: ["Online is carrying the quarter", "Mobile checkout is converting better since the new payment page."] },
@@ -660,19 +653,6 @@ function Land({ i = 0, className = "", children, as = "section", label }: { i?: 
   );
 }
 
-function useSize<T extends HTMLElement>() {
-  const ref = useRef<T>(null);
-  const [size, setSize] = useState({ w: 0, h: 0 });
-  useEffect(() => {
-    const el = ref.current;
-    if (!el) return;
-    const ro = new ResizeObserver(([e]) => { if (e) setSize({ w: e.contentRect.width, h: e.contentRect.height }); });
-    ro.observe(el);
-    return () => ro.disconnect();
-  }, []);
-  return [ref, size] as const;
-}
-
 /* =========================================================================
    Dashboard
    ========================================================================= */
@@ -835,164 +815,145 @@ function Gauge({ score, scoreD }: { score: number; scoreD: number }) {
   );
 }
 
-function RevenueChart({ scope }: { scope: Scope }) {
-  const [year, setYear] = useState<"cur" | "prev">("cur");
-  const [pinned, setPinned] = useState(MONTH);
-  const [shown, setShown] = useState(MONTH);
-  const [capKey, setCapKey] = useState(0);
-  const [entered, setEntered] = useState(false);
-  const [plotRef, plot] = useSize<HTMLDivElement>();
-  const colsRef = useRef<HTMLDivElement>(null);
-  const btns = useRef<(HTMLButtonElement | null)[]>([]);
-  const reduce = useReducedMotion();
-  useEffect(() => { const t = window.setTimeout(() => setEntered(true), reduce ? 0 : 1500); return () => window.clearTimeout(t); }, [reduce]);
-  const data = revenue(scope, year), prev = revenue(scope, "prev"), cur = revenue(scope, "cur");
-  const max = axisMax(scope);
-  const isFc = (i: number) => year === "cur" && i > MONTH;
-  const done = data.filter((_, i) => !isFc(i));
-  const avg = done.reduce((a, b) => a + b, 0) / done.length;
-  const total = done.reduce((a, b) => a + b, 0) * 1000;
-  const yr = year === "cur" ? YEAR : YEAR - 1;
-  const v = data[shown] ?? 0;
-  const yoy = year === "cur" ? ((cur[shown] ?? 0) - (prev[shown] ?? 1)) / (prev[shown] ?? 1) : null;
-  const H = plot.h || 238;
-  const barTop = (H * fillY(v, max)) / 100;
-  const tipY = Math.max(-10, barTop - 96 - 14);
-  const nearest = (x: number) => {
-    const box = colsRef.current?.getBoundingClientRect();
-    if (!box || !box.width) return shown;
-    return Math.max(0, Math.min(11, Math.floor(((x - box.left) / box.width) * 12)));
-  };
-  const onKey = (i: number) => (e: ReactKeyboardEvent<HTMLButtonElement>) => {
-    const n = e.key === "ArrowRight" ? i + 1 : e.key === "ArrowLeft" ? i - 1 : e.key === "Home" ? 0 : e.key === "End" ? 11 : -1;
-    if (n < 0 || n > 11) return;
-    e.preventDefault();
-    setPinned(n); setShown(n);
-    btns.current[n]?.focus();
-  };
-  const glide = entered ? { duration: 0.55, ease: EXPO } : { duration: 0.7, ease: EXPO, delay: 1.5 };
+/* ── Subscription costs: one straight line per active subscription, at its monthly price ─ */
+const MONTHLY_FACTOR: Record<TrackedSubscription["frequency"], number | null> = {
+  weekly: 52 / 12, monthly: 1, quarterly: 1 / 3, yearly: 1 / 12, one_time: null,
+};
+const FREQ_LABEL: Record<TrackedSubscription["frequency"], string> = {
+  weekly: "weekly", monthly: "monthly", quarterly: "every 3 months", yearly: "yearly", one_time: "one time",
+};
+const costFmt = (n: number, currency: string, digits = 2) =>
+  new Intl.NumberFormat("en-US", { style: "currency", currency, minimumFractionDigits: 0, maximumFractionDigits: digits }).format(n);
+const niceMax = (top: number) => {
+  const target = top * 1.12;
+  const mag = 10 ** Math.floor(Math.log10(target));
+  return ([1, 1.5, 2, 2.5, 3, 4, 5, 6, 8, 10].map((m) => m * mag).find((v) => v >= target)) ?? target;
+};
+
+function SubscriptionCostChart({ subscriptions, onAdd }: { subscriptions: TrackedSubscription[]; onAdd: () => void }) {
+  const [hovered, setHovered] = useState<number | null>(null);
+  const rows = useMemo(
+    () =>
+      subscriptions
+        .filter((s) => s.status === "active")
+        .flatMap((s) => {
+          const f = MONTHLY_FACTOR[s.frequency];
+          return f === null ? [] : [{ sub: s, monthly: s.amount * f }];
+        })
+        .sort((x, y) => y.monthly - x.monthly),
+    [subscriptions],
+  );
+
+  if (rows.length === 0) {
+    return (
+      <div className="flex min-h-[238px] flex-1 flex-col items-start justify-center py-8">
+        <h2 className="text-[15px] font-semibold">Subscription costs</h2>
+        <p className="cb-muted mt-2 text-[12.5px]">Add a subscription to see how much each one costs.</p>
+        <button type="button" onClick={onAdd} className="cb-btn cb-btn-ink mt-4">
+          Add subscription <ArrowRight size={13} aria-hidden="true" />
+        </button>
+      </div>
+    );
+  }
+
+  const currency = rows[0]!.sub.currency;
+  const mixed = rows.some((r) => r.sub.currency !== currency);
+  const top = rows[0]!;
+  const total = rows.reduce((sum, r) => sum + r.monthly, 0);
+  const max = niceMax(top.monthly);
+  const shown = hovered ?? 0;
+  const cur = rows[shown]!;
+  const n = rows.length;
+  const slot = (i: number) => ((i + 0.5) / n) * 100;
+  const tipShift = n > 1 ? 10 + (shown / (n - 1)) * 80 : 50;
+  const digits = max < 5 ? 2 : 0;
+
   return (
     <div className="flex min-h-0 flex-1 flex-col">
       <header className="mb-3.5 flex min-h-8 flex-wrap items-center gap-x-2.5 gap-y-1">
-        <h2 className="flex items-center gap-1.5 text-[15px] font-semibold">Revenue <InfoDot text={`Monthly revenue. November and December ${YEAR} are the forecast.`} /></h2>
-        <span className="cb-faint text-[12.5px] max-sm:order-3 max-sm:w-full">{money(total)} {year === "cur" ? "so far this year" : `in ${YEAR - 1}`}</span>
-        <div className="ml-auto">
-          <Segmented small label="Year" items={[{ id: "prev", label: String(YEAR - 1) }, { id: "cur", label: String(YEAR) }]} value={year} onChange={(y) => setYear(y as "cur" | "prev")} />
-        </div>
+        <h2 className="flex items-center gap-1.5 text-[15px] font-semibold">
+          Subscription costs <InfoDot text="Monthly cost of each active subscription. Weekly, quarterly and yearly plans are converted to a monthly price." />
+        </h2>
+        <span className="cb-faint text-[12.5px] max-sm:order-3 max-sm:w-full">
+          Most expensive: {top.sub.name} · {costFmt(top.monthly, top.sub.currency)} / month
+        </span>
+        <span className="cb-delta ml-auto">{costFmt(total, currency)} / month</span>
       </header>
-      <div className="relative flex flex-1 flex-col pb-7">
-        <div ref={plotRef} className="relative min-h-[238px] flex-1 max-sm:min-h-[210px]">
-          {/* y axis: five dashed lines, labels count to the new scale */}
+
+      <div className="relative flex flex-1 flex-col pb-1">
+        <div className="relative min-h-[238px] flex-1 max-sm:min-h-[210px]">
+          {/* y axis: five dashed lines */}
           <div className="absolute inset-0 flex flex-col justify-between" aria-hidden="true">
             {Array.from({ length: 5 }, (_, i) => (
               <div key={i} className="relative h-0 pl-11 max-sm:pl-[38px]">
-                <motion.i className="block origin-left border-t border-dashed border-[var(--cb-line-2)]" initial={{ scaleX: 0 }} animate={{ scaleX: 1 }} transition={{ duration: 1.1, ease: EXPO, delay: 0.55 + i * 0.06 }} />
+                <i className="block border-t border-dashed border-[var(--cb-line-2)]" />
                 <span className="cb-faint absolute left-0 -top-2 w-9 text-right text-[11px] max-sm:w-8">
-                  <Count value={max * (1 - i / 4)} format={(n) => (n < 0.5 ? "$0" : `$${Math.round(n)}k`)} duration={0.9} />
+                  {costFmt(max * (1 - i / 4), currency, digits)}
                 </span>
               </div>
             ))}
           </div>
-          {/* the dashed average line */}
-          <motion.div
-            className="pointer-events-none absolute left-11 right-0 top-0 z-[2] h-0 border-t-[1.5px] border-dashed border-[var(--cb-c4)] max-sm:left-[38px]"
-            initial={{ opacity: 0, y: H }}
-            animate={{ opacity: 1, y: H * (1 - avg / max) }}
-            transition={{ duration: 1, ease: EXPO, delay: entered ? 0.15 : 1.3 }}
-            aria-hidden="true"
-          >
-            <span className="absolute -top-[21px] right-0 rounded-md bg-[var(--cb-sea-soft)] px-[7px] py-px text-[11px] font-semibold text-[var(--cb-sea)]">avg {moneyK(avg * 1000)}</span>
-          </motion.div>
+
           <div
-            ref={colsRef}
             role="group"
-            aria-label={`Monthly revenue, ${yr}. Use the arrow keys to read each month.`}
-            className="absolute inset-y-0 left-11 right-0 grid grid-cols-12 max-sm:left-[38px]"
-            onPointerMove={(e) => { if (e.pointerType === "mouse") { const i = nearest(e.clientX); if (i !== shown) setShown(i); } }}
-            onPointerLeave={(e) => { if (e.pointerType === "mouse") setShown(pinned); }}
-            onClick={(e) => { const i = nearest(e.clientX); setPinned(i); setShown(i); setCapKey((k) => k + 1); }}
+            aria-label="Monthly cost of each subscription, most expensive first"
+            className="absolute inset-y-0 left-11 right-0 max-sm:left-[38px]"
+            onPointerLeave={() => setHovered(null)}
           >
-            {/* the lens: one highlighted bar that glides between months */}
-            <motion.div
-              className="pointer-events-none absolute inset-y-0 left-0 z-[1] flex justify-center"
-              style={{ width: "calc(100% / 12)" }}
-              initial={{ x: "0%", opacity: 0 }}
-              animate={{ x: `${shown * 100}%`, opacity: 1 }}
-              transition={{ x: glide, opacity: { duration: 0.3, delay: entered ? 0 : 1.4 } }}
-              aria-hidden="true"
-            >
-              <span className="relative h-full w-[min(30px,66%)] overflow-hidden rounded-full">
-                <motion.span
-                  className={`cb-lens absolute inset-0 rounded-full ${isFc(shown) ? "is-fc" : ""}`}
-                  initial={{ y: "100%" }}
-                  animate={{ y: `${fillY(v, max)}%` }}
-                  transition={entered ? { duration: 0.6, ease: EXPO } : { duration: 0.8, ease: EXPO, delay: 1.5 }}
+            {rows.map((r, i) => {
+              const y = (r.monthly / max) * 100;
+              const on = i === shown;
+              return (
+                <motion.i
+                  key={`line-${r.sub.id}`}
+                  aria-hidden="true"
+                  className={`pointer-events-none absolute left-0 right-0 origin-left rounded-full ${on ? "z-[2] h-[3px] bg-[var(--cb-primary)]" : "h-[2px] bg-[var(--cb-line-2)]"}`}
+                  style={{ bottom: `calc(${y}% - 1px)` }}
+                  initial={{ scaleX: 0 }}
+                  animate={{ scaleX: 1 }}
+                  transition={{ duration: 0.9, ease: EXPO, delay: 0.3 + i * 0.07 }}
+                />
+              );
+            })}
+            {rows.map((r, i) => {
+              const y = (r.monthly / max) * 100;
+              const on = i === shown;
+              return (
+                <motion.button
+                  key={`dot-${r.sub.id}`}
+                  type="button"
+                  aria-label={`${r.sub.name}: ${costFmt(r.monthly, r.sub.currency)} per month${i === 0 ? ", most expensive" : ""}`}
+                  onPointerEnter={() => setHovered(i)}
+                  onFocus={() => setHovered(i)}
+                  onBlur={() => setHovered(null)}
+                  className={`absolute z-[3] grid h-8 w-8 -translate-x-1/2 translate-y-1/2 place-items-center rounded-[11px] bg-[var(--cb-float)] shadow-[0_0_0_2px_var(--cb-float)] transition-transform ${on ? "scale-110 ring-2 ring-[var(--cb-primary)]" : ""}`}
+                  style={{ left: `${slot(i)}%`, bottom: `${y}%` }}
+                  initial={{ opacity: 0, scale: 0.6 }}
+                  animate={{ opacity: 1, scale: 1 }}
+                  transition={{ duration: 0.5, ease: BACK, delay: 0.5 + i * 0.07 }}
                 >
-                  <motion.span key={capKey} className="absolute left-1/2 top-[7px] -ml-[5px] h-2.5 w-2.5 rounded-full bg-white shadow-[0_0_0_4px_rgba(255,255,255,.3)]" initial={{ scale: capKey ? 1.8 : 1 }} animate={{ scale: 1 }} transition={{ duration: 0.6, ease: BACK }} />
-                </motion.span>
-              </span>
-            </motion.div>
-            {MONTHS.map((m, i) => (
-              <button
-                key={m}
-                ref={(el) => { btns.current[i] = el; }}
-                type="button"
-                tabIndex={i === pinned ? 0 : -1}
-                aria-label={`${m} ${yr}: ${moneyK((data[i] ?? 0) * 1000)}${isFc(i) ? " forecast" : ""}`}
-                onFocus={() => setShown(i)}
-                onBlur={() => setShown(pinned)}
-                onKeyDown={onKey(i)}
-                className="group relative flex h-full justify-center rounded-[10px] focus-visible:outline-offset-[-2px]"
-              >
-                <span className="relative h-full w-[min(30px,66%)] overflow-hidden rounded-full">
-                  <motion.span
-                    className={`absolute inset-0 rounded-full ${isFc(i) ? "cb-hatch-fc" : "cb-hatch"}`}                    initial={{ y: "100%" }}
-                    animate={{ y: `${fillY(data[i] ?? 0, max)}%` }}
-                    transition={{ duration: entered ? 0.77 : 1.1, ease: EXPO, delay: (entered ? 0.05 : 0.55) + i * (entered ? 0.03 : 0.045) }}
-                  />
-                </span>
-                <motion.span
-                  className={`absolute -bottom-[25px] text-[11px] transition-colors ${i === shown ? "font-semibold" : "cb-faint"}`}
-                  initial={{ opacity: 0, y: 6 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  transition={{ duration: 0.5, delay: 0.5 + i * 0.03 }}
-                >
-                  {m}
-                </motion.span>
-              </button>
-            ))}
-            {/* the tooltip rides with the lens */}
-            <motion.div
-              className="pointer-events-none absolute left-0 top-0 z-[3]"
-              style={{ width: "calc(100% / 12)" }}
-              initial={{ x: "0%", y: tipY, opacity: 0, scale: 0.9 }}
-              animate={{ x: `${shown * 100}%`, y: tipY, opacity: 1, scale: 1 }}
-              transition={{ x: glide, y: glide, opacity: { duration: 0.4, delay: entered ? 0 : 1.95 }, scale: { duration: 0.5, ease: BACK, delay: entered ? 0 : 1.95 } }}
-              aria-hidden="true"
-            >
-              <motion.div
-                className="cb-tip absolute left-1/2 top-0 min-w-[164px] rounded-xl px-3 py-2.5 text-xs"
-                initial={false}
-                animate={{ x: `-${10 + (shown / 11) * 80}%` }}
-                transition={glide}
-              >
+                  <SubscriptionLogo name={r.sub.name} className="h-7 w-7 rounded-[9px]" />
+                </motion.button>
+              );
+            })}
+
+            {/* tooltip, riding with the selected line */}
+            <div className="pointer-events-none absolute z-[4] w-0" style={{ left: `${slot(shown)}%`, bottom: `calc(${(cur.monthly / max) * 100}% + 26px)` }} aria-hidden="true">
+              <div className="cb-tip absolute bottom-0 left-0 min-w-[176px] rounded-xl px-3 py-2.5 text-xs" style={{ transform: `translateX(-${tipShift}%)` }}>
                 <p className="mb-[7px] flex items-center justify-between gap-2 font-semibold">
-                  <span>{MONTHS[shown]} {yr}</span>
-                  {isFc(shown) && <em className="rounded-[5px] bg-[rgba(142,195,234,.25)] px-1.5 py-px text-[11px] not-italic">Forecast</em>}
+                  <span className="truncate">{cur.sub.name}</span>
+                  {shown === 0 && n > 1 && <em className="rounded-[5px] bg-[rgba(142,195,234,.25)] px-1.5 py-px text-[11px] not-italic">Most expensive</em>}
                 </p>
                 <dl className="m-0 grid gap-1">
-                  <div className="flex justify-between gap-[18px]"><dt className="opacity-70">Revenue</dt><dd className="m-0 font-semibold"><Count value={v * 1000} format={money} duration={0.6} /></dd></div>
-                  <div className="flex justify-between gap-[18px]"><dt className="opacity-70">Orders</dt><dd className="m-0 font-semibold"><Count value={(v * 1000) / AOV[scope]} format={num} duration={0.6} /></dd></div>
-                  <div className="flex justify-between gap-[18px]">
-                    <dt className="opacity-70">vs last year</dt>
-                    <dd className={`m-0 font-semibold ${yoy === null ? "" : yoy >= 0 ? "is-up" : "is-down"}`}>{yoy === null ? "—" : `${yoy >= 0 ? "+" : "−"}${Math.abs(yoy * 100).toFixed(1)}%`}</dd>
-                  </div>
+                  <div className="flex justify-between gap-[18px]"><dt className="opacity-70">Per month</dt><dd className="m-0 font-semibold">{costFmt(cur.monthly, cur.sub.currency)}</dd></div>
+                  <div className="flex justify-between gap-[18px]"><dt className="opacity-70">Per year</dt><dd className="m-0 font-semibold">{costFmt(cur.monthly * 12, cur.sub.currency)}</dd></div>
+                  <div className="flex justify-between gap-[18px]"><dt className="opacity-70">Billed</dt><dd className="m-0 font-semibold">{costFmt(cur.sub.amount, cur.sub.currency)} {FREQ_LABEL[cur.sub.frequency]}</dd></div>
                 </dl>
-              </motion.div>
-            </motion.div>
+              </div>
+            </div>
           </div>
         </div>
-        <p className="sr-only" aria-live="polite">{MONTHS[shown]} {yr}: {money(v * 1000)} revenue{isFc(shown) ? " (forecast)" : ""}.</p>
+        {mixed && <p className="cb-faint mt-2 text-[11px]">Subscriptions in different currencies are not converted.</p>}
       </div>
     </div>
   );
@@ -1020,7 +981,7 @@ function FeaturesSection({ i }: { i: number }) {
   );
 }
 
-function AlternativePanel({ onAdd, subscriptions, scope }: { onAdd: () => void; subscriptions: TrackedSubscription[]; scope: Scope }) {
+function AlternativePanel({ onAdd, subscriptions }: { onAdd: () => void; subscriptions: TrackedSubscription[] }) {
   const activeSubscriptions = useMemo(
     () => subscriptions.filter((item) => item.status === "active"),
     [subscriptions],
@@ -1068,8 +1029,8 @@ function AlternativePanel({ onAdd, subscriptions, scope }: { onAdd: () => void; 
         )}
       </Land>
 
-      <Land i={1} className="cb-pane flex min-w-0 flex-col p-5 max-sm:p-4" label="Revenue">
-        <RevenueChart scope={scope} />
+      <Land i={1} className="cb-pane flex min-w-0 flex-col p-5 max-sm:p-4" label="Subscription costs">
+        <SubscriptionCostChart subscriptions={subscriptions} onAdd={onAdd} />
       </Land>
     </div>
   );
@@ -1148,7 +1109,7 @@ function DashboardView({ storeName, onGo, toast, onAddSubscription, subscription
             ))}
           </section>
 
-          <AlternativePanel onAdd={onAddSubscription} subscriptions={subscriptions} scope={scope} />
+          <AlternativePanel onAdd={onAddSubscription} subscriptions={subscriptions} />
         </div>
       </div>
 
