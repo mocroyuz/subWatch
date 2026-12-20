@@ -63,7 +63,7 @@ export function Sidebar({ onNavigate }: SidebarProps) {
             <p className="truncate text-[12px] font-semibold text-ink">{user?.name}</p>
             <p className="truncate text-[11px] text-ink-3">{user?.email}</p>
           </div>
-          <button type="button" onClick={handleLogout} aria-label="Log out" title="Log out" className="grid size-8 place-items-center rounded-full text-ink-3 transition hover:bg-[#f1f4f1] hover:text-ink">
+          <button type="button" onClick={handleLogout} aria-label="Log out" title="Log out" className="grid size-8 place-items-center rounded-full text-red-600 transition-colors duration-200 hover:bg-red-50 hover:text-red-700">
             <LogOut className="size-4" />
           </button>
         </div>
