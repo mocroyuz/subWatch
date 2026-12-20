@@ -1,5 +1,13 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type RefObject } from "react";
-import { AnimatePresence, MotionConfig, motion, type Variants } from "motion/react";
+import {
+  AnimatePresence,
+  MotionConfig,
+  animate,
+  motion,
+  useAnimationControls,
+  useReducedMotion,
+  type Variants,
+} from "motion/react";
 import { ArrowLeft, Check, Lock, Plus, Search, X } from "lucide-react";
 import { SubscriptionLogo } from "./subscriptionLogos";
 
@@ -20,7 +28,6 @@ interface CorbelAddSubscriptionModalProps {
 const STORAGE_KEY = "subwatch-subscriptions";
 const SEEN_KEY = "subwatch-onboarding-seen";
 const CUSTOM_ID = "__custom__";
-const LIST_ID = "subwatch-service-list";
 
 const SERVICES = [
   "Netflix", "Spotify", "Deezer", "YouTube Premium", "Disney+", "Amazon Prime",
@@ -40,6 +47,8 @@ const FREQUENCIES = [
   { value: "yearly", label: "Par an" },
 ] as const;
 
+const TAGS = ["Partagé", "Essai gratuit", "Engagement"];
+
 type Frequency = typeof FREQUENCIES[number]["value"];
 type SavedSubscription = {
   name: string;
@@ -51,8 +60,27 @@ type SavedSubscription = {
 type Step = "intro" | "pick" | "price" | "note" | "saved";
 type Item = { id: string; name: string };
 
-// Bandeau fin : vert forêt à gauche, blanc à droite.
-const BAND_BG = "linear-gradient(100deg, #06291d 0%, #0d5139 38%, #4f9c7f 68%, #e4f2ea 90%, #ffffff 100%)";
+// Dégradé de l'intro et de la célébration : vert forêt vers blanc (ou vers le fond du modal en thème sombre).
+const HERO_BG =
+  "linear-gradient(165deg, #06291d 0%, #0d5139 38%, #4f9c7f 72%, var(--cb-float) 100%)";
+
+const PREVIEW_ROWS = [
+  { name: "Netflix", price: "15,99 €", x: -22 },
+  { name: "Spotify", price: "10,99 €", x: 16 },
+  { name: "iCloud+", price: "2,99 €", x: -8 },
+];
+
+const PARTICLES = Array.from({ length: 16 }, (_, i) => {
+  const angle = (i / 16) * Math.PI * 2 + (i % 2) * 0.2;
+  const distance = 78 + (i % 3) * 24;
+  return {
+    x: Math.cos(angle) * distance,
+    y: Math.sin(angle) * distance,
+    size: 6 + (i % 3) * 2,
+    color: i % 3 === 0 ? "#ffffff" : i % 3 === 1 ? "#9ad7bc" : "#1a7a58",
+    round: i % 2 === 0,
+  };
+});
 
 const FOCUSABLE =
   'a[href],button:not([disabled]),input:not([disabled]),select:not([disabled]),textarea:not([disabled]),[tabindex]:not([tabindex="-1"])';
@@ -60,14 +88,20 @@ const FOCUSABLE =
 const focusRing =
   "focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--cb-text)]";
 
-const primaryBtn = `h-11 rounded-[10px] bg-[#0f4a36] px-5 text-[14px] font-semibold text-white transition-colors hover:bg-[#0b3a2a] active:bg-[#093022] [.cb[data-theme=dark]_&]:bg-[#1f7a58] [.cb[data-theme=dark]_&]:hover:bg-[#278f69] ${focusRing}`;
+// Chaque écran glisse dans le sens de la navigation, puis ses blocs apparaissent l'un après l'autre.
+const stepVariants: Variants = {
+  initial: (direction: number) => ({ opacity: 0, x: direction * 18 }),
+  animate: {
+    opacity: 1,
+    x: 0,
+    transition: { duration: 0.22, ease: "easeOut", staggerChildren: 0.05, delayChildren: 0.04 },
+  },
+  exit: (direction: number) => ({ opacity: 0, x: direction * -18, transition: { duration: 0.12 } }),
+};
 
-const ghostBtn = `inline-flex h-11 items-center gap-2 rounded-[10px] px-3 text-[14px] font-medium text-[var(--cb-muted)] transition-colors hover:text-[var(--cb-text)] ${focusRing}`;
-
-const slide: Variants = {
-  initial: (direction: number) => ({ opacity: 0, x: direction * 14 }),
-  animate: { opacity: 1, x: 0 },
-  exit: (direction: number) => ({ opacity: 0, x: direction * -14 }),
+const rise: Variants = {
+  initial: { opacity: 0, y: 10 },
+  animate: { opacity: 1, y: 0, transition: { duration: 0.24, ease: "easeOut" } },
 };
 
 const normalize = (value: string) =>
@@ -99,11 +133,187 @@ function decideIntro(mode: IntroMode) {
   }
 }
 
-const INTRO_STEPS = [
-  "Choisis un service",
-  "Indique son prix et sa fréquence de paiement",
-  "Ajoute une note si besoin",
-];
+/* -------------------------------------------------------------------------- */
+/*  Pièces visuelles                                                           */
+/* -------------------------------------------------------------------------- */
+
+function HeroLayer() {
+  return (
+    <motion.div
+      aria-hidden="true"
+      className="pointer-events-none absolute inset-x-0 top-0 z-0 h-[var(--hero-h)] overflow-hidden"
+      style={{ background: HERO_BG }}
+      initial={{ opacity: 0 }}
+      animate={{ opacity: 1 }}
+      exit={{ opacity: 0 }}
+      transition={{ duration: 0.35 }}
+    >
+      <motion.span
+        className="absolute -left-16 -top-20 h-[320px] w-[320px] rounded-full"
+        style={{ background: "radial-gradient(circle, rgba(111,201,160,.55), transparent 65%)" }}
+        animate={{ x: [0, 40, 0], y: [0, 24, 0] }}
+        transition={{ duration: 14, repeat: Infinity, ease: "easeInOut" }}
+      />
+      <motion.span
+        className="absolute -bottom-16 -right-20 h-[300px] w-[300px] rounded-full"
+        style={{ background: "radial-gradient(circle, rgba(255,255,255,.55), transparent 65%)" }}
+        animate={{ x: [0, -36, 0], y: [0, -20, 0] }}
+        transition={{ duration: 18, repeat: Infinity, ease: "easeInOut" }}
+      />
+    </motion.div>
+  );
+}
+
+// Aperçu du produit : trois abonnements qui flottent doucement.
+function IntroVisual() {
+  return (
+    <div aria-hidden="true" className="flex h-full flex-col items-center justify-center gap-2">
+      {PREVIEW_ROWS.map((row, index) => (
+        <motion.div
+          key={row.name}
+          style={{ x: row.x }}
+          initial={{ opacity: 0, y: 28 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ type: "spring", stiffness: 260, damping: 24, delay: 0.25 + index * 0.12 }}
+        >
+          <motion.div
+            animate={{ y: [0, -4, 0] }}
+            transition={{ duration: 4 + index * 0.7, repeat: Infinity, ease: "easeInOut" }}
+            className="flex h-11 w-[272px] max-w-[78vw] items-center gap-3 rounded-[13px] bg-white px-3 shadow-[0_10px_28px_rgba(4,36,26,.28)]"
+          >
+            <SubscriptionLogo name={row.name} className="h-7 w-7 shrink-0 rounded-[8px]" />
+            <span className="flex-1 text-[14px] font-medium text-[#0b2a20]">{row.name}</span>
+            <span className="text-[14px] tabular-nums text-[#4d6b5e]">{row.price}</span>
+          </motion.div>
+        </motion.div>
+      ))}
+    </div>
+  );
+}
+
+function SavedVisual({ name, reduce }: { name: string; reduce: boolean }) {
+  return (
+    <div aria-hidden="true" className="relative grid h-full place-items-center">
+      {!reduce && (
+        <>
+          <motion.span
+            className="absolute left-1/2 top-1/2 -ml-12 -mt-12 h-24 w-24 rounded-full border-2 border-white/70"
+            initial={{ scale: 0.6, opacity: 0.9 }}
+            animate={{ scale: 2.4, opacity: 0 }}
+            transition={{ duration: 0.8, delay: 0.2, ease: "easeOut" }}
+          />
+          {PARTICLES.map((particle, index) => (
+            <motion.span
+              key={index}
+              className={`absolute left-1/2 top-1/2 ${particle.round ? "rounded-full" : "rounded-[2px]"}`}
+              style={{
+                width: particle.size,
+                height: particle.size,
+                marginLeft: -particle.size / 2,
+                marginTop: -particle.size / 2,
+                background: particle.color,
+              }}
+              initial={{ x: 0, y: 0, scale: 0, opacity: 1 }}
+              animate={{ x: particle.x, y: particle.y, scale: [0, 1, 0.6], opacity: [1, 1, 0] }}
+              transition={{ duration: 0.9, delay: 0.28, ease: "easeOut" }}
+            />
+          ))}
+        </>
+      )}
+      <motion.div
+        initial={{ scale: 0, rotate: -12 }}
+        animate={{ scale: 1, rotate: 0 }}
+        transition={{ type: "spring", stiffness: 320, damping: 18, delay: 0.08 }}
+        className="relative grid h-[88px] w-[88px] place-items-center rounded-[24px] bg-white shadow-[0_14px_36px_rgba(4,36,26,.32)]"
+      >
+        <SubscriptionLogo name={name} className="h-14 w-14 rounded-[16px]" />
+        <motion.span
+          initial={{ scale: 0 }}
+          animate={{ scale: 1 }}
+          transition={{ type: "spring", stiffness: 500, damping: 24, delay: 0.4 }}
+          className="absolute -bottom-2 -right-2 grid h-8 w-8 place-items-center rounded-full border-[3px] border-white bg-[#0f4a36] text-white"
+        >
+          <Check size={14} strokeWidth={3} />
+        </motion.span>
+      </motion.div>
+    </div>
+  );
+}
+
+function CountUp({ to, currency, reduce }: { to: number; currency: string; reduce: boolean }) {
+  const [shown, setShown] = useState(reduce ? to : 0);
+  useEffect(() => {
+    if (reduce) {
+      setShown(to);
+      return;
+    }
+    const controls = animate(0, to, { duration: 0.9, delay: 0.25, ease: "easeOut", onUpdate: setShown });
+    return () => controls.stop();
+  }, [to, reduce]);
+  return <>{formatMoney(shown, currency)}</>;
+}
+
+function ServiceTile({
+  item,
+  selected,
+  onSelect,
+  onOpen,
+}: {
+  item: Item;
+  selected: boolean;
+  onSelect: () => void;
+  onOpen: () => void;
+}) {
+  const custom = item.id === CUSTOM_ID;
+  return (
+    <motion.button
+      layout="position"
+      type="button"
+      role="radio"
+      aria-checked={selected}
+      onClick={onSelect}
+      onDoubleClick={onOpen}
+      initial={{ opacity: 0, scale: 0.9 }}
+      animate={{ opacity: 1, scale: 1 }}
+      exit={{ opacity: 0, scale: 0.9 }}
+      whileTap={{ scale: 0.96 }}
+      transition={{ type: "spring", stiffness: 420, damping: 32 }}
+      className={`relative flex h-[104px] flex-col items-center justify-center gap-2.5 rounded-[14px] border-2 px-2 text-center transition-colors ${selected ? "border-[#1a7a58] bg-[#1a7a58]/10" : "border-transparent bg-[var(--cb-well)]/60 hover:bg-[var(--cb-well)]"} ${focusRing}`}
+    >
+      <motion.span animate={{ scale: selected ? 1.08 : 1 }} transition={{ type: "spring", stiffness: 400, damping: 20 }}>
+        {custom ? (
+          <span className="grid h-11 w-11 place-items-center rounded-[12px] border border-dashed border-[var(--cb-line-2)] text-[var(--cb-muted)]">
+            <Plus size={18} />
+          </span>
+        ) : (
+          <SubscriptionLogo name={item.name} className="h-11 w-11 rounded-[12px]" />
+        )}
+      </motion.span>
+      <span
+        className={`line-clamp-2 w-full break-words text-[12px] leading-[1.25] ${selected ? "font-medium text-[var(--cb-text)]" : "text-[var(--cb-muted)]"}`}
+      >
+        {custom ? `Ajouter «\u00a0${item.name}\u00a0»` : item.name}
+      </span>
+      <AnimatePresence>
+        {selected && (
+          <motion.span
+            initial={{ scale: 0 }}
+            animate={{ scale: 1 }}
+            exit={{ scale: 0 }}
+            transition={{ type: "spring", stiffness: 500, damping: 24 }}
+            className="absolute right-2 top-2 grid h-5 w-5 place-items-center rounded-full bg-[#1a7a58] text-white"
+          >
+            <Check size={11} strokeWidth={3} />
+          </motion.span>
+        )}
+      </AnimatePresence>
+    </motion.button>
+  );
+}
+
+/* -------------------------------------------------------------------------- */
+/*  Modal                                                                      */
+/* -------------------------------------------------------------------------- */
 
 export function CorbelAddSubscriptionModal({
   open,
@@ -111,24 +321,21 @@ export function CorbelAddSubscriptionModal({
   triggerRef,
   intro = "auto",
 }: CorbelAddSubscriptionModalProps) {
+  const reduce = useReducedMotion() ?? false;
   const panel = useRef<HTMLDivElement>(null);
   const amountRef = useRef<HTMLInputElement>(null);
+  const shake = useAnimationControls();
   const [withIntro, setWithIntro] = useState(() => decideIntro(intro));
   const [step, setStep] = useState<Step>(() => (withIntro ? "intro" : "pick"));
   const [direction, setDirection] = useState(1);
   const [query, setQuery] = useState("");
-  const [active, setActive] = useState(0);
+  const [selectedId, setSelectedId] = useState<string | null>(null);
   const [serviceName, setServiceName] = useState("");
   const [amount, setAmount] = useState("");
   const [currency, setCurrency] = useState("EUR");
   const [frequency, setFrequency] = useState<Frequency>("monthly");
   const [note, setNote] = useState("");
-  const [error, setError] = useState("");
   const [result, setResult] = useState<{ entry: SavedSubscription; replaced: boolean } | null>(null);
-
-  const steps: Step[] = withIntro ? ["intro", "pick", "price", "note"] : ["pick", "price", "note"];
-  const stepIndex = steps.indexOf(step);
-  const progress = step === "saved" ? 100 : ((stepIndex + 1) / steps.length) * 100;
 
   const q = normalize(query);
   const items = useMemo<Item[]>(() => {
@@ -137,13 +344,22 @@ export function CorbelAddSubscriptionModal({
       name: name as string,
     }));
     const exact = SERVICES.some((name) => normalize(name) === q);
-    return q && !exact ? [...found, { id: CUSTOM_ID, name: cleanName(query) }] : found;
+    return q && !exact ? [{ id: CUSTOM_ID, name: cleanName(query) }, ...found] : found;
   }, [q, query]);
+  const selectedItem = items.find((item) => item.id === selectedId) ?? null;
 
   const value = parseAmount(amount);
+  const invalidAmount = amount.trim() !== "" && value === null;
   const monthlyEquivalent =
     value === null ? null : frequency === "weekly" ? (value * 52) / 12 : frequency === "yearly" ? value / 12 : null;
   const priceSummary = value !== null ? `${formatMoney(value, currency)} ${frequencyLabel(frequency)}` : "";
+
+  const barSteps: Step[] = ["pick", "price", "note"];
+  const barIndex = barSteps.indexOf(step);
+  const progress = ((barIndex + 1) / (barSteps.length + 1)) * 100;
+  const onDark = step === "intro" || step === "saved";
+  const showBack = step === "price" || step === "note" || (step === "pick" && withIntro);
+  const canContinue = step === "pick" ? selectedItem !== null : step === "price" ? value !== null : true;
 
   const close = useCallback(() => {
     onClose();
@@ -157,13 +373,12 @@ export function CorbelAddSubscriptionModal({
     setStep(showIntro ? "intro" : "pick");
     setDirection(1);
     setQuery("");
-    setActive(0);
+    setSelectedId(null);
     setServiceName("");
     setAmount("");
     setCurrency("EUR");
     setFrequency("monthly");
     setNote("");
-    setError("");
     setResult(null);
   }, [intro]);
 
@@ -186,13 +401,7 @@ export function CorbelAddSubscriptionModal({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open]);
 
-  // Garde la ligne active visible quand on navigue au clavier.
-  useEffect(() => {
-    if (step !== "pick") return;
-    document.getElementById(`subwatch-opt-${active}`)?.scrollIntoView({ block: "nearest" });
-  }, [active, step]);
-
-  // Échap pour fermer, Tab piégé dans le panneau.
+  // Échap pour fermer, Tab piégé dans le modal.
   useEffect(() => {
     if (!open) return;
     const onKey = (event: KeyboardEvent) => {
@@ -222,7 +431,7 @@ export function CorbelAddSubscriptionModal({
     return () => document.removeEventListener("keydown", onKey);
   }, [open, close]);
 
-  // Bloque le scroll de la page derrière le panneau.
+  // Bloque le scroll de la page derrière le modal.
   useEffect(() => {
     if (!open) return;
     const previous = document.body.style.overflow;
@@ -232,25 +441,17 @@ export function CorbelAddSubscriptionModal({
     };
   }, [open]);
 
-  const move = (delta: number) =>
-    setActive((index) => Math.min(Math.max(index + delta, 0), items.length - 1));
-
-  const choose = (item: Item) => {
+  const advance = (item: Item) => {
     const name = cleanName(item.name);
     if (!name) return;
+    setSelectedId(item.id);
     setServiceName(name);
-    setError("");
     setDirection(1);
     setStep("price");
   };
 
   const save = () => {
-    if (value === null || !serviceName) {
-      setError("Saisis un montant supérieur à 0.");
-      setDirection(-1);
-      setStep("price");
-      return;
-    }
+    if (value === null || !serviceName) return;
 
     const entry: SavedSubscription = {
       name: serviceName,
@@ -275,7 +476,6 @@ export function CorbelAddSubscriptionModal({
       // Le stockage local peut être indisponible : la confirmation reste affichée.
     }
 
-    setError("");
     setResult({ entry, replaced });
     setDirection(1);
     setStep("saved");
@@ -286,15 +486,13 @@ export function CorbelAddSubscriptionModal({
       setDirection(1);
       setStep("pick");
     } else if (step === "pick") {
-      const item = items[active];
-      if (item) choose(item);
+      if (selectedItem) advance(selectedItem);
     } else if (step === "price") {
       if (value === null) {
-        setError("Saisis un montant supérieur à 0.");
+        if (!reduce) shake.start({ x: [0, -8, 8, -5, 5, 0], transition: { duration: 0.35 } });
         amountRef.current?.focus();
         return;
       }
-      setError("");
       setDirection(1);
       setStep("note");
     } else if (step === "note") {
@@ -303,11 +501,8 @@ export function CorbelAddSubscriptionModal({
   };
 
   const back = () => {
-    const previous = steps[stepIndex - 1];
-    if (!previous) return;
-    setError("");
     setDirection(-1);
-    setStep(previous);
+    setStep(step === "note" ? "price" : step === "price" ? "pick" : "intro");
   };
 
   const startAnother = () => {
@@ -315,30 +510,38 @@ export function CorbelAddSubscriptionModal({
     setStep("pick");
     setDirection(-1);
     setQuery("");
-    setActive(0);
+    setSelectedId(null);
     setServiceName("");
     setAmount("");
     setFrequency("monthly");
     setNote("");
-    setError("");
     setResult(null);
+  };
+
+  const addTag = (tag: string) => {
+    if (note.toLowerCase().includes(tag.toLowerCase())) return;
+    const joined = note.trim() ? `${note.trim()}, ${tag.toLowerCase()}` : tag;
+    setNote(joined.slice(0, 240));
   };
 
   const stepMotion = {
     custom: direction,
-    variants: slide,
+    variants: stepVariants,
     initial: "initial",
     animate: "animate",
     exit: "exit",
-    transition: { duration: 0.16, ease: "easeOut" },
   } as const;
 
-  const sectionClass = "h-full overflow-y-auto px-6 pb-6 pt-8 sm:px-8";
-  const titleClass = "text-[24px] font-semibold leading-[1.2] tracking-[-.03em]";
-  const descClass = "mt-2 text-[15px] leading-relaxed text-[var(--cb-muted)]";
-
-  const showBack = step !== "saved" && stepIndex > 0;
-  const showFooter = step !== "pick" || withIntro;
+  const titleClass = "text-[26px] font-semibold leading-[1.15] tracking-[-.035em]";
+  const descClass = "mt-2.5 text-[15px] leading-relaxed text-[var(--cb-muted)]";
+  const pad = "px-6 sm:px-8";
+  const iconBtn = `grid h-9 w-9 place-items-center rounded-full transition-colors ${focusRing} ${
+    onDark
+      ? "bg-white/15 text-white hover:bg-white/25"
+      : "text-[var(--cb-muted)] hover:bg-[var(--cb-well)] hover:text-[var(--cb-text)]"
+  }`;
+  const hint =
+    step === "pick" || step === "price" ? "Entrée ↵" : step === "note" ? "Ctrl + Entrée" : "";
 
   return (
     <MotionConfig reducedMotion="user">
@@ -348,7 +551,7 @@ export function CorbelAddSubscriptionModal({
             <motion.div
               aria-hidden="true"
               onClick={close}
-              className="absolute inset-0 bg-black/45 [.cb[data-theme=dark]_&]:bg-black/65"
+              className="absolute inset-0 bg-black/50 [.cb[data-theme=dark]_&]:bg-black/70"
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
@@ -361,68 +564,71 @@ export function CorbelAddSubscriptionModal({
               aria-modal="true"
               aria-label="Ajouter un abonnement"
               tabIndex={-1}
-              className="relative flex h-[min(600px,calc(100dvh-24px))] w-full max-w-[480px] flex-col overflow-hidden rounded-[18px] border border-[var(--cb-line)] bg-[var(--cb-float)] text-[var(--cb-text)] shadow-[0_24px_80px_rgba(0,0,0,.28)] outline-none"
-              initial={{ opacity: 0, y: 16, scale: 0.985 }}
+              className="relative flex h-[min(660px,calc(100dvh-24px))] w-full max-w-[480px] flex-col overflow-hidden rounded-[22px] border border-[var(--cb-line)] bg-[var(--cb-float)] text-[var(--cb-text)] shadow-[0_28px_90px_rgba(0,0,0,.32)] outline-none [--hero-h:clamp(216px,36dvh,290px)]"
+              initial={{ opacity: 0, y: 24, scale: 0.96 }}
               animate={{ opacity: 1, y: 0, scale: 1 }}
-              exit={{ opacity: 0, y: 8, scale: 0.99 }}
-              transition={{ duration: 0.2, ease: [0.2, 0.75, 0.25, 1] }}
+              exit={{ opacity: 0, y: 12, scale: 0.98 }}
+              transition={{ type: "spring", stiffness: 380, damping: 32 }}
             >
-              <header
-                className="flex h-[72px] shrink-0 items-center justify-between px-6 sm:px-8"
-                style={{ background: BAND_BG }}
-              >
-                <p className="text-[15px] font-semibold text-white">Ajouter un abonnement</p>
-                <button
-                  type="button"
-                  onClick={close}
-                  aria-label="Fermer"
-                  className={`grid h-9 w-9 place-items-center rounded-full bg-[#0b3a2a] text-white transition-colors hover:bg-[#082a1f] ${focusRing}`}
+              <AnimatePresence>{onDark && <HeroLayer key="hero" />}</AnimatePresence>
+
+              <header className="relative z-10 flex h-16 shrink-0 items-center gap-3 px-4">
+                <div className="h-9 w-9 shrink-0">
+                  {showBack && (
+                    <button type="button" onClick={back} aria-label="Retour" className={iconBtn}>
+                      <ArrowLeft size={19} />
+                    </button>
+                  )}
+                </div>
+                <motion.div
+                  role="progressbar"
+                  aria-label={`Étape ${Math.max(barIndex, 0) + 1} sur ${barSteps.length}`}
+                  aria-valuemin={0}
+                  aria-valuemax={100}
+                  aria-valuenow={Math.round(progress)}
+                  animate={{ opacity: onDark ? 0 : 1 }}
+                  transition={{ duration: 0.2 }}
+                  className="relative h-2.5 flex-1 overflow-hidden rounded-full bg-[var(--cb-well)]"
                 >
-                  <X size={17} />
+                  <motion.div
+                    className="relative h-full rounded-full bg-[#1a7a58]"
+                    animate={{ width: `${progress}%` }}
+                    transition={{ type: "spring", stiffness: 220, damping: 28 }}
+                  >
+                    <span className="absolute inset-x-2 top-[3px] h-[3px] rounded-full bg-white/30" />
+                  </motion.div>
+                </motion.div>
+                <button type="button" onClick={close} aria-label="Fermer" className={iconBtn}>
+                  <X size={18} />
                 </button>
               </header>
 
-              <div
-                role="progressbar"
-                aria-label="Progression"
-                aria-valuemin={0}
-                aria-valuemax={100}
-                aria-valuenow={Math.round(progress)}
-                className="h-0.5 shrink-0 bg-[var(--cb-line)]"
-              >
-                <div
-                  className="h-full bg-[#1a7a58] transition-[width] duration-300 ease-out"
-                  style={{ width: `${progress}%` }}
-                />
-              </div>
-
-              <div className="relative min-h-0 flex-1">
+              <div className="relative z-10 min-h-0 flex-1">
                 <AnimatePresence mode="wait" initial={false} custom={direction}>
                   {step === "intro" && (
-                    <motion.div key="intro" {...stepMotion} className={sectionClass}>
-                      <h2 className={titleClass}>Tous tes abonnements, au même endroit</h2>
-                      <p className={descClass}>
-                        Ajoute chaque service avec son prix et sa fréquence de paiement pour suivre ce que tu dépenses.
-                      </p>
-                      <ol className="mt-8 divide-y divide-[var(--cb-line)] border-y border-[var(--cb-line)]">
-                        {INTRO_STEPS.map((label, index) => (
-                          <li key={label} className="flex items-center gap-4 py-3.5 text-[15px]">
-                            <span className="w-4 text-[14px] tabular-nums text-[var(--cb-muted)]">{index + 1}</span>
-                            <span>{label}</span>
-                          </li>
-                        ))}
-                      </ol>
-                      <p className="mt-6 flex items-center gap-2.5 text-[14px] text-[var(--cb-muted)]">
-                        <Lock size={15} aria-hidden="true" />
-                        Tes données restent sur cet appareil.
-                      </p>
+                    <motion.div key="intro" {...stepMotion} className="h-full overflow-y-auto">
+                      <motion.div variants={rise} className="h-[calc(var(--hero-h)-64px)]">
+                        <IntroVisual />
+                      </motion.div>
+                      <div className={`${pad} pb-4 pt-6`}>
+                        <motion.h2 variants={rise} className={titleClass}>
+                          Garde un œil sur tous tes abonnements
+                        </motion.h2>
+                        <motion.p variants={rise} className={descClass}>
+                          Ajoute un service, son prix et sa fréquence de paiement. Tu sauras toujours ce que tu dépenses.
+                        </motion.p>
+                        <motion.p variants={rise} className="mt-4 flex items-center gap-2 text-[13px] text-[var(--cb-muted)]">
+                          <Lock size={14} aria-hidden="true" />
+                          Tes données restent sur cet appareil.
+                        </motion.p>
+                      </div>
                     </motion.div>
                   )}
 
                   {step === "pick" && (
-                    <motion.div key="pick" {...stepMotion} className="flex h-full flex-col">
-                      <div className="shrink-0 px-6 pb-3 pt-8 sm:px-8">
-                        <h2 className={titleClass}>Choisis un service</h2>
+                    <motion.div key="pick" {...stepMotion} className={`flex h-full flex-col pt-2 ${pad}`}>
+                      <motion.div variants={rise} className="shrink-0">
+                        <h2 className={titleClass}>Quel abonnement veux-tu ajouter ?</h2>
                         <div className="relative mt-5">
                           <Search
                             size={17}
@@ -430,90 +636,64 @@ export function CorbelAddSubscriptionModal({
                             className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-[var(--cb-muted)]"
                           />
                           <input
-                            // Sur écran tactile on laisse la liste visible au lieu d'ouvrir le clavier.
+                            // Sur écran tactile on laisse la grille visible au lieu d'ouvrir le clavier.
                             autoFocus={prefersFinePointer()}
-                            role="combobox"
-                            aria-expanded="true"
-                            aria-controls={LIST_ID}
-                            aria-autocomplete="list"
-                            aria-activedescendant={`subwatch-opt-${active}`}
                             aria-label="Rechercher un service ou saisir un autre nom"
                             value={query}
-                            onChange={(event) => {
-                              setQuery(event.target.value);
-                              setActive(0);
-                            }}
+                            onChange={(event) => setQuery(event.target.value)}
                             onKeyDown={(event) => {
-                              if (event.key === "Enter") {
-                                event.preventDefault();
-                                next();
-                              } else if (event.key === "ArrowDown") {
-                                event.preventDefault();
-                                move(1);
-                              } else if (event.key === "ArrowUp") {
-                                event.preventDefault();
-                                move(-1);
-                              }
+                              if (event.key !== "Enter") return;
+                              event.preventDefault();
+                              const item = selectedItem ?? items[0];
+                              if (item) advance(item);
                             }}
                             maxLength={60}
                             autoComplete="off"
                             placeholder="Rechercher ou saisir un autre service"
-                            className="h-12 w-full rounded-[10px] border border-[var(--cb-line-2)] bg-transparent pl-11 pr-4 text-[15px] outline-none transition-colors placeholder:text-[var(--cb-muted)] focus:border-[#1a7a58]"
+                            className="h-12 w-full rounded-[12px] border-2 border-transparent bg-[var(--cb-well)]/60 pl-11 pr-4 text-[15px] outline-none transition-colors placeholder:text-[var(--cb-muted)] focus:border-[#1a7a58] focus:bg-transparent"
                           />
                         </div>
-                      </div>
-
-                      <ul
-                        id={LIST_ID}
-                        role="listbox"
-                        aria-label="Services"
-                        className="min-h-0 flex-1 overflow-y-auto px-3 pb-4 sm:px-5"
+                      </motion.div>
+                      <motion.div
+                        variants={rise}
+                        className="-mx-2 mt-4 min-h-0 flex-1 overflow-y-auto px-2 pt-1"
+                        style={{
+                          maskImage: "linear-gradient(to bottom, black calc(100% - 28px), transparent)",
+                          WebkitMaskImage: "linear-gradient(to bottom, black calc(100% - 28px), transparent)",
+                        }}
                       >
-                        {items.map((item, index) => {
-                          const custom = item.id === CUSTOM_ID;
-                          return (
-                            <li
-                              key={item.id}
-                              id={`subwatch-opt-${index}`}
-                              role="option"
-                              aria-selected={index === active}
-                              onMouseMove={() => active !== index && setActive(index)}
-                              onClick={() => choose(item)}
-                              className={`flex h-14 cursor-pointer items-center gap-3.5 rounded-[10px] px-3 transition-colors ${index === active ? "bg-[var(--cb-well)]" : ""}`}
-                            >
-                              {custom ? (
-                                <span className="grid h-9 w-9 shrink-0 place-items-center rounded-[10px] border border-dashed border-[var(--cb-line-2)] text-[var(--cb-muted)]">
-                                  <Plus size={16} />
-                                </span>
-                              ) : (
-                                <SubscriptionLogo name={item.name} className="h-9 w-9 shrink-0 rounded-[10px]" />
-                              )}
-                              <span className="min-w-0 flex-1">
-                                <span className="block truncate text-[15px] font-medium">
-                                  {custom ? `Ajouter «\u00a0${item.name}\u00a0»` : item.name}
-                                </span>
-                                {custom && (
-                                  <span className="block text-[13px] text-[var(--cb-muted)]">Service absent de la liste</span>
-                                )}
-                              </span>
-                            </li>
-                          );
-                        })}
-                      </ul>
+                        <div role="radiogroup" aria-label="Services" className="relative grid grid-cols-3 gap-2.5 pb-7">
+                          <AnimatePresence mode="popLayout" initial={false}>
+                            {items.map((item) => (
+                              <ServiceTile
+                                key={item.id}
+                                item={item}
+                                selected={item.id === selectedId}
+                                onSelect={() => setSelectedId(item.id)}
+                                onOpen={() => advance(item)}
+                              />
+                            ))}
+                          </AnimatePresence>
+                        </div>
+                      </motion.div>
                     </motion.div>
                   )}
 
                   {step === "price" && (
-                    <motion.div key="price" {...stepMotion} className={sectionClass}>
-                      <SubscriptionLogo name={serviceName} className="h-10 w-10 rounded-[11px]" />
-                      <h2 className={`${titleClass} mt-4`}>Combien coûte {serviceName} ?</h2>
-                      <p className={descClass}>Indique le montant de ta facture et sa fréquence de paiement.</p>
+                    <motion.div key="price" {...stepMotion} className={`h-full overflow-y-auto pt-2 text-center ${pad}`}>
+                      <motion.div variants={rise} className="mx-auto grid h-14 w-14 place-items-center">
+                        <SubscriptionLogo name={serviceName} className="h-14 w-14 rounded-[16px]" />
+                      </motion.div>
+                      <motion.h2 variants={rise} className={`${titleClass} mt-5`}>
+                        Combien coûte {serviceName} ?
+                      </motion.h2>
 
-                      <div className="mt-6">
-                        <label htmlFor="subwatch-amount" className="sr-only">Montant</label>
-                        <div
-                          className={`flex h-16 items-center gap-2 rounded-[12px] border pl-4 pr-2 transition-colors focus-within:border-[#1a7a58] ${error ? "border-[var(--cb-down)]" : "border-[var(--cb-line-2)]"}`}
+                      <motion.div variants={rise}>
+                        <motion.div
+                          animate={shake}
+                          className="mx-auto mt-7 flex w-fit max-w-full items-end justify-center gap-3 border-b-2 border-[var(--cb-line-2)] pb-2 transition-colors focus-within:border-[#1a7a58]"
                         >
+                          <label htmlFor="subwatch-amount" className="sr-only">Montant</label>
                           <input
                             ref={amountRef}
                             id="subwatch-amount"
@@ -523,10 +703,7 @@ export function CorbelAddSubscriptionModal({
                             value={amount}
                             onChange={(event) => {
                               // Chiffres, une virgule ou un point, deux décimales maximum.
-                              if (/^\d*[.,]?\d{0,2}$/.test(event.target.value)) {
-                                setAmount(event.target.value);
-                                setError("");
-                              }
+                              if (/^\d*[.,]?\d{0,2}$/.test(event.target.value)) setAmount(event.target.value);
                             }}
                             onKeyDown={(event) => {
                               if (event.key === "Enter") {
@@ -534,140 +711,215 @@ export function CorbelAddSubscriptionModal({
                                 next();
                               }
                             }}
-                            aria-invalid={error ? true : undefined}
-                            aria-describedby={error ? "subwatch-amount-error" : undefined}
+                            aria-invalid={invalidAmount ? true : undefined}
+                            aria-describedby={invalidAmount ? "subwatch-amount-error" : undefined}
                             placeholder="0,00"
-                            className="min-w-0 flex-1 bg-transparent text-[32px] font-semibold tabular-nums tracking-[-.03em] outline-none placeholder:text-[var(--cb-faint)]"
+                            style={{ width: `${Math.min(Math.max(amount.length, 4), 9)}ch` }}
+                            className="max-w-[260px] bg-transparent text-center text-[56px] font-semibold leading-none tabular-nums tracking-[-.04em] outline-none placeholder:text-[var(--cb-faint)]"
                           />
                           <select
                             value={currency}
                             onChange={(event) => setCurrency(event.target.value)}
                             aria-label="Devise"
-                            className={`h-11 rounded-[8px] border border-[var(--cb-line)] bg-[var(--cb-float)] px-2.5 text-[13px] font-medium ${focusRing}`}
+                            className={`mb-1 h-9 rounded-full bg-[var(--cb-well)] px-3 text-[13px] font-medium ${focusRing}`}
                           >
                             {CURRENCIES.map((item) => (
                               <option key={item.code} value={item.code}>{item.symbol} {item.code}</option>
                             ))}
                           </select>
-                        </div>
-                        {error && (
-                          <p id="subwatch-amount-error" role="alert" className="mt-2 text-[13px] font-medium text-[var(--cb-down)]">
-                            {error}
+                        </motion.div>
+                        {invalidAmount && (
+                          <p id="subwatch-amount-error" role="alert" className="mt-3 text-[13px] font-medium text-[var(--cb-down)]">
+                            Saisis un montant supérieur à 0.
                           </p>
                         )}
-                      </div>
+                      </motion.div>
 
-                      <fieldset className="mt-3">
+                      <motion.fieldset variants={rise} className="mt-8">
                         <legend className="sr-only">Fréquence de paiement</legend>
-                        <div className="grid grid-cols-3 gap-1 rounded-[10px] bg-[var(--cb-well)] p-1">
-                          {FREQUENCIES.map((item) => (
-                            <label key={item.value} className="relative cursor-pointer">
-                              <input
-                                type="radio"
-                                name="subwatch-frequency"
-                                value={item.value}
-                                checked={frequency === item.value}
-                                onChange={() => setFrequency(item.value)}
-                                className="peer sr-only"
-                              />
-                              <span className="flex h-10 items-center justify-center rounded-[7px] text-[14px] font-medium text-[var(--cb-muted)] transition-colors hover:text-[var(--cb-text)] peer-checked:bg-[var(--cb-float)] peer-checked:text-[var(--cb-text)] peer-checked:shadow-[0_1px_3px_rgba(0,0,0,.14)] peer-focus-visible:outline peer-focus-visible:outline-2 peer-focus-visible:outline-[var(--cb-text)]">
-                                {item.label}
-                              </span>
-                            </label>
-                          ))}
+                        <div className="grid grid-cols-3 gap-1 rounded-[12px] bg-[var(--cb-well)] p-1">
+                          {FREQUENCIES.map((item) => {
+                            const active = frequency === item.value;
+                            return (
+                              <label key={item.value} className="relative cursor-pointer">
+                                <input
+                                  type="radio"
+                                  name="subwatch-frequency"
+                                  value={item.value}
+                                  checked={active}
+                                  onChange={() => setFrequency(item.value)}
+                                  className="peer sr-only"
+                                />
+                                {active && (
+                                  <motion.span
+                                    layoutId="subwatch-frequency-pill"
+                                    transition={{ type: "spring", stiffness: 420, damping: 34 }}
+                                    className="absolute inset-0 rounded-[9px] bg-[var(--cb-float)] shadow-[0_1px_3px_rgba(0,0,0,.16)]"
+                                  />
+                                )}
+                                <span className="pointer-events-none absolute inset-0 rounded-[9px] peer-focus-visible:outline peer-focus-visible:outline-2 peer-focus-visible:outline-[var(--cb-text)]" />
+                                <span
+                                  className={`relative flex h-10 items-center justify-center text-[14px] font-medium transition-colors ${active ? "text-[var(--cb-text)]" : "text-[var(--cb-muted)] hover:text-[var(--cb-text)]"}`}
+                                >
+                                  {item.label}
+                                </span>
+                              </label>
+                            );
+                          })}
                         </div>
-                        <p aria-live="polite" className="mt-2.5 min-h-[20px] px-1 text-[13px] text-[var(--cb-muted)]">
-                          {monthlyEquivalent !== null && `Soit environ ${formatMoney(monthlyEquivalent, currency)} par mois.`}
-                        </p>
-                      </fieldset>
+                        <div aria-live="polite">
+                          <AnimatePresence initial={false}>
+                            {monthlyEquivalent !== null && (
+                              <motion.p
+                                key="equivalent"
+                                initial={{ opacity: 0, height: 0 }}
+                                animate={{ opacity: 1, height: "auto" }}
+                                exit={{ opacity: 0, height: 0 }}
+                                transition={{ duration: 0.2 }}
+                                className="overflow-hidden pt-3 text-[14px] text-[var(--cb-muted)]"
+                              >
+                                Soit environ {formatMoney(monthlyEquivalent, currency)} par mois.
+                              </motion.p>
+                            )}
+                          </AnimatePresence>
+                        </div>
+                      </motion.fieldset>
                     </motion.div>
                   )}
 
                   {step === "note" && (
-                    <motion.div key="note" {...stepMotion} className={sectionClass}>
-                      <SubscriptionLogo name={serviceName} className="h-10 w-10 rounded-[11px]" />
-                      <h2 className={`${titleClass} mt-4`}>Une précision à ajouter ?</h2>
-                      <p className={descClass}>
-                        Facultatif. Partage, engagement, fin d’essai : note ce dont tu voudras te souvenir.
-                      </p>
-                      <div className="mt-6 flex items-center justify-between gap-3 border-y border-[var(--cb-line)] py-3.5 text-[14px]">
-                        <span className="truncate font-medium">{serviceName}</span>
-                        <span className="shrink-0 tabular-nums text-[var(--cb-muted)]">{priceSummary}</span>
-                      </div>
-                      <label htmlFor="subwatch-note" className="sr-only">Note</label>
-                      <textarea
-                        id="subwatch-note"
-                        value={note}
-                        onChange={(event) => setNote(event.target.value)}
-                        rows={4}
-                        maxLength={240}
-                        placeholder="Ex. partagé à deux, engagement jusqu’en mars"
-                        className="mt-5 w-full resize-none rounded-[12px] border border-[var(--cb-line-2)] bg-transparent px-4 py-3 text-[15px] leading-relaxed outline-none transition-colors placeholder:text-[var(--cb-muted)] focus:border-[#1a7a58]"
-                      />
-                      {note.length >= 200 && (
-                        <p className="mt-1.5 text-right text-[12px] tabular-nums text-[var(--cb-muted)]">{note.length}/240</p>
-                      )}
+                    <motion.div key="note" {...stepMotion} className={`h-full overflow-y-auto pt-2 ${pad}`}>
+                      <motion.div
+                        variants={rise}
+                        className="inline-flex max-w-full items-center gap-2.5 rounded-full bg-[var(--cb-well)] py-1.5 pl-1.5 pr-4"
+                      >
+                        <SubscriptionLogo name={serviceName} className="h-7 w-7 shrink-0 rounded-full" />
+                        <span className="truncate text-[14px] font-medium">{serviceName}</span>
+                        <span className="shrink-0 text-[14px] tabular-nums text-[var(--cb-muted)]">{priceSummary}</span>
+                      </motion.div>
+                      <motion.h2 variants={rise} className={`${titleClass} mt-5`}>
+                        Un détail à retenir ?
+                      </motion.h2>
+                      <motion.p variants={rise} className={descClass}>
+                        C’est facultatif. Une note t’aidera à te souvenir pourquoi tu paies ce service.
+                      </motion.p>
+                      <motion.div variants={rise}>
+                        <label htmlFor="subwatch-note" className="sr-only">Note</label>
+                        <textarea
+                          id="subwatch-note"
+                          value={note}
+                          onChange={(event) => setNote(event.target.value)}
+                          onKeyDown={(event) => {
+                            if (event.key === "Enter" && (event.metaKey || event.ctrlKey)) {
+                              event.preventDefault();
+                              next();
+                            }
+                          }}
+                          rows={3}
+                          maxLength={240}
+                          placeholder="Ex. partagé à deux, engagement jusqu’en mars"
+                          className="mt-5 w-full resize-none rounded-[14px] border-2 border-transparent bg-[var(--cb-well)]/60 px-4 py-3 text-[15px] leading-relaxed outline-none transition-colors placeholder:text-[var(--cb-muted)] focus:border-[#1a7a58] focus:bg-transparent"
+                        />
+                        <div className="mt-3 flex flex-wrap items-center gap-2">
+                          {TAGS.map((tag) => {
+                            const used = note.toLowerCase().includes(tag.toLowerCase());
+                            return (
+                              <motion.button
+                                key={tag}
+                                type="button"
+                                onClick={() => addTag(tag)}
+                                disabled={used}
+                                whileTap={{ scale: 0.94 }}
+                                className={`inline-flex h-9 items-center gap-1.5 rounded-full border px-3.5 text-[13px] font-medium transition-colors ${used ? "border-[#1a7a58]/40 bg-[#1a7a58]/10 text-[var(--cb-text)]" : "border-[var(--cb-line-2)] text-[var(--cb-muted)] hover:border-[var(--cb-text)]/40 hover:text-[var(--cb-text)]"} ${focusRing}`}
+                              >
+                                {used ? <Check size={13} strokeWidth={3} /> : <Plus size={13} />}
+                                {tag}
+                              </motion.button>
+                            );
+                          })}
+                          {note.length >= 200 && (
+                            <span className="ml-auto text-[12px] tabular-nums text-[var(--cb-muted)]">{note.length}/240</span>
+                          )}
+                        </div>
+                      </motion.div>
                     </motion.div>
                   )}
 
                   {step === "saved" && result && (
-                    <motion.div key="saved" {...stepMotion} role="status" className={sectionClass}>
-                      <div className="relative inline-block">
-                        <SubscriptionLogo name={result.entry.name} className="h-14 w-14 rounded-[16px]" />
-                        <motion.span
-                          initial={{ scale: 0 }}
-                          animate={{ scale: 1 }}
-                          transition={{ type: "spring", stiffness: 500, damping: 26, delay: 0.1 }}
-                          className="absolute -bottom-1.5 -right-1.5 grid h-7 w-7 place-items-center rounded-full border-[3px] border-[var(--cb-float)] bg-[#0f4a36] text-white"
-                        >
-                          <Check size={12} strokeWidth={3} />
-                        </motion.span>
+                    <motion.div key="saved" {...stepMotion} role="status" className="h-full overflow-y-auto">
+                      <motion.div variants={rise} className="h-[calc(var(--hero-h)-64px)]">
+                        <SavedVisual name={result.entry.name} reduce={reduce} />
+                      </motion.div>
+                      <div className={`${pad} pb-4 pt-6 text-center`}>
+                        <motion.h2 variants={rise} className={titleClass}>
+                          {result.entry.name} {result.replaced ? "mis à jour" : "ajouté"}
+                        </motion.h2>
+                        <motion.p variants={rise} className={descClass}>
+                          <span className="tabular-nums">
+                            <CountUp to={result.entry.amount} currency={result.entry.currency} reduce={reduce} />
+                          </span>{" "}
+                          {frequencyLabel(result.entry.frequency)}.
+                          {result.replaced && " L’ancienne entrée a été remplacée."}
+                        </motion.p>
                       </div>
-                      <h2 className={`${titleClass} mt-5`}>
-                        {result.entry.name} {result.replaced ? "mis à jour" : "ajouté"}
-                      </h2>
-                      <p className={descClass}>
-                        {formatMoney(result.entry.amount, result.entry.currency)} {frequencyLabel(result.entry.frequency)}.
-                        {result.replaced && " L’ancienne entrée a été remplacée."}
-                      </p>
                     </motion.div>
                   )}
                 </AnimatePresence>
               </div>
 
-              {showFooter && (
-                <footer className="flex shrink-0 items-center justify-between border-t border-[var(--cb-line)] px-3 pb-[max(1rem,env(safe-area-inset-bottom))] pt-4 sm:px-5">
-                  {step === "saved" ? (
-                    <>
-                      <button type="button" onClick={startAnother} className={ghostBtn}>
-                        Ajouter un autre
-                      </button>
-                      <button type="button" onClick={close} className={primaryBtn}>
-                        Terminer
-                      </button>
-                    </>
-                  ) : (
-                    <>
-                      {showBack ? (
-                        <button type="button" onClick={back} className={ghostBtn}>
-                          <ArrowLeft size={15} /> Retour
-                        </button>
-                      ) : (
-                        <span />
+              <footer className={`relative z-10 h-[116px] shrink-0 pb-5 pt-3 ${pad}`}>
+                {step === "saved" ? (
+                  <>
+                    <button type="button" onClick={close} className={ctaClass(true)}>
+                      Terminer
+                    </button>
+                    <button
+                      type="button"
+                      onClick={startAnother}
+                      className={`mt-2 h-7 w-full rounded-[8px] text-[14px] font-medium text-[var(--cb-muted)] transition-colors hover:text-[var(--cb-text)] ${focusRing}`}
+                    >
+                      Ajouter un autre
+                    </button>
+                  </>
+                ) : (
+                  <>
+                    <motion.button
+                      type="button"
+                      onClick={next}
+                      disabled={!canContinue}
+                      whileTap={canContinue ? { scale: 0.985 } : undefined}
+                      className={ctaClass(canContinue)}
+                    >
+                      {step === "intro" ? "Commencer" : step === "note" ? "Ajouter" : "Continuer"}
+                    </motion.button>
+                    <p
+                      aria-hidden="true"
+                      className="mt-2 hidden h-5 items-center justify-center gap-1.5 text-[12px] text-[var(--cb-muted)] [@media(pointer:fine)]:flex"
+                    >
+                      {hint && (
+                        <>
+                          ou appuie sur
+                          <kbd className="rounded-[5px] border border-[var(--cb-line-2)] px-1.5 py-0.5 font-sans text-[12px] font-medium">
+                            {hint}
+                          </kbd>
+                        </>
                       )}
-                      {step !== "pick" && (
-                        <button type="button" onClick={next} className={`${primaryBtn} mr-3 sm:mr-3`}>
-                          {step === "intro" ? "Commencer" : step === "note" ? "Ajouter" : "Continuer"}
-                        </button>
-                      )}
-                    </>
-                  )}
-                </footer>
-              )}
+                    </p>
+                  </>
+                )}
+              </footer>
             </motion.div>
           </div>
         )}
       </AnimatePresence>
     </MotionConfig>
   );
+}
+
+function ctaClass(enabled: boolean) {
+  return `h-12 w-full rounded-[14px] text-[15px] font-semibold transition-colors ${focusRing} ${
+    enabled
+      ? "bg-[#0f4a36] text-white hover:bg-[#0b3a2a] active:bg-[#093022] [.cb[data-theme=dark]_&]:bg-[#1f7a58] [.cb[data-theme=dark]_&]:hover:bg-[#278f69]"
+      : "cursor-not-allowed bg-[var(--cb-well)] text-[var(--cb-muted)]"
+  }`;
 }
