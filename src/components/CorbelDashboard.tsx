@@ -1616,10 +1616,32 @@ function SettingsView({ theme, palette, onTheme, onPalette, owner, store, onSave
   const pending = mates.filter((m) => m.pending).length;
 
   return (
-    <div className="grid gap-4 pb-2">
-      <div className="cb-noscroll -mx-1 overflow-x-auto px-1 py-0.5">
-        <Segmented<SetTab> items={SET_TABS} value={tab} onChange={setTab} label="Settings sections" tabs />
-      </div>
+    <div className="grid gap-6 pb-5">
+      <header className="flex flex-wrap items-end justify-between gap-4">
+        <div>
+          <p className="cb-muted text-[11px] font-bold uppercase tracking-[.18em]">Workspace</p>
+          <h1 className="mt-1 text-[clamp(26px,3vw,36px)] font-semibold tracking-[-.045em]">Settings</h1>
+          <p className="cb-faint mt-1 text-[13.5px]">Manage your account, preferences and notifications.</p>
+        </div>
+        <span className="cb-well inline-flex items-center gap-2 rounded-full px-3 py-2 text-[12px] font-semibold">
+          <span className="size-1.5 rounded-full bg-[var(--cb-up)]" /> Your workspace
+        </span>
+      </header>
+      <div className="grid items-start gap-4 lg:grid-cols-[210px_minmax(0,1fr)]">
+        <nav aria-label="Settings navigation" className="cb-pane grid gap-1 p-2 sm:grid-cols-4 lg:sticky lg:top-5 lg:grid-cols-1">
+          {SET_TABS.map((item) => {
+            const active = tab === item.id;
+            return (
+              <button key={item.id} type="button" onClick={() => setTab(item.id)}
+                aria-current={active ? "page" : undefined}
+                className={`flex min-h-11 items-center justify-between gap-3 rounded-xl px-3 py-2.5 text-left text-[13px] font-semibold transition-all duration-400 ${active ? "bg-[var(--cb-pill)] text-[var(--cb-on-pill)] shadow-[var(--cb-shadow-lift)]" : "cb-muted hover:bg-[var(--cb-glass-2)] hover:text-[var(--cb-text)]"}`}>
+                <span>{item.label}</span>
+                <ChevronRight size={15} aria-hidden="true" className={active ? "opacity-90" : "opacity-40"} />
+              </button>
+            );
+          })}
+        </nav>
+        <div className="grid min-w-0 gap-4">
       <AnimatePresence mode="wait" initial={false}>
         <motion.div
           key={tab}
@@ -1795,6 +1817,8 @@ function SettingsView({ theme, palette, onTheme, onPalette, owner, store, onSave
           </motion.div>
         )}
       </AnimatePresence>
+        </div>
+      </div>
     </div>
   );
 }
