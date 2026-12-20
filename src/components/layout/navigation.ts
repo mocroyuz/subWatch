@@ -27,8 +27,13 @@ export const navSections: NavSection[] = [
   {
     title: 'Overview',
     items: [
-      { label: 'Dashboard', to: '/app', icon: LayoutDashboard, end: true },
-      { label: 'My Subscriptions', to: '/app/subscriptions', icon: Repeat },
+      { label: 'Overview', to: '/app', icon: LayoutDashboard, end: true },
+    ],
+  },
+  {
+    title: 'Manage',
+    items: [
+      { label: 'Subscriptions', to: '/app/subscriptions', icon: Repeat },
       { label: 'Calendar', to: '/app/calendar', icon: CalendarDays },
     ],
   },
@@ -42,7 +47,7 @@ export const navSections: NavSection[] = [
     ],
   },
   {
-    title: 'Settings',
+    title: 'Personal',
     items: [
       { label: 'Notifications', to: '/app/notifications', icon: Bell },
       { label: 'Settings', to: '/app/settings', icon: Settings },
