@@ -1028,8 +1028,8 @@ function FeaturesSection({ i }: { i: number }) {
       <ul className="m-0 grid list-none grid-cols-2 gap-3 p-0 sm:grid-cols-3 xl:grid-cols-4">
         {features.map((f) => (
           <li key={f.title} className="flex min-w-0">
-            <article className="flex w-full min-w-0 flex-col rounded-[18px] bg-[var(--cb-glass)] p-3 shadow-[inset_0_0_0_1px_var(--cb-rim)]">
-              <span aria-hidden="true" className="grid h-14 w-full place-items-center rounded-[12px] bg-[var(--cb-well)]">
+            <article className="flex min-h-[220px] w-full min-w-0 flex-col rounded-[18px] bg-[var(--cb-glass)] p-3.5 shadow-[inset_0_0_0_1px_var(--cb-rim)]">
+              <span aria-hidden="true" className="grid h-24 w-full place-items-center rounded-[12px] bg-[var(--cb-well)]">
                 <f.icon size={22} strokeWidth={1.6} />
               </span>
               <h3 className="mt-2.5 text-[14px] font-semibold leading-snug">{f.title}</h3>
