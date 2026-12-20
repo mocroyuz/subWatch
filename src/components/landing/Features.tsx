@@ -1,12 +1,12 @@
 import { Bell, Bot, Eye, PiggyBank, Repeat, TrendingUp, type LucideIcon } from 'lucide-react'
 
-interface Feature {
+export interface Feature {
   icon: LucideIcon
   title: string
   description: string
 }
 
-const features: Feature[] = [
+export const features: Feature[] = [
   {
     icon: Repeat,
     title: 'Subscription Tracking',

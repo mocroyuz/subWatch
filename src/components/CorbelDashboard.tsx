@@ -7,6 +7,7 @@
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
 import { CorbelAddSubscriptionModal } from "./dashboard/CorbelAddSubscriptionModal";
+import { features } from "./landing/Features";
 import {
   useCallback,
   useEffect,
@@ -38,7 +39,6 @@ import {
   Bell,
   ChartColumn,
   Check,
-  ChevronRight,
   CircleHelp,
   Clock,
   Download,
@@ -391,7 +391,7 @@ const STYLE = `
 .cb[data-palette="mono"]:not([data-theme="dark"]) .cb-dock-btn[aria-current="page"]::after{background:#fff}
 .cb-tipr{position:absolute;left:calc(100% + 14px);top:50%;translate:0 -50%;padding:6px 10px;border-radius:10px;background:var(--cb-float);color:var(--cb-text);box-shadow:var(--cb-shadow-pop);font-size:12.5px;font-weight:600;white-space:nowrap;pointer-events:none;opacity:0;transition:opacity .18s}
 .cb-dock-btn:hover .cb-tipr,.cb-dock-btn:focus-visible .cb-tipr,.cb-add:hover .cb-tipr,.cb-add:focus-visible .cb-tipr{opacity:1}
-.cb-add{place-items:center;width:38px;height:38px;border-radius:50%;background:var(--cb-pill);color:var(--cb-on-pill);box-shadow:var(--cb-shadow-lift)}
+.cb-add{place-items:center;height:40px;border-radius:999px;background:var(--cb-pill);color:var(--cb-on-pill);box-shadow:var(--cb-shadow-lift)}
 @media (max-width:1023.98px){
   .cb-dock-btn[aria-current="page"]::after{right:auto;left:50%;top:auto;bottom:3px;margin:0 0 0 -2.5px}
   .cb-tipr{display:none}
@@ -1009,41 +1009,21 @@ function RevenueChart({ scope }: { scope: Scope }) {
   );
 }
 
-/* ── From the Blog: four article cards at the bottom of the dashboard ──── */
-const BLOG_POSTS = [
-  { title: "The Best Time to Post on TikTok in 2026", date: "Jul 20, 2026", iso: "2026-07-20" },
-  { title: "The 11 Best AI Video Editors: I Tested Them All", date: "Jul 22, 2026", iso: "2026-07-22" },
-  { title: "How to Create a Social Media Content Calendar", date: "Jul 24, 2026", iso: "2026-07-24" },
-  { title: "17 Best AI Tools for Social Media Content", date: "Aug 3, 2026", iso: "2026-08-03" },
-];
-
-function BlogSection({ i, onOpen }: { i: number; onOpen: () => void }) {
+/* ── Features: the product's six features, as cards at the bottom of the dashboard ─ */
+function FeaturesSection({ i }: { i: number }) {
   return (
-    <Land i={i} className="mt-2" label="From the blog">
-      <header className="mb-3 flex items-center justify-between gap-3">
-        <h2 className="text-[15px] font-semibold">From the Blog</h2>
-        <button type="button" onClick={onOpen} className="cb-muted inline-flex items-center gap-0.5 text-[13px] font-semibold transition-colors hover:text-[var(--cb-text)]">
-          View All Articles <ChevronRight size={15} aria-hidden="true" />
-        </button>
-      </header>
-      <ul className="cb-noscroll m-0 grid list-none auto-cols-[minmax(250px,1fr)] grid-flow-col gap-4 overflow-x-auto p-0 max-sm:gap-3">
-        {BLOG_POSTS.map((post) => (
-          <li key={post.title} className="flex">
-            <button
-              type="button"
-              onClick={onOpen}
-              className="group flex w-full flex-col rounded-[22px] bg-[var(--cb-glass)] p-3.5 text-left shadow-[inset_0_0_0_1px_var(--cb-rim)] transition-colors hover:bg-[var(--cb-glass-3)]"
-            >
-              <span aria-hidden="true" className="aspect-[5/2] w-full rounded-[14px] bg-[var(--cb-well)]" />
-              <span className="mt-3.5 flex items-center justify-between gap-2">
-                <span className="rounded-lg bg-[#e6efff] px-2.5 py-1 text-xs font-semibold text-[#1d4ed8] [.cb[data-theme=dark]_&]:bg-[rgba(96,150,255,.16)] [.cb[data-theme=dark]_&]:text-[#8ab4ff]">Blog post</span>
-                <time dateTime={post.iso} className="cb-faint text-xs">{post.date}</time>
+    <Land i={i} className="mt-2" label="Features">
+      <h2 className="mb-3 text-[15px] font-semibold">Features</h2>
+      <ul className="m-0 grid list-none gap-4 p-0 max-sm:gap-3 sm:grid-cols-2 xl:grid-cols-3">
+        {features.map((f) => (
+          <li key={f.title} className="flex">
+            <article className="flex w-full flex-col rounded-[22px] bg-[var(--cb-glass)] p-3.5 shadow-[inset_0_0_0_1px_var(--cb-rim)]">
+              <span aria-hidden="true" className="grid aspect-[5/2] w-full place-items-center rounded-[14px] bg-[var(--cb-well)]">
+                <f.icon size={28} strokeWidth={1.6} />
               </span>
-              <span className="mt-3 text-[16px] font-semibold leading-snug">{post.title}</span>
-              <span className="mt-auto flex justify-end pt-3">
-                <ArrowRight size={18} aria-hidden="true" className="transition-transform duration-200 group-hover:translate-x-0.5" />
-              </span>
-            </button>
+              <h3 className="mt-3.5 text-[16px] font-semibold leading-snug">{f.title}</h3>
+              <p className="cb-muted mt-1.5 text-[13.5px]">{f.description}</p>
+            </article>
           </li>
         ))}
       </ul>
@@ -1133,7 +1113,7 @@ function DashboardView({ storeName, onGo, toast }: { storeName: string; onGo: (v
         </div>
       </div>
 
-      <BlogSection i={3} onOpen={() => toast("Blog articles are coming soon")} />
+      <FeaturesSection i={3} />
     </div>
   );
 }
@@ -1847,7 +1827,7 @@ const PAGES: Record<View, NavItem> = {
 const isFull = (v: View): v is FullView => PAGES[v].full === true;
 const TITLES: Record<View, string> = Object.fromEntries(Object.values(PAGES).map((p) => [p.id, p.label])) as Record<View, string>;
 
-/** The four tabs across the top. Overview is this dashboard; the other three open their own pages under /app. */
+/** The four tabs across the top. For now every tab shows this same dashboard; each gets its own content later. */
 type TabId = "overview" | "subscriptions" | "calendar" | "price-tracker";
 const TABS: { id: TabId; label: string }[] = [
   { id: "overview", label: "Overview" },
@@ -2618,6 +2598,7 @@ export default function CorbelDashboard({
   const [toasts, setToasts] = useState<{ id: number; text: string }[]>([]);
   const [moreSheet, setMoreSheet] = useState(false);
   const [addOpen, setAddOpen] = useState(false);
+  const [tab, setTab] = useState<TabId>("overview");
   const sheetBtnRef = useRef<HTMLButtonElement | null>(null);
   const addBtnRef = useRef<HTMLButtonElement | null>(null);
   const closeSheet = useCallback(() => setMoreSheet(false), []);
@@ -2735,7 +2716,7 @@ export default function CorbelDashboard({
           {/* the dock: a dark pill at the left edge (lg+), a bar at the bottom below */}
           <div className="fixed inset-x-0 bottom-[max(12px,env(safe-area-inset-bottom))] z-40 flex justify-center lg:absolute lg:inset-x-auto lg:bottom-0 lg:left-5 lg:top-0 lg:items-center">
             <div className="relative">
-            {/* add a subscription: a small round button right above the dock (lg+), black in light theme, white in dark */}
+            {/* add a subscription: a button as wide as the dock, right above it (lg+), black in light theme, white in dark */}
             <motion.button
               ref={addBtnRef}
               type="button"
@@ -2743,7 +2724,7 @@ export default function CorbelDashboard({
               aria-label="Add subscription"
               aria-haspopup="dialog"
               aria-expanded={addOpen}
-              className="cb-add absolute bottom-[calc(100%+12px)] left-1/2 hidden -translate-x-1/2 lg:grid"
+              className="cb-add absolute inset-x-0 bottom-[calc(100%+12px)] hidden lg:grid"
               initial={{ opacity: 0, scale: 0.8 }}
               animate={{ opacity: 1, scale: 1 }}
               whileHover={{ scale: 1.08 }}
@@ -2891,11 +2872,8 @@ export default function CorbelDashboard({
               <PillTabs<TabId>
                 variant="ink"
                 label="Primary"
-                value={view === "dashboard" ? "overview" : null}
-                onSelect={(id) => {
-                  if (id === "overview") go("dashboard");
-                  else navigate(`/app/${id}`);
-                }}
+                value={view === "dashboard" ? tab : null}
+                onSelect={(id) => { setTab(id); go("dashboard"); }}
                 items={TABS}
               />
             </div>
