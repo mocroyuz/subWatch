@@ -6,6 +6,7 @@
 
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
+import { Sidebar } from "./layout/Sidebar";
 import {
   useCallback,
   useEffect,
@@ -2600,7 +2601,7 @@ function MoreSheet({ view, onGo, onClose, triggerRef }: { view: View; onGo: (v: 
    ========================================================================= */
 
 export default function CorbelDashboard({
-  storeName: storeProp = "Corbel Supply Co.",
+  storeName: storeProp = "SubWatch",
   ownerName: ownerProp = "Mara Reyes",
   palette: paletteProp = "mono",
   theme: themeProp = "light",
@@ -2631,6 +2632,7 @@ export default function CorbelDashboard({
   const [openOrder, setOpenOrder] = useState<string | null>(null);
   const [bell, setBell] = useState(false);
   const [profileMenu, setProfileMenu] = useState(false);
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [isSigningOut, setIsSigningOut] = useState(false);
   const [unread, setUnread] = useState<Set<string>>(() => new Set(["n1", "n2", "n3"]));
   const [toasts, setToasts] = useState<{ id: number; text: string }[]>([]);
@@ -2774,8 +2776,13 @@ export default function CorbelDashboard({
         <div className="cb-mesh pointer-events-none fixed inset-0 -z-10 overflow-hidden lg:absolute" aria-hidden="true"><i /><i /><i /></div>
 
         <div className="relative mx-auto flex w-full max-w-[100rem] flex-col lg:h-full">
-          {/* the dock: a dark pill at the left edge (lg+), a bar at the bottom below */}
-          <div className="fixed inset-x-0 bottom-[max(12px,env(safe-area-inset-bottom))] z-40 flex justify-center lg:absolute lg:inset-x-auto lg:bottom-0 lg:left-5 lg:top-0 lg:items-center">
+          {/* The full navigation sidebar on desktop */}
+          <aside className="fixed inset-y-0 left-0 z-30 hidden w-[258px] p-3 lg:block">
+            <Sidebar />
+          </aside>
+
+          {/* Compact utility dock on mobile */}
+          <div className="fixed inset-x-0 bottom-[max(12px,env(safe-area-inset-bottom))] z-40 flex justify-center lg:hidden">
             <motion.nav
               aria-label="Workspace and tools"
               data-cb-bell=""
@@ -2851,7 +2858,7 @@ export default function CorbelDashboard({
                         role="menuitem"
                         onClick={handleLogout}
                         disabled={isSigningOut}
-                        className="mt-1 flex w-full items-center gap-2.5 rounded-[10px] px-3 py-2.5 text-left text-[13px] font-semibold transition-colors hover:bg-[var(--cb-well)] disabled:cursor-wait disabled:opacity-60"
+                        className="mt-1 flex w-full items-center gap-2.5 rounded-[10px] px-3 py-2.5 text-left text-[13px] font-semibold text-red-600 transition-colors hover:bg-red-50 hover:text-red-700 disabled:cursor-wait disabled:opacity-60"
                       >
                         <LogOut size={15} aria-hidden="true" />
                         {isSigningOut ? "Signing out…" : "Sign out"}
@@ -2897,19 +2904,24 @@ export default function CorbelDashboard({
 
           {/* top bar */}
           <motion.header
-            className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3.5 px-4 pb-3 pt-4 sm:px-6 lg:grid-cols-[auto_1fr_auto] lg:gap-5 lg:pb-5 lg:pl-[104px] lg:pr-7 lg:pt-[22px]"
+            className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3.5 px-4 pb-3 pt-4 sm:px-6 lg:grid-cols-[auto_1fr_auto] lg:gap-5 lg:pb-5 lg:pl-[280px] lg:pr-7 lg:pt-[22px]"
             initial={{ opacity: 0, y: -10 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.7, ease: EXPO }}
           >
-            <button type="button" onClick={() => go("dashboard")} className="inline-flex min-w-0 items-center gap-2.5 rounded-[14px] text-left" aria-label={`${storeName}: dashboard`}>
-              <span className="grid h-10 w-10 flex-none place-items-center rounded-[13px] bg-[var(--cb-pill)] text-[var(--cb-on-pill)]"><Logo className="h-5 w-5" /></span>
-              <span className="grid min-w-0 leading-[1.2]">
-                <b className="truncate text-[17px] font-bold tracking-[-0.02em] max-md:text-[15px]">{storeName}</b>
-                <small className="cb-muted whitespace-nowrap text-xs max-xl:hidden">Online and two shops</small>
-              </span>
-            </button>
-            <div ref={tabsWrap} className="relative hidden min-w-0 justify-self-center lg:block">
+            <div className="flex min-w-0 items-center gap-2.5">
+              <button type="button" onClick={() => go("dashboard")} className="inline-flex min-w-0 items-center gap-2.5 rounded-[14px] text-left" aria-label={`${storeName}: dashboard`}>
+                <span className="grid h-10 w-10 flex-none place-items-center rounded-[13px] bg-[var(--cb-pill)] text-[var(--cb-on-pill)]"><Logo className="h-5 w-5" /></span>
+                <span className="grid min-w-0 leading-[1.2]">
+                  <b className="truncate text-[17px] font-bold tracking-[-0.02em] max-md:text-[15px]">{storeName}</b>
+                  <small className="cb-muted whitespace-nowrap text-xs max-xl:hidden">Your subscriptions, under control.</small>
+                </span>
+              </button>
+              <button type="button" onClick={() => setMobileMenuOpen(true)} aria-label="Open navigation" className="grid size-10 shrink-0 place-items-center rounded-full bg-[var(--cb-glass)] text-[var(--cb-text)] shadow-sm lg:hidden">
+                <Menu size={19} aria-hidden="true" />
+              </button>
+            </div>
+            <div ref={tabsWrap} className="hidden">
               <PillTabs<TabId | "more">
                 variant="ink"
                 label="Primary"
@@ -2928,7 +2940,19 @@ export default function CorbelDashboard({
 
           </motion.header>
 
-          <main ref={mainRef} className={`cb-scroll min-w-0 flex-1 px-4 pb-[120px] sm:px-6 lg:overflow-y-auto lg:pb-10 lg:pl-[104px] lg:pr-7 ${locked ? "lg:flex lg:flex-col" : ""}`}>
+          {mobileMenuOpen && (
+            <div className="fixed inset-0 z-[70] lg:hidden" role="dialog" aria-modal="true" aria-label="Navigation">
+              <button type="button" aria-label="Close navigation" onClick={() => setMobileMenuOpen(false)} className="absolute inset-0 bg-slate-950/35 backdrop-blur-sm" />
+              <div className="absolute inset-y-0 left-0 w-[min(88vw,290px)] p-3">
+                <Sidebar onNavigate={() => setMobileMenuOpen(false)} />
+                <button type="button" onClick={() => setMobileMenuOpen(false)} aria-label="Close navigation" className="absolute right-5 top-5 grid size-8 place-items-center rounded-full bg-white/80 text-slate-900 shadow-sm">
+                  <X size={16} aria-hidden="true" />
+                </button>
+              </div>
+            </div>
+          )}
+
+          <main ref={mainRef} className={`cb-scroll min-w-0 flex-1 px-4 pb-[120px] sm:px-6 lg:overflow-y-auto lg:pb-10 lg:pl-[280px] lg:pr-7 ${locked ? "lg:flex lg:flex-col" : ""}`}>
             {/* page head: the title, the glass row of sub-pages, live shoppers */}
             <div className="mb-5 flex min-h-12 flex-wrap items-center gap-x-[clamp(20px,2.4vw,36px)] gap-y-3 max-md:mb-4">
               <RiseTitle key={view} text={TITLES[view]} />
