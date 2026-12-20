@@ -1,0 +1,111 @@
+import { supabase } from "../lib/supabase";
+import type { TrackedSubscription, TrackedSubscriptionCycle } from "../types";
+
+export type NewTrackedSubscriptionInput = {
+  name: string;
+  amount: number;
+  currency: string;
+  note: string;
+  frequency: Extract<TrackedSubscriptionCycle, "weekly" | "monthly" | "yearly">;
+};
+
+type SubscriptionRow = {
+  id: string;
+  user_id: string;
+  service_name: string;
+  amount: number | string;
+  currency: string;
+  billing_cycle: TrackedSubscriptionCycle;
+  notes: string | null;
+  status: TrackedSubscription["status"];
+};
+
+const SELECT_COLUMNS = "id,user_id,service_name,amount,currency,billing_cycle,notes,status";
+
+function normalizeName(value: string) {
+  return value.normalize("NFD").replace(/[\\u0300-\\u036f]/g, "").trim().toLocaleLowerCase();
+}
+
+function mapSubscription(row: SubscriptionRow): TrackedSubscription {
+  return {
+    id: row.id,
+    name: row.service_name,
+    amount: Number(row.amount),
+    currency: row.currency,
+    note: row.notes ?? "",
+    frequency: row.billing_cycle,
+    status: row.status,
+  };
+}
+
+async function getSignedInUser() {
+  const { data, error } = await supabase.auth.getUser();
+  if (error) throw error;
+  if (!data.user) throw new Error("Connecte-toi pour enregistrer tes abonnements.");
+  return data.user;
+}
+
+export async function listTrackedSubscriptions(): Promise<TrackedSubscription[]> {
+  const user = await getSignedInUser();
+  const { data, error } = await supabase
+    .from("subscriptions")
+    .select(SELECT_COLUMNS)
+    .eq("user_id", user.id)
+    .order("created_at", { ascending: true });
+
+  if (error) throw error;
+  return ((data ?? []) as SubscriptionRow[]).map(mapSubscription);
+}
+
+export async function saveTrackedSubscription(
+  input: NewTrackedSubscriptionInput,
+): Promise<{ subscription: TrackedSubscription; replaced: boolean }> {
+  const user = await getSignedInUser();
+  const name = input.name.replace(/\\s+/g, " ").trim();
+  const currency = input.currency.trim().toUpperCase();
+
+  if (!name) throw new Error("Choisis un service avant de l'enregistrer.");
+  if (!Number.isFinite(input.amount) || input.amount <= 0) {
+    throw new Error("Entre un montant valide.");
+  }
+  if (!/^[A-Z]{3}$/.test(currency)) throw new Error("Choisis une devise valide.");
+
+  const { data: currentRows, error: currentError } = await supabase
+    .from("subscriptions")
+    .select("id,service_name")
+    .eq("user_id", user.id);
+
+  if (currentError) throw currentError;
+
+  const existing = (currentRows ?? []).find(
+    (row) => normalizeName(row.service_name) === normalizeName(name),
+  );
+
+  const payload = {
+    service_name: name,
+    amount: input.amount,
+    currency,
+    billing_cycle: input.frequency,
+    notes: input.note.trim() || null,
+    status: "active" as const,
+  };
+
+  const query = existing
+    ? supabase
+        .from("subscriptions")
+        .update(payload)
+        .eq("id", existing.id)
+        .eq("user_id", user.id)
+    : supabase
+        .from("subscriptions")
+        .insert({ ...payload, user_id: user.id });
+
+  const { data, error } = await query.select(SELECT_COLUMNS).single();
+  if (error) throw error;
+  if (!data) throw new Error("L'abonnement n'a pas pu être enregistré.");
+
+  return {
+    subscription: mapSubscription(data as SubscriptionRow),
+    replaced: Boolean(existing),
+  };
+}
