@@ -57,6 +57,28 @@ export async function listTrackedSubscriptions(): Promise<TrackedSubscription[]>
   return ((data ?? []) as SubscriptionRow[]).map(mapSubscription);
 }
 
+export async function updateTrackedSubscriptionAmount(
+  id: string,
+  amount: number,
+): Promise<TrackedSubscription> {
+  if (!Number.isFinite(amount) || amount <= 0 || amount > 1_000_000) {
+    throw new Error("Entre un prix valide.");
+  }
+
+  const user = await getSignedInUser();
+  const { data, error } = await supabase
+    .from("subscriptions")
+    .update({ amount: Math.round(amount * 100) / 100 })
+    .eq("id", id)
+    .eq("user_id", user.id)
+    .select(SELECT_COLUMNS)
+    .single();
+
+  if (error) throw error;
+  if (!data) throw new Error("Le prix n'a pas pu être mis à jour.");
+  return mapSubscription(data as SubscriptionRow);
+}
+
 export async function deleteTrackedSubscription(id: string): Promise<void> {
   const user = await getSignedInUser();
   const { data, error } = await supabase
