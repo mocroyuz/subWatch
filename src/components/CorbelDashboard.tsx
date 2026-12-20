@@ -1283,7 +1283,6 @@ function AlternativePanel({ onAdd }: { onAdd: () => void }) {
     </Land>
   );
 }
-}
 
 function DashboardView({ storeName, onGo, toast, onAddSubscription }: { storeName: string; onGo: (v: View) => void; toast: (t: string) => void; onAddSubscription: () => void }) {
   const [scope, setScope] = useState<Scope>("all");
