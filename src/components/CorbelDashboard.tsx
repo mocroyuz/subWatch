@@ -64,6 +64,7 @@ import {
   MoreHorizontal,
   Package,
   Plug,
+  Pencil,
   Plus,
   Trash2,
   Search,
@@ -2624,11 +2625,14 @@ export default function CorbelDashboard({
   const [addOpen, setAddOpen] = useState(false);
   const [deleteTarget, setDeleteTarget] = useState<TrackedSubscription | null>(null);
   const [deleting, setDeleting] = useState(false);
+  const [confirmDelete, setConfirmDelete] = useState(false);
+  const [editTarget, setEditTarget] = useState<TrackedSubscription | null>(null);
   const [tab, setTab] = useState<TabId>("overview");
   const sheetBtnRef = useRef<HTMLButtonElement | null>(null);
   const addBtnRef = useRef<HTMLButtonElement | null>(null);
   const closeSheet = useCallback(() => setMoreSheet(false), []);
-  const closeAdd = useCallback(() => setAddOpen(false), []);
+  const closeAdd = useCallback(() => { setAddOpen(false); setEditTarget(null); }, []);
+  const closeManage = useCallback(() => { setDeleteTarget(null); setConfirmDelete(false); }, []);
 
 
   const toast = useCallback((text: string) => {
@@ -2674,13 +2678,13 @@ export default function CorbelDashboard({
       await deleteTrackedSubscription(deleteTarget.id);
       setSubscriptions((current) => current.filter((item) => item.id !== deleteTarget.id));
       toast(`${deleteTarget.name} deleted`);
-      setDeleteTarget(null);
+      closeManage();
     } catch (error) {
       toast(error instanceof Error ? `Could not delete: ${error.message}` : "Could not delete this subscription.");
     } finally {
       setDeleting(false);
     }
-  }, [deleteTarget, deleting, toast]);
+  }, [deleteTarget, deleting, toast, closeManage]);
 
   const go = useCallback((v: View) => {
     setView(v);
@@ -2868,15 +2872,15 @@ export default function CorbelDashboard({
                     <div key={subscription.id} role="listitem" className="contents">
                       <button
                         type="button"
-                        title={`${subscription.name} — click to delete`}
-                        aria-label={`Delete ${subscription.name}`}
+                        title={`${subscription.name} — click to edit or delete`}
+                        aria-label={`Manage ${subscription.name}`}
                         aria-haspopup="dialog"
                         onClick={() => setDeleteTarget(subscription)}
                         className="group relative grid h-9 w-9 flex-none place-items-center rounded-xl transition-colors hover:bg-white/10"
                       >
                         <SubscriptionLogo name={subscription.name} className="!h-8 !w-8 !rounded-[10px]" />
                         <span aria-hidden="true" className="absolute inset-0 grid place-items-center rounded-xl bg-black/60 text-white opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100">
-                          <Trash2 size={15} />
+                          <Pencil size={15} />
                         </span>
                       </button>
                     </div>
@@ -3022,42 +3026,63 @@ export default function CorbelDashboard({
 
         <OrderSheet order={orders.find((o) => o.id === openOrder) ?? null} onClose={() => setOpenOrder(null)} onAdvance={advance} />
 
-        <CorbelAddSubscriptionModal open={addOpen} onClose={closeAdd} triggerRef={addBtnRef} onSave={handleSaveSubscription} intro="never" />
+        <CorbelAddSubscriptionModal open={addOpen || editTarget !== null} onClose={closeAdd} triggerRef={addBtnRef} onSave={handleSaveSubscription} intro="never" editing={editTarget} />
 
-        {/* delete a subscription: a small confirmation */}
+        {/* manage a subscription: edit it or delete it (with a confirmation) */}
         <AnimatePresence>
           {deleteTarget && (
             <motion.div
-              key="delete-subscription"
+              key="manage-subscription"
               className="fixed inset-0 z-[95] grid place-items-center bg-black/40 p-4"
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
               exit={{ opacity: 0, transition: { duration: 0.15 } }}
-              onClick={() => { if (!deleting) setDeleteTarget(null); }}
-              onKeyDown={(e) => { if (e.key === "Escape" && !deleting) setDeleteTarget(null); }}
+              onClick={() => { if (!deleting) closeManage(); }}
+              onKeyDown={(e) => { if (e.key === "Escape" && !deleting) closeManage(); }}
             >
               <div
                 role="alertdialog"
                 aria-modal="true"
-                aria-labelledby="delete-sub-title"
-                aria-describedby="delete-sub-desc"
+                aria-labelledby="manage-sub-title"
+                aria-describedby="manage-sub-desc"
                 className="cb-float w-full max-w-[360px] rounded-[22px] p-5"
                 onClick={(e) => e.stopPropagation()}
               >
                 <div className="flex items-center gap-3">
                   <SubscriptionLogo name={deleteTarget.name} className="h-10 w-10 shrink-0 rounded-[12px]" />
-                  <h2 id="delete-sub-title" className="min-w-0 truncate text-[15px] font-semibold">Delete {deleteTarget.name}?</h2>
+                  <div className="min-w-0">
+                    <h2 id="manage-sub-title" className="truncate text-[15px] font-semibold">{confirmDelete ? `Delete ${deleteTarget.name}?` : deleteTarget.name}</h2>
+                    {!confirmDelete && <p className="cb-muted mt-0.5 text-[12px] tabular-nums">{new Intl.NumberFormat("en-US", { style: "currency", currency: deleteTarget.currency }).format(deleteTarget.amount)} / {deleteTarget.frequency}</p>}
+                  </div>
                 </div>
-                <p id="delete-sub-desc" className="cb-muted mt-3 text-[13px] leading-relaxed">
-                  This subscription will be removed from your account. You can add it again later.
-                </p>
-                <div className="mt-5 flex justify-end gap-2">
-                  <button type="button" autoFocus className="cb-btn cb-btn-sm" disabled={deleting} onClick={() => setDeleteTarget(null)}>Cancel</button>
-                  <button type="button" className="cb-btn cb-btn-ink cb-btn-sm" disabled={deleting} onClick={handleDeleteSubscription}>
-                    {deleting ? <LoaderCircle size={14} className="animate-spin" aria-hidden="true" /> : <Trash2 size={14} aria-hidden="true" />}
-                    Delete
-                  </button>
-                </div>
+                {confirmDelete ? (
+                  <>
+                    <p id="manage-sub-desc" className="cb-muted mt-3 text-[13px] leading-relaxed">
+                      This subscription will be removed from your account. You can add it again later.
+                    </p>
+                    <div className="mt-5 flex justify-end gap-2">
+                      <button type="button" autoFocus className="cb-btn cb-btn-sm" disabled={deleting} onClick={() => setConfirmDelete(false)}>Cancel</button>
+                      <button type="button" className="cb-btn cb-btn-ink cb-btn-sm" disabled={deleting} onClick={handleDeleteSubscription}>
+                        {deleting ? <LoaderCircle size={14} className="animate-spin" aria-hidden="true" /> : <Trash2 size={14} aria-hidden="true" />}
+                        Delete
+                      </button>
+                    </div>
+                  </>
+                ) : (
+                  <>
+                    <p id="manage-sub-desc" className="sr-only">Edit or delete this subscription.</p>
+                    <div className="mt-5 flex justify-end gap-2">
+                      <button type="button" className="cb-btn cb-btn-sm" onClick={() => setConfirmDelete(true)}>
+                        <Trash2 size={14} aria-hidden="true" />
+                        Delete
+                      </button>
+                      <button type="button" autoFocus className="cb-btn cb-btn-ink cb-btn-sm" onClick={() => { setEditTarget(deleteTarget); closeManage(); }}>
+                        <Pencil size={14} aria-hidden="true" />
+                        Edit
+                      </button>
+                    </div>
+                  </>
+                )}
               </div>
             </motion.div>
           )}

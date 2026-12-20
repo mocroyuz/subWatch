@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState, type RefObject } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type RefObject } from "react";
 import {
   AnimatePresence,
   MotionConfig,
@@ -24,6 +24,8 @@ interface CorbelAddSubscriptionModalProps {
    * "never"  : pas d'intro
    */
   intro?: IntroMode;
+  /** Si défini à l'ouverture, le modal modifie cet abonnement (le service ne change pas). */
+  editing?: { name: string; amount: number; currency: string; note: string; frequency: string } | null;
 }
 
 const SEEN_KEY = "subwatch-onboarding-seen";
@@ -322,6 +324,7 @@ export function CorbelAddSubscriptionModal({
   triggerRef,
   onSave,
   intro = "auto",
+  editing = null,
 }: CorbelAddSubscriptionModalProps) {
   const reduce = useReducedMotion() ?? false;
   const panel = useRef<HTMLDivElement>(null);
@@ -340,6 +343,22 @@ export function CorbelAddSubscriptionModal({
   const [result, setResult] = useState<{ entry: SavedSubscription; replaced: boolean } | null>(null);
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState<string | null>(null);
+  const [editMode, setEditMode] = useState(false);
+
+  // Ouverture en mode modification : on saute le choix du service et on pré-remplit les champs.
+  useLayoutEffect(() => {
+    if (!open || !editing) return;
+    setEditMode(true);
+    setWithIntro(false);
+    setStep("price");
+    setDirection(1);
+    setSelectedId(editing.name);
+    setServiceName(editing.name);
+    setAmount(String(editing.amount).replace(".", ","));
+    setCurrency(editing.currency);
+    setFrequency(FREQUENCIES.some((f) => f.value === editing.frequency) ? (editing.frequency as Frequency) : "monthly");
+    setNote(editing.note);
+  }, [open, editing]);
 
   const q = normalize(query);
   const items = useMemo<Item[]>(() => {
@@ -358,11 +377,11 @@ export function CorbelAddSubscriptionModal({
     value === null ? null : frequency === "weekly" ? (value * 52) / 12 : frequency === "yearly" ? value / 12 : null;
   const priceSummary = value !== null ? `${formatMoney(value, currency)} ${frequencyLabel(frequency)}` : "";
 
-  const barSteps: Step[] = ["pick", "price", "note"];
+  const barSteps: Step[] = editMode ? ["price", "note"] : ["pick", "price", "note"];
   const barIndex = barSteps.indexOf(step);
   const progress = ((barIndex + 1) / (barSteps.length + 1)) * 100;
   const onDark = step === "intro" || step === "saved";
-  const showBack = step === "price" || step === "note" || (step === "pick" && withIntro);
+  const showBack = (step === "price" && !editMode) || step === "note" || (step === "pick" && withIntro);
   const canContinue = step === "pick" ? selectedItem !== null : step === "price" ? value !== null : true;
 
   const close = useCallback(() => {
@@ -386,6 +405,7 @@ export function CorbelAddSubscriptionModal({
     setResult(null);
     setSaving(false);
     setSaveError(null);
+    setEditMode(false);
   }, [intro]);
 
   useEffect(() => {
@@ -562,7 +582,7 @@ export function CorbelAddSubscriptionModal({
               ref={panel}
               role="dialog"
               aria-modal="true"
-              aria-label="Ajouter un abonnement"
+              aria-label={editMode ? "Modifier un abonnement" : "Ajouter un abonnement"}
               tabIndex={-1}
               className="relative flex h-[min(660px,calc(100dvh-24px))] w-full max-w-[480px] flex-col overflow-hidden rounded-[22px] border border-[var(--cb-line)] bg-[var(--cb-float)] text-[var(--cb-text)] shadow-[0_28px_90px_rgba(0,0,0,.32)] outline-none [--hero-h:clamp(216px,36dvh,290px)]"
               initial={{ opacity: 0, y: 24, scale: 0.96 }}
@@ -873,13 +893,15 @@ export function CorbelAddSubscriptionModal({
                     <button type="button" onClick={close} className={ctaClass(true)}>
                       Terminer
                     </button>
-                    <button
-                      type="button"
-                      onClick={startAnother}
-                      className={`mt-2 h-7 w-full rounded-[8px] text-[14px] font-medium text-[var(--cb-muted)] transition-colors hover:text-[var(--cb-text)] ${focusRing}`}
-                    >
-                      Ajouter un autre
-                    </button>
+                    {!editMode && (
+                      <button
+                        type="button"
+                        onClick={startAnother}
+                        className={`mt-2 h-7 w-full rounded-[8px] text-[14px] font-medium text-[var(--cb-muted)] transition-colors hover:text-[var(--cb-text)] ${focusRing}`}
+                      >
+                        Ajouter un autre
+                      </button>
+                    )}
                   </>
                 ) : (
                   <>
@@ -891,7 +913,7 @@ export function CorbelAddSubscriptionModal({
                       whileTap={canContinue && !saving ? { scale: 0.985 } : undefined}
                       className={ctaClass(canContinue && !saving)}
                     >
-                      {saving ? "Enregistrement…" : step === "intro" ? "Commencer" : step === "note" ? "Ajouter" : "Continuer"}
+                      {saving ? "Enregistrement…" : step === "intro" ? "Commencer" : step === "note" ? (editMode ? "Enregistrer" : "Ajouter") : "Continuer"}
                     </motion.button>
                     <p
                       aria-hidden="true"
