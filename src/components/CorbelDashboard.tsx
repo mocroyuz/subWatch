@@ -1379,12 +1379,9 @@ const NOTIFY: { id: NotifyKey; label: string; desc: string }[] = [
   { id: "weekly", label: "Weekly report", desc: "Sales, top products and visits, every Monday at 8 AM." },
   { id: "marketing", label: "Product news", desc: "New Corbel features and tips, about once a month." },
 ];
-const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 const CALM: [number, number, number, number] = [0.22, 1, 0.36, 1];
 
 interface SetDraft {
-  name: string;
-  email: string;
   notify: Record<NotifyKey, boolean>;
 }
 
@@ -1510,53 +1507,32 @@ function ThemePicker({ value, onChange }: { value: CorbelTheme; onChange: (t: Co
 
 const INPUT = "cb-input";
 
-function SettingsView({ theme, onTheme, owner, onSave, toast }: {
+function SettingsView({ theme, onTheme, user, toast }: {
   theme: CorbelTheme;
   onTheme: (t: CorbelTheme, el?: HTMLElement | null) => void;
-  owner: string;
-  onSave: (v: { name: string }) => void;
+  user: { name: string; email: string; avatarUrl?: string } | null;
   toast: (t: string) => void;
 }) {
   const seed = useCallback((): SetDraft => ({
-    name: owner,
-    email: "mara@corbelsupply.co",
     notify: { orders: true, stock: true, messages: true, weekly: true, marketing: false },
-  }), [owner]);
+  }), []);
   const [saved, setSaved] = useState<SetDraft>(seed);
   const [draft, setDraft] = useState<SetDraft>(seed);
-  const [errs, setErrs] = useState<{ email?: string }>({});
-
-  useEffect(() => {
-    setSaved((s) => ({ ...s, name: owner }));
-    setDraft((d) => ({ ...d, name: owner }));
-  }, [owner]);
-
   const dirty = JSON.stringify(draft) !== JSON.stringify(saved);
+  const displayName = user?.name?.trim() || "SubWatch user";
+  const displayEmail = user?.email?.trim() || "—";
+  const initials = initialsOf(displayName) || "U";
   const set = <K extends keyof SetDraft>(k: K, v: SetDraft[K]) => setDraft((d) => ({ ...d, [k]: v }));
 
   const save = () => {
-    const e: { email?: string } = {};
-    if (!EMAIL_RE.test(draft.email.trim())) e.email = "Enter a valid email address";
-    setErrs(e);
-    if (e.email) {
-      toast("Check the highlighted field");
-      window.setTimeout(() => document.getElementById("cb-set-email")?.focus(), 80);
-      return;
-    }
-    const nextDraft = { ...draft, name: draft.name.trim() || saved.name, email: draft.email.trim() };
-    setSaved(nextDraft);
-    setDraft(nextDraft);
-    onSave({ name: nextDraft.name });
-    toast("Settings saved");
+    setSaved(draft);
+    toast("Notification preferences saved");
   };
 
   const discard = () => {
     setDraft(saved);
-    setErrs({});
     toast("Changes discarded");
   };
-
-  const initials = initialsOf(draft.name) || "U";
 
   return (
     <div className="w-full py-4 lg:py-6">
@@ -1582,50 +1558,33 @@ function SettingsView({ theme, onTheme, owner, onSave, toast }: {
                 </span>
                 <div className="min-w-0 pt-0.5">
                   <h2 id="settings-profile" className="text-[16px] font-semibold tracking-[-.02em]">Profile</h2>
-                  <p className="cb-faint mt-0.5 text-[12.5px]">Your personal account information.</p>
+                  <p className="cb-faint mt-0.5 text-[12.5px]">Your details from your signed-in SubWatch account.</p>
                 </div>
               </header>
 
               <div className="mt-5 grid gap-5 lg:grid-cols-[minmax(210px,.78fr)_minmax(0,1.4fr)] lg:gap-7">
                 <div className="flex items-center gap-3.5 rounded-[17px] bg-[var(--cb-well)] p-4">
-                  <span className="relative grid size-[54px] flex-none place-items-center rounded-full bg-[var(--cb-pill)] text-[14px] font-bold tracking-[-.03em] text-[var(--cb-on-pill)] shadow-[0_5px_14px_-8px_rgba(0,0,0,.45)]">
-                    {initials}
-                    <span className="absolute bottom-0 right-0 size-3 rounded-full border-[2.5px] border-[var(--cb-well)] bg-[var(--cb-up)]" />
+                  <span className="relative grid size-[54px] flex-none place-items-center overflow-hidden rounded-full bg-[var(--cb-pill)] text-[14px] font-bold tracking-[-.03em] text-[var(--cb-on-pill)] shadow-[0_5px_14px_-8px_rgba(0,0,0,.45)]">
+                    {user?.avatarUrl ? (
+                      <img src={user.avatarUrl} alt="" referrerPolicy="no-referrer" className="h-full w-full object-cover" />
+                    ) : initials}
                   </span>
                   <span className="grid min-w-0 gap-0.5">
-                    <b className="truncate text-[14px] font-semibold">{draft.name || "Your profile"}</b>
-                    <small className="cb-faint truncate text-[11.5px]">Account profile</small>
+                    <b className="truncate text-[14px] font-semibold">{displayName}</b>
+                    <small className="cb-faint truncate text-[11.5px]">Signed-in account</small>
                   </span>
                 </div>
 
                 <div className="grid gap-4 sm:grid-cols-2">
-                  <Stack label="Full name" hint="Displayed on your account.">
-                    <input
-                      aria-label="Full name"
-                      className={INPUT}
-                      value={draft.name}
-                      maxLength={60}
-                      autoComplete="name"
-                      placeholder="Your full name"
-                      onChange={(e) => set("name", e.target.value)}
-                    />
+                  <Stack label="Full name" hint="Loaded from your account profile.">
+                    <p className="min-h-10 rounded-[13px] bg-[var(--cb-glass-2)] px-3.5 py-2.5 text-[13px] font-medium text-[var(--cb-text)]">
+                      {displayName}
+                    </p>
                   </Stack>
-                  <Stack label="Email address" hint="Used for account notifications.">
-                    <input
-                      aria-label="Email address"
-                      id="cb-set-email"
-                      className={INPUT}
-                      type="email"
-                      value={draft.email}
-                      autoComplete="email"
-                      placeholder="you@example.com"
-                      aria-invalid={!!errs.email}
-                      onChange={(e) => {
-                        set("email", e.target.value);
-                        if (errs.email && EMAIL_RE.test(e.target.value.trim())) setErrs((x) => ({ ...x, email: undefined }));
-                      }}
-                    />
-                    <FieldErr msg={errs.email} />
+                  <Stack label="Email address" hint="Your authenticated email address.">
+                    <p className="min-h-10 break-all rounded-[13px] bg-[var(--cb-glass-2)] px-3.5 py-2.5 text-[13px] font-medium text-[var(--cb-text)]">
+                      {displayEmail}
+                    </p>
                   </Stack>
                 </div>
               </div>
@@ -1683,23 +1642,11 @@ function SettingsView({ theme, onTheme, owner, onSave, toast }: {
 
             <footer className="flex flex-wrap items-center justify-between gap-3 border-t border-[var(--cb-line)] pt-5">
               <p className="cb-faint text-[11.5px]">
-                {dirty ? "You have unsaved profile or notification changes." : "Your profile and notification preferences are up to date."}
+                {dirty ? "You have unsaved notification changes." : "Your notification preferences are up to date."}
               </p>
               <div className="flex items-center justify-end gap-2.5">
-                <button
-                  type="button"
-                  className="cb-btn cb-btn-ghost disabled:cursor-not-allowed disabled:opacity-40"
-                  disabled={!dirty}
-                  onClick={discard}
-                >
-                  Discard
-                </button>
-                <button
-                  type="button"
-                  className="cb-btn cb-btn-ink disabled:cursor-not-allowed disabled:opacity-40"
-                  disabled={!dirty}
-                  onClick={save}
-                >
+                <button type="button" className="cb-btn cb-btn-ghost disabled:cursor-not-allowed disabled:opacity-40" disabled={!dirty} onClick={discard}>Discard</button>
+                <button type="button" className="cb-btn cb-btn-ink disabled:cursor-not-allowed disabled:opacity-40" disabled={!dirty} onClick={save}>
                   Save changes
                   <Check size={14} className="ml-1" aria-hidden="true" />
                 </button>
@@ -2473,7 +2420,7 @@ function MoreSheet({ view, onGo, onClose, triggerRef }: { view: View; onGo: (v: 
 
 export default function CorbelDashboard({
   storeName: storeProp = "Corbel Supply Co.",
-  ownerName: ownerProp = "Mara Reyes",
+  ownerName: ownerProp = "",
   theme: themeProp = "light",
   className = "",
 }: CorbelDashboardProps) {
@@ -2492,9 +2439,11 @@ export default function CorbelDashboard({
       return themeProp;
     }
   });
-  /* props set the starting look and names; Settings owns them afterwards */
-  const [ownerName, setOwnerName] = useState(ownerProp);
-  useEffect(() => { setOwnerName(ownerProp); }, [ownerProp]);
+  /* The authenticated Supabase user is the source of truth for the account name. */
+  const [ownerName, setOwnerName] = useState(user?.name?.trim() || ownerProp || "SubWatch user");
+  useEffect(() => {
+    setOwnerName(user?.name?.trim() || ownerProp || "SubWatch user");
+  }, [user?.name, ownerProp]);
   const [storeName, setStoreName] = useState(storeProp);
   useEffect(() => { setStoreName(storeProp); }, [storeProp]);
   const [view, setView] = useState<View>(onSettingsPath ? "settings" : "dashboard");
@@ -2802,8 +2751,7 @@ export default function CorbelDashboard({
                   <SettingsView
                     theme={theme}
                     onTheme={setThemeTo}
-                    owner={ownerName}
-                    onSave={({ name }) => setOwnerName(name)}
+                    user={user}
                     toast={toast}
                   />
                 )}
