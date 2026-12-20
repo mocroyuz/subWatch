@@ -1069,6 +1069,13 @@ function AlternativePanel({ onAdd, subscriptions }: { onAdd: () => void; subscri
           </div>
         )}
       </Land>
+
+      <div className="flex min-w-0 items-start justify-between gap-4 px-2 py-5 max-sm:px-1 max-sm:py-3">
+        <h2 className="text-[15px] font-semibold tracking-[-.035em] text-ink">Revenue</h2>
+        <p className="cb-muted text-right text-[12px] font-medium tabular-nums">
+          $300,000 <span className="cb-faint font-normal">so far this year</span>
+        </p>
+      </div>
     </div>
   );
 }
