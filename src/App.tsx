@@ -27,19 +27,19 @@ export default function App() {
       <AuthProvider>
         <SubscriptionsProvider>
           <Routes>
-            <Route element={<SiteLayout />}>
-              <Route index element={<LandingPage />} />
-              <Route path="about" element={<InfoPage {...aboutContent} />} />
-              <Route path="privacy" element={<InfoPage {...privacyContent} />} />
-              <Route path="terms" element={<InfoPage {...termsContent} />} />
-            </Route>
-
             <Route element={<GuestOnly />}>
+              <Route element={<SiteLayout />}>
+                <Route index element={<LandingPage />} />
+                <Route path="about" element={<InfoPage {...aboutContent} />} />
+                <Route path="privacy" element={<InfoPage {...privacyContent} />} />
+                <Route path="terms" element={<InfoPage {...termsContent} />} />
+              </Route>
+
               <Route path="login" element={<AuthPage mode="login" />} />
               <Route path="signup" element={<AuthPage mode="signup" />} />
+              <Route path="forgot-password" element={<ForgotPasswordPage />} />
             </Route>
 
-            <Route path="forgot-password" element={<ForgotPasswordPage />} />
             <Route path="reset-password" element={<ResetPasswordPage />} />
 
             <Route path="app" element={<RequireAuth />}>
