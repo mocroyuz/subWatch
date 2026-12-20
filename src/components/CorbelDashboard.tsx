@@ -1881,7 +1881,7 @@ const PHONE_MORE: { id: string; label: string; items: { id: View; sub?: boolean 
       { id: "analytics" }, { id: "automations" }, { id: "integrations", sub: true },
     ],
   },
-  { id: "tools", label: "Workspace and tools", items: [{ id: "workspace" }, { id: "settings" }, { id: "help" }] },
+  { id: "tools", label: "Settings and help", items: [{ id: "settings" }, { id: "help" }] },
 ];
 
 /* =========================================================================
@@ -2728,7 +2728,6 @@ export default function CorbelDashboard({
   /* phones: the pages that are not on the dock live behind More */
   const inSheet = isFull(view) || view === "settings";
   const dockBtns: { id: string; label: string; icon: LucideIcon; onClick: (el: HTMLButtonElement) => void; current?: boolean; expanded?: boolean; count?: number; bell?: boolean; locked?: boolean; className?: string }[] = [
-    { id: "workspace", label: "Workspace", icon: Kanban, onClick: () => go("workspace"), current: view === "workspace", locked: true, className: "max-lg:hidden" },
     { id: "settings", label: "Settings", icon: Settings, onClick: () => go("settings"), current: view === "settings", className: "max-lg:hidden" },
     { id: "help", label: "Help center", icon: CircleHelp, onClick: () => go("help"), current: view === "help", locked: true, className: "max-lg:hidden" },
     { id: "more", label: "More pages", icon: MoreHorizontal, onClick: () => { setBell(false); setMoreSheet((o) => !o); }, expanded: moreSheet, className: "lg:hidden" },
