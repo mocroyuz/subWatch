@@ -1,4 +1,4 @@
-import { Bell, Bot, Eye, PiggyBank, Repeat, TrendingUp, type LucideIcon } from 'lucide-react'
+import { Eye, PiggyBank, Repeat, TrendingUp, type LucideIcon } from 'lucide-react'
 
 export interface Feature {
   icon: LucideIcon
@@ -27,16 +27,6 @@ export const features: Feature[] = [
     title: 'Smart Savings',
     description: 'Identify opportunities to reduce your monthly expenses.',
   },
-  {
-    icon: Bell,
-    title: 'Renewal Alerts',
-    description: 'Never miss an upcoming subscription renewal.',
-  },
-  {
-    icon: Bot,
-    title: 'AI Assistant',
-    description: 'Get recommendations and assistance with subscription cancellations.',
-  },
 ]
 
 export function Features() {
@@ -50,9 +40,9 @@ export function Features() {
           </p>
         </div>
 
-        <div className="mt-10 grid gap-px overflow-hidden rounded-lg border border-line bg-line shadow-xs sm:grid-cols-2 lg:grid-cols-3">
+        <div className="mt-10 grid gap-4 sm:grid-cols-2">
           {features.map((feature) => (
-            <div key={feature.title} className="bg-canvas p-6">
+            <div key={feature.title} className="min-h-[220px] rounded-2xl border border-line bg-surface p-7 shadow-xs transition-all duration-500 ease-out hover:-translate-y-1 hover:border-line-strong hover:shadow-md">
               <span className="inline-flex size-8 items-center justify-center rounded-md border border-line bg-surface text-ink">
                 <feature.icon className="size-4" strokeWidth={1.75} />
               </span>
