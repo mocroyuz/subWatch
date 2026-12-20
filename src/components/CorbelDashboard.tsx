@@ -6,7 +6,12 @@
 
 import { useLocation, useNavigate } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
-import { CorbelAddSubscriptionModal } from "./dashboard/CorbelAddSubscriptionModal";
+import {
+  CorbelAddSubscriptionModal,
+  SUBSCRIPTIONS_STORAGE_KEY,
+  SUBSCRIPTIONS_UPDATED_EVENT,
+} from "./dashboard/CorbelAddSubscriptionModal";
+import { SubscriptionLogo } from "./dashboard/subscriptionLogos";
 import { features } from "./landing/Features";
 import {
   useCallback,
@@ -1015,7 +1020,186 @@ function FeaturesSection({ i }: { i: number }) {
   );
 }
 
-function DashboardView({ storeName, onGo, toast }: { storeName: string; onGo: (v: View) => void; toast: (t: string) => void }) {
+type SavedDashboardSubscription = { name: string };
+type AlternativeOption = { name: string; note: string };
+
+const ALTERNATIVE_OPTIONS: Record<string, AlternativeOption[]> = {
+  "netflix": [
+    { name: "Crunchyroll", note: "A focused catalogue if anime is what you watch most." },
+    { name: "Disney+", note: "A different catalogue focused on family films and franchises." },
+    { name: "Amazon Prime", note: "Another streaming catalogue, with Prime benefits included." },
+  ],
+  "spotify": [
+    { name: "Deezer", note: "Another full music-streaming catalogue." },
+    { name: "YouTube Premium", note: "Worth comparing if you also use YouTube regularly." },
+  ],
+  "deezer": [
+    { name: "Spotify", note: "A comparable music-streaming option." },
+    { name: "YouTube Premium", note: "Worth comparing if you also use YouTube regularly." },
+  ],
+  "youtube premium": [
+    { name: "Spotify", note: "A music-focused option if that is the feature you use most." },
+    { name: "Deezer", note: "A music-only alternative to compare." },
+  ],
+  "disney+": [
+    { name: "Netflix", note: "A broader mix of films, series and originals." },
+    { name: "Crunchyroll", note: "A focused option if anime is what you watch most." },
+  ],
+  "amazon prime": [
+    { name: "Netflix", note: "Consider this if Prime Video is the main reason you subscribe." },
+    { name: "Disney+", note: "Consider this if Prime Video is the main reason you subscribe." },
+  ],
+  "adobe creative cloud": [
+    { name: "Canva Pro", note: "A simpler option for everyday graphics and designs." },
+  ],
+  "icloud+": [
+    { name: "Google One", note: "Cloud storage across Google services." },
+    { name: "Dropbox", note: "A cross-platform file-storage option." },
+  ],
+  "dropbox": [
+    { name: "Google One", note: "Cloud storage across Google services." },
+    { name: "iCloud+", note: "An option to compare if you use Apple devices." },
+  ],
+  "chatgpt plus": [
+    { name: "Claude Pro", note: "Another AI assistant to compare for your daily tasks." },
+    { name: "Gemini Advanced", note: "Another AI assistant to compare for your daily tasks." },
+  ],
+  "claude pro": [
+    { name: "ChatGPT Plus", note: "Another AI assistant to compare for your daily tasks." },
+    { name: "Gemini Advanced", note: "Another AI assistant to compare for your daily tasks." },
+  ],
+  "fitness park": [
+    { name: "Basic-Fit", note: "Compare club locations, equipment and access before switching." },
+    { name: "Keepcool", note: "Compare club locations, equipment and access before switching." },
+  ],
+  "basic-fit": [
+    { name: "Fitness Park", note: "Compare club locations, equipment and access before switching." },
+    { name: "Keepcool", note: "Compare club locations, equipment and access before switching." },
+  ],
+  "keepcool": [
+    { name: "Basic-Fit", note: "Compare club locations, equipment and access before switching." },
+    { name: "Fitness Park", note: "Compare club locations, equipment and access before switching." },
+  ],
+  "audible": [
+    { name: "Storytel", note: "Another audiobook and listening subscription to compare." },
+  ],
+  "notion": [
+    { name: "Obsidian", note: "A different approach to notes and personal knowledge management." },
+  ],
+  "xbox game pass": [
+    { name: "PlayStation Plus", note: "A console gaming subscription on a different platform." },
+  ],
+  "playstation plus": [
+    { name: "Xbox Game Pass", note: "A console gaming subscription on a different platform." },
+  ],
+};
+
+function readSavedDashboardSubscriptions(): SavedDashboardSubscription[] {
+  if (typeof window === "undefined") return [];
+  try {
+    const raw = window.localStorage.getItem(SUBSCRIPTIONS_STORAGE_KEY);
+    const parsed: unknown = raw ? JSON.parse(raw) : [];
+    if (!Array.isArray(parsed)) return [];
+    return parsed.filter((item): item is SavedDashboardSubscription =>
+      Boolean(item && typeof item === "object" && typeof item.name === "string" && item.name.trim()),
+    );
+  } catch {
+    return [];
+  }
+}
+
+function AlternativePanel({ onAdd }: { onAdd: () => void }) {
+  const [subscriptions, setSubscriptions] = useState<SavedDashboardSubscription[]>(readSavedDashboardSubscriptions);
+
+  useEffect(() => {
+    const refresh = () => setSubscriptions(readSavedDashboardSubscriptions());
+    window.addEventListener(SUBSCRIPTIONS_UPDATED_EVENT, refresh);
+    window.addEventListener("storage", refresh);
+    return () => {
+      window.removeEventListener(SUBSCRIPTIONS_UPDATED_EVENT, refresh);
+      window.removeEventListener("storage", refresh);
+    };
+  }, []);
+
+  const recommendations = useMemo(() => {
+    const seen = new Set<string>();
+    const items: { current: string; alternative: string; note: string }[] = [];
+    for (const subscription of subscriptions) {
+      const currentKey = subscription.name.trim().toLowerCase();
+      for (const option of ALTERNATIVE_OPTIONS[currentKey] ?? []) {
+        const alternativeKey = option.name.toLowerCase();
+        const key = `${currentKey}::${alternativeKey}`;
+        if (seen.has(key) || subscriptions.some((saved) => saved.name.trim().toLowerCase() === alternativeKey)) continue;
+        seen.add(key);
+        items.push({ current: subscription.name, alternative: option.name, note: option.note });
+        if (items.length === 3) return items;
+      }
+    }
+    return items;
+  }, [subscriptions]);
+
+  return (
+    <Land
+      i={1}
+      className="cb-ocean col-span-12 flex flex-col p-5 max-sm:p-4 @[1100px]:col-span-4"
+      label="Alternative"
+    >
+      <header className="mb-4 flex min-h-8 items-center justify-between gap-3">
+        <div>
+          <h2 className="flex items-center gap-1.5 text-[15px] font-semibold">
+            Alternative <InfoDot text="Suggestions are based on the subscriptions you have added." />
+          </h2>
+          <p className="cb-muted mt-1 text-[12px]">Services you could consider instead</p>
+        </div>
+        {recommendations.length > 0 && <span className="cb-faint text-[11px]">For your subscriptions</span>}
+      </header>
+
+      {recommendations.length > 0 ? (
+        <div className="grid gap-3">
+          {recommendations.map((item) => (
+            <div key={`${item.current}-${item.alternative}`} className="flex min-w-0 items-center gap-2.5 rounded-[15px] border border-[var(--cb-line)] bg-[var(--cb-well)]/55 p-3">
+              <div className="flex min-w-0 flex-1 items-center gap-2.5">
+                <SubscriptionLogo name={item.current} className="h-9 w-9 shrink-0 rounded-[10px]" />
+                <div className="min-w-0">
+                  <p className="truncate text-[12px] font-semibold">{item.current}</p>
+                  <p className="cb-faint text-[10.5px]">Currently added</p>
+                </div>
+              </div>
+              <ArrowRight size={15} className="cb-muted shrink-0" aria-hidden="true" />
+              <div className="flex min-w-0 flex-1 items-center gap-2.5">
+                <SubscriptionLogo name={item.alternative} className="h-9 w-9 shrink-0 rounded-[10px]" />
+                <div className="min-w-0">
+                  <p className="truncate text-[12px] font-semibold">{item.alternative}</p>
+                  <p className="cb-faint line-clamp-2 text-[10.5px]">{item.note}</p>
+                </div>
+              </div>
+            </div>
+          ))}
+        </div>
+      ) : subscriptions.length === 0 ? (
+        <div className="flex flex-1 flex-col items-start justify-center gap-3 py-4">
+          <p className="cb-muted max-w-[290px] text-[13px] leading-relaxed">
+            Add a subscription to get alternatives based on the services you actually use.
+          </p>
+          <button type="button" onClick={onAdd} className="cb-btn cb-btn-ink inline-flex items-center gap-2">
+            <Plus size={15} aria-hidden="true" /> Connect a subscription
+          </button>
+        </div>
+      ) : (
+        <div className="flex flex-1 flex-col items-start justify-center gap-3 py-4">
+          <p className="cb-muted max-w-[290px] text-[13px] leading-relaxed">
+            No alternatives found for your current subscriptions yet.
+          </p>
+          <button type="button" onClick={onAdd} className="cb-btn inline-flex items-center gap-2">
+            <Plus size={15} aria-hidden="true" /> Add a subscription
+          </button>
+        </div>
+      )}
+    </Land>
+  );
+}
+
+function DashboardView({ storeName, onGo, toast, onAddSubscription }: { storeName: string; onGo: (v: View) => void; toast: (t: string) => void; onAddSubscription: () => void }) {
   const [scope, setScope] = useState<Scope>("all");
   const [exported, setExported] = useState(false);
   const k = KPI[scope];
@@ -1089,21 +1273,7 @@ function DashboardView({ storeName, onGo, toast }: { storeName: string; onGo: (v
             ))}
           </section>
 
-          <Land i={1} className="cb-ocean col-span-12 flex flex-col p-5 max-sm:p-4 @[700px]:grid @[700px]:grid-cols-2 @[700px]:items-center @[700px]:gap-x-6 @[1100px]:col-span-4 @[1100px]:flex" label="Sales performance">
-            <header className="mb-3.5 flex min-h-8 items-center @[700px]:col-span-2"><h2 className="flex items-center gap-1.5 text-[15px] font-semibold">Sales performance <InfoDot text="A score out of 100 from revenue, orders and conversion against plan." /></h2></header>
-            <Gauge score={k.score} scoreD={k.scoreD} />
-            <div className="flex flex-col @[1100px]:contents">
-              <AnimatePresence mode="wait" initial={false}>
-                <motion.div key={k.note[0]} className="mt-4 grid gap-1" aria-live="polite" initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -6, transition: { duration: 0.2 } }} transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1] }}>
-                  <h3 className="text-sm font-semibold">{k.note[0]}</h3>
-                  <p className="cb-muted text-[12.5px]">{k.note[1]}</p>
-                </motion.div>
-              </AnimatePresence>
-              <button type="button" onClick={() => onGo("workspace")} className="mt-auto inline-flex items-center gap-1.5 self-start pt-3.5 text-[12.5px] font-semibold underline decoration-[var(--cb-line-2)] underline-offset-[3px] hover:decoration-current">
-                Improve your score <ArrowRight size={14} aria-hidden="true" />
-              </button>
-            </div>
-          </Land>
+          <AlternativePanel onAdd={onAddSubscription} />
 
           <Land i={2} className="cb-pane col-span-12 p-5 max-sm:p-4 @[1100px]:col-span-8" label="Revenue">
             <RevenueChart scope={scope} />
@@ -2885,7 +3055,7 @@ export default function CorbelDashboard({
 
             <AnimatePresence mode="wait" initial={false}>
               <motion.div key={view} className={locked || view === "settings" ? "flex flex-col lg:flex-1" : undefined} exit={{ opacity: 0, y: -8, transition: { duration: 0.2 } }}>
-                {view === "dashboard" && <DashboardView storeName={storeName} onGo={go} toast={toast} />}
+                {view === "dashboard" && <DashboardView storeName={storeName} onGo={go} toast={toast} onAddSubscription={() => setAddOpen(true)} />}
                 {view === "orders" && <OrdersView orders={orders} onOpen={setOpenOrder} />}
                 {view === "settings" && (
                   <SettingsView
@@ -2909,7 +3079,7 @@ export default function CorbelDashboard({
 
         <OrderSheet order={orders.find((o) => o.id === openOrder) ?? null} onClose={() => setOpenOrder(null)} onAdvance={advance} />
 
-        <CorbelAddSubscriptionModal open={addOpen} onClose={closeAdd} triggerRef={addBtnRef} />
+        <CorbelAddSubscriptionModal open={addOpen} onClose={closeAdd} triggerRef={addBtnRef} intro="never" />
 
         {/* toasts */}
         <div className="pointer-events-none fixed inset-x-3 bottom-[92px] z-[90] grid justify-items-center gap-2 lg:bottom-[18px]" role="status" aria-live="polite">
