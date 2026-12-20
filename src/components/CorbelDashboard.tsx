@@ -284,9 +284,9 @@ const STYLE = `
   --cb-sea:#3f3f3c;--cb-sea-soft:#e4e4e1;--cb-sat:0;
 }
 .cb[data-palette="mono"][data-theme="dark"]{
-  --cb-bg:#0b0b0b;--cb-mesh-a:rgba(255,255,255,.05);--cb-mesh-b:rgba(255,255,255,.025);--cb-mesh-c:rgba(255,255,255,.035);
-  --cb-glass:rgba(255,255,255,.045);--cb-glass-2:rgba(255,255,255,.08);--cb-glass-3:#202020;--cb-rim:rgba(255,255,255,.075);
-  --cb-float:#1a1a1a;--cb-surface:#161616;
+  --cb-bg:#020202;--cb-mesh-a:rgba(255,255,255,.018);--cb-mesh-b:rgba(255,255,255,.012);--cb-mesh-c:rgba(255,255,255,.01);
+  --cb-glass:rgba(255,255,255,.018);--cb-glass-2:rgba(255,255,255,.03);--cb-glass-3:#101010;--cb-rim:rgba(255,255,255,.045);
+  --cb-float:#080808;--cb-surface:#050505;
   --cb-well:rgba(255,255,255,.065);--cb-line:rgba(255,255,255,.085);--cb-line-2:rgba(255,255,255,.16);
   --cb-shadow:0 1px 0 rgba(255,255,255,.05) inset,0 24px 48px -30px rgba(0,0,0,.8);
   --cb-text:#ededeb;--cb-muted:#a9a9a5;--cb-faint:#8e8e8a;
@@ -323,6 +323,15 @@ const STYLE = `
   --cb-hatch:rgba(150,215,175,.26);--cb-hatch-bg:rgba(150,215,175,.06);
   --cb-heat-0:#151d18;--cb-heat-1:#1d3a2b;--cb-heat-2:#295c43;--cb-heat-3:#3f8d64;--cb-heat-4:#8fd1ad;
 }
+/* Deep, neutral dark surfaces across every palette. */
+.cb[data-theme="dark"]{
+  --cb-bg:#030303;
+  --cb-mesh-a:rgba(255,255,255,.018);--cb-mesh-b:rgba(255,255,255,.012);--cb-mesh-c:rgba(255,255,255,.01);
+  --cb-glass:rgba(255,255,255,.018);--cb-glass-2:rgba(255,255,255,.03);--cb-glass-3:#101010;--cb-rim:rgba(255,255,255,.045);
+  --cb-float:#080808;--cb-surface:#050505;--cb-surface-2:rgba(255,255,255,.025);
+  --cb-well:rgba(255,255,255,.035);--cb-line:rgba(255,255,255,.065);--cb-line-2:rgba(255,255,255,.11);
+  --cb-shadow:0 1px 0 rgba(255,255,255,.025) inset,0 24px 48px -30px rgba(0,0,0,.92);
+}
 @layer components{
 .cb *,.cb *::before,.cb *::after{box-sizing:border-box}
 .cb button{cursor:pointer}
@@ -332,7 +341,8 @@ const STYLE = `
 .cb-pane{position:relative;min-width:0;border-radius:22px;background:var(--cb-glass);box-shadow:inset 0 0 0 1px var(--cb-rim),var(--cb-shadow)}
 .cb-float{background:var(--cb-float);box-shadow:var(--cb-shadow-pop),inset 0 0 0 1px var(--cb-line)}
 .cb-well{background:var(--cb-well)}
-.cb-btn{display:inline-flex;align-items:center;justify-content:center;gap:7px;height:40px;padding:0 16px;border-radius:999px;background:var(--cb-glass-2);box-shadow:inset 0 0 0 1px var(--cb-line-2);font-weight:600;font-size:13.5px;white-space:nowrap;transition:background-color .2s,color .2s}
+.cb button,.cb a{transition-duration:.45s;transition-timing-function:cubic-bezier(.22,1,.36,1)}
+.cb-btn{display:inline-flex;align-items:center;justify-content:center;gap:7px;height:40px;padding:0 16px;border-radius:999px;background:var(--cb-glass-2);box-shadow:inset 0 0 0 1px var(--cb-line-2);font-weight:600;font-size:13.5px;white-space:nowrap;transition:background-color .45s,color .45s,box-shadow .45s,transform .45s}
 .cb-btn:hover{background:var(--cb-glass-3)}
 .cb-btn-ink{background:var(--cb-pill);color:var(--cb-on-pill);box-shadow:none}
 .cb-btn-ink:hover{background:color-mix(in srgb,var(--cb-pill) 84%,var(--cb-primary))}
@@ -391,7 +401,8 @@ const STYLE = `
 .cb[data-palette="mono"]:not([data-theme="dark"]) .cb-dock-btn[aria-current="page"]::after{background:#fff}
 .cb-tipr{position:absolute;left:calc(100% + 14px);top:50%;translate:0 -50%;padding:6px 10px;border-radius:10px;background:var(--cb-float);color:var(--cb-text);box-shadow:var(--cb-shadow-pop);font-size:12.5px;font-weight:600;white-space:nowrap;pointer-events:none;opacity:0;transition:opacity .18s}
 .cb-dock-btn:hover .cb-tipr,.cb-dock-btn:focus-visible .cb-tipr,.cb-add:hover .cb-tipr,.cb-add:focus-visible .cb-tipr{opacity:1}
-.cb-add{place-items:center;height:40px;border-radius:999px;background:var(--cb-pill);color:var(--cb-on-pill);box-shadow:var(--cb-shadow-lift)}
+.cb-add{place-items:center;width:44px;height:44px;justify-self:center;border-radius:50%;background:var(--cb-pill);color:var(--cb-on-pill);box-shadow:var(--cb-shadow-lift);transition:transform .45s cubic-bezier(.22,1,.36,1),box-shadow .45s cubic-bezier(.22,1,.36,1),background-color .45s ease}
+.cb-add:hover{transform:translateY(-2px);box-shadow:var(--cb-shadow-pop)}
 @media (max-width:1023.98px){
   .cb-dock-btn[aria-current="page"]::after{right:auto;left:50%;top:auto;bottom:3px;margin:0 0 0 -2.5px}
   .cb-tipr{display:none}
@@ -1463,7 +1474,7 @@ function SetCard({ i, title, sub, children, action }: { i: number; title: string
   return (
     <motion.section
       aria-label={title}
-      className="cb-pane grid gap-[18px] p-4 sm:px-[22px] sm:py-5"
+      className="cb-pane grid gap-5 rounded-[24px] p-5 sm:px-7 sm:py-6"
       initial={{ opacity: 0, y: 16 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.7, ease: CALM, delay: 0.05 + i * 0.07 }}
@@ -1634,7 +1645,7 @@ function SettingsView({ theme, palette, onTheme, onPalette, owner, store, onSave
             return (
               <button key={item.id} type="button" onClick={() => setTab(item.id)}
                 aria-current={active ? "page" : undefined}
-                className={`flex min-h-11 items-center justify-between gap-3 rounded-xl px-3 py-2.5 text-left text-[13px] font-semibold transition-all duration-400 ${active ? "bg-[var(--cb-pill)] text-[var(--cb-on-pill)] shadow-[var(--cb-shadow-lift)]" : "cb-muted hover:bg-[var(--cb-glass-2)] hover:text-[var(--cb-text)]"}`}>
+                className={`flex min-h-11 items-center justify-between gap-3 rounded-xl px-3 py-2.5 text-left text-[13px] font-semibold transition-all duration-500 ${active ? "bg-[var(--cb-pill)] text-[var(--cb-on-pill)] shadow-[var(--cb-shadow-lift)]" : "cb-muted hover:bg-[var(--cb-glass-2)] hover:text-[var(--cb-text)]"}`}>
                 <span>{item.label}</span>
                 <ArrowRight size={15} aria-hidden="true" className={active ? "opacity-90" : "opacity-40"} />
               </button>
@@ -2748,7 +2759,7 @@ export default function CorbelDashboard({
               aria-label="Add subscription"
               aria-haspopup="dialog"
               aria-expanded={addOpen}
-              className="cb-add absolute inset-x-0 bottom-[calc(100%+12px)] hidden lg:grid"
+              className="cb-add absolute left-1/2 bottom-[calc(100%+12px)] hidden -translate-x-1/2 lg:grid"
               initial={{ opacity: 0, scale: 0.8 }}
               animate={{ opacity: 1, scale: 1 }}
               whileHover={{ scale: 1.08 }}
