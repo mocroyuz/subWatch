@@ -624,7 +624,7 @@ function RiseTitle({ text }: { text: string }) {
   const words = text.split(" ");
   let n = 0;
   return (
-    <h1 aria-label={text} className="whitespace-nowrap text-[28px] font-semibold leading-[1.04] tracking-[-0.025em] lg:text-[clamp(28px,2.4vw,38px)]">
+    <h1 aria-label={text} className="max-w-full whitespace-normal text-[28px] font-semibold leading-[1.04] tracking-[-0.025em] lg:text-[clamp(28px,2.4vw,38px)]">
       {words.map((w, wi) => (
         <span key={`${text}-${wi}`} aria-hidden="true">
           <span className="inline-block overflow-hidden pb-[.08em] align-top -mb-[.08em]">
@@ -1255,7 +1255,7 @@ function DashboardView({ storeName, onGo, toast, onAddSubscription }: { storeNam
         <div className="max-sm:flex-1 max-sm:[&>div]:w-full">
           <Segmented tabs label="Sales channel" items={SCOPES} value={scope} onChange={setScope} />
         </div>
-        <p className="cb-faint flex items-center gap-1.5 text-[12.5px] max-md:hidden"><Clock size={15} aria-hidden="true" />October {YEAR}, month to date</p>
+        <p className="cb-faint flex items-center gap-1.5 text-[12.5px] max-md:hidden"><Clock size={15} aria-hidden="true" />{new Date().toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric", year: "numeric" })}</p>
         <div className="flex gap-2 max-sm:w-full">
           <button type="button" className="cb-btn max-sm:flex-1" onClick={() => onGo("orders")}><ShoppingCart size={16} aria-hidden="true" />Open orders</button>
           <button type="button" className="cb-btn cb-btn-ink max-sm:flex-1" onClick={doExport}>
@@ -2747,6 +2747,24 @@ export default function CorbelDashboard({
   const location = useLocation();
   const onSettingsPath = /\/app\/settings\/?$/.test(location.pathname);
   const { user, logout, updateAvatar, updateProfile } = useAuth();
+  const [currentTime, setCurrentTime] = useState(() => new Date());
+  useEffect(() => {
+    const intervalId = window.setInterval(() => setCurrentTime(new Date()), 60_000);
+    return () => window.clearInterval(intervalId);
+  }, []);
+  const hour = currentTime.getHours();
+  const greeting =
+    hour < 5 || hour >= 22
+      ? "Good night"
+      : hour < 12
+        ? "Good morning"
+        : hour < 18
+          ? "Good afternoon"
+          : "Good evening";
+  const greetingName =
+    [user?.firstName, user?.lastName].filter(Boolean).join(" ").trim() ||
+    user?.name?.trim() ||
+    ownerName;
   const rootRef = useRef<HTMLDivElement>(null);
   const mainRef = useRef<HTMLElement>(null);
   const [theme, setTheme] = useState<CorbelTheme>(() => {
@@ -3071,10 +3089,14 @@ export default function CorbelDashboard({
           </motion.header>
 
           <main ref={mainRef} className={`cb-scroll min-w-0 flex-1 px-4 pb-[120px] sm:px-6 lg:overflow-y-auto lg:pb-10 lg:pl-[104px] lg:pr-7 ${locked || view === "settings" ? "lg:flex lg:flex-col" : ""}`}>
-            {/* page head: the title */}
+            {/* page heading: a personalised greeting on the home screen */}
             {view !== "settings" && (
               <div className="mb-5 flex min-h-12 flex-wrap items-center gap-x-[clamp(20px,2.4vw,36px)] gap-y-3 max-md:mb-4">
-                <RiseTitle key={view} text={TITLES[view]} />
+                {view === "dashboard" ? (
+                  <RiseTitle key={view} text={`${greeting}, ${greetingName}`} />
+                ) : (
+                  <RiseTitle key={view} text={TITLES[view]} />
+                )}
               </div>
             )}
 
