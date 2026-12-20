@@ -1121,7 +1121,6 @@ function OrdersView({ orders, onOpen }: { orders: Order[]; onOpen: (id: string) 
   const shown = orders.filter((o) =>
     (tab === "all" || o.status === tab) && (ch === "all" || o.channel === ch) &&
     (!q.trim() || `${o.id} ${o.customer} ${o.city}`.toLowerCase().includes(q.trim().toLowerCase().replace(/^#/, ""))));
-  const open = orders.filter(isOpen);
   const week = orders.filter((o) => o.placed < 7 * 1440);
   const weekRev = week.reduce((s, o) => s + orderTotal(o), 0);
   const stats = [
