@@ -25,8 +25,8 @@ export function AuthField({
 
   return (
     <div className="min-w-0">
-      <div className="mb-2 flex items-center justify-between">
-        <label htmlFor={id} className="text-[14px] font-medium text-[#ededf0]">
+      <div className="mb-1.5 flex items-center justify-between">
+        <label htmlFor={id} className="text-[12px] font-medium text-[#ededf0]">
           {label}
         </label>
         {aside}
@@ -37,11 +37,11 @@ export function AuthField({
           type={revealable && revealed ? 'text' : type}
           aria-invalid={error ? true : undefined}
           aria-describedby={error ? `${id}-error` : undefined}
-          className={`block h-[58px] w-full rounded-[10px] border bg-[#1b1b1d] px-4 text-[14px] text-white placeholder:text-[#85858d] focus:outline-none focus:ring-4 ${
+          className={`block h-[42px] w-full rounded-[8px] border bg-[#1b1b1d] px-3 text-[12px] text-white placeholder:text-[#85858d] focus:outline-none focus:ring-4 ${
             error
               ? 'border-red-500/80 focus:ring-red-500/10'
               : 'border-[#252529] focus:border-[#a855f7] focus:ring-[#a855f7]/10'
-          } ${revealable ? 'pr-12' : ''} ${className}`}
+          } ${revealable ? 'pr-10' : ''} ${className}`}
           {...props}
         />
         {revealable && (
@@ -49,18 +49,18 @@ export function AuthField({
             type="button"
             onClick={() => setRevealed((value) => !value)}
             aria-label={revealed ? 'Hide password' : 'Show password'}
-            className="absolute inset-y-0 right-0 flex w-12 items-center justify-center text-[#8b8b91] transition-colors hover:text-white"
+            className="absolute inset-y-0 right-0 flex w-9 items-center justify-center text-[#8b8b91] transition-colors hover:text-white"
           >
-            {revealed ? <EyeOff className="size-[17px]" /> : <Eye className="size-[17px]" />}
+            {revealed ? <EyeOff className="size-3.5" /> : <Eye className="size-3.5" />}
           </button>
         )}
       </div>
       {error ? (
-        <p id={`${id}-error`} className="mt-1.5 text-xs text-red-400">
+        <p id={`${id}-error`} className="mt-1 text-[11px] text-red-400">
           {error}
         </p>
       ) : hint ? (
-        <p className="mt-1.5 text-xs text-[#8b8b91]">{hint}</p>
+        <p className="mt-1 text-[11px] text-[#8b8b91]">{hint}</p>
       ) : null}
     </div>
   )
