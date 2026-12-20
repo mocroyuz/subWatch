@@ -143,7 +143,7 @@ export function AuthPage({ mode }: { mode: Mode }) {
               type="button"
               disabled={submitting}
               onClick={() => void handleGoogleSignIn()}
-              className="flex h-[44px] w-full items-center justify-center gap-2 rounded-xl border border-[#303034] bg-black text-[12px] font-medium text-white transition-colors hover:bg-[#151518] disabled:cursor-not-allowed disabled:opacity-60"
+              className="flex h-[44px] w-full cursor-pointer items-center justify-center gap-2 rounded-xl border border-[#303034] bg-black text-[12px] font-medium text-white transition-colors hover:bg-[#151518] disabled:cursor-not-allowed disabled:opacity-60"
             >
               <GoogleIcon />
               Continue with Google
@@ -219,7 +219,7 @@ export function AuthPage({ mode }: { mode: Mode }) {
                   <button
                     type="button"
                     onClick={() => setNotice('Password reset is not set up yet.')}
-                    className="text-white transition-colors hover:text-[#4ade80]"
+                    className="cursor-pointer text-white transition-colors hover:text-[#4ade80]"
                   >
                     Forgot password?
                   </button>
@@ -229,7 +229,7 @@ export function AuthPage({ mode }: { mode: Mode }) {
               <button
                 type="submit"
                 disabled={submitting}
-                className="mt-1 h-[44px] w-full rounded-[8px] bg-white text-[12px] font-semibold text-[#111] transition-colors hover:bg-[#e9e9eb] disabled:cursor-not-allowed disabled:opacity-60"
+                className="mt-1 h-[44px] w-full cursor-pointer rounded-[8px] bg-white text-[12px] font-semibold text-[#111] transition-colors hover:bg-[#e9e9eb] disabled:cursor-not-allowed disabled:opacity-60"
               >
                 {submitting ? copy[mode].busy : copy[mode].cta}
               </button>
@@ -248,7 +248,7 @@ export function AuthPage({ mode }: { mode: Mode }) {
               {isLogin ? 'Don’t have an account? ' : 'Already have an account? '}
               <Link
                 to={isLogin ? '/signup' : '/login'}
-                className="font-medium text-white transition-colors hover:text-[#4ade80]"
+                className="cursor-pointer font-medium text-white transition-colors hover:text-[#4ade80]"
               >
                 {isLogin ? 'Sign up' : 'Log in'}
               </Link>
