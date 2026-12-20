@@ -67,11 +67,11 @@ import {
   Pencil,
   Plus,
   Trash2,
-  Search,
   Settings,
   ShoppingCart,
   Store,
   Sun,
+  TrendingUp,
   UserRound,
   TriangleAlert,
   Users,
@@ -1095,7 +1095,7 @@ function DashboardView({ storeName, onGo, toast, onAddSubscription, subscription
         </div>
         <p className="cb-faint flex items-center gap-1.5 text-[12.5px] max-md:hidden"><Clock size={15} aria-hidden="true" />{new Date().toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric", year: "numeric" })}</p>
         <div className="flex gap-2 max-sm:w-full">
-          <button type="button" className="cb-btn max-sm:flex-1" onClick={() => onGo("orders")}><ShoppingCart size={16} aria-hidden="true" />Open orders</button>
+          <button type="button" className="cb-btn max-sm:flex-1" onClick={() => onGo("orders")}><TrendingUp size={16} aria-hidden="true" />Price Tracker</button>
           <button type="button" className="cb-btn cb-btn-ink max-sm:flex-1" onClick={doExport}>
             <motion.span key={String(exported)} initial={{ scale: 0.72 }} animate={{ scale: 1 }} transition={{ duration: 0.55, ease: BACK }} className="inline-flex">
               {exported ? <Check size={16} aria-hidden="true" /> : <Download size={16} aria-hidden="true" />}
@@ -1147,12 +1147,6 @@ function DashboardView({ storeName, onGo, toast, onAddSubscription, subscription
 /* =========================================================================
    Orders
    ========================================================================= */
-type OrderTab = "all" | OrderStatus;
-const ORDER_TABS: { id: OrderTab; label: string }[] = [
-  { id: "all", label: "All" }, { id: "pending", label: "Pending" }, { id: "paid", label: "Paid" },
-  { id: "packed", label: "Packed" }, { id: "shipped", label: "Shipped" }, { id: "delivered", label: "Delivered" },
-];
-
 function StatusDot({ s }: { s: OrderStatus }) {
   return (
     <span className="inline-flex items-center gap-1.5 whitespace-nowrap text-[12.5px] font-medium">
@@ -1162,124 +1156,130 @@ function StatusDot({ s }: { s: OrderStatus }) {
   );
 }
 
-function OrdersView({ orders, onOpen }: { orders: Order[]; onOpen: (id: string) => void }) {
-  const [tab, setTab] = useState<OrderTab>("all");
-  const [ch, setCh] = useState<"all" | Channel>("all");
-  const [q, setQ] = useState("");
-  const counts = useMemo(() => {
-    const c: Partial<Record<OrderTab, number>> = { all: orders.length };
-    FLOW.forEach((s) => { c[s] = orders.filter((o) => o.status === s).length; });
-    return c;
-  }, [orders]);
-  const shown = orders.filter((o) =>
-    (tab === "all" || o.status === tab) && (ch === "all" || o.channel === ch) &&
-    (!q.trim() || `${o.id} ${o.customer} ${o.city}`.toLowerCase().includes(q.trim().toLowerCase().replace(/^#/, ""))));
-  const week = orders.filter((o) => o.placed < 7 * 1440);
-  const weekRev = week.reduce((s, o) => s + orderTotal(o), 0);
-  const stats = [
-    { label: "Ready to ship", value: orders.filter((o) => o.status === "packed").length, f: num, meta: "Packed and labelled" },
-    { label: "Sales, last 7 days", value: weekRev, f: money, meta: `${week.length} orders` },
-    { label: "Average order", value: weekRev / Math.max(1, week.length), f: money2, meta: "Online and in store" },
-  ];
+function PriceTrackerView({ subscriptions, onAdd }: { subscriptions: TrackedSubscription[]; onAdd: () => void }) {
+  const monitored = useMemo(
+    () => subscriptions.filter((subscription) => subscription.status !== "cancelled"),
+    [subscriptions],
+  );
+  const active = useMemo(
+    () => monitored.filter((subscription) => subscription.status === "active" || subscription.status === "trial"),
+    [monitored],
+  );
+  const monthlyByCurrency = useMemo(() => {
+    const totals = new Map<string, number>();
+    active.forEach((subscription) => {
+      const factor = MONTHLY_FACTOR[subscription.frequency];
+      if (factor === null) return;
+      totals.set(
+        subscription.currency,
+        (totals.get(subscription.currency) ?? 0) + subscription.amount * factor,
+      );
+    });
+    return [...totals.entries()];
+  }, [active]);
+  const monthlyLabel = monthlyByCurrency.length === 1
+    ? costFmt(monthlyByCurrency[0]![1], monthlyByCurrency[0]![0])
+    : monthlyByCurrency.length > 1
+      ? "Multiple currencies"
+      : "—";
+  const yearlyLabel = monthlyByCurrency.length === 1
+    ? costFmt(monthlyByCurrency[0]![1] * 12, monthlyByCurrency[0]![0])
+    : monthlyByCurrency.length > 1
+      ? "Multiple currencies"
+      : "—";
+  const frequencyLabels: Record<TrackedSubscription["frequency"], string> = {
+    weekly: "per week",
+    monthly: "per month",
+    quarterly: "per quarter",
+    yearly: "per year",
+    one_time: "one-time",
+  };
+  const statusLabels: Record<TrackedSubscription["status"], string> = {
+    active: "Active",
+    paused: "Paused",
+    cancelled: "Cancelled",
+    trial: "Trial",
+  };
+
   return (
     <div className="flex flex-col gap-4">
-      <section aria-label="Order figures" className="grid grid-cols-2 gap-4 max-sm:gap-2.5 xl:grid-cols-3">
-        {stats.map((s, i) => (
-          <motion.div
-            key={s.label}
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <p className="cb-muted max-w-2xl text-[13.5px]">
+          Keep an eye on the current prices and billing cycles of your subscriptions.
+        </p>
+        <button type="button" className="cb-btn cb-btn-ink" onClick={onAdd}>
+          <Plus size={15} aria-hidden="true" />
+          Add subscription
+        </button>
+      </div>
+
+      <section aria-label="Price tracking summary" className="grid grid-cols-2 gap-3 max-sm:gap-2.5 xl:grid-cols-3">
+        {[
+          { label: "Services tracked", value: String(monitored.length), detail: "Not cancelled" },
+          { label: "Active subscriptions", value: String(active.length), detail: "Active or in trial" },
+          { label: "Monthly spending", value: monthlyLabel, detail: "Equivalent monthly cost" },
+        ].map((item, index) => (
+          <motion.article
+            key={item.label}
             className="cb-pane grid min-w-0 content-start gap-1.5 rounded-[22px] px-5 py-[18px] max-sm:p-4"
-            initial={{ opacity: 0, y: 26, scale: 0.985 }}
-            animate={{ opacity: 1, y: 0, scale: 1 }}
-            transition={{ duration: 0.9, ease: EXPO, delay: 0.1 + i * 0.07 }}
+            initial={{ opacity: 0, y: 18 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.6, ease: EXPO, delay: 0.08 + index * 0.07 }}
           >
-            <p className="cb-muted text-[12.5px] font-semibold">{s.label}</p>
-            <p className="text-[26px] font-semibold leading-[1.1] tracking-[-0.025em] max-sm:text-[22px]"><Count value={s.value} format={s.f} duration={1.1} delay={0.3} /></p>
-            <p className="cb-faint truncate text-[12.5px]">{s.meta}</p>
-          </motion.div>
+            <p className="cb-muted text-[12.5px] font-semibold">{item.label}</p>
+            <p className="truncate text-[25px] font-semibold leading-[1.1] tracking-[-0.025em] max-sm:text-[21px]">{item.value}</p>
+            <p className="cb-faint text-[12px]">{item.detail}</p>
+          </motion.article>
         ))}
       </section>
 
-      <motion.div className="grid gap-3" initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.6, delay: 0.3 }}>
-        <div className="cb-noscroll -m-[3px] overflow-x-auto p-[3px]">
-          <div className="min-w-max">
-            <Segmented tabs label="Order status" items={ORDER_TABS} value={tab} onChange={setTab} counts={counts} />
+      <Land i={2} className="cb-pane overflow-hidden" label="Tracked subscription prices">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--cb-line)] px-5 py-4 max-sm:px-4">
+          <div>
+            <h2 className="text-[15px] font-semibold">Tracked subscriptions</h2>
+            <p className="cb-faint mt-0.5 text-[12px]">Current price and billing frequency for each service.</p>
           </div>
+          <span className="cb-faint text-[12px]">{monitored.length} {monitored.length === 1 ? "service" : "services"}</span>
         </div>
-        <div className="flex flex-wrap items-center gap-2.5">
-          <div className="flex flex-wrap gap-1.5" role="group" aria-label="Channel">
-            {([["all", "All channels"], ["online", "Online"], ["store", "In store"]] as const).map(([id, label]) => (
-              <button
-                key={id}
-                type="button"
-                aria-pressed={ch === id}
-                onClick={() => setCh(id)}
-                className={`h-8 rounded-full px-[13px] text-[12.5px] font-semibold transition-colors ${ch === id ? "bg-[var(--cb-pill)] text-[var(--cb-on-pill)]" : "cb-muted bg-[var(--cb-glass-2)] shadow-[inset_0_0_0_1px_var(--cb-line)] hover:text-[var(--cb-text)]"}`}
-              >
-                {label}
-              </button>
-            ))}
-          </div>
-          <label className="relative ml-auto min-w-0 flex-[1_1_220px] sm:max-w-[320px]">
-            <span className="sr-only">Search orders</span>
-            <Search size={16} className="cb-faint pointer-events-none absolute left-[13px] top-1/2 -translate-y-1/2" aria-hidden="true" />
-            <input className="cb-input rounded-full pl-9 max-md:text-base" placeholder="Order, customer or city" value={q} onChange={(e) => setQ(e.target.value)} />
-          </label>
-        </div>
-      </motion.div>
 
-      <Land i={4} className="cb-pane overflow-hidden" label="Orders">
-        <div className="cb-scroll overflow-x-auto">
-          <table className="w-full border-collapse text-[13.5px]">
-            <thead>
-              <tr className="cb-muted bg-[var(--cb-surface-2)] text-left text-xs">
-                <th scope="col" className="whitespace-nowrap border-b border-[var(--cb-line)] py-2.5 pl-5 pr-3.5 font-semibold max-sm:pl-4">Order</th>
-                <th scope="col" className="whitespace-nowrap border-b border-[var(--cb-line)] px-3.5 py-2.5 font-semibold">Customer</th>
-                <th scope="col" className="whitespace-nowrap border-b border-[var(--cb-line)] px-3.5 py-2.5 font-semibold max-md:hidden">Placed</th>
-                <th scope="col" className="whitespace-nowrap border-b border-[var(--cb-line)] px-3.5 py-2.5 font-semibold max-lg:hidden">Channel</th>
-                <th scope="col" className="whitespace-nowrap border-b border-[var(--cb-line)] px-3.5 py-2.5 text-right font-semibold max-md:hidden">Items</th>
-                <th scope="col" className="whitespace-nowrap border-b border-[var(--cb-line)] px-3.5 py-2.5 text-right font-semibold">Total</th>
-                <th scope="col" className="whitespace-nowrap border-b border-[var(--cb-line)] py-2.5 pl-3.5 pr-5 font-semibold max-sm:hidden">Status</th>
-              </tr>
-            </thead>
-            <tbody key={`${tab}-${ch}`}>
-              {shown.map((o, i) => (
-                <motion.tr
-                  key={o.id}
-                  tabIndex={0}
-                  aria-label={`Order ${o.id}, ${o.customer}, ${STATUS_LABEL[o.status]}`}
-                  onClick={() => onOpen(o.id)}
-                  onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); onOpen(o.id); } }}
-                  className="cb-row cursor-pointer border-b border-[var(--cb-line)] last:border-b-0 focus-visible:outline-offset-[-2px]"
-                  initial={{ opacity: 0, y: 10 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1], delay: Math.min(i, 10) * 0.035 + 0.1 }}
-                >
-                  <td className="h-[52px] whitespace-nowrap py-1.5 pl-5 pr-3.5 font-semibold tracking-[.01em] max-sm:pl-4">{o.id}</td>
-                  <td className="whitespace-nowrap px-3.5 py-1.5">
-                    <span className="flex items-center gap-2.5 leading-[1.3]">
-                      <Avatar m={{ initials: initialsOf(o.customer), name: o.customer, hue: o.hue }} size={28} />
-                      <span className="min-w-0"><b className="block font-semibold">{o.customer}</b><small className="cb-faint block text-xs">{o.city}</small></span>
-                    </span>
-                  </td>
-                  <td className="cb-muted whitespace-nowrap px-3.5 py-1.5 max-md:hidden">{relTime(o.placed)}</td>
-                  <td className="whitespace-nowrap px-3.5 py-1.5 max-lg:hidden">
-                    <span className="cb-muted inline-flex items-center gap-1.5">{o.channel === "online" ? <Globe size={15} aria-hidden="true" /> : <Store size={15} aria-hidden="true" />}{o.channel === "online" ? "Online" : "In store"}</span>
-                  </td>
-                  <td className="whitespace-nowrap px-3.5 py-1.5 text-right max-md:hidden">{itemsOf(o)}</td>
-                  <td className="whitespace-nowrap px-3.5 py-1.5 text-right font-semibold">{money2(orderTotal(o))}<span className="block text-left sm:hidden"><StatusDot s={o.status} /></span></td>
-                  <td className="whitespace-nowrap py-1.5 pl-3.5 pr-5 max-sm:hidden"><StatusDot s={o.status} /></td>
-                </motion.tr>
-              ))}
-            </tbody>
-          </table>
-          {!shown.length && (
-            <div className="cb-muted grid place-items-center gap-1.5 px-4 py-14 text-center">
-              <b className="font-semibold text-[var(--cb-text)]">No orders here</b>
-              <span>Try another status or clear the search.</span>
-            </div>
-          )}
-        </div>
+        {monitored.length > 0 ? (
+          <ul className="m-0 list-none divide-y divide-[var(--cb-line)] p-0">
+            {monitored.map((subscription) => (
+              <li key={subscription.id} className="flex flex-wrap items-center gap-3 px-5 py-3.5 max-sm:px-4">
+                <SubscriptionLogo name={subscription.name} className="h-10 w-10 shrink-0 rounded-[12px]" />
+                <div className="min-w-0 flex-1">
+                  <p className="truncate text-[13.5px] font-semibold">{subscription.name}</p>
+                  <p className="cb-faint mt-0.5 truncate text-[12px]">{subscription.note || frequencyLabels[subscription.frequency]}</p>
+                </div>
+                <div className="text-right">
+                  <p className="whitespace-nowrap text-[13.5px] font-semibold tabular-nums">{costFmt(subscription.amount, subscription.currency)}</p>
+                  <p className="cb-faint mt-0.5 text-[11.5px]">{frequencyLabels[subscription.frequency]}</p>
+                </div>
+                <span className="cb-well rounded-full px-2.5 py-1 text-[11px] font-semibold">{statusLabels[subscription.status]}</span>
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <div className="grid justify-items-center gap-2 px-5 py-12 text-center">
+            <p className="text-[14px] font-semibold">No subscriptions to track yet</p>
+            <p className="cb-faint max-w-sm text-[12.5px]">Add a subscription to see its current price and billing frequency here.</p>
+            <button type="button" className="cb-btn cb-btn-ink mt-1" onClick={onAdd}>
+              <Plus size={15} aria-hidden="true" />
+              Add your first subscription
+            </button>
+          </div>
+        )}
       </Land>
+
+      {monthlyByCurrency.length > 1 && (
+        <p className="cb-faint text-[11.5px]">
+          Monthly total by currency: {monthlyByCurrency.map(([currency, amount]) => costFmt(amount, currency)).join(" · ")}.
+          Currencies are not converted.
+        </p>
+      )}
+      {monthlyByCurrency.length === 1 && (
+        <p className="cb-faint text-[11.5px]">Estimated yearly spending: {yearlyLabel}. This assumes prices stay unchanged.</p>
+      )}
     </div>
   );
 }
@@ -1819,7 +1819,7 @@ interface NavItem { id: View; label: string; icon: LucideIcon; full?: boolean }
 /** Labels and icons as the template names them. */
 const PAGES: Record<View, NavItem> = {
   dashboard: { id: "dashboard", label: "Dashboard", icon: LayoutGrid },
-  orders: { id: "orders", label: "Orders", icon: ShoppingCart },
+  orders: { id: "orders", label: "Price Tracker", icon: TrendingUp },
   products: { id: "products", label: "Products", icon: Package, full: true },
   customers: { id: "customers", label: "Customers", icon: Users, full: true },
   feedback: { id: "feedback", label: "Feedback", icon: MessageSquareHeart, full: true },
@@ -2764,7 +2764,6 @@ export default function CorbelDashboard({
     }
   };
 
-  const openOrders = orders.filter(isOpen).length;
   const unreadN = unread.size;
 
   const locked = isFull(view);
@@ -2822,9 +2821,8 @@ export default function CorbelDashboard({
               transition={{ duration: 0.7, ease: EXPO, delay: 0.1 }}
             >
               <button type="button" onClick={() => go("dashboard")} aria-current={view === "dashboard" ? "page" : undefined} aria-label="Dashboard" className="cb-dock-btn lg:hidden"><Logo className="h-[18px] w-[18px]" /></button>
-              <button type="button" onClick={() => go("orders")} aria-current={view === "orders" ? "page" : undefined} aria-label={`Orders, ${openOrders} open`} className="cb-dock-btn lg:hidden">
-                <ShoppingCart size={18} aria-hidden="true" />
-                <span className="absolute right-px top-0.5 h-[18px] min-w-[18px] rounded-full bg-[var(--cb-coral)] px-[5px] text-center text-[11px] font-bold leading-[18px] text-[#14202a]">{openOrders}</span>
+              <button type="button" onClick={() => go("orders")} aria-current={view === "orders" ? "page" : undefined} aria-label="Price Tracker" className="cb-dock-btn lg:hidden">
+                <TrendingUp size={18} aria-hidden="true" />
               </button>
               <span className="mx-1 my-2.5 w-px bg-white/15 lg:hidden" aria-hidden="true" />
               {dockBtns.map((b, i) => (
@@ -2996,7 +2994,7 @@ export default function CorbelDashboard({
             <AnimatePresence mode="wait" initial={false}>
               <motion.div key={view} className={locked || view === "settings" ? "flex flex-col lg:flex-1" : undefined} exit={{ opacity: 0, y: -8, transition: { duration: 0.2 } }}>
                 {view === "dashboard" && <DashboardView storeName={storeName} onGo={go} toast={toast} onAddSubscription={() => setAddOpen(true)} subscriptions={subscriptions} />}
-                {view === "orders" && <OrdersView orders={orders} onOpen={setOpenOrder} />}
+                {view === "orders" && <PriceTrackerView subscriptions={subscriptions} onAdd={() => setAddOpen(true)} />}
                 {view === "settings" && (
                   <SettingsView
                     theme={theme}
