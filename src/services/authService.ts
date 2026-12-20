@@ -6,6 +6,7 @@ export interface AuthService {
   onAuthStateChange(callback: (user: User | null) => void): () => void
   login(input: { email: string; password: string; remember: boolean }): Promise<User>
   signup(input: { name: string; email: string; password: string }): Promise<User | null>
+  signInWithGoogle(): Promise<void>
   logout(): Promise<void>
 }
 
@@ -14,7 +15,7 @@ function mapUser(user: {
   email?: string
   user_metadata?: Record<string, unknown>
 }): User {
-  const metadataName = user.user_metadata?.full_name
+  const metadataName = user.user_metadata?.full_name ?? user.user_metadata?.name
   const email = user.email ?? ''
   const fallbackName = email.split('@')[0]?.replace(/[._-]+/g, ' ') ?? 'SubWatch user'
 
@@ -41,10 +42,7 @@ export const supabaseAuthService: AuthService = {
 
   async login({ email, password, remember }) {
     window.localStorage.setItem('subwatch.remember', remember ? 'true' : 'false')
-    const { data, error } = await supabase.auth.signInWithPassword({
-      email: email.trim(),
-      password,
-    })
+    const { data, error } = await supabase.auth.signInWithPassword({ email: email.trim(), password })
     if (error) throw error
     if (!data.user) throw new Error('Unable to sign in. Please try again.')
     return mapUser(data.user)
@@ -55,13 +53,22 @@ export const supabaseAuthService: AuthService = {
     const { data, error } = await supabase.auth.signUp({
       email: email.trim(),
       password,
-      options: {
-        data: { full_name: name.trim() },
-        emailRedirectTo: window.location.origin + '/login',
-      },
+      options: { data: { full_name: name.trim() }, emailRedirectTo: window.location.origin + '/login' },
     })
     if (error) throw error
     return data.session?.user ? mapUser(data.session.user) : null
+  },
+
+  async signInWithGoogle() {
+    window.localStorage.setItem('subwatch.remember', 'true')
+    const { error } = await supabase.auth.signInWithOAuth({
+      provider: 'google',
+      options: {
+        redirectTo: window.location.origin + '/login',
+        queryParams: { access_type: 'offline', prompt: 'select_account' },
+      },
+    })
+    if (error) throw error
   },
 
   async logout() {
