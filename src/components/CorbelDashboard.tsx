@@ -1192,7 +1192,7 @@ function AlternativePanel({ onAdd, subscriptions }: { onAdd: () => void; subscri
                 <div className="min-w-0">
                   <SubscriptionLogo name={item.alternative} className="mb-2.5 h-11 w-11 rounded-[12px]" />
                   <p className="truncate text-[12px] font-semibold text-ink">{item.alternative}</p>
-                  <p className="cb-faint mt-1 truncate text-[10px]">View current pricing</p>
+                  <p className="cb-faint mt-1 truncate text-[10px]">Price not tracked</p>
                 </div>
               </div>
 
@@ -1214,6 +1214,16 @@ function AlternativePanel({ onAdd, subscriptions }: { onAdd: () => void; subscri
           </p>
           <button type="button" onClick={onAdd} className="cb-btn cb-btn-ink mt-4 inline-flex items-center gap-2">
             Add a subscription <ArrowRight size={13} aria-hidden="true" />
+          </button>
+        </div>
+      ) : subscriptions.every((item) => item.status !== "active" && item.status !== "trial") ? (
+        <div className="mt-5 flex flex-col items-start rounded-[18px] border border-[var(--cb-line)] bg-[var(--cb-surface-2)] px-5 py-6">
+          <h3 className="text-[13px] font-semibold text-ink">No active subscriptions to compare</h3>
+          <p className="cb-muted mt-1 max-w-[420px] text-[11.5px] leading-relaxed">
+            Add or reactivate a subscription to see relevant alternatives here.
+          </p>
+          <button type="button" onClick={onAdd} className="cb-btn cb-btn-sm cb-btn-ink mt-3 inline-flex items-center gap-1.5">
+            <Plus size={13} aria-hidden="true" /> Add a subscription
           </button>
         </div>
       ) : (
