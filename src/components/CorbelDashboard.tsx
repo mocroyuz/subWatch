@@ -2899,7 +2899,6 @@ export default function CorbelDashboard({
   }, [bell]);
 
   const openOrders = orders.filter(isOpen).length;
-  const me = team[0];
   const unreadN = unread.size;
 
   /* the top tabs: all seven from 1440px, the first four and More below that */
@@ -3053,13 +3052,7 @@ export default function CorbelDashboard({
                 {moreMenu && overTabs.length > 0 && <MoreMenu items={overTabs} view={view} onGo={go} onClose={closeMenu} triggerRef={moreTabRef} />}
               </AnimatePresence>
             </div>
-            <div className="flex items-center gap-2.5 justify-self-end">
-              <div className="flex px-1 max-xl:hidden" aria-label="Team online: 4 people" role="img">
-                {team.slice(0, 3).map((m, i) => <span key={m.initials} className="relative -ml-1.5 first:ml-0" style={{ zIndex: 4 - i }}><Avatar m={m} size={28} ring /></span>)}
-                <span className="relative -ml-1.5 grid h-7 w-7 place-items-center rounded-full bg-[var(--cb-glass-3)] text-[11px] font-bold shadow-[0_0_0_2px_var(--cb-bg)] cb-muted">+2</span>
-              </div>
-              {me && <span className="grid h-11 w-11 place-items-center rounded-full bg-[var(--cb-glass-2)] p-0.5 shadow-[inset_0_0_0_1px_var(--cb-rim)]" title={me.name}><Avatar m={me} size={38} /><span className="sr-only">Signed in as {me.name}</span></span>}
-            </div>
+
           </motion.header>
 
           <main ref={mainRef} className={`cb-scroll min-w-0 flex-1 px-4 pb-[120px] sm:px-6 lg:overflow-y-auto lg:pb-10 lg:pl-[104px] lg:pr-7 ${locked ? "lg:flex lg:flex-col" : ""}`}>
