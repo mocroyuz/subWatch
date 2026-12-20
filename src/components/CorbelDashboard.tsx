@@ -1501,8 +1501,6 @@ function ThemePicker({ value, onChange }: { value: CorbelTheme; onChange: (t: Co
   );
 }
 
-const INPUT = "cb-input";
-
 function SettingsView({ theme, onTheme, user, toast }: {
   theme: CorbelTheme;
   onTheme: (t: CorbelTheme, el?: HTMLElement | null) => void;
