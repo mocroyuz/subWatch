@@ -8,6 +8,8 @@ import { SubscriptionsProvider } from './context/SubscriptionsContext'
 import { aboutContent, privacyContent, termsContent } from './data/content'
 import { LandingPage } from './pages/LandingPage'
 import { AuthPage } from './pages/AuthPage'
+import { ForgotPasswordPage } from './pages/ForgotPasswordPage'
+import { ResetPasswordPage } from './pages/ResetPasswordPage'
 import { NotFoundPage } from './pages/NotFoundPage'
 import { AlternativesPage } from './pages/dashboard/AlternativesPage'
 import { AnalyticsPage } from './pages/dashboard/AnalyticsPage'
@@ -36,6 +38,9 @@ export default function App() {
               <Route path="login" element={<AuthPage mode="login" />} />
               <Route path="signup" element={<AuthPage mode="signup" />} />
             </Route>
+
+            <Route path="forgot-password" element={<ForgotPasswordPage />} />
+            <Route path="reset-password" element={<ResetPasswordPage />} />
 
             <Route path="app" element={<RequireAuth />}>
               <Route index element={<CorbelDashboard />} />
