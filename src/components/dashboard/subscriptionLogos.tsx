@@ -1,23 +1,24 @@
 import { useState } from "react";
 
-const LOGO_SLUGS: Record<string, string> = {
-  Netflix: "netflix",
-  Spotify: "spotify",
-  Deezer: "deezer",
-  "YouTube Premium": "youtube",
-  "Disney+": "disneyplus",
-  "Amazon Prime": "amazonprime",
-  "iCloud+": "icloud",
-  "ChatGPT Plus": "openai",
-  "Claude Pro": "anthropic",
-  "Adobe Creative Cloud": "adobe",
-  "Xbox Game Pass": "xbox",
-  "PlayStation Plus": "playstation",
-  Dropbox: "dropbox",
-  Notion: "notion",
-  Audible: "audible",
-  "Fitness Park": "fitnesspark",
-  "Basic-Fit": "basicfit",
+const LOGO_SOURCES: Record<string, string[]> = {
+  Netflix: ["https://cdn.simpleicons.org/netflix/E50914"],
+  Spotify: ["https://cdn.simpleicons.org/spotify/1DB954"],
+  Deezer: ["https://cdn.simpleicons.org/deezer/FEAA2D"],
+  "YouTube Premium": ["https://cdn.simpleicons.org/youtube/FF0033"],
+  "Disney+": ["https://cdn.simpleicons.org/disneyplus/113CCF"],
+  "Amazon Prime": ["https://cdn.simpleicons.org/amazonprime/00A8E1", "https://cdn.simpleicons.org/amazon/111111"],
+  "iCloud+": ["https://cdn.simpleicons.org/icloud/3693F3"],
+  "ChatGPT Plus": ["https://cdn.simpleicons.org/openai/111111", "https://www.google.com/s2/favicons?domain=openai.com&sz=128"],
+  "Claude Pro": ["https://cdn.simpleicons.org/anthropic/D97757"],
+  "Adobe Creative Cloud": ["https://cdn.simpleicons.org/adobecreativecloud/DA1F26", "https://cdn.simpleicons.org/adobe/DA1F26"],
+  "Xbox Game Pass": ["https://cdn.simpleicons.org/xbox/107C10"],
+  "PlayStation Plus": ["https://cdn.simpleicons.org/playstation/003791"],
+  Dropbox: ["https://cdn.simpleicons.org/dropbox/0061FF"],
+  Notion: ["https://cdn.simpleicons.org/notion/111111"],
+  Audible: ["https://cdn.simpleicons.org/audible/F8991C"],
+  "Fitness Park": ["https://www.google.com/s2/favicons?domain=fitnesspark.fr&sz=128"],
+  "Basic-Fit": ["https://www.google.com/s2/favicons?domain=basic-fit.com&sz=128"],
+  Keepcool: ["https://www.google.com/s2/favicons?domain=keepcool.fr&sz=128"],
 };
 
 const FALLBACK_MARKS: Record<string, string> = {
@@ -29,19 +30,15 @@ const FALLBACK_MARKS: Record<string, string> = {
 };
 
 export function SubscriptionLogo({ name, className = "" }: { name: string; className?: string }) {
-  const [failed, setFailed] = useState(false);
-  const slug = LOGO_SLUGS[name];
+  const [sourceIndex, setSourceIndex] = useState(0);
+  const sources = LOGO_SOURCES[name] ?? [];
+  const source = sources[sourceIndex];
   return (
     <span className={`grid h-11 w-11 flex-none place-items-center overflow-hidden rounded-[13px] bg-white ring-1 ring-black/[.06] ${className}`}>
-      {slug && !failed ? (
-        <img
-          src={`https://cdn.simpleicons.org/${slug}`}
-          alt=""
-          aria-hidden="true"
-          loading="lazy"
-          onError={() => setFailed(true)}
-          className="h-[25px] w-[25px] object-contain"
-        />
+      {source ? (
+        <img key={source} src={source} alt="" aria-hidden="true" loading="lazy"
+          onError={() => setSourceIndex((index) => index + 1)}
+          className="h-[68%] w-[68%] object-contain" />
       ) : (
         <span className="text-[13px] font-black tracking-tight text-[#252525]">{FALLBACK_MARKS[name] ?? name.slice(0, 2).toUpperCase()}</span>
       )}
