@@ -124,17 +124,17 @@ export function AuthPage({ mode }: { mode: Mode }) {
   }
 
   return (
-    <main className="min-h-screen bg-black p-3 sm:p-4 lg:p-5">
-      <div className="mx-auto grid min-h-[calc(100vh-2rem)] w-full max-w-[1600px] grid-cols-1 overflow-hidden rounded-[26px] bg-black md:grid-cols-[1.08fr_0.92fr]">
+    <main className="min-h-screen bg-black p-2 sm:p-3 lg:p-4">
+      <div className="mx-auto grid min-h-[calc(100vh-1.5rem)] w-full max-w-[1200px] grid-cols-1 overflow-hidden rounded-[20px] bg-black md:grid-cols-[1.08fr_0.92fr]">
         <AuthHeroPanel mode={mode} />
 
-        <section className="flex items-center justify-center px-5 py-12 sm:px-10 lg:px-14">
-          <div className="w-full max-w-[460px]">
-            <div className="mb-9 text-center">
-              <h1 className="text-[27px] font-semibold tracking-[-0.035em] text-white sm:text-[30px]">
+        <section className="flex items-center justify-center px-4 py-8 sm:px-6 lg:px-8">
+          <div className="w-full max-w-[340px]">
+            <div className="mb-6 text-center">
+              <h1 className="text-[23px] font-semibold tracking-[-0.035em] text-white sm:text-[25px]">
                 {copy[mode].title}
               </h1>
-              <p className="mt-2 text-[14px] text-[#929298]">
+              <p className="mt-1.5 text-[12px] text-[#929298]">
                 {copy[mode].subtitle}
               </p>
             </div>
@@ -143,21 +143,21 @@ export function AuthPage({ mode }: { mode: Mode }) {
               type="button"
               disabled={submitting}
               onClick={() => void handleGoogleSignIn()}
-              className="flex h-[56px] w-full items-center justify-center gap-3 rounded-[10px] border border-[#303034] bg-black text-[14px] font-medium text-white transition-colors hover:bg-[#151518] disabled:cursor-not-allowed disabled:opacity-60"
+              className="flex h-[44px] w-full items-center justify-center gap-2 rounded-[8px] border border-[#303034] bg-black text-[12px] font-medium text-white transition-colors hover:bg-[#151518] disabled:cursor-not-allowed disabled:opacity-60"
             >
               <GoogleIcon />
               Continue with Google
             </button>
 
-            <div className="my-7 flex items-center gap-4 text-[13px] text-[#8b8b91]">
+            <div className="my-5 flex items-center gap-3 text-[11px] text-[#8b8b91]">
               <span className="h-px flex-1 bg-[#29292d]" />
               <span>Or continue with email</span>
               <span className="h-px flex-1 bg-[#29292d]" />
             </div>
 
-            <form onSubmit={handleSubmit} noValidate className="space-y-5">
+            <form onSubmit={handleSubmit} noValidate className="space-y-3.5">
               {!isLogin && (
-                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                   <AuthField
                     label="First Name"
                     autoComplete="given-name"
@@ -199,20 +199,20 @@ export function AuthPage({ mode }: { mode: Mode }) {
                   placeholder={isLogin ? 'Enter your password' : 'Create a password'}
                 />
                 {!isLogin && !errors.password && (
-                  <p className="mt-2 text-[12px] text-[#8b8b91]">
+                  <p className="mt-1.5 text-[11px] text-[#8b8b91]">
                     Must be at least {MIN_PASSWORD_LENGTH} characters.
                   </p>
                 )}
               </div>
 
               {isLogin && (
-                <div className="flex items-center justify-between text-[13px] text-[#a6a6ac]">
-                  <label className="flex cursor-pointer items-center gap-2">
+                <div className="flex items-center justify-between text-[11px] text-[#a6a6ac]">
+                  <label className="flex cursor-pointer items-center gap-1.5">
                     <input
                       type="checkbox"
                       checked={form.remember}
                       onChange={(event) => update('remember', event.target.checked)}
-                      className="size-4 rounded border-[#444] bg-[#1a1a1c] accent-white"
+                      className="size-3.5 rounded border-[#444] bg-[#1a1a1c] accent-white"
                     />
                     Remember me
                   </label>
@@ -229,7 +229,7 @@ export function AuthPage({ mode }: { mode: Mode }) {
               <button
                 type="submit"
                 disabled={submitting}
-                className="mt-2 h-[58px] w-full rounded-[10px] bg-white text-[14px] font-semibold text-[#111] transition-colors hover:bg-[#e9e9eb] disabled:cursor-not-allowed disabled:opacity-60"
+                className="mt-1 h-[44px] w-full rounded-[8px] bg-white text-[12px] font-semibold text-[#111] transition-colors hover:bg-[#e9e9eb] disabled:cursor-not-allowed disabled:opacity-60"
               >
                 {submitting ? copy[mode].busy : copy[mode].cta}
               </button>
@@ -238,13 +238,13 @@ export function AuthPage({ mode }: { mode: Mode }) {
             {notice && (
               <p
                 role="status"
-                className="mt-5 rounded-lg border border-[#38303f] bg-[#17131d] px-4 py-3 text-center text-[13px] text-[#d8c6ef]"
+                className="mt-4 rounded-lg border border-[#38303f] bg-[#17131d] px-3 py-2.5 text-center text-[11px] text-[#d8c6ef]"
               >
                 {notice}
               </p>
             )}
 
-            <p className="mt-8 text-center text-[13px] text-[#929298]">
+            <p className="mt-6 text-center text-[11px] text-[#929298]">
               {isLogin ? 'Don’t have an account? ' : 'Already have an account? '}
               <Link
                 to={isLogin ? '/signup' : '/login'}
