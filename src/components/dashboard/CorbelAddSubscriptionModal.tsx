@@ -344,7 +344,7 @@ export function CorbelAddSubscriptionModal({
     <MotionConfig reducedMotion="user">
       <AnimatePresence>
         {open && (
-          <div className="fixed inset-0 z-[80]">
+          <div className="fixed inset-0 z-[80] grid place-items-center p-3 sm:p-6">
             <motion.div
               aria-hidden="true"
               onClick={close}
@@ -361,11 +361,11 @@ export function CorbelAddSubscriptionModal({
               aria-modal="true"
               aria-label="Ajouter un abonnement"
               tabIndex={-1}
-              className="absolute inset-y-0 right-0 flex w-full max-w-[440px] flex-col border-l border-[var(--cb-line)] bg-[var(--cb-float)] text-[var(--cb-text)] shadow-[-20px_0_60px_rgba(0,0,0,.18)] outline-none"
-              initial={{ x: "100%" }}
-              animate={{ x: 0 }}
-              exit={{ x: "100%" }}
-              transition={{ duration: 0.28, ease: [0.2, 0.75, 0.25, 1] }}
+              className="relative flex h-[min(600px,calc(100dvh-24px))] w-full max-w-[480px] flex-col overflow-hidden rounded-[18px] border border-[var(--cb-line)] bg-[var(--cb-float)] text-[var(--cb-text)] shadow-[0_24px_80px_rgba(0,0,0,.28)] outline-none"
+              initial={{ opacity: 0, y: 16, scale: 0.985 }}
+              animate={{ opacity: 1, y: 0, scale: 1 }}
+              exit={{ opacity: 0, y: 8, scale: 0.99 }}
+              transition={{ duration: 0.2, ease: [0.2, 0.75, 0.25, 1] }}
             >
               <header
                 className="flex h-[72px] shrink-0 items-center justify-between px-6 sm:px-8"
