@@ -2651,7 +2651,6 @@ export default function CorbelDashboard({
   const [isSigningOut, setIsSigningOut] = useState(false);
   const [unread, setUnread] = useState<Set<string>>(() => new Set(["n1", "n2", "n3"]));
   const [toasts, setToasts] = useState<{ id: number; text: string }[]>([]);
-  const [live, setLive] = useState(1284);
   const [moreMenu, setMoreMenu] = useState(false);
   const [moreSheet, setMoreSheet] = useState(false);
   const tabsWrap = useRef<HTMLDivElement>(null);
@@ -2669,14 +2668,6 @@ export default function CorbelDashboard({
     { initials: "LT", name: "Leo Tanaka", hue: 181 },
     { initials: "PS", name: "Priya Shah", hue: 330 },
   ], [ownerName]);
-
-  /* live shoppers drift a little every few seconds */
-  useEffect(() => {
-    let seed = 172;
-    const rand = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
-    const t = window.setInterval(() => setLive((n) => Math.max(1110, Math.min(1490, n + Math.round((rand() - 0.46) * 42)))), 2600);
-    return () => window.clearInterval(t);
-  }, []);
 
   const toast = useCallback((text: string) => {
     const id = Date.now() + Math.random();
@@ -2965,12 +2956,6 @@ export default function CorbelDashboard({
                   />
                 </motion.div>
               )}
-              <div className="ml-auto inline-flex h-[34px] items-center gap-[7px] rounded-full bg-[var(--cb-mint)] pl-3 pr-[13px] text-[13.5px] font-semibold text-[#14202a] [.cb[data-palette=mono][data-theme=dark]_&]:bg-[var(--cb-glass-2)] [.cb[data-palette=mono][data-theme=dark]_&]:text-[var(--cb-text)] [.cb[data-palette=mono]:not([data-theme=dark])_&]:shadow-[inset_0_0_0_1px_var(--cb-line)]" title="Shoppers on the website and in the two stores right now">
-                <span className="cb-ping relative h-[7px] w-[7px] rounded-full bg-current" aria-hidden="true" />
-                <Odometer value={live} />
-                <span className="sr-only">{num(live)} shoppers live now</span>
-                <span className="font-medium max-md:hidden">live now</span>
-              </div>
             </div>
 
             <AnimatePresence mode="wait" initial={false}>
