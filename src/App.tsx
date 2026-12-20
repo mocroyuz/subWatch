@@ -1,4 +1,4 @@
-import { BrowserRouter, Route, Routes } from 'react-router-dom'
+import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom'
 import { AppLayout } from './components/layout/AppLayout'
 import CorbelDashboard from './components/CorbelDashboard'
 import { GuestOnly, RequireAuth } from './components/layout/RouteGuards'
@@ -17,7 +17,6 @@ import { CalendarPage } from './pages/dashboard/CalendarPage'
 import { NotificationsPage } from './pages/dashboard/NotificationsPage'
 import { PriceTrackerPage } from './pages/dashboard/PriceTrackerPage'
 import { SavingsPage } from './pages/dashboard/SavingsPage'
-import { SettingsPage } from './pages/dashboard/SettingsPage'
 import { SubscriptionsPage } from './pages/dashboard/SubscriptionsPage'
 import { InfoPage } from './pages/info/InfoPage'
 
@@ -41,9 +40,12 @@ export default function App() {
             </Route>
 
             <Route path="reset-password" element={<ResetPasswordPage />} />
+            <Route path="settings" element={<Navigate to="/app/settings" replace />} />
+            <Route path="setting" element={<Navigate to="/app/settings" replace />} />
 
             <Route path="app" element={<RequireAuth />}>
               <Route index element={<CorbelDashboard />} />
+              <Route path="settings" element={<CorbelDashboard />} />
               <Route element={<AppLayout />}>
                 <Route path="subscriptions" element={<SubscriptionsPage />} />
                 <Route path="calendar" element={<CalendarPage />} />
@@ -52,7 +54,6 @@ export default function App() {
                 <Route path="savings" element={<SavingsPage />} />
                 <Route path="analytics" element={<AnalyticsPage />} />
                 <Route path="notifications" element={<NotificationsPage />} />
-                <Route path="settings" element={<SettingsPage />} />
               </Route>
             </Route>
 

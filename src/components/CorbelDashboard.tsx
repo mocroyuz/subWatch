@@ -4,7 +4,7 @@
  * Full Corbel app, every page: https://codeandchill.store/templates/corbel?utm_source=21st&utm_medium=code
  */
 
-import { useNavigate } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
 import { CorbelAddSubscriptionModal } from "./dashboard/CorbelAddSubscriptionModal";
 import { features } from "./landing/Features";
@@ -67,6 +67,8 @@ import {
   X,
   Zap,
   type LucideIcon,
+  House,
+  SunMoon,
 } from "lucide-react";
 
 /* =========================================================================
@@ -1372,12 +1374,13 @@ function OrderSheet({ order, onClose, onAdvance }: { order: Order | null; onClos
    Store and Notifications edit a draft; a save bar rises with Save and
    Discard. Appearance and Team act straight away.
    ========================================================================= */
-type SetTab = "profile" | "store" | "notifications" | "team";
-const SET_TABS: { id: SetTab; label: string }[] = [
-  { id: "profile", label: "Profile" },
-  { id: "store", label: "Store" },
-  { id: "notifications", label: "Notifications" },
-  { id: "team", label: "Team" },
+type SetTab = "profile" | "appearance" | "store" | "notifications" | "team";
+const SET_TABS: { id: SetTab; label: string; icon: LucideIcon; title: string; sub: string }[] = [
+  { id: "profile", label: "Profile", icon: UserRound, title: "Profile settings", sub: "How you appear to your team and on order notes." },
+  { id: "appearance", label: "Appearance", icon: SunMoon, title: "Appearance settings", sub: "Change how the dashboard looks and feels on this device." },
+  { id: "store", label: "Store", icon: Store, title: "Store settings", sub: "Shown on receipts, invoices and the top bar." },
+  { id: "notifications", label: "Notifications", icon: Bell, title: "Notification settings", sub: "Sent to the email on your profile." },
+  { id: "team", label: "Team", icon: Users, title: "Team settings", sub: "Invite people and manage what they can do." },
 ];
 type NotifyKey = "orders" | "stock" | "messages" | "weekly" | "marketing";
 const NOTIFY: { id: NotifyKey; label: string; desc: string }[] = [
@@ -1425,47 +1428,21 @@ function Switch({ on, onChange, label }: { on: boolean; onChange: (v: boolean) =
   );
 }
 
-function Field({ label, children, hint, err, wide = false }: { label: string; children: ReactNode; hint?: string; err?: string | null; wide?: boolean }) {
+/** One settings row: the label and its help on the left, the control on the right, a hairline above. */
+function SetRow({ title, desc, children }: { title: string; desc?: string; children: ReactNode }) {
   return (
-    <label className={`grid min-w-0 gap-1.5 ${wide ? "sm:col-span-2" : ""}`}>
-      <span className="cb-muted text-[12.5px] font-semibold">{label}</span>
-      {children}
-      {err ? <span className="text-[12px] font-semibold text-[var(--cb-down)]">{err}</span> : hint ? <span className="cb-faint text-[12px]">{hint}</span> : null}
-    </label>
-  );
-}
-
-function SetCard({ i, title, sub, children, action }: { i: number; title: string; sub: string; children: ReactNode; action?: ReactNode }) {
-  return (
-    <motion.section
-      aria-label={title}
-      className="cb-pane grid gap-5 rounded-[24px] p-5 sm:px-7 sm:py-6"
-      initial={{ opacity: 0, y: 16 }}
-      animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.7, ease: CALM, delay: 0.05 + i * 0.07 }}
-    >
-      <header className="flex flex-wrap items-start justify-between gap-3">
-        <div className="min-w-0">
-          <h2 className="text-[17px] font-semibold tracking-[-0.01em]">{title}</h2>
-          <p className="cb-faint mt-0.5 text-[13px]">{sub}</p>
-        </div>
-        {action}
-      </header>
-      {children}
-    </motion.section>
-  );
-}
-
-function Row({ title, desc, children, id }: { title: string; desc: string; children: ReactNode; id?: string }) {
-  return (
-    <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-3">
-      <span className="grid min-w-0 flex-1 basis-[220px] gap-px">
-        <b id={id} className="font-semibold">{title}</b>
-        <small className="cb-faint text-[12.5px]">{desc}</small>
+    <div className="grid gap-3 border-t border-[var(--cb-line)] py-6 first:border-t-0 first:pt-1 md:grid-cols-[minmax(0,230px)_minmax(0,1fr)] md:gap-10">
+      <span className="grid content-start gap-1">
+        <b className="text-[14px] font-semibold">{title}</b>
+        {desc ? <small className="cb-faint text-[13px] leading-snug">{desc}</small> : null}
       </span>
-      {children}
+      <div className="min-w-0">{children}</div>
     </div>
   );
+}
+
+function FieldErr({ msg }: { msg?: string | null }) {
+  return msg ? <span className="mt-1.5 block text-[12px] font-semibold text-[var(--cb-down)]">{msg}</span> : null;
 }
 
 /** Light / dark theme cards: a small preview of the app in each theme, a check on the active one. */
@@ -1504,7 +1481,7 @@ function ThemePicker({ value, onChange }: { value: CorbelTheme; onChange: (t: Co
             onKeyDown={onKey(i)}
             className={`group grid gap-3.5 rounded-[22px] bg-[var(--cb-float)] p-3 text-left transition-[box-shadow,transform] duration-300 hover:-translate-y-0.5 ${on ? "shadow-[inset_0_0_0_2px_var(--cb-text),0_18px_34px_-18px_rgba(0,0,0,.45)]" : "shadow-[inset_0_0_0_1px_var(--cb-line-2),0_10px_24px_-18px_rgba(0,0,0,.3)] hover:shadow-[inset_0_0_0_1px_var(--cb-text),0_16px_30px_-18px_rgba(0,0,0,.4)]"}`}
           >
-            <span aria-hidden="true" className="relative flex h-[148px] overflow-hidden rounded-[15px]" style={{ background: c.bg, boxShadow: `inset 0 0 0 1px ${c.line}` }}>
+            <span aria-hidden="true" className="relative flex h-[132px] overflow-hidden rounded-[15px]" style={{ background: c.bg, boxShadow: `inset 0 0 0 1px ${c.line}` }}>
               <span className="grid w-[27%] flex-none content-start gap-2 p-3" style={{ background: c.side, boxShadow: `inset -1px 0 0 ${c.line}` }}>
                 <span className="mb-1 flex items-center gap-1.5"><i className="size-3.5 rounded-[5px]" style={{ background: c.dot }} /><i className="h-1.5 w-8 rounded-full" style={{ background: c.bar }} /></span>
                 <i className="h-2 w-full rounded-full" style={{ background: c.bar }} />
@@ -1512,19 +1489,18 @@ function ThemePicker({ value, onChange }: { value: CorbelTheme; onChange: (t: Co
                 <i className="h-2 w-3/4 rounded-full" style={{ background: c.barSoft }} />
                 <i className="h-2 w-2/3 rounded-full" style={{ background: c.barSoft }} />
               </span>
-              <span className="grid min-w-0 flex-1 content-start gap-2.5 p-3.5">
+              <span className="grid min-w-0 flex-1 content-start gap-2 p-3">
                 <i className="h-3 w-1/2 rounded-full" style={{ background: c.bar }} />
                 <span className="grid grid-cols-3 gap-2">
                   {[0, 1, 2].map((n) => (
-                    <i key={n} className="grid h-11 content-center gap-1.5 rounded-[9px] px-2" style={{ background: c.card, boxShadow: `inset 0 0 0 1px ${c.line}, 0 2px 4px -2px rgba(0,0,0,.2)` }}>
+                    <i key={n} className="grid h-10 content-center gap-1.5 rounded-[9px] px-2" style={{ background: c.card, boxShadow: `inset 0 0 0 1px ${c.line}, 0 2px 4px -2px rgba(0,0,0,.2)` }}>
                       <b className="block h-1 w-2/3 rounded-full" style={{ background: c.barSoft }} />
                       <b className="block h-2 w-1/2 rounded-full" style={{ background: c.bar }} />
                     </i>
                   ))}
                 </span>
                 <i className="h-1.5 w-full rounded-full" style={{ background: c.barSoft }} />
-                <i className="h-1.5 w-3/5 rounded-full" style={{ background: c.barSoft }} />
-                <i className="mt-0.5 block h-4 w-14 rounded-[6px]" style={{ background: c.btn, boxShadow: "0 3px 6px -2px rgba(0,0,0,.35)" }} />
+                <i className="block h-4 w-14 rounded-[6px]" style={{ background: c.btn, boxShadow: "0 3px 6px -2px rgba(0,0,0,.35)" }} />
               </span>
               <AnimatePresence initial={false}>
                 {on && (
@@ -1624,194 +1600,222 @@ function SettingsView({ theme, onTheme, owner, store, onSave, toast, team }: {
   };
   const pending = mates.filter((m) => m.pending).length;
 
+  const [q, setQ] = useState("");
+  const navigate = useNavigate();
+  const shown = SET_TABS.filter((t) => t.label.toLowerCase().includes(q.trim().toLowerCase()));
+  const curTab = SET_TABS.find((t) => t.id === tab) ?? SET_TABS[0]!;
+
   return (
-    <div className="grid max-w-[920px] gap-4 pb-5">
-      <p className="cb-faint -mt-2 text-[13.5px]">Manage your account, preferences and notifications.</p>
-      <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-3">
-      <nav aria-label="Settings navigation" className="cb-scroll -mx-1 max-w-full overflow-x-auto px-1 pb-2 pt-1">
-        <div className="inline-flex gap-1 rounded-full bg-[var(--cb-float)] p-1.5 shadow-[inset_0_0_0_1px_var(--cb-line),0_8px_20px_-14px_rgba(0,0,0,.35)]">
-          {SET_TABS.map((item) => {
+    <div className="grid items-start gap-4 pb-5 lg:grid-cols-[264px_minmax(0,1fr)]">
+      {/* the settings menu */}
+      <aside className="cb-pane grid gap-4 rounded-[26px] p-3.5 lg:sticky lg:top-1">
+        <button type="button" onClick={() => navigate("/app")} className="flex min-w-0 items-center gap-3 rounded-[16px] p-1.5 text-left transition-colors hover:bg-[var(--cb-well)]" aria-label={`${store}: back to the dashboard`}>
+          <span className="grid size-10 flex-none place-items-center rounded-[13px] bg-[var(--cb-pill)] text-[var(--cb-on-pill)] shadow-[0_6px_14px_-8px_rgba(0,0,0,.5)]"><Logo className="h-5 w-5" /></span>
+          <span className="grid min-w-0 leading-tight">
+            <b className="truncate text-[15px] font-semibold">{store}</b>
+            <small className="cb-faint truncate text-[12.5px]">{draft.email}</small>
+          </span>
+        </button>
+        <div className="grid gap-3">
+          <p className="px-1.5 text-[15px] font-semibold">Settings</p>
+          <label className="relative hidden lg:block">
+            <span className="sr-only">Search settings</span>
+            <Search size={16} aria-hidden="true" className="cb-faint pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2" />
+            <input className={INPUT} style={{ paddingLeft: 38 }} type="search" placeholder="Search" value={q} onChange={(e) => setQ(e.target.value)} />
+          </label>
+        </div>
+        <nav aria-label="Settings navigation" className="cb-scroll -mx-1 flex gap-1 overflow-x-auto px-1 pb-1 lg:mx-0 lg:grid lg:overflow-visible lg:p-0">
+          {shown.map((item) => {
             const active = tab === item.id;
+            const Icon = item.icon;
             return (
               <button key={item.id} type="button" onClick={() => setTab(item.id)}
                 aria-current={active ? "page" : undefined}
-                className={`min-h-10 whitespace-nowrap rounded-full px-4 text-[13px] font-semibold transition-all duration-300 ${active ? "bg-[var(--cb-pill)] text-[var(--cb-on-pill)] shadow-[0_4px_10px_-4px_rgba(0,0,0,.45)]" : "cb-muted hover:bg-[var(--cb-glass-2)] hover:text-[var(--cb-text)]"}`}>
-                {item.label}
+                className={`flex min-h-11 flex-none items-center gap-3 whitespace-nowrap rounded-[14px] px-3 text-left text-[14px] font-semibold transition-all duration-300 ${active ? "bg-[var(--cb-well)] text-[var(--cb-text)] shadow-[inset_0_0_0_1px_var(--cb-line-2)]" : "cb-muted hover:bg-[var(--cb-glass-2)] hover:text-[var(--cb-text)]"}`}>
+                <Icon size={18} aria-hidden="true" />
+                <span className="flex-1">{item.label}</span>
+                {item.id === "team" && <span className="cb-well rounded-full px-2 py-0.5 text-[11.5px] font-bold">{mates.length}</span>}
               </button>
             );
           })}
-        </div>
-      </nav>
-        <span className="cb-well inline-flex items-center gap-2 rounded-full px-3 py-2 text-[12px] font-semibold">
-          <span className="size-1.5 rounded-full bg-[var(--cb-up)]" /> Your workspace
-        </span>
-      </div>
-      <div className="grid items-start gap-4">
-        <div className="grid min-w-0 gap-4">
-      <AnimatePresence mode="wait" initial={false}>
-        <motion.div
-          key={tab}
-          role="tabpanel"
-          aria-label={SET_TABS.find((t) => t.id === tab)?.label}
-          className="grid gap-4"
-          initial={{ opacity: 0, y: 8 }}
-          animate={{ opacity: 1, y: 0 }}
-          exit={{ opacity: 0, y: -6, transition: { duration: 0.18 } }}
-          transition={{ duration: 0.45, ease: CALM }}
-        >
-          {tab === "profile" && (
-            <>
-              <SetCard i={0} title="Your profile" sub="How you appear to your team and on order notes.">
-                <div className="flex items-center gap-3.5">
-                  <Avatar m={{ initials: initialsOf(draft.name) || "MR", name: draft.name, hue: 206 }} size={56} />
-                  <span className="grid min-w-0"><b className="truncate text-[16px] font-semibold">{draft.name || " "}</b><small className="cb-faint text-[12.5px]">Owner · {saved.store}</small></span>
-                </div>
-                <div className="grid gap-3.5 sm:grid-cols-2">
-                  <Field label="Full name"><input className={INPUT} value={draft.name} maxLength={60} autoComplete="name" onChange={(e) => set("name", e.target.value)} /></Field>
-                  <Field label="Email" err={errs.email}>
-                    <input id="cb-set-email" className={INPUT} type="email" value={draft.email} autoComplete="email" aria-invalid={!!errs.email}
-                      onChange={(e) => { set("email", e.target.value); if (errs.email && EMAIL_RE.test(e.target.value.trim())) setErrs((x) => ({ ...x, email: undefined })); }} />
-                  </Field>
-                  <Field label="Role" hint="Only another owner can change this."><input className={`${INPUT} cb-muted`} value="Owner" readOnly aria-readonly="true" /></Field>
-                </div>
-              </SetCard>
-              <SetCard i={1} title="Appearance" sub="Applies straight away, on this device.">
-                <ThemePicker value={theme} onChange={(t) => onTheme(t, document.activeElement instanceof HTMLElement ? document.activeElement : null)} />
-              </SetCard>
-            </>
-          )}
+          {shown.length === 0 && <p className="cb-faint px-3 py-2 text-[13px]">No settings match “{q}”.</p>}
+        </nav>
+      </aside>
 
-          {tab === "store" && (
-            <>
-              <SetCard i={0} title="Store details" sub="Shown on receipts, invoices and the top bar.">
-                <div className="grid gap-3.5 sm:grid-cols-2">
-                  <Field label="Store name" err={errs.store} wide>
-                    <input id="cb-set-store" className={INPUT} value={draft.store} maxLength={40} aria-invalid={!!errs.store}
-                      onChange={(e) => { set("store", e.target.value); if (errs.store && e.target.value.trim()) setErrs((x) => ({ ...x, store: undefined })); }} />
-                  </Field>
-                  <Field label="Currency">
-                    <select className={INPUT} value={draft.currency} onChange={(e) => set("currency", e.target.value)}>
+      {/* the page */}
+      <div className="grid min-w-0 gap-4">
+        <section className="cb-pane min-w-0 rounded-[28px] p-5 sm:px-8 sm:py-7" aria-label={curTab.title}>
+          <header className="mb-6 border-b border-[var(--cb-line)] pb-5">
+            <h1 className="text-[clamp(24px,2.6vw,32px)] font-semibold tracking-[-.04em]">{curTab.title}</h1>
+            <p className="cb-faint mt-1 text-[13.5px]">{tab === "team" ? `${mates.length} of ${SEATS} seats used · ${pending} pending` : curTab.sub}</p>
+          </header>
+          <AnimatePresence mode="wait" initial={false}>
+            <motion.div
+              key={tab}
+              role="tabpanel"
+              aria-label={curTab.label}
+              initial={{ opacity: 0, y: 8 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -6, transition: { duration: 0.18 } }}
+              transition={{ duration: 0.45, ease: CALM }}
+            >
+              {tab === "profile" && (
+                <>
+                  <SetRow title="Your photo" desc="Shown next to your name across the dashboard.">
+                    <div className="flex items-center gap-3.5">
+                      <Avatar m={{ initials: initialsOf(draft.name) || "MR", name: draft.name, hue: 206 }} size={56} />
+                      <span className="grid min-w-0"><b className="truncate text-[16px] font-semibold">{draft.name || " "}</b><small className="cb-faint text-[12.5px]">Owner · {saved.store}</small></span>
+                    </div>
+                  </SetRow>
+                  <SetRow title="Full name" desc="Appears on order notes and in the team list.">
+                    <input aria-label="Full name" className={`${INPUT} max-w-[420px]`} value={draft.name} maxLength={60} autoComplete="name" onChange={(e) => set("name", e.target.value)} />
+                  </SetRow>
+                  <SetRow title="Email" desc="Where notifications and receipts are sent.">
+                    <div className="max-w-[420px]">
+                      <input aria-label="Email" id="cb-set-email" className={INPUT} type="email" value={draft.email} autoComplete="email" aria-invalid={!!errs.email}
+                        onChange={(e) => { set("email", e.target.value); if (errs.email && EMAIL_RE.test(e.target.value.trim())) setErrs((x) => ({ ...x, email: undefined })); }} />
+                      <FieldErr msg={errs.email} />
+                    </div>
+                  </SetRow>
+                  <SetRow title="Role" desc="Only another owner can change this.">
+                    <input aria-label="Role" className={`${INPUT} cb-muted max-w-[420px]`} value="Owner" readOnly aria-readonly="true" />
+                  </SetRow>
+                </>
+              )}
+
+              {tab === "appearance" && (
+                <SetRow title="Interface theme" desc="Select the look of the dashboard. It applies straight away.">
+                  <ThemePicker value={theme} onChange={(t) => onTheme(t, document.activeElement instanceof HTMLElement ? document.activeElement : null)} />
+                </SetRow>
+              )}
+
+              {tab === "store" && (
+                <>
+                  <SetRow title="Store name" desc="Shown on receipts, invoices and the top bar.">
+                    <div className="max-w-[420px]">
+                      <input aria-label="Store name" id="cb-set-store" className={INPUT} value={draft.store} maxLength={40} aria-invalid={!!errs.store}
+                        onChange={(e) => { set("store", e.target.value); if (errs.store && e.target.value.trim()) setErrs((x) => ({ ...x, store: undefined })); }} />
+                      <FieldErr msg={errs.store} />
+                    </div>
+                  </SetRow>
+                  <SetRow title="Currency" desc="Used for prices and reports.">
+                    <select aria-label="Currency" className={`${INPUT} max-w-[420px]`} value={draft.currency} onChange={(e) => set("currency", e.target.value)}>
                       <option value="USD">US dollar (USD)</option><option value="EUR">Euro (EUR)</option><option value="GBP">British pound (GBP)</option>
                     </select>
-                  </Field>
-                  <Field label="Time zone">
-                    <select className={INPUT} value={draft.timezone} onChange={(e) => set("timezone", e.target.value)}>
+                  </SetRow>
+                  <SetRow title="Time zone" desc="Decides when days start and end in your reports.">
+                    <select aria-label="Time zone" className={`${INPUT} max-w-[420px]`} value={draft.timezone} onChange={(e) => set("timezone", e.target.value)}>
                       {ZONES.map(([v, l]) => <option key={v} value={v}>{l}</option>)}
                     </select>
-                  </Field>
-                </div>
-              </SetCard>
-              <SetCard i={1} title="Shops" sub="Where customers collect orders and walk in.">
-                <div className="grid gap-4 md:grid-cols-2">
+                  </SetRow>
                   {([["main", "Main St shop"], ["harbor", "Harbor shop"]] as const).map(([k, name]) => (
-                    <fieldset key={k} className="grid min-w-0 gap-3 rounded-[16px] bg-[var(--cb-glass-2)] p-3.5 shadow-[inset_0_0_0_1px_var(--cb-line)]">
-                      <legend className="sr-only">{name}</legend>
-                      <b className="flex items-center gap-2 text-[14px] font-semibold"><Store size={16} aria-hidden="true" className="cb-muted" />{name}</b>
-                      <Field label="Street address"><input className={INPUT} value={draft.shops[k].street} onChange={(e) => setShop(k, "street", e.target.value)} /></Field>
-                      <Field label="Town and ZIP"><input className={INPUT} value={draft.shops[k].city} onChange={(e) => setShop(k, "city", e.target.value)} /></Field>
-                      <Field label="Opening hours"><input className={INPUT} value={draft.shops[k].hours} onChange={(e) => setShop(k, "hours", e.target.value)} /></Field>
-                    </fieldset>
+                    <SetRow key={k} title={name} desc="Where customers collect orders and walk in.">
+                      <div className="grid max-w-[420px] gap-3">
+                        <input aria-label={`${name}: street address`} className={INPUT} value={draft.shops[k].street} onChange={(e) => setShop(k, "street", e.target.value)} />
+                        <input aria-label={`${name}: town and ZIP`} className={INPUT} value={draft.shops[k].city} onChange={(e) => setShop(k, "city", e.target.value)} />
+                        <input aria-label={`${name}: opening hours`} className={INPUT} value={draft.shops[k].hours} onChange={(e) => setShop(k, "hours", e.target.value)} />
+                      </div>
+                    </SetRow>
                   ))}
-                </div>
-              </SetCard>
-            </>
-          )}
+                </>
+              )}
 
-          {tab === "notifications" && (
-            <SetCard i={0} title="Email me about" sub="Sent to the email on your profile.">
-              <ul className="m-0 grid list-none p-0">
-                {NOTIFY.map((n) => (
-                  <li key={n.id} className="border-b border-[var(--cb-line)] py-3.5 first:pt-0 last:border-b-0 last:pb-0">
-                    <Row title={n.label} desc={n.desc}>
+              {tab === "notifications" && (
+                <>
+                  {NOTIFY.map((n) => (
+                    <SetRow key={n.id} title={n.label} desc={n.desc}>
                       <Switch on={draft.notify[n.id]} label={n.label} onChange={(v) => set("notify", { ...draft.notify, [n.id]: v })} />
-                    </Row>
-                  </li>
-                ))}
-              </ul>
-            </SetCard>
-          )}
+                    </SetRow>
+                  ))}
+                </>
+              )}
 
-          {tab === "team" && (
-            <SetCard i={0} title="Team" sub={`${mates.length} of ${SEATS} seats used · ${pending} pending`}>
-              <div className="cb-well h-2 overflow-hidden rounded-full" role="img" aria-label={`${mates.length} of ${SEATS} seats used`}>
-                <motion.span className="block h-full origin-left rounded-full bg-[var(--cb-primary)]" initial={{ scaleX: 0 }} animate={{ scaleX: mates.length / SEATS }} transition={{ duration: 0.8, ease: CALM }} />
-              </div>
-              <form onSubmit={sendInvite} noValidate className="grid gap-2.5 sm:grid-cols-[minmax(0,1fr)_minmax(0,180px)_auto] sm:items-start">
-                <Field label="Invite by email" err={invErr}>
-                  <input className={INPUT} type="email" placeholder="name@corbelsupply.co" value={invite.email} aria-invalid={!!invErr} autoComplete="off" onChange={(e) => { setInvite((x) => ({ ...x, email: e.target.value })); if (invErr) setInvErr(null); }} />
-                </Field>
-                <Field label="Role">
-                  <select className={INPUT} value={invite.role} onChange={(e) => setInvite((x) => ({ ...x, role: e.target.value }))}>
-                    {ROLES.map((r) => <option key={r}>{r}</option>)}
-                  </select>
-                </Field>
-                <button type="submit" className="cb-btn cb-btn-ink sm:mt-[25px]"><Plus size={16} aria-hidden="true" />Invite</button>
-              </form>
-              <ul className="m-0 grid list-none gap-0 p-0">
-                <AnimatePresence initial={false}>
-                  {mates.map((m, i) => {
-                    const you = i === 0;
-                    return (
-                      <motion.li
-                        key={m.email}
-                        layout
-                        className="flex flex-wrap items-center gap-3 border-b border-[var(--cb-line)] py-3 last:border-b-0"
-                        initial={{ opacity: 0, y: 8 }}
-                        animate={{ opacity: 1, y: 0 }}
-                        exit={{ opacity: 0, transition: { duration: 0.2 } }}
-                        transition={{ duration: 0.45, ease: CALM }}
-                      >
-                        {m.pending
-                          ? <span className="cb-well grid h-9 w-9 flex-none place-items-center rounded-full" aria-hidden="true"><Mail size={16} /></span>
-                          : <Avatar m={{ initials: initialsOf(m.name) || "MR", name: m.name, hue: m.hue }} size={36} />}
-                        <span className="grid min-w-0 flex-1 basis-[160px]">
-                          <b className="truncate font-semibold">{m.pending ? m.email : m.name}{you ? <span className="cb-well ml-2 rounded-full px-2 py-0.5 text-[11px]">You</span> : null}</b>
-                          <small className="cb-faint truncate text-[12.5px]">{m.pending ? "Invite pending" : m.email}</small>
-                        </span>
-                        {you ? (
-                          <span className="cb-muted text-[13px] font-semibold">Owner</span>
-                        ) : (
-                          <span className="flex items-center gap-1.5">
-                            <label>
-                              <span className="sr-only">Role for {m.name}</span>
-                              <select className={`${INPUT} h-9 w-[150px] text-[13px]`} value={m.role} onChange={(e) => { const r = e.target.value; setMates((ms) => ms.map((x) => (x.email === m.email ? { ...x, role: r } : x))); toast(`${m.pending ? m.email : m.name} is now ${r}`); }}>
-                                {ROLES.map((r) => <option key={r}>{r}</option>)}
-                              </select>
-                            </label>
-                            <button type="button" aria-label={m.pending ? `Cancel invite for ${m.email}` : `Remove ${m.name}`} onClick={() => { setMates((ms) => ms.filter((x) => x.email !== m.email)); toast(m.pending ? "Invite cancelled" : `${m.name} removed`); }} className="cb-muted grid h-9 w-9 place-items-center rounded-full hover:bg-[var(--cb-well)] hover:text-[var(--cb-text)]">
-                              <X size={16} aria-hidden="true" />
-                            </button>
-                          </span>
-                        )}
-                      </motion.li>
-                    );
-                  })}
-                </AnimatePresence>
-              </ul>
-            </SetCard>
-          )}
-        </motion.div>
-      </AnimatePresence>
+              {tab === "team" && (
+                <>
+                  <SetRow title="Seats" desc={`Your plan includes ${SEATS} seats.`}>
+                    <div className="cb-well h-2 max-w-[420px] overflow-hidden rounded-full" role="img" aria-label={`${mates.length} of ${SEATS} seats used`}>
+                      <motion.span className="block h-full origin-left rounded-full bg-[var(--cb-primary)]" initial={{ scaleX: 0 }} animate={{ scaleX: mates.length / SEATS }} transition={{ duration: 0.8, ease: CALM }} />
+                    </div>
+                  </SetRow>
+                  <SetRow title="Invite a teammate" desc="They get an email with a link to join.">
+                    <form onSubmit={sendInvite} noValidate className="grid max-w-[560px] gap-2.5 sm:grid-cols-[minmax(0,1fr)_minmax(0,170px)_auto] sm:items-start">
+                      <div>
+                        <input aria-label="Invite by email" className={INPUT} type="email" placeholder="name@corbelsupply.co" value={invite.email} aria-invalid={!!invErr} autoComplete="off" onChange={(e) => { setInvite((x) => ({ ...x, email: e.target.value })); if (invErr) setInvErr(null); }} />
+                        <FieldErr msg={invErr} />
+                      </div>
+                      <select aria-label="Role" className={INPUT} value={invite.role} onChange={(e) => setInvite((x) => ({ ...x, role: e.target.value }))}>
+                        {ROLES.map((r) => <option key={r}>{r}</option>)}
+                      </select>
+                      <button type="submit" className="cb-btn cb-btn-ink"><Plus size={16} aria-hidden="true" />Invite</button>
+                    </form>
+                  </SetRow>
+                  <SetRow title="Members" desc={`${mates.length} people${pending ? `, ${pending} pending` : ""}.`}>
+                    <ul className="m-0 grid list-none gap-0 p-0">
+                      <AnimatePresence initial={false}>
+                        {mates.map((m, i) => {
+                          const you = i === 0;
+                          return (
+                            <motion.li
+                              key={m.email}
+                              layout
+                              className="flex flex-wrap items-center gap-3 border-b border-[var(--cb-line)] py-3 first:pt-0 last:border-b-0 last:pb-0"
+                              initial={{ opacity: 0, y: 8 }}
+                              animate={{ opacity: 1, y: 0 }}
+                              exit={{ opacity: 0, transition: { duration: 0.2 } }}
+                              transition={{ duration: 0.45, ease: CALM }}
+                            >
+                              {m.pending
+                                ? <span className="cb-well grid h-9 w-9 flex-none place-items-center rounded-full" aria-hidden="true"><Mail size={16} /></span>
+                                : <Avatar m={{ initials: initialsOf(m.name) || "MR", name: m.name, hue: m.hue }} size={36} />}
+                              <span className="grid min-w-0 flex-1 basis-[160px]">
+                                <b className="truncate font-semibold">{m.pending ? m.email : m.name}{you ? <span className="cb-well ml-2 rounded-full px-2 py-0.5 text-[11px]">You</span> : null}</b>
+                                <small className="cb-faint truncate text-[12.5px]">{m.pending ? "Invite pending" : m.email}</small>
+                              </span>
+                              {you ? (
+                                <span className="cb-muted text-[13px] font-semibold">Owner</span>
+                              ) : (
+                                <span className="flex items-center gap-1.5">
+                                  <label>
+                                    <span className="sr-only">Role for {m.name}</span>
+                                    <select className={`${INPUT} h-9 w-[150px] text-[13px]`} value={m.role} onChange={(e) => { const r = e.target.value; setMates((ms) => ms.map((x) => (x.email === m.email ? { ...x, role: r } : x))); toast(`${m.pending ? m.email : m.name} is now ${r}`); }}>
+                                      {ROLES.map((r) => <option key={r}>{r}</option>)}
+                                    </select>
+                                  </label>
+                                  <button type="button" aria-label={m.pending ? `Cancel invite for ${m.email}` : `Remove ${m.name}`} onClick={() => { setMates((ms) => ms.filter((x) => x.email !== m.email)); toast(m.pending ? "Invite cancelled" : `${m.name} removed`); }} className="cb-muted grid h-9 w-9 place-items-center rounded-full hover:bg-[var(--cb-well)] hover:text-[var(--cb-text)]">
+                                    <X size={16} aria-hidden="true" />
+                                  </button>
+                                </span>
+                              )}
+                            </motion.li>
+                          );
+                        })}
+                      </AnimatePresence>
+                    </ul>
+                  </SetRow>
+                </>
+              )}
+            </motion.div>
+          </AnimatePresence>
+        </section>
 
-      {/* the save bar: rises while the draft differs */}
-      <AnimatePresence>
-        {dirty && (
-          <motion.div
-            role="region"
-            aria-label="Unsaved changes"
-            className="cb-float sticky bottom-[96px] z-20 flex items-center gap-2 rounded-full p-1.5 pl-4 lg:bottom-3"
-            initial={{ opacity: 0, y: 40 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: 30, transition: { duration: 0.25 } }}
-            transition={{ duration: 0.5, ease: CALM }}
-          >
-            <span className="min-w-0 flex-1 truncate text-[13.5px] font-semibold">You have unsaved changes</span>
-            <button type="button" className="cb-btn cb-btn-ghost cb-btn-sm" onClick={discard}>Discard</button>
-            <button type="button" className="cb-btn cb-btn-ink cb-btn-sm" onClick={save}>Save</button>
-          </motion.div>
-        )}
-      </AnimatePresence>
-        </div>
+        {/* the save bar: rises while the draft differs */}
+        <AnimatePresence>
+          {dirty && (
+            <motion.div
+              role="region"
+              aria-label="Unsaved changes"
+              className="cb-float sticky bottom-[96px] z-20 flex items-center gap-2 rounded-full p-1.5 pl-4 lg:bottom-3"
+              initial={{ opacity: 0, y: 40 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: 30, transition: { duration: 0.25 } }}
+              transition={{ duration: 0.5, ease: CALM }}
+            >
+              <span className="min-w-0 flex-1 truncate text-[13.5px] font-semibold">You have unsaved changes</span>
+              <button type="button" className="cb-btn cb-btn-ghost cb-btn-sm" onClick={discard}>Discard</button>
+              <button type="button" className="cb-btn cb-btn-ink cb-btn-sm" onClick={save}>Save</button>
+            </motion.div>
+          )}
+        </AnimatePresence>
       </div>
     </div>
   );
@@ -2587,6 +2591,8 @@ export default function CorbelDashboard({
 }: CorbelDashboardProps) {
   const reduce = useReducedMotion();
   const navigate = useNavigate();
+  const location = useLocation();
+  const onSettingsPath = /\/app\/settings\/?$/.test(location.pathname);
   const { user, logout } = useAuth();
   const rootRef = useRef<HTMLDivElement>(null);
   const mainRef = useRef<HTMLElement>(null);
@@ -2603,7 +2609,9 @@ export default function CorbelDashboard({
   useEffect(() => { setOwnerName(ownerProp); }, [ownerProp]);
   const [storeName, setStoreName] = useState(storeProp);
   useEffect(() => { setStoreName(storeProp); }, [storeProp]);
-  const [view, setView] = useState<View>("dashboard");
+  const [view, setView] = useState<View>(onSettingsPath ? "settings" : "dashboard");
+  /* the address decides: /app/settings opens Settings, /app leaves it (also on back and forward) */
+  useEffect(() => { setView((v) => (onSettingsPath ? "settings" : v === "settings" ? "dashboard" : v)); }, [onSettingsPath]);
   const [orders, setOrders] = useState<Order[]>(SEED_ORDERS);
   const [openOrder, setOpenOrder] = useState<string | null>(null);
   const [bell, setBell] = useState(false);
@@ -2635,13 +2643,15 @@ export default function CorbelDashboard({
 
   const go = useCallback((v: View) => {
     setView(v);
+    if (v === "settings") navigate("/app/settings");
+    else if (onSettingsPath) navigate("/app");
     setBell(false);
     mainRef.current?.scrollTo({ top: 0 });
     if (typeof window !== "undefined" && window.matchMedia("(max-width: 1023.98px)").matches) {
       const top = rootRef.current?.getBoundingClientRect().top ?? 0;
       if (top < 0) window.scrollBy({ top, behavior: reduce ? "auto" : "smooth" });
     }
-  }, [reduce]);
+  }, [reduce, navigate, onSettingsPath]);
 
   const toggleTheme = (btn: HTMLElement | null) => setThemeTo(theme === "dark" ? "light" : "dark", btn);
   const setThemeTo = (next: CorbelTheme, btn?: HTMLElement | null) => {
@@ -2708,6 +2718,7 @@ export default function CorbelDashboard({
   /* phones: the pages that are not on the dock live behind More */
   const inSheet = isFull(view) || view === "settings";
   const dockBtns: { id: string; label: string; icon: LucideIcon; onClick: (el: HTMLButtonElement) => void; current?: boolean; expanded?: boolean; count?: number; bell?: boolean; locked?: boolean; className?: string }[] = [
+    { id: "home", label: "Home", icon: House, onClick: () => go("dashboard"), current: view === "dashboard", className: "max-lg:hidden" },
     { id: "settings", label: "Settings", icon: Settings, onClick: () => go("settings"), current: view === "settings", className: "max-lg:hidden" },
     { id: "help", label: "Help center", icon: CircleHelp, onClick: () => go("help"), current: view === "help", locked: true, className: "max-lg:hidden" },
     { id: "more", label: "More pages", icon: MoreHorizontal, onClick: () => { setBell(false); setMoreSheet((o) => !o); }, expanded: moreSheet, className: "lg:hidden" },
@@ -2896,9 +2907,11 @@ export default function CorbelDashboard({
 
           <main ref={mainRef} className={`cb-scroll min-w-0 flex-1 px-4 pb-[120px] sm:px-6 lg:overflow-y-auto lg:pb-10 lg:pl-[104px] lg:pr-7 ${locked ? "lg:flex lg:flex-col" : ""}`}>
             {/* page head: the title */}
-            <div className="mb-5 flex min-h-12 flex-wrap items-center gap-x-[clamp(20px,2.4vw,36px)] gap-y-3 max-md:mb-4">
-              <RiseTitle key={view} text={TITLES[view]} />
-            </div>
+            {view !== "settings" && (
+              <div className="mb-5 flex min-h-12 flex-wrap items-center gap-x-[clamp(20px,2.4vw,36px)] gap-y-3 max-md:mb-4">
+                <RiseTitle key={view} text={TITLES[view]} />
+              </div>
+            )}
 
             <AnimatePresence mode="wait" initial={false}>
               <motion.div key={view} className={locked ? "flex flex-col lg:flex-1" : undefined} exit={{ opacity: 0, y: -8, transition: { duration: 0.2 } }}>
