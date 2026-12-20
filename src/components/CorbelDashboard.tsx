@@ -2761,10 +2761,6 @@ export default function CorbelDashboard({
         : hour < 18
           ? "Good afternoon"
           : "Good evening";
-  const greetingName =
-    [user?.firstName, user?.lastName].filter(Boolean).join(" ").trim() ||
-    user?.name?.trim() ||
-    ownerName;
   const rootRef = useRef<HTMLDivElement>(null);
   const mainRef = useRef<HTMLElement>(null);
   const [theme, setTheme] = useState<CorbelTheme>(() => {
@@ -2780,6 +2776,10 @@ export default function CorbelDashboard({
   useEffect(() => {
     setOwnerName(user?.name?.trim() || ownerProp || "SubWatch user");
   }, [user?.name, ownerProp]);
+  const greetingName =
+    [user?.firstName, user?.lastName].filter(Boolean).join(" ").trim() ||
+    user?.name?.trim() ||
+    ownerName;
   const [storeName, setStoreName] = useState(storeProp);
   useEffect(() => { setStoreName(storeProp); }, [storeProp]);
   const [view, setView] = useState<View>(onSettingsPath ? "settings" : "dashboard");
