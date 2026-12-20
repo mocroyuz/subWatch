@@ -4,7 +4,6 @@ import { useAuth } from '../../context/AuthContext'
 import { initials } from '../../lib/format'
 import { Logo } from '../ui/Logo'
 import { navSections } from './navigation'
-import { AddSubscriptionButton } from '../dashboard/AddSubscriptionButton'
 
 interface SidebarProps {
   onNavigate?: () => void
@@ -26,10 +25,7 @@ export function Sidebar({ onNavigate }: SidebarProps) {
       </div>
 
       <div className="mx-5 h-px bg-black/[.06]" />
-      <div className="px-3 pt-4 [&>button]:w-full [&>button]:justify-center">
-        <AddSubscriptionButton />
-      </div>
-      <nav aria-label="Main" className="min-h-0 flex-1 overflow-y-auto px-3 pb-4">
+      <nav aria-label="Main" className="flex-1 overflow-y-auto px-3 pb-4">
         {navSections.map((section) => (
           <div key={section.title} className="mt-7 first:mt-6">
             <p className="px-3 pb-2 text-[10px] font-bold uppercase tracking-[.16em] text-ink-3/80">{section.title}</p>
