@@ -1469,9 +1469,10 @@ function Row({ title, desc, children, id }: { title: string; desc: string; child
 }
 
 /** Light / dark theme cards: a small preview of the app in each theme, a check on the active one. */
-const THEME_OPTS: { id: CorbelTheme; label: string; c: { bg: string; side: string; bar: string; barSoft: string; btn: string; line: string } }[] = [
-  { id: "light", label: "Light", c: { bg: "#f1efeb", side: "#e5e3df", bar: "#d3d1cc", barSoft: "#dedcd8", btn: "#171717", line: "rgba(0,0,0,.08)" } },
-  { id: "dark", label: "Dark", c: { bg: "#0b0b0b", side: "#1a1a1a", bar: "#2e2e2e", barSoft: "#222222", btn: "#ffffff", line: "rgba(255,255,255,.08)" } },
+interface ThemeSwatch { bg: string; side: string; bar: string; barSoft: string; card: string; btn: string; onBtn: string; line: string; dot: string }
+const THEME_OPTS: { id: CorbelTheme; label: string; desc: string; c: ThemeSwatch }[] = [
+  { id: "light", label: "Light", desc: "Clean and bright, best in daylight.", c: { bg: "#f1efeb", side: "#e6e4df", bar: "#cfcdc8", barSoft: "#dddbd6", card: "#fbfaf8", btn: "#171717", onBtn: "#ffffff", line: "rgba(0,0,0,.08)", dot: "#171717" } },
+  { id: "dark", label: "Dark", desc: "Easier on the eyes in the evening.", c: { bg: "#0b0b0b", side: "#171717", bar: "#333333", barSoft: "#262626", card: "#151515", btn: "#ffffff", onBtn: "#0b0b0b", line: "rgba(255,255,255,.09)", dot: "#ffffff" } },
 ];
 
 function ThemePicker({ value, onChange }: { value: CorbelTheme; onChange: (t: CorbelTheme) => void }) {
@@ -1490,6 +1491,7 @@ function ThemePicker({ value, onChange }: { value: CorbelTheme; onChange: (t: Co
     <div role="radiogroup" aria-label="Theme" className="grid w-full grid-cols-1 gap-4 sm:grid-cols-2">
       {THEME_OPTS.map((t, i) => {
         const on = t.id === value;
+        const c = t.c;
         return (
           <button
             key={t.id}
@@ -1500,35 +1502,51 @@ function ThemePicker({ value, onChange }: { value: CorbelTheme; onChange: (t: Co
             tabIndex={on ? 0 : -1}
             onClick={() => onChange(t.id)}
             onKeyDown={onKey(i)}
-            className={`grid gap-3 rounded-[20px] bg-[var(--cb-float)] p-3.5 pb-3 text-left text-[15px] font-semibold transition-[box-shadow,background-color] duration-300 ${on ? "shadow-[inset_0_0_0_1.5px_var(--cb-text),0_6px_18px_-8px_rgba(0,0,0,.25)]" : "shadow-[inset_0_0_0_1px_var(--cb-line-2)] hover:shadow-[inset_0_0_0_1px_var(--cb-text)]"} ${on ? "" : "text-[var(--cb-muted)]"}`}
+            className={`group grid gap-3.5 rounded-[22px] bg-[var(--cb-float)] p-3 text-left transition-[box-shadow,transform] duration-300 hover:-translate-y-0.5 ${on ? "shadow-[inset_0_0_0_2px_var(--cb-text),0_18px_34px_-18px_rgba(0,0,0,.45)]" : "shadow-[inset_0_0_0_1px_var(--cb-line-2),0_10px_24px_-18px_rgba(0,0,0,.3)] hover:shadow-[inset_0_0_0_1px_var(--cb-text),0_16px_30px_-18px_rgba(0,0,0,.4)]"}`}
           >
-            <span aria-hidden="true" className="relative flex h-[104px] overflow-hidden rounded-[14px]" style={{ background: t.c.bg, boxShadow: `inset 0 0 0 1px ${t.c.line}` }}>
-              <span className="grid w-[25%] flex-none content-start gap-1.5 p-2.5" style={{ background: t.c.side }}>
-                <i className="h-1.5 w-full rounded-full" style={{ background: t.c.bar }} />
-                <i className="h-1.5 w-3/5 rounded-full" style={{ background: t.c.bar }} />
-                <i className="h-1.5 w-2/3 rounded-full" style={{ background: t.c.bar }} />
+            <span aria-hidden="true" className="relative flex h-[148px] overflow-hidden rounded-[15px]" style={{ background: c.bg, boxShadow: `inset 0 0 0 1px ${c.line}` }}>
+              <span className="grid w-[27%] flex-none content-start gap-2 p-3" style={{ background: c.side, boxShadow: `inset -1px 0 0 ${c.line}` }}>
+                <span className="mb-1 flex items-center gap-1.5"><i className="size-3.5 rounded-[5px]" style={{ background: c.dot }} /><i className="h-1.5 w-8 rounded-full" style={{ background: c.bar }} /></span>
+                <i className="h-2 w-full rounded-full" style={{ background: c.bar }} />
+                <i className="h-2 w-4/5 rounded-full" style={{ background: c.barSoft }} />
+                <i className="h-2 w-3/4 rounded-full" style={{ background: c.barSoft }} />
+                <i className="h-2 w-2/3 rounded-full" style={{ background: c.barSoft }} />
               </span>
-              <span className="grid flex-1 content-start gap-1.5 p-3">
-                <i className="h-2.5 w-3/5 rounded-full" style={{ background: t.c.bar }} />
-                <i className="mt-1 h-1.5 w-full rounded-full" style={{ background: t.c.barSoft }} />
-                <i className="h-1.5 w-4/5 rounded-full" style={{ background: t.c.barSoft }} />
-                <i className="mt-1.5 h-3.5 w-10 rounded-[5px]" style={{ background: t.c.btn }} />
+              <span className="grid min-w-0 flex-1 content-start gap-2.5 p-3.5">
+                <i className="h-3 w-1/2 rounded-full" style={{ background: c.bar }} />
+                <span className="grid grid-cols-3 gap-2">
+                  {[0, 1, 2].map((n) => (
+                    <i key={n} className="grid h-11 content-center gap-1.5 rounded-[9px] px-2" style={{ background: c.card, boxShadow: `inset 0 0 0 1px ${c.line}, 0 2px 4px -2px rgba(0,0,0,.2)` }}>
+                      <b className="block h-1 w-2/3 rounded-full" style={{ background: c.barSoft }} />
+                      <b className="block h-2 w-1/2 rounded-full" style={{ background: c.bar }} />
+                    </i>
+                  ))}
+                </span>
+                <i className="h-1.5 w-full rounded-full" style={{ background: c.barSoft }} />
+                <i className="h-1.5 w-3/5 rounded-full" style={{ background: c.barSoft }} />
+                <i className="mt-0.5 block h-4 w-14 rounded-[6px]" style={{ background: c.btn, boxShadow: "0 3px 6px -2px rgba(0,0,0,.35)" }} />
               </span>
               <AnimatePresence initial={false}>
                 {on && (
                   <motion.span
-                    className="absolute right-2.5 top-2.5 grid h-6 w-6 place-items-center rounded-full bg-[#10b981] text-white shadow-[0_2px_6px_rgba(0,0,0,.25)]"
-                    initial={{ opacity: 0, scale: 0.7 }}
+                    className="absolute right-3 top-3 grid size-7 place-items-center rounded-full bg-[#10b981] text-white shadow-[0_0_0_3px_rgba(255,255,255,.9),0_4px_10px_rgba(0,0,0,.3)]"
+                    initial={{ opacity: 0, scale: 0.6 }}
                     animate={{ opacity: 1, scale: 1 }}
-                    exit={{ opacity: 0, scale: 0.7 }}
+                    exit={{ opacity: 0, scale: 0.6 }}
                     transition={{ duration: 0.35, ease: CALM }}
                   >
-                    <Check size={14} strokeWidth={3} />
+                    <Check size={15} strokeWidth={3} />
                   </motion.span>
                 )}
               </AnimatePresence>
             </span>
-            <span className={on ? "text-[var(--cb-text)]" : ""}>{t.label}</span>
+            <span className="flex items-center justify-between gap-3 px-1.5 pb-1">
+              <span className="grid min-w-0 gap-px">
+                <b className="text-[15px] font-semibold text-[var(--cb-text)]">{t.label}</b>
+                <small className="cb-faint text-[12.5px] font-medium">{t.desc}</small>
+              </span>
+              <span className={`flex-none rounded-full px-2.5 py-1 text-[11px] font-bold transition-opacity duration-300 ${on ? "bg-[var(--cb-pill)] text-[var(--cb-on-pill)] opacity-100" : "opacity-0"}`}>Active</span>
+            </span>
           </button>
         );
       })}
@@ -1607,31 +1625,28 @@ function SettingsView({ theme, onTheme, owner, store, onSave, toast, team }: {
   const pending = mates.filter((m) => m.pending).length;
 
   return (
-    <div className="grid gap-6 pb-5">
-      <header className="flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <p className="cb-muted text-[11px] font-bold uppercase tracking-[.18em]">Workspace</p>
-          <h1 className="mt-1 text-[clamp(26px,3vw,36px)] font-semibold tracking-[-.045em]">Settings</h1>
-          <p className="cb-faint mt-1 text-[13.5px]">Manage your account, preferences and notifications.</p>
-        </div>
-        <span className="cb-well inline-flex items-center gap-2 rounded-full px-3 py-2 text-[12px] font-semibold">
-          <span className="size-1.5 rounded-full bg-[var(--cb-up)]" /> Your workspace
-        </span>
-      </header>
-      <div className="grid items-start gap-4 lg:grid-cols-[210px_minmax(0,1fr)]">
-        <nav aria-label="Settings navigation" className="cb-pane grid gap-1 p-2 sm:grid-cols-4 lg:sticky lg:top-5 lg:grid-cols-1">
+    <div className="grid max-w-[920px] gap-4 pb-5">
+      <p className="cb-faint -mt-2 text-[13.5px]">Manage your account, preferences and notifications.</p>
+      <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-3">
+      <nav aria-label="Settings navigation" className="cb-scroll -mx-1 max-w-full overflow-x-auto px-1 pb-2 pt-1">
+        <div className="inline-flex gap-1 rounded-full bg-[var(--cb-float)] p-1.5 shadow-[inset_0_0_0_1px_var(--cb-line),0_8px_20px_-14px_rgba(0,0,0,.35)]">
           {SET_TABS.map((item) => {
             const active = tab === item.id;
             return (
               <button key={item.id} type="button" onClick={() => setTab(item.id)}
                 aria-current={active ? "page" : undefined}
-                className={`flex min-h-11 items-center justify-between gap-3 rounded-xl px-3 py-2.5 text-left text-[13px] font-semibold transition-all duration-500 ${active ? "bg-[var(--cb-pill)] text-[var(--cb-on-pill)] shadow-[var(--cb-shadow-lift)]" : "cb-muted hover:bg-[var(--cb-glass-2)] hover:text-[var(--cb-text)]"}`}>
-                <span>{item.label}</span>
-                <ArrowRight size={15} aria-hidden="true" className={active ? "opacity-90" : "opacity-40"} />
+                className={`min-h-10 whitespace-nowrap rounded-full px-4 text-[13px] font-semibold transition-all duration-300 ${active ? "bg-[var(--cb-pill)] text-[var(--cb-on-pill)] shadow-[0_4px_10px_-4px_rgba(0,0,0,.45)]" : "cb-muted hover:bg-[var(--cb-glass-2)] hover:text-[var(--cb-text)]"}`}>
+                {item.label}
               </button>
             );
           })}
-        </nav>
+        </div>
+      </nav>
+        <span className="cb-well inline-flex items-center gap-2 rounded-full px-3 py-2 text-[12px] font-semibold">
+          <span className="size-1.5 rounded-full bg-[var(--cb-up)]" /> Your workspace
+        </span>
+      </div>
+      <div className="grid items-start gap-4">
         <div className="grid min-w-0 gap-4">
       <AnimatePresence mode="wait" initial={false}>
         <motion.div
