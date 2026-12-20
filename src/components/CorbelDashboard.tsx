@@ -2981,7 +2981,7 @@ export default function CorbelDashboard({
                 variant="ink"
                 label="Primary"
                 value={view === "dashboard" ? tab : null}
-                onSelect={(id) => { setTab(id); go("dashboard"); }}
+                onSelect={(id) => { if (id === "price-tracker") { navigate("/app/price-tracker"); return; } setTab(id); go("dashboard"); }}
                 items={TABS}
               />
             </div>
