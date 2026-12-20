@@ -1063,21 +1063,29 @@ function DashboardView({ storeName, onGo, toast }: { storeName: string; onGo: (v
         <div className="grid grid-cols-12 gap-4 max-sm:gap-3">
           <section aria-label="Subscription overview" className="col-span-12 grid grid-cols-2 gap-4 max-sm:gap-2.5 @[760px]:grid-cols-4">
             {[
-              { label: "Monthly spending", value: "€124.90", meta: "€1,498.80 / year" },
-              { label: "Active subscriptions", value: "12", meta: "Currently active" },
-              { label: "Upcoming payments", value: "€48.90", meta: "Next 7 days" },
-              { label: "Price alerts", value: "2", meta: "Require your attention" },
+              { label: "Monthly spending", tip: "Total cost of your active subscriptions per month.", value: 124.9, format: (n: number) => `€${n.toFixed(2)}`, meta: "€1,498.80 / year", tone: "sky" as const, chart: <MiniBars values={[92, 108, 124.9]} delay={0.45} /> },
+              { label: "Active subscriptions", tip: "Subscriptions that are currently active.", value: 12, format: num, meta: "Currently active", tone: "mint" as const, chart: <MiniRing share={0.75} delay={0.45} /> },
+              { label: "Upcoming payments", tip: "Payments scheduled over the next seven days.", value: 48.9, format: (n: number) => `€${n.toFixed(2)}`, meta: "Next 7 days", tone: "lemon" as const, chart: <Spark scope={scope} delay={0.45} /> },
+              { label: "Price alerts", tip: "Price changes that need your attention.", value: 2, format: num, meta: "Require your attention", tone: "coral" as const, chart: <Equaliser values={[2, 4, 3, 5, 2]} delay={0.45} /> },
             ].map((item, i) => (
               <motion.article
                 key={item.label}
-                className="cb-pane grid min-w-0 content-start gap-1.5 rounded-[22px] px-5 py-[18px] max-sm:p-4"
-                initial={{ opacity: 0, y: 22, scale: 0.985 }}
-                animate={{ opacity: 1, y: 0, scale: 1 }}
-                transition={{ duration: 0.75, ease: EXPO, delay: 0.12 + i * 0.07 }}
+                className={`cb-tile cb-${item.tone} grid min-w-0 gap-3 px-5 pb-4 pt-[18px] max-sm:gap-2 max-sm:p-3.5`}
+                initial={{ opacity: 0, y: 14 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.6, ease: [0.22, 1, 0.36, 1], delay: 0.27 + i * 0.08 }}
+                whileHover={{ y: -3, transition: { duration: 0.45, ease: [0.22, 1, 0.36, 1] } }}
               >
-                <p className="cb-muted text-[12.5px] font-semibold">{item.label}</p>
-                <p className="text-[27px] font-semibold leading-[1.1] tracking-[-0.035em] max-sm:text-[23px]">{item.value}</p>
-                <p className="cb-faint truncate text-[12.5px]">{item.meta}</p>
+                <h2 className="cb-muted flex items-center gap-1.5 text-[12.5px] font-semibold">{item.label} <InfoDot text={item.tip} /></h2>
+                <div className="flex items-end justify-between gap-3">
+                  <div className="grid min-w-0 gap-2">
+                    <p className="whitespace-nowrap text-[26px] font-semibold leading-[1.1] tracking-[-0.025em] max-sm:text-[22px]">
+                      <Count value={item.value} format={item.format} duration={1.3} delay={0.45} />
+                    </p>
+                    <p className="cb-faint text-[12.5px]">{item.meta}</p>
+                  </div>
+                  <div className="flex h-11 w-[84px] flex-none items-end justify-end max-sm:hidden" aria-hidden="true">{item.chart}</div>
+                </div>
               </motion.article>
             ))}
           </section>
