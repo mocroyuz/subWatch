@@ -2553,6 +2553,23 @@ export default function CorbelDashboard({
     return () => { window.removeEventListener("keydown", onKey); window.removeEventListener("pointerdown", onDown); };
   }, [bell]);
 
+  /* close the account menu when clicking outside it or pressing Esc */
+  useEffect(() => {
+    if (!profileMenu) return;
+    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") setProfileMenu(false); };
+    const onDown = (e: PointerEvent) => {
+      if (!(e.target instanceof Element) || !e.target.closest("[data-cb-profile]")) {
+        setProfileMenu(false);
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    window.addEventListener("pointerdown", onDown);
+    return () => {
+      window.removeEventListener("keydown", onKey);
+      window.removeEventListener("pointerdown", onDown);
+    };
+  }, [profileMenu]);
+
   const handleLogout = async () => {
     if (isSigningOut) return;
     setIsSigningOut(true);
@@ -2657,7 +2674,7 @@ export default function CorbelDashboard({
               ))}
 
               <span className="mx-1 my-2.5 hidden h-px w-auto bg-white/15 lg:block" aria-hidden="true" />
-              <div className="relative">
+              <div className="relative" data-cb-profile="">
                 <button
                   type="button"
                   onClick={() => { setBell(false); setProfileMenu((open) => !open); }}
