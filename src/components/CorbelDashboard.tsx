@@ -1070,12 +1070,22 @@ function AlternativePanel({ onAdd, subscriptions }: { onAdd: () => void; subscri
         )}
       </Land>
 
-      <div className="flex min-w-0 items-start justify-between gap-4 px-2 py-5 max-sm:px-1 max-sm:py-3">
-        <h2 className="text-[15px] font-semibold tracking-[-.035em] text-ink">Revenue</h2>
-        <p className="cb-muted text-right text-[12px] font-medium tabular-nums">
-          $300,000 <span className="cb-faint font-normal">so far this year</span>
-        </p>
-      </div>
+      <Land
+        i={1}
+        className="cb-pane flex min-h-full min-w-0 flex-col justify-between overflow-hidden p-5 max-sm:min-h-[180px] max-sm:p-4"
+        label="Revenue"
+      >
+        <div className="flex items-center justify-between gap-3">
+          <h2 className="text-[15px] font-semibold tracking-[-.035em] text-ink">Revenue</h2>
+          <span className="grid h-8 w-8 place-items-center rounded-full bg-[var(--cb-well)] text-[var(--cb-muted)]" aria-hidden="true">
+            <ChartColumn size={16} />
+          </span>
+        </div>
+        <div className="mt-8">
+          <p className="text-[clamp(30px,4vw,48px)] font-semibold leading-none tracking-[-.055em] text-ink tabular-nums">$300,000</p>
+          <p className="cb-muted mt-2 text-[12px]">so far this year</p>
+        </div>
+      </Land>
     </div>
   );
 }
