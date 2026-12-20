@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type RefObject } from "react";
-import { AnimatePresence, MotionConfig, motion, type PanInfo, type Variants } from "motion/react";
-import { Check, Lock, Search, X } from "lucide-react";
+import { AnimatePresence, MotionConfig, motion, type Variants } from "motion/react";
+import { ArrowLeft, Check, Lock, Plus, Search, X } from "lucide-react";
 import { SubscriptionLogo } from "./subscriptionLogos";
 
 type IntroMode = "auto" | "always" | "never";
@@ -49,21 +49,10 @@ type SavedSubscription = {
   frequency: Frequency;
 };
 type Step = "intro" | "pick" | "price" | "note" | "saved";
-type HeroItem = { id: string; name: string };
+type Item = { id: string; name: string };
 
-const INTRO_ITEMS: HeroItem[] = ["Spotify", "Deezer", "Netflix", "Notion", "ChatGPT Plus"].map((name) => ({
-  id: name,
-  name,
-}));
-
-// Dégradé de l'image : vert forêt en haut à gauche, blanc en bas à droite.
-const HERO_BG =
-  "radial-gradient(70% 65% at 100% 100%, #ffffff 0%, rgba(255,255,255,0) 72%), radial-gradient(85% 75% at 0% 0%, #06291d 0%, rgba(6,41,29,0) 78%), linear-gradient(160deg, #0d5139 0%, #2f8a68 48%, #cfe6da 100%)";
-
-// Position, échelle et opacité des vignettes selon leur distance au centre.
-const OFFSET_X = [0, 92, 170, 237];
-const OFFSET_SCALE = [1, 0.86, 0.72, 0.6];
-const OFFSET_OPACITY = [1, 0.95, 0.7, 0];
+// Bandeau fin : vert forêt à gauche, blanc à droite.
+const BAND_BG = "linear-gradient(100deg, #06291d 0%, #0d5139 38%, #4f9c7f 68%, #e4f2ea 90%, #ffffff 100%)";
 
 const FOCUSABLE =
   'a[href],button:not([disabled]),input:not([disabled]),select:not([disabled]),textarea:not([disabled]),[tabindex]:not([tabindex="-1"])';
@@ -71,9 +60,9 @@ const FOCUSABLE =
 const focusRing =
   "focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--cb-text)]";
 
-const primaryBtn = `h-12 rounded-[12px] bg-[#0f4a36] px-6 text-[15px] font-semibold text-white transition-colors hover:bg-[#0b3a2a] active:bg-[#093022] disabled:cursor-not-allowed disabled:opacity-40 [.cb[data-theme=dark]_&]:bg-[#1f7a58] [.cb[data-theme=dark]_&]:hover:bg-[#278f69] ${focusRing}`;
+const primaryBtn = `h-11 rounded-[10px] bg-[#0f4a36] px-5 text-[14px] font-semibold text-white transition-colors hover:bg-[#0b3a2a] active:bg-[#093022] [.cb[data-theme=dark]_&]:bg-[#1f7a58] [.cb[data-theme=dark]_&]:hover:bg-[#278f69] ${focusRing}`;
 
-const secondaryBtn = `h-12 rounded-[12px] border border-[var(--cb-line-2)] bg-[var(--cb-float)] px-5 text-[15px] font-semibold text-[var(--cb-text)] transition-colors hover:bg-[var(--cb-well)] disabled:pointer-events-none ${focusRing}`;
+const ghostBtn = `inline-flex h-11 items-center gap-2 rounded-[10px] px-3 text-[14px] font-medium text-[var(--cb-muted)] transition-colors hover:text-[var(--cb-text)] ${focusRing}`;
 
 const slide: Variants = {
   initial: (direction: number) => ({ opacity: 0, x: direction * 14 }),
@@ -110,116 +99,11 @@ function decideIntro(mode: IntroMode) {
   }
 }
 
-/* -------------------------------------------------------------------------- */
-/*  Image d'en-tête : carrousel de logos sur dégradé                           */
-/* -------------------------------------------------------------------------- */
-
-interface HeroProps {
-  items: HeroItem[];
-  active: number;
-  interactive: boolean;
-  pill: string;
-  checked: boolean;
-  onClose: () => void;
-  onMove: (delta: number) => void;
-  onSelect: (index: number) => void;
-}
-
-function Hero({ items, active, interactive, pill, checked, onClose, onMove, onSelect }: HeroProps) {
-  const onPanEnd = (_event: unknown, info: PanInfo) => {
-    if (!interactive) return;
-    if (info.offset.x < -40) onMove(1);
-    else if (info.offset.x > 40) onMove(-1);
-  };
-
-  return (
-    <div
-      className="relative h-[clamp(168px,30dvh,232px)] shrink-0 overflow-hidden rounded-[18px]"
-      style={{ background: HERO_BG }}
-    >
-      <motion.div
-        id={interactive ? LIST_ID : undefined}
-        role={interactive ? "listbox" : undefined}
-        aria-label={interactive ? "Services" : undefined}
-        aria-orientation={interactive ? "horizontal" : undefined}
-        aria-hidden={interactive ? undefined : true}
-        onPanEnd={onPanEnd}
-        style={{ touchAction: "pan-y" }}
-        className="absolute inset-0"
-      >
-        <AnimatePresence initial={false}>
-          {items.map((item, index) => {
-            const offset = index - active;
-            const distance = Math.abs(offset);
-            if (distance > 3) return null;
-            const sign = offset < 0 ? -1 : 1;
-            const target = {
-              x: sign * OFFSET_X[distance],
-              scale: OFFSET_SCALE[distance],
-              opacity: OFFSET_OPACITY[distance],
-            };
-            return (
-              <motion.div
-                key={item.id}
-                id={`subwatch-opt-${index}`}
-                role={interactive ? "option" : undefined}
-                aria-selected={interactive ? offset === 0 : undefined}
-                aria-label={interactive ? item.name : undefined}
-                onClick={interactive && distance < 3 ? () => onSelect(index) : undefined}
-                initial={{ ...target, opacity: 0 }}
-                animate={target}
-                exit={{ opacity: 0, scale: 0.8 }}
-                transition={{ type: "spring", stiffness: 380, damping: 34 }}
-                style={{ zIndex: 10 - distance }}
-                className={`absolute left-1/2 top-[46%] -ml-[46px] -mt-[46px] grid h-[92px] w-[92px] place-items-center rounded-[26px] bg-white/95 shadow-[0_12px_30px_rgba(4,36,26,.3)] ${interactive && distance < 3 ? "cursor-pointer" : "pointer-events-none"}`}
-              >
-                <SubscriptionLogo name={item.name} className="h-[52px] w-[52px] rounded-[15px]" />
-                {checked && offset === 0 && (
-                  <motion.span
-                    initial={{ scale: 0 }}
-                    animate={{ scale: 1 }}
-                    transition={{ type: "spring", stiffness: 500, damping: 26, delay: 0.12 }}
-                    className="absolute -bottom-2 -right-2 grid h-8 w-8 place-items-center rounded-full border-[3px] border-white bg-[#0f4a36] text-white"
-                  >
-                    <Check size={14} strokeWidth={3} />
-                  </motion.span>
-                )}
-              </motion.div>
-            );
-          })}
-        </AnimatePresence>
-      </motion.div>
-
-      <div className="pointer-events-none absolute inset-x-4 bottom-4 flex justify-center">
-        <AnimatePresence mode="wait" initial={false}>
-          <motion.span
-            key={pill}
-            initial={{ opacity: 0, y: 4 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0 }}
-            transition={{ duration: 0.12 }}
-            className="max-w-full truncate rounded-full bg-[#082a1f] px-3.5 py-1.5 text-[13px] font-medium text-white"
-          >
-            {pill}
-          </motion.span>
-        </AnimatePresence>
-      </div>
-
-      <button
-        type="button"
-        onClick={onClose}
-        aria-label="Fermer"
-        className={`absolute right-3 top-3 z-20 grid h-9 w-9 place-items-center rounded-full bg-black/30 text-white transition-colors hover:bg-black/45 ${focusRing}`}
-      >
-        <X size={17} />
-      </button>
-    </div>
-  );
-}
-
-/* -------------------------------------------------------------------------- */
-/*  Modal                                                                      */
-/* -------------------------------------------------------------------------- */
+const INTRO_STEPS = [
+  "Choisis un service",
+  "Indique son prix et sa fréquence de paiement",
+  "Ajoute une note si besoin",
+];
 
 export function CorbelAddSubscriptionModal({
   open,
@@ -234,7 +118,6 @@ export function CorbelAddSubscriptionModal({
   const [direction, setDirection] = useState(1);
   const [query, setQuery] = useState("");
   const [active, setActive] = useState(0);
-  const [serviceId, setServiceId] = useState("");
   const [serviceName, setServiceName] = useState("");
   const [amount, setAmount] = useState("");
   const [currency, setCurrency] = useState("EUR");
@@ -245,9 +128,10 @@ export function CorbelAddSubscriptionModal({
 
   const steps: Step[] = withIntro ? ["intro", "pick", "price", "note"] : ["pick", "price", "note"];
   const stepIndex = steps.indexOf(step);
+  const progress = step === "saved" ? 100 : ((stepIndex + 1) / steps.length) * 100;
 
   const q = normalize(query);
-  const carouselItems = useMemo<HeroItem[]>(() => {
+  const items = useMemo<Item[]>(() => {
     const found = (q ? SERVICES.filter((name) => normalize(name).includes(q)) : [...SERVICES]).map((name) => ({
       id: name as string,
       name: name as string,
@@ -255,19 +139,11 @@ export function CorbelAddSubscriptionModal({
     const exact = SERVICES.some((name) => normalize(name) === q);
     return q && !exact ? [...found, { id: CUSTOM_ID, name: cleanName(query) }] : found;
   }, [q, query]);
-  const canCreate = carouselItems.some((item) => item.id === CUSTOM_ID);
-  const hasMatches = carouselItems.some((item) => item.id !== CUSTOM_ID);
 
   const value = parseAmount(amount);
   const monthlyEquivalent =
     value === null ? null : frequency === "weekly" ? (value * 52) / 12 : frequency === "yearly" ? value / 12 : null;
   const priceSummary = value !== null ? `${formatMoney(value, currency)} ${frequencyLabel(frequency)}` : "";
-
-  const heroItems: HeroItem[] =
-    step === "intro" ? INTRO_ITEMS : step === "pick" ? carouselItems : [{ id: serviceId, name: serviceName }];
-  const heroActive = step === "intro" ? 2 : step === "pick" ? active : 0;
-  const pill =
-    step === "price" || step === "note" ? priceSummary || serviceName : heroItems[heroActive]?.name ?? "";
 
   const close = useCallback(() => {
     onClose();
@@ -282,7 +158,6 @@ export function CorbelAddSubscriptionModal({
     setDirection(1);
     setQuery("");
     setActive(0);
-    setServiceId("");
     setServiceName("");
     setAmount("");
     setCurrency("EUR");
@@ -311,7 +186,13 @@ export function CorbelAddSubscriptionModal({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open]);
 
-  // Échap pour fermer, Tab piégé dans le dialogue.
+  // Garde la ligne active visible quand on navigue au clavier.
+  useEffect(() => {
+    if (step !== "pick") return;
+    document.getElementById(`subwatch-opt-${active}`)?.scrollIntoView({ block: "nearest" });
+  }, [active, step]);
+
+  // Échap pour fermer, Tab piégé dans le panneau.
   useEffect(() => {
     if (!open) return;
     const onKey = (event: KeyboardEvent) => {
@@ -321,10 +202,10 @@ export function CorbelAddSubscriptionModal({
         return;
       }
       if (event.key !== "Tab" || !panel.current) return;
-      const items = Array.from(panel.current.querySelectorAll<HTMLElement>(FOCUSABLE));
-      if (items.length === 0) return;
-      const first = items[0];
-      const last = items[items.length - 1];
+      const nodes = Array.from(panel.current.querySelectorAll<HTMLElement>(FOCUSABLE));
+      if (nodes.length === 0) return;
+      const first = nodes[0];
+      const last = nodes[nodes.length - 1];
       const current = document.activeElement as HTMLElement | null;
       if (!current || !panel.current.contains(current)) {
         event.preventDefault();
@@ -341,7 +222,7 @@ export function CorbelAddSubscriptionModal({
     return () => document.removeEventListener("keydown", onKey);
   }, [open, close]);
 
-  // Bloque le scroll de la page derrière le modal.
+  // Bloque le scroll de la page derrière le panneau.
   useEffect(() => {
     if (!open) return;
     const previous = document.body.style.overflow;
@@ -352,12 +233,11 @@ export function CorbelAddSubscriptionModal({
   }, [open]);
 
   const move = (delta: number) =>
-    setActive((index) => Math.min(Math.max(index + delta, 0), carouselItems.length - 1));
+    setActive((index) => Math.min(Math.max(index + delta, 0), items.length - 1));
 
-  const choose = (item: HeroItem) => {
+  const choose = (item: Item) => {
     const name = cleanName(item.name);
     if (!name) return;
-    setServiceId(item.id);
     setServiceName(name);
     setError("");
     setDirection(1);
@@ -406,7 +286,7 @@ export function CorbelAddSubscriptionModal({
       setDirection(1);
       setStep("pick");
     } else if (step === "pick") {
-      const item = carouselItems[active];
+      const item = items[active];
       if (item) choose(item);
     } else if (step === "price") {
       if (value === null) {
@@ -436,7 +316,6 @@ export function CorbelAddSubscriptionModal({
     setDirection(-1);
     setQuery("");
     setActive(0);
-    setServiceId("");
     setServiceName("");
     setAmount("");
     setFrequency("monthly");
@@ -454,23 +333,26 @@ export function CorbelAddSubscriptionModal({
     transition: { duration: 0.16, ease: "easeOut" },
   } as const;
 
-  const titleClass = "text-[22px] font-semibold leading-[1.2] tracking-[-.03em]";
+  const sectionClass = "h-full overflow-y-auto px-6 pb-6 pt-8 sm:px-8";
+  const titleClass = "text-[24px] font-semibold leading-[1.2] tracking-[-.03em]";
   const descClass = "mt-2 text-[15px] leading-relaxed text-[var(--cb-muted)]";
-  const accentText = "text-[#0f6a4b] [.cb[data-theme=dark]_&]:text-[#6fd9ae]";
+
+  const showBack = step !== "saved" && stepIndex > 0;
+  const showFooter = step !== "pick" || withIntro;
 
   return (
     <MotionConfig reducedMotion="user">
       <AnimatePresence>
         {open && (
-          <div className="fixed inset-0 z-[80] grid place-items-center p-3 sm:p-6">
+          <div className="fixed inset-0 z-[80]">
             <motion.div
               aria-hidden="true"
               onClick={close}
-              className="absolute inset-0 bg-black/50 [.cb[data-theme=dark]_&]:bg-black/70"
+              className="absolute inset-0 bg-black/45 [.cb[data-theme=dark]_&]:bg-black/65"
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
-              transition={{ duration: 0.18 }}
+              transition={{ duration: 0.2 }}
             />
 
             <motion.div
@@ -479,103 +361,158 @@ export function CorbelAddSubscriptionModal({
               aria-modal="true"
               aria-label="Ajouter un abonnement"
               tabIndex={-1}
-              className="relative flex h-[min(680px,calc(100dvh-24px))] w-full max-w-[460px] flex-col overflow-hidden rounded-[30px] border border-[var(--cb-line)] bg-[var(--cb-float)] p-3 text-[var(--cb-text)] shadow-[0_30px_90px_rgba(0,0,0,.3)] outline-none"
-              initial={{ opacity: 0, y: 20, scale: 0.98 }}
-              animate={{ opacity: 1, y: 0, scale: 1 }}
-              exit={{ opacity: 0, y: 12, scale: 0.99 }}
-              transition={{ duration: 0.2, ease: [0.2, 0.75, 0.25, 1] }}
+              className="absolute inset-y-0 right-0 flex w-full max-w-[440px] flex-col border-l border-[var(--cb-line)] bg-[var(--cb-float)] text-[var(--cb-text)] shadow-[-20px_0_60px_rgba(0,0,0,.18)] outline-none"
+              initial={{ x: "100%" }}
+              animate={{ x: 0 }}
+              exit={{ x: "100%" }}
+              transition={{ duration: 0.28, ease: [0.2, 0.75, 0.25, 1] }}
             >
-              <Hero
-                items={heroItems}
-                active={heroActive}
-                interactive={step === "pick"}
-                pill={pill}
-                checked={step === "saved"}
-                onClose={close}
-                onMove={move}
-                onSelect={setActive}
-              />
+              <header
+                className="flex h-[72px] shrink-0 items-center justify-between px-6 sm:px-8"
+                style={{ background: BAND_BG }}
+              >
+                <p className="text-[15px] font-semibold text-white">Ajouter un abonnement</p>
+                <button
+                  type="button"
+                  onClick={close}
+                  aria-label="Fermer"
+                  className={`grid h-9 w-9 place-items-center rounded-full bg-[#0b3a2a] text-white transition-colors hover:bg-[#082a1f] ${focusRing}`}
+                >
+                  <X size={17} />
+                </button>
+              </header>
+
+              <div
+                role="progressbar"
+                aria-label="Progression"
+                aria-valuemin={0}
+                aria-valuemax={100}
+                aria-valuenow={Math.round(progress)}
+                className="h-0.5 shrink-0 bg-[var(--cb-line)]"
+              >
+                <div
+                  className="h-full bg-[#1a7a58] transition-[width] duration-300 ease-out"
+                  style={{ width: `${progress}%` }}
+                />
+              </div>
 
               <div className="relative min-h-0 flex-1">
                 <AnimatePresence mode="wait" initial={false} custom={direction}>
                   {step === "intro" && (
-                    <motion.div key="intro" {...stepMotion} className="h-full overflow-y-auto px-3 pb-4 pt-5">
+                    <motion.div key="intro" {...stepMotion} className={sectionClass}>
                       <h2 className={titleClass}>Tous tes abonnements, au même endroit</h2>
                       <p className={descClass}>
                         Ajoute chaque service avec son prix et sa fréquence de paiement pour suivre ce que tu dépenses.
                       </p>
-                      <div className="mt-5 flex min-h-12 items-center gap-3 rounded-[12px] bg-[var(--cb-well)]/70 px-4 text-[14px] font-medium">
-                        <Lock size={16} className={accentText} aria-hidden="true" />
-                        <span>Tes données restent sur cet appareil.</span>
-                      </div>
+                      <ol className="mt-8 divide-y divide-[var(--cb-line)] border-y border-[var(--cb-line)]">
+                        {INTRO_STEPS.map((label, index) => (
+                          <li key={label} className="flex items-center gap-4 py-3.5 text-[15px]">
+                            <span className="w-4 text-[14px] tabular-nums text-[var(--cb-muted)]">{index + 1}</span>
+                            <span>{label}</span>
+                          </li>
+                        ))}
+                      </ol>
+                      <p className="mt-6 flex items-center gap-2.5 text-[14px] text-[var(--cb-muted)]">
+                        <Lock size={15} aria-hidden="true" />
+                        Tes données restent sur cet appareil.
+                      </p>
                     </motion.div>
                   )}
 
                   {step === "pick" && (
-                    <motion.div key="pick" {...stepMotion} className="h-full overflow-y-auto px-3 pb-4 pt-5">
-                      <h2 className={titleClass}>Choisis un service</h2>
-                      <p className={descClass}>
-                        Fais défiler les logos ou tape un nom. Pas dans la liste ? Tu peux l’ajouter toi-même.
-                      </p>
-                      <div className="relative mt-5">
-                        <Search
-                          size={17}
-                          aria-hidden="true"
-                          className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-[var(--cb-muted)]"
-                        />
-                        <input
-                          // Sur écran tactile on laisse le carrousel visible au lieu d'ouvrir le clavier.
-                          autoFocus={prefersFinePointer()}
-                          role="combobox"
-                          aria-expanded="true"
-                          aria-controls={LIST_ID}
-                          aria-autocomplete="list"
-                          aria-activedescendant={`subwatch-opt-${active}`}
-                          aria-label="Rechercher un service ou saisir un autre nom"
-                          value={query}
-                          onChange={(event) => {
-                            setQuery(event.target.value);
-                            setActive(0);
-                          }}
-                          onKeyDown={(event) => {
-                            if (event.key === "Enter") {
-                              event.preventDefault();
-                              next();
-                            } else if (event.key === "ArrowDown") {
-                              event.preventDefault();
-                              move(1);
-                            } else if (event.key === "ArrowUp") {
-                              event.preventDefault();
-                              move(-1);
-                            }
-                          }}
-                          maxLength={60}
-                          autoComplete="off"
-                          placeholder="Rechercher ou saisir un autre service"
-                          className="h-12 w-full rounded-[12px] border border-transparent bg-[var(--cb-well)]/70 pl-11 pr-4 text-[15px] outline-none transition-colors placeholder:text-[var(--cb-muted)] focus:border-[#1a7a58]"
-                        />
+                    <motion.div key="pick" {...stepMotion} className="flex h-full flex-col">
+                      <div className="shrink-0 px-6 pb-3 pt-8 sm:px-8">
+                        <h2 className={titleClass}>Choisis un service</h2>
+                        <div className="relative mt-5">
+                          <Search
+                            size={17}
+                            aria-hidden="true"
+                            className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-[var(--cb-muted)]"
+                          />
+                          <input
+                            // Sur écran tactile on laisse la liste visible au lieu d'ouvrir le clavier.
+                            autoFocus={prefersFinePointer()}
+                            role="combobox"
+                            aria-expanded="true"
+                            aria-controls={LIST_ID}
+                            aria-autocomplete="list"
+                            aria-activedescendant={`subwatch-opt-${active}`}
+                            aria-label="Rechercher un service ou saisir un autre nom"
+                            value={query}
+                            onChange={(event) => {
+                              setQuery(event.target.value);
+                              setActive(0);
+                            }}
+                            onKeyDown={(event) => {
+                              if (event.key === "Enter") {
+                                event.preventDefault();
+                                next();
+                              } else if (event.key === "ArrowDown") {
+                                event.preventDefault();
+                                move(1);
+                              } else if (event.key === "ArrowUp") {
+                                event.preventDefault();
+                                move(-1);
+                              }
+                            }}
+                            maxLength={60}
+                            autoComplete="off"
+                            placeholder="Rechercher ou saisir un autre service"
+                            className="h-12 w-full rounded-[10px] border border-[var(--cb-line-2)] bg-transparent pl-11 pr-4 text-[15px] outline-none transition-colors placeholder:text-[var(--cb-muted)] focus:border-[#1a7a58]"
+                          />
+                        </div>
                       </div>
-                      {canCreate && hasMatches && (
-                        <button
-                          type="button"
-                          onClick={() => setActive(carouselItems.length - 1)}
-                          className={`mt-3 rounded-[6px] text-left text-[14px] font-medium ${accentText} ${focusRing}`}
-                        >
-                          Ajouter «&nbsp;{cleanName(query)}&nbsp;» comme nouveau service
-                        </button>
-                      )}
+
+                      <ul
+                        id={LIST_ID}
+                        role="listbox"
+                        aria-label="Services"
+                        className="min-h-0 flex-1 overflow-y-auto px-3 pb-4 sm:px-5"
+                      >
+                        {items.map((item, index) => {
+                          const custom = item.id === CUSTOM_ID;
+                          return (
+                            <li
+                              key={item.id}
+                              id={`subwatch-opt-${index}`}
+                              role="option"
+                              aria-selected={index === active}
+                              onMouseMove={() => active !== index && setActive(index)}
+                              onClick={() => choose(item)}
+                              className={`flex h-14 cursor-pointer items-center gap-3.5 rounded-[10px] px-3 transition-colors ${index === active ? "bg-[var(--cb-well)]" : ""}`}
+                            >
+                              {custom ? (
+                                <span className="grid h-9 w-9 shrink-0 place-items-center rounded-[10px] border border-dashed border-[var(--cb-line-2)] text-[var(--cb-muted)]">
+                                  <Plus size={16} />
+                                </span>
+                              ) : (
+                                <SubscriptionLogo name={item.name} className="h-9 w-9 shrink-0 rounded-[10px]" />
+                              )}
+                              <span className="min-w-0 flex-1">
+                                <span className="block truncate text-[15px] font-medium">
+                                  {custom ? `Ajouter «\u00a0${item.name}\u00a0»` : item.name}
+                                </span>
+                                {custom && (
+                                  <span className="block text-[13px] text-[var(--cb-muted)]">Service absent de la liste</span>
+                                )}
+                              </span>
+                            </li>
+                          );
+                        })}
+                      </ul>
                     </motion.div>
                   )}
 
                   {step === "price" && (
-                    <motion.div key="price" {...stepMotion} className="h-full overflow-y-auto px-3 pb-4 pt-5">
-                      <h2 className={titleClass}>Combien coûte {serviceName} ?</h2>
+                    <motion.div key="price" {...stepMotion} className={sectionClass}>
+                      <SubscriptionLogo name={serviceName} className="h-10 w-10 rounded-[11px]" />
+                      <h2 className={`${titleClass} mt-4`}>Combien coûte {serviceName} ?</h2>
                       <p className={descClass}>Indique le montant de ta facture et sa fréquence de paiement.</p>
 
-                      <div className="mt-5">
+                      <div className="mt-6">
                         <label htmlFor="subwatch-amount" className="sr-only">Montant</label>
                         <div
-                          className={`flex h-16 items-center gap-2 rounded-[14px] border bg-[var(--cb-well)]/50 pl-4 pr-2 transition-colors focus-within:border-[#1a7a58] ${error ? "border-[var(--cb-down)]" : "border-[var(--cb-line-2)]"}`}
+                          className={`flex h-16 items-center gap-2 rounded-[12px] border pl-4 pr-2 transition-colors focus-within:border-[#1a7a58] ${error ? "border-[var(--cb-down)]" : "border-[var(--cb-line-2)]"}`}
                         >
                           <input
                             ref={amountRef}
@@ -606,7 +543,7 @@ export function CorbelAddSubscriptionModal({
                             value={currency}
                             onChange={(event) => setCurrency(event.target.value)}
                             aria-label="Devise"
-                            className={`h-11 rounded-[9px] border border-[var(--cb-line)] bg-[var(--cb-float)] px-2.5 text-[13px] font-medium ${focusRing}`}
+                            className={`h-11 rounded-[8px] border border-[var(--cb-line)] bg-[var(--cb-float)] px-2.5 text-[13px] font-medium ${focusRing}`}
                           >
                             {CURRENCIES.map((item) => (
                               <option key={item.code} value={item.code}>{item.symbol} {item.code}</option>
@@ -622,7 +559,7 @@ export function CorbelAddSubscriptionModal({
 
                       <fieldset className="mt-3">
                         <legend className="sr-only">Fréquence de paiement</legend>
-                        <div className="grid grid-cols-3 gap-1 rounded-[12px] bg-[var(--cb-well)] p-1">
+                        <div className="grid grid-cols-3 gap-1 rounded-[10px] bg-[var(--cb-well)] p-1">
                           {FREQUENCIES.map((item) => (
                             <label key={item.value} className="relative cursor-pointer">
                               <input
@@ -633,7 +570,7 @@ export function CorbelAddSubscriptionModal({
                                 onChange={() => setFrequency(item.value)}
                                 className="peer sr-only"
                               />
-                              <span className="flex h-11 items-center justify-center rounded-[9px] text-[14px] font-medium text-[var(--cb-muted)] transition-colors hover:text-[var(--cb-text)] peer-checked:bg-[var(--cb-float)] peer-checked:text-[var(--cb-text)] peer-checked:shadow-[0_1px_3px_rgba(0,0,0,.14)] peer-focus-visible:outline peer-focus-visible:outline-2 peer-focus-visible:outline-[var(--cb-text)]">
+                              <span className="flex h-10 items-center justify-center rounded-[7px] text-[14px] font-medium text-[var(--cb-muted)] transition-colors hover:text-[var(--cb-text)] peer-checked:bg-[var(--cb-float)] peer-checked:text-[var(--cb-text)] peer-checked:shadow-[0_1px_3px_rgba(0,0,0,.14)] peer-focus-visible:outline peer-focus-visible:outline-2 peer-focus-visible:outline-[var(--cb-text)]">
                                 {item.label}
                               </span>
                             </label>
@@ -647,12 +584,13 @@ export function CorbelAddSubscriptionModal({
                   )}
 
                   {step === "note" && (
-                    <motion.div key="note" {...stepMotion} className="h-full overflow-y-auto px-3 pb-4 pt-5">
-                      <h2 className={titleClass}>Une précision à ajouter ?</h2>
+                    <motion.div key="note" {...stepMotion} className={sectionClass}>
+                      <SubscriptionLogo name={serviceName} className="h-10 w-10 rounded-[11px]" />
+                      <h2 className={`${titleClass} mt-4`}>Une précision à ajouter ?</h2>
                       <p className={descClass}>
                         Facultatif. Partage, engagement, fin d’essai : note ce dont tu voudras te souvenir.
                       </p>
-                      <div className="mt-5 flex min-h-12 items-center justify-between gap-3 rounded-[12px] bg-[var(--cb-well)]/70 px-4 text-[14px]">
+                      <div className="mt-6 flex items-center justify-between gap-3 border-y border-[var(--cb-line)] py-3.5 text-[14px]">
                         <span className="truncate font-medium">{serviceName}</span>
                         <span className="shrink-0 tabular-nums text-[var(--cb-muted)]">{priceSummary}</span>
                       </div>
@@ -664,7 +602,7 @@ export function CorbelAddSubscriptionModal({
                         rows={4}
                         maxLength={240}
                         placeholder="Ex. partagé à deux, engagement jusqu’en mars"
-                        className="mt-3 w-full resize-none rounded-[14px] border border-[var(--cb-line-2)] bg-[var(--cb-well)]/50 px-4 py-3 text-[15px] leading-relaxed outline-none transition-colors placeholder:text-[var(--cb-muted)] focus:border-[#1a7a58]"
+                        className="mt-5 w-full resize-none rounded-[12px] border border-[var(--cb-line-2)] bg-transparent px-4 py-3 text-[15px] leading-relaxed outline-none transition-colors placeholder:text-[var(--cb-muted)] focus:border-[#1a7a58]"
                       />
                       {note.length >= 200 && (
                         <p className="mt-1.5 text-right text-[12px] tabular-nums text-[var(--cb-muted)]">{note.length}/240</p>
@@ -673,8 +611,19 @@ export function CorbelAddSubscriptionModal({
                   )}
 
                   {step === "saved" && result && (
-                    <motion.div key="saved" {...stepMotion} role="status" className="h-full overflow-y-auto px-3 pb-4 pt-5">
-                      <h2 className={titleClass}>
+                    <motion.div key="saved" {...stepMotion} role="status" className={sectionClass}>
+                      <div className="relative inline-block">
+                        <SubscriptionLogo name={result.entry.name} className="h-14 w-14 rounded-[16px]" />
+                        <motion.span
+                          initial={{ scale: 0 }}
+                          animate={{ scale: 1 }}
+                          transition={{ type: "spring", stiffness: 500, damping: 26, delay: 0.1 }}
+                          className="absolute -bottom-1.5 -right-1.5 grid h-7 w-7 place-items-center rounded-full border-[3px] border-[var(--cb-float)] bg-[#0f4a36] text-white"
+                        >
+                          <Check size={12} strokeWidth={3} />
+                        </motion.span>
+                      </div>
+                      <h2 className={`${titleClass} mt-5`}>
                         {result.entry.name} {result.replaced ? "mis à jour" : "ajouté"}
                       </h2>
                       <p className={descClass}>
@@ -686,42 +635,35 @@ export function CorbelAddSubscriptionModal({
                 </AnimatePresence>
               </div>
 
-              <footer className="-mx-3 -mb-3 shrink-0 border-t border-[var(--cb-line)] px-6 pb-5 pt-4">
-                {step === "saved" ? (
-                  <div className="flex items-center justify-between gap-3">
-                    <button type="button" onClick={startAnother} className={secondaryBtn}>
-                      Ajouter un autre
-                    </button>
-                    <button type="button" onClick={close} className={primaryBtn}>
-                      Terminer
-                    </button>
-                  </div>
-                ) : (
-                  <div className="flex items-center justify-between gap-3">
-                    <button
-                      type="button"
-                      onClick={back}
-                      disabled={stepIndex === 0}
-                      aria-hidden={stepIndex === 0 ? true : undefined}
-                      tabIndex={stepIndex === 0 ? -1 : undefined}
-                      className={`${secondaryBtn} ${stepIndex === 0 ? "invisible" : ""}`}
-                    >
-                      Précédent
-                    </button>
-                    <div role="img" aria-label={`Étape ${stepIndex + 1} sur ${steps.length}`} className="flex items-center gap-1.5">
-                      {steps.map((name, index) => (
-                        <span
-                          key={name}
-                          className={`h-1.5 rounded-full transition-all duration-200 ${index === stepIndex ? "w-4 bg-[var(--cb-text)]" : "w-1.5 bg-[var(--cb-line-2)]"}`}
-                        />
-                      ))}
-                    </div>
-                    <button type="button" onClick={next} className={primaryBtn}>
-                      {step === "intro" ? "Commencer" : step === "note" ? "Ajouter" : "Continuer"}
-                    </button>
-                  </div>
-                )}
-              </footer>
+              {showFooter && (
+                <footer className="flex shrink-0 items-center justify-between border-t border-[var(--cb-line)] px-3 pb-[max(1rem,env(safe-area-inset-bottom))] pt-4 sm:px-5">
+                  {step === "saved" ? (
+                    <>
+                      <button type="button" onClick={startAnother} className={ghostBtn}>
+                        Ajouter un autre
+                      </button>
+                      <button type="button" onClick={close} className={primaryBtn}>
+                        Terminer
+                      </button>
+                    </>
+                  ) : (
+                    <>
+                      {showBack ? (
+                        <button type="button" onClick={back} className={ghostBtn}>
+                          <ArrowLeft size={15} /> Retour
+                        </button>
+                      ) : (
+                        <span />
+                      )}
+                      {step !== "pick" && (
+                        <button type="button" onClick={next} className={`${primaryBtn} mr-3 sm:mr-3`}>
+                          {step === "intro" ? "Commencer" : step === "note" ? "Ajouter" : "Continuer"}
+                        </button>
+                      )}
+                    </>
+                  )}
+                </footer>
+              )}
             </motion.div>
           </div>
         )}
