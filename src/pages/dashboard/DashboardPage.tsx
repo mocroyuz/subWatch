@@ -8,10 +8,8 @@ import { UpcomingRenewalsList } from '../../components/dashboard/UpcomingRenewal
 import { useAuth } from '../../context/AuthContext'
 import { useSubscriptions } from '../../context/SubscriptionsContext'
 import { monthlySpending, priceChanges, savingsOpportunities } from '../../data/mock'
-import { formatCurrency, formatDate } from '../../lib/format'
+import { formatCurrency } from '../../lib/format'
 import { totalSavings } from '../../lib/savings'
-
-const monthLabels = ['Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
 
 export function DashboardPage() {
   const { user } = useAuth()
