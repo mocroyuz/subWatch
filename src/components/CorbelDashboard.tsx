@@ -69,7 +69,6 @@ import {
   Zap,
   type LucideIcon,
   House,
-  SunMoon,
 } from "lucide-react";
 
 /* =========================================================================
@@ -1427,75 +1426,46 @@ const THEME_OPTS: { id: CorbelTheme; label: string; desc: string; c: ThemeSwatch
 
 function ThemePicker({ value, onChange }: { value: CorbelTheme; onChange: (t: CorbelTheme) => void }) {
   const refs = useRef<(HTMLButtonElement | null)[]>([]);
-  const onKey = (i: number) => (e: ReactKeyboardEvent<HTMLButtonElement>) => {
-    const d = e.key === "ArrowRight" || e.key === "ArrowDown" ? 1 : e.key === "ArrowLeft" || e.key === "ArrowUp" ? -1 : 0;
-    if (!d) return;
-    e.preventDefault();
-    const n = (i + d + THEME_OPTS.length) % THEME_OPTS.length;
-    const opt = THEME_OPTS[n];
-    if (!opt) return;
-    onChange(opt.id);
-    refs.current[n]?.focus();
+  const options = [
+    { id: "light" as const, label: "Light", Icon: Sun },
+    { id: "dark" as const, label: "Dark", Icon: Moon },
+  ];
+
+  const onKey = (index: number) => (event: ReactKeyboardEvent<HTMLButtonElement>) => {
+    const direction =
+      event.key === "ArrowRight" || event.key === "ArrowDown" ? 1 :
+      event.key === "ArrowLeft" || event.key === "ArrowUp" ? -1 : 0;
+    if (!direction) return;
+    event.preventDefault();
+    const nextIndex = (index + direction + options.length) % options.length;
+    const next = options[nextIndex];
+    if (!next) return;
+    onChange(next.id);
+    refs.current[nextIndex]?.focus();
   };
+
   return (
-    <div role="radiogroup" aria-label="Theme" className="grid w-full grid-cols-1 gap-4 sm:grid-cols-2">
-      {THEME_OPTS.map((t, i) => {
-        const on = t.id === value;
-        const c = t.c;
+    <div
+      role="radiogroup"
+      aria-label="Color theme"
+      className="inline-flex items-center gap-1 rounded-xl border border-[var(--cb-line)] bg-[var(--cb-glass-2)] p-1"
+    >
+      {options.map(({ id, label, Icon }, index) => {
+        const selected = id === value;
         return (
           <button
-            key={t.id}
-            ref={(el) => { refs.current[i] = el; }}
+            key={id}
+            ref={(element) => { refs.current[index] = element; }}
             type="button"
             role="radio"
-            aria-checked={on}
-            tabIndex={on ? 0 : -1}
-            onClick={() => onChange(t.id)}
-            onKeyDown={onKey(i)}
-            className={`group grid gap-3.5 rounded-[22px] bg-[var(--cb-float)] p-3 text-left transition-[box-shadow,transform] duration-300 hover:-translate-y-0.5 ${on ? "shadow-[inset_0_0_0_2px_var(--cb-accent),0_18px_34px_-18px_rgba(0,0,0,.45)]" : "shadow-[inset_0_0_0_1px_var(--cb-line-2),0_10px_24px_-18px_rgba(0,0,0,.3)] hover:shadow-[inset_0_0_0_1px_var(--cb-accent),0_16px_30px_-18px_rgba(0,0,0,.4)]"}`}
+            aria-checked={selected}
+            tabIndex={selected ? 0 : -1}
+            onClick={() => onChange(id)}
+            onKeyDown={onKey(index)}
+            className={`inline-flex min-w-[104px] items-center justify-center gap-2 rounded-lg px-4 py-2.5 text-[13px] font-medium transition-colors duration-200 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--cb-accent)] ${selected ? "bg-[var(--cb-float)] text-[var(--cb-text)] shadow-sm" : "text-[var(--cb-muted)] hover:text-[var(--cb-text)]"}`}
           >
-            <span aria-hidden="true" className="relative flex h-[132px] overflow-hidden rounded-[15px]" style={{ background: c.bg, boxShadow: `inset 0 0 0 1px ${c.line}` }}>
-              <span className="grid w-[27%] flex-none content-start gap-2 p-3" style={{ background: c.side, boxShadow: `inset -1px 0 0 ${c.line}` }}>
-                <span className="mb-1 flex items-center gap-1.5"><i className="size-3.5 rounded-[5px]" style={{ background: c.dot }} /><i className="h-1.5 w-8 rounded-full" style={{ background: c.bar }} /></span>
-                <i className="h-2 w-full rounded-full" style={{ background: c.bar }} />
-                <i className="h-2 w-4/5 rounded-full" style={{ background: c.barSoft }} />
-                <i className="h-2 w-3/4 rounded-full" style={{ background: c.barSoft }} />
-                <i className="h-2 w-2/3 rounded-full" style={{ background: c.barSoft }} />
-              </span>
-              <span className="grid min-w-0 flex-1 content-start gap-2 p-3">
-                <i className="h-3 w-1/2 rounded-full" style={{ background: c.bar }} />
-                <span className="grid grid-cols-3 gap-2">
-                  {[0, 1, 2].map((n) => (
-                    <i key={n} className="grid h-10 content-center gap-1.5 rounded-[9px] px-2" style={{ background: c.card, boxShadow: `inset 0 0 0 1px ${c.line}, 0 2px 4px -2px rgba(0,0,0,.2)` }}>
-                      <b className="block h-1 w-2/3 rounded-full" style={{ background: c.barSoft }} />
-                      <b className="block h-2 w-1/2 rounded-full" style={{ background: c.bar }} />
-                    </i>
-                  ))}
-                </span>
-                <i className="h-1.5 w-full rounded-full" style={{ background: c.barSoft }} />
-                <i className="block h-4 w-14 rounded-[6px]" style={{ background: c.btn, boxShadow: "0 3px 6px -2px rgba(0,0,0,.35)" }} />
-              </span>
-              <AnimatePresence initial={false}>
-                {on && (
-                  <motion.span
-                    className="absolute right-3 top-3 grid size-7 place-items-center rounded-full bg-[var(--cb-accent)] text-white shadow-[0_0_0_3px_rgba(255,255,255,.9),0_4px_10px_rgba(0,0,0,.3)]"
-                    initial={{ opacity: 0, scale: 0.6 }}
-                    animate={{ opacity: 1, scale: 1 }}
-                    exit={{ opacity: 0, scale: 0.6 }}
-                    transition={{ duration: 0.35, ease: CALM }}
-                  >
-                    <Check size={15} strokeWidth={3} />
-                  </motion.span>
-                )}
-              </AnimatePresence>
-            </span>
-            <span className="flex items-center justify-between gap-3 px-1.5 pb-1">
-              <span className="grid min-w-0 gap-px">
-                <b className="text-[15px] font-semibold text-[var(--cb-text)]">{t.label}</b>
-                <small className="cb-faint text-[12.5px] font-medium">{t.desc}</small>
-              </span>
-              <span className={`flex-none rounded-full px-2.5 py-1 text-[11px] font-bold transition-opacity duration-300 ${on ? "bg-[var(--cb-accent-soft)] text-[var(--cb-accent)] opacity-100" : "opacity-0"}`}>Active</span>
-            </span>
+            <Icon size={15} strokeWidth={1.8} aria-hidden="true" />
+            {label}
           </button>
         );
       })}
@@ -1694,22 +1664,14 @@ function SettingsView({ theme, onTheme, user, toast, onAvatarChange }: {
             <div aria-hidden="true" className="h-px bg-[var(--cb-line)]" />
 
             <section aria-labelledby="settings-appearance">
-              <header className="flex items-start gap-3.5">
-                <span className="grid size-10 flex-none place-items-center rounded-[13px] bg-[var(--cb-glass-2)] text-[var(--cb-muted)]">
-                  <SunMoon size={18} strokeWidth={1.8} aria-hidden="true" />
-                </span>
-                <div className="min-w-0 pt-0.5">
-                  <h2 id="settings-appearance" className="text-[16px] font-semibold tracking-[-.02em]">Appearance</h2>
-                  <p className="cb-faint mt-0.5 text-[12.5px]">Choose the theme used across SubWatch.</p>
-                </div>
+              <header className="mb-4">
+                <h2 id="settings-appearance" className="text-[15px] font-semibold tracking-[-.02em]">Appearance</h2>
+                <p className="cb-faint mt-0.5 text-[12px]">Choose your preferred theme.</p>
               </header>
-              <div className="mt-5">
-                <ThemePicker value={theme} onChange={(t) => onTheme(t, document.activeElement instanceof HTMLElement ? document.activeElement : null)} />
-                <p className="cb-faint mt-3 flex items-center gap-2 text-[11.5px]">
-                  <Check size={13} className="text-[var(--cb-up)]" aria-hidden="true" />
-                  Your choice is applied immediately on this device.
-                </p>
-              </div>
+              <ThemePicker
+                value={theme}
+                onChange={(nextTheme) => onTheme(nextTheme, document.activeElement instanceof HTMLElement ? document.activeElement : null)}
+              />
             </section>
 
             <footer className="flex flex-wrap items-center justify-between gap-3 border-t border-[var(--cb-line)] pt-5">
