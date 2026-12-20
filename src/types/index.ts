@@ -23,6 +23,18 @@ export interface Subscription {
   brandColor: string
 }
 
+export type TrackedSubscriptionCycle = 'weekly' | 'monthly' | 'quarterly' | 'yearly' | 'one_time'
+
+export interface TrackedSubscription {
+  id: string
+  name: string
+  amount: number
+  currency: string
+  note: string
+  frequency: TrackedSubscriptionCycle
+  status: 'active' | 'paused' | 'cancelled' | 'trial'
+}
+
 export interface PriceChange {
   id: string
   service: string
