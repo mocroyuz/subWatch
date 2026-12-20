@@ -1022,106 +1022,71 @@ function FeaturesSection({ i }: { i: number }) {
   );
 }
 
-type AlternativeOption = { name: string; note: string };
-
-const ALTERNATIVE_OPTIONS: Record<string, AlternativeOption[]> = {
-  "netflix": [
-    { name: "Crunchyroll", note: "A focused catalogue if anime is what you watch most." },
-    { name: "Disney+", note: "A different catalogue focused on family films and franchises." },
-    { name: "Amazon Prime", note: "Another streaming catalogue, with Prime benefits included." },
-  ],
-  "spotify": [
-    { name: "Deezer", note: "Another full music-streaming catalogue." },
-    { name: "YouTube Premium", note: "Worth comparing if you also use YouTube regularly." },
-  ],
-  "deezer": [
-    { name: "Spotify", note: "A comparable music-streaming option." },
-    { name: "YouTube Premium", note: "Worth comparing if you also use YouTube regularly." },
-  ],
-  "youtube premium": [
-    { name: "Spotify", note: "A music-focused option if that is the feature you use most." },
-    { name: "Deezer", note: "A music-only alternative to compare." },
-  ],
-  "disney+": [
-    { name: "Netflix", note: "A broader mix of films, series and originals." },
-    { name: "Crunchyroll", note: "A focused option if anime is what you watch most." },
-  ],
-  "amazon prime": [
-    { name: "Netflix", note: "Consider this if Prime Video is the main reason you subscribe." },
-    { name: "Disney+", note: "Consider this if Prime Video is the main reason you subscribe." },
-  ],
-  "adobe creative cloud": [
-    { name: "Canva Pro", note: "A simpler option for everyday graphics and designs." },
-  ],
-  "icloud+": [
-    { name: "Google One", note: "Cloud storage across Google services." },
-    { name: "Dropbox", note: "A cross-platform file-storage option." },
-  ],
-  "dropbox": [
-    { name: "Google One", note: "Cloud storage across Google services." },
-    { name: "iCloud+", note: "An option to compare if you use Apple devices." },
-  ],
-  "chatgpt plus": [
-    { name: "Claude Pro", note: "Another AI assistant to compare for your daily tasks." },
-    { name: "Gemini Advanced", note: "Another AI assistant to compare for your daily tasks." },
-  ],
-  "claude pro": [
-    { name: "ChatGPT Plus", note: "Another AI assistant to compare for your daily tasks." },
-    { name: "Gemini Advanced", note: "Another AI assistant to compare for your daily tasks." },
-  ],
-  "fitness park": [
-    { name: "Basic-Fit", note: "Compare club locations, equipment and access before switching." },
-    { name: "Keepcool", note: "Compare club locations, equipment and access before switching." },
-  ],
-  "basic-fit": [
-    { name: "Fitness Park", note: "Compare club locations, equipment and access before switching." },
-    { name: "Keepcool", note: "Compare club locations, equipment and access before switching." },
-  ],
-  "keepcool": [
-    { name: "Basic-Fit", note: "Compare club locations, equipment and access before switching." },
-    { name: "Fitness Park", note: "Compare club locations, equipment and access before switching." },
-  ],
-  "audible": [
-    { name: "Storytel", note: "Another audiobook and listening subscription to compare." },
-  ],
-  "notion": [
-    { name: "Obsidian", note: "A different approach to notes and personal knowledge management." },
-  ],
-  "xbox game pass": [
-    { name: "PlayStation Plus", note: "A console gaming subscription on a different platform." },
-  ],
-  "playstation plus": [
-    { name: "Xbox Game Pass", note: "A console gaming subscription on a different platform." },
-  ],
-};
-
 function AlternativePanel({ onAdd, subscriptions }: { onAdd: () => void; subscriptions: TrackedSubscription[] }) {
-  const recommendations = useMemo(() => {
-    const seen = new Set<string>();
-    const items: { current: TrackedSubscription; alternative: string; note: string }[] = [];
-    const eligible = subscriptions.filter((item) => item.status === "active" || item.status === "trial");
+  const activeSubscriptions = useMemo(() => {
+    return subscriptions
+      .filter((item) => item.status === "active")
+      .map((subscription) => {
+        let annualAmount: number | null;
+        switch (subscription.frequency) {
+          case "weekly":
+            annualAmount = subscription.amount * 52;
+            break;
+          case "monthly":
+            annualAmount = subscription.amount * 12;
+            break;
+          case "quarterly":
+            annualAmount = subscription.amount * 4;
+            break;
+          case "yearly":
+            annualAmount = subscription.amount;
+            break;
+          case "one_time":
+            annualAmount = null;
+            break;
+        }
 
-    for (const subscription of eligible) {
-      const currentKey = subscription.name.trim().toLowerCase();
-      const option = (ALTERNATIVE_OPTIONS[currentKey] ?? []).find((candidate) =>
-        !subscriptions.some((saved) => saved.name.trim().toLowerCase() === candidate.name.toLowerCase()),
-      );
-      if (!option) continue;
-
-      const key = `${currentKey}::${option.name.toLowerCase()}`;
-      if (seen.has(key)) continue;
-      seen.add(key);
-      items.push({ current: subscription, alternative: option.name, note: option.note });
-      if (items.length === 3) break;
-    }
-    return items;
+        return {
+          subscription,
+          monthlyAmount: annualAmount === null ? null : annualAmount / 12,
+          annualAmount,
+        };
+      })
+      .sort((a, b) => (b.annualAmount ?? 0) - (a.annualAmount ?? 0));
   }, [subscriptions]);
+
+  const currencySummaries = useMemo(() => {
+    const grouped = new Map<
+      string,
+      { currency: string; monthlyTotal: number; annualTotal: number; hasRecurring: boolean }
+    >();
+
+    activeSubscriptions.forEach((item) => {
+      const currency = item.subscription.currency || "EUR";
+      const summary = grouped.get(currency) ?? {
+        currency,
+        monthlyTotal: 0,
+        annualTotal: 0,
+        hasRecurring: false,
+      };
+
+      if (item.monthlyAmount !== null && item.annualAmount !== null) {
+        summary.monthlyTotal += item.monthlyAmount;
+        summary.annualTotal += item.annualAmount;
+        summary.hasRecurring = true;
+      }
+      grouped.set(currency, summary);
+    });
+
+    return Array.from(grouped.values()).sort((a, b) => a.currency.localeCompare(b.currency));
+  }, [activeSubscriptions]);
 
   const formatPrice = (amount: number, currency: string) => {
     try {
       return new Intl.NumberFormat("en-GB", {
         style: "currency",
         currency,
+        minimumFractionDigits: 2,
         maximumFractionDigits: 2,
       }).format(amount);
     } catch {
@@ -1130,113 +1095,126 @@ function AlternativePanel({ onAdd, subscriptions }: { onAdd: () => void; subscri
   };
 
   const billingPeriod: Record<TrackedSubscription["frequency"], string> = {
-    weekly: "week",
-    monthly: "month",
-    quarterly: "quarter",
-    yearly: "year",
-    one_time: "one time",
+    weekly: "Billed weekly",
+    monthly: "Billed monthly",
+    quarterly: "Billed quarterly",
+    yearly: "Billed yearly",
+    one_time: "One-time payment",
   };
-
-  const hasSubscriptions = subscriptions.length > 0;
-  const hasActiveSubscriptions = subscriptions.some((item) => item.status === "active" || item.status === "trial");
 
   return (
     <Land
       i={1}
       className="cb-pane col-span-12 flex flex-col overflow-hidden"
-      label="Alternative"
+      label="Subscriptions"
     >
-      <div className="flex flex-wrap items-end justify-between gap-4 px-6 pb-6 pt-6 max-sm:px-4">
+      <div className="flex flex-wrap items-end justify-between gap-4 px-6 pb-5 pt-6 max-sm:px-4">
         <div className="min-w-0">
-          <p className="cb-faint mb-1.5 text-[9px] font-semibold uppercase tracking-[.16em]">Discover something else</p>
-          <h2 className="text-[20px] font-semibold tracking-[-.045em] text-ink">Alternatives for your apps</h2>
+          <p className="cb-faint mb-1.5 text-[9px] font-semibold uppercase tracking-[.16em]">Your spending</p>
+          <h2 className="text-[20px] font-semibold tracking-[-.045em] text-ink">Active subscriptions</h2>
           <p className="cb-muted mt-1.5 max-w-[540px] text-[12px] leading-relaxed">
-            A service you use, and another app worth considering for the same need.
+            A clear view of the services you pay for and their recurring cost.
           </p>
         </div>
-        {recommendations.length > 0 ? (
-          <span className="cb-faint shrink-0 pb-1 text-[11px]">
-            {recommendations.length} {recommendations.length === 1 ? "suggestion" : "suggestions"}
-          </span>
-        ) : null}
+        <div className="flex shrink-0 items-center gap-3">
+          {activeSubscriptions.length > 0 && (
+            <span className="cb-faint text-[11px]">
+              {activeSubscriptions.length} {activeSubscriptions.length === 1 ? "subscription" : "subscriptions"}
+            </span>
+          )}
+          <button type="button" onClick={onAdd} className="cb-btn cb-btn-ink">
+            <Plus size={13} aria-hidden="true" /> Add subscription
+          </button>
+        </div>
       </div>
 
-      {recommendations.length > 0 ? (
-        <div className="mx-6 mb-6 grid grid-cols-1 items-stretch gap-4 md:grid-cols-2 xl:grid-cols-3 max-sm:mx-4">
-          {recommendations.map((item, index) => (
-            <motion.article
-              key={`${item.current.id}-${item.alternative}`}
-              className="group flex min-w-0 flex-col rounded-[20px] border border-[var(--cb-line)] bg-[var(--cb-float)] p-5 transition-all duration-200 hover:-translate-y-0.5 hover:border-[var(--cb-line-strong)] hover:shadow-[0_12px_30px_rgba(0,0,0,0.06)]"
-              initial={{ opacity: 0, y: 8 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.28, delay: index * 0.06 }}
-            >
-              <div className="flex items-center justify-between gap-3">
-                <span className="cb-faint text-[9px] font-semibold uppercase tracking-[.15em]">Alternative suggestion</span>
-                <span className="cb-faint text-[10px] tabular-nums">{String(index + 1).padStart(2, "0")}</span>
-              </div>
-
-              <div className="mt-5 flex min-w-0 items-center gap-3">
-                <SubscriptionLogo name={item.current.name} className="h-10 w-10 shrink-0 rounded-[12px]" />
-                <div className="min-w-0 flex-1">
-                  <p className="cb-faint text-[9px] font-medium uppercase tracking-[.1em]">Your current app</p>
-                  <p className="mt-1 truncate text-[13px] font-semibold text-ink">{item.current.name}</p>
-                  <p className="cb-muted mt-0.5 text-[10.5px]">
-                    {formatPrice(item.current.amount, item.current.currency)} / {billingPeriod[item.current.frequency]}
-                  </p>
+      {activeSubscriptions.length > 0 ? (
+        <>
+          <div className="mx-6 mb-5 grid grid-cols-1 gap-3 sm:grid-cols-2 max-sm:mx-4">
+            {currencySummaries.map((summary) => (
+              <div
+                key={summary.currency}
+                className="rounded-[16px] border border-[var(--cb-line)] bg-[var(--cb-well)] px-4 py-4"
+              >
+                <div className="cb-faint mb-3 text-[9px] font-semibold uppercase tracking-[.14em]">
+                  Recurring spend · {summary.currency}
+                </div>
+                <div className="grid grid-cols-2 gap-4">
+                  <div className="min-w-0">
+                    <p className="cb-muted text-[10px]">Per month</p>
+                    <p className="mt-1 truncate text-[19px] font-semibold tracking-[-.045em] tabular-nums text-ink">
+                      {summary.hasRecurring ? formatPrice(summary.monthlyTotal, summary.currency) : "—"}
+                    </p>
+                  </div>
+                  <div className="min-w-0 border-l border-[var(--cb-line)] pl-4">
+                    <p className="cb-muted text-[10px]">Per year</p>
+                    <p className="mt-1 truncate text-[19px] font-semibold tracking-[-.045em] tabular-nums text-ink">
+                      {summary.hasRecurring ? formatPrice(summary.annualTotal, summary.currency) : "—"}
+                    </p>
+                  </div>
                 </div>
               </div>
+            ))}
+          </div>
 
-              <div className="my-4 flex items-center gap-2.5" aria-hidden="true">
-                <span className="h-px flex-1 bg-[var(--cb-line)]" />
-                <span className="cb-muted grid h-7 w-7 shrink-0 place-items-center rounded-full border border-[var(--cb-line)] bg-[var(--cb-well)]">
-                  <ArrowRight size={13} className="rotate-90" strokeWidth={1.8} />
-                </span>
-                <span className="h-px flex-1 bg-[var(--cb-line)]" />
-              </div>
-
-              <div className="flex min-w-0 items-center gap-3">
-                <SubscriptionLogo name={item.alternative} className="h-[52px] w-[52px] shrink-0 rounded-[15px]" />
-                <div className="min-w-0">
-                  <p className="cb-faint text-[9px] font-medium uppercase tracking-[.1em]">App to discover</p>
-                  <h3 className="mt-1 truncate text-[17px] font-semibold tracking-[-.035em] text-ink">{item.alternative}</h3>
-                </div>
-              </div>
-
-              <p className="cb-muted mt-4 min-h-[44px] text-[11.5px] leading-[1.65]">{item.note}</p>
-
-              <div className="cb-faint mt-5 border-t border-[var(--cb-line)] pt-3 text-[10px] leading-relaxed">
-                Compare features and plans before making a switch.
-              </div>
-            </motion.article>
-          ))}
-        </div>
-      ) : (
-        <div className="mx-6 mb-6 flex flex-col items-start rounded-[20px] border border-[var(--cb-line)] bg-[var(--cb-float)] px-5 py-6 max-sm:mx-4">
-          <span className="cb-muted mb-4 grid h-10 w-10 place-items-center rounded-[13px] bg-[var(--cb-well)]">
-            {hasSubscriptions && hasActiveSubscriptions ? <Info size={17} aria-hidden="true" /> : <Plus size={17} aria-hidden="true" />}
-          </span>
-          <p className="text-[14px] font-semibold tracking-[-.02em] text-ink">
-            {!hasSubscriptions ? "Add an app to get alternatives" : !hasActiveSubscriptions ? "No active subscriptions to compare" : "No alternative found for now"}
-          </p>
-          <p className="cb-muted mt-1.5 max-w-[480px] text-[11.5px] leading-relaxed">
-            {!hasSubscriptions
-              ? "Add a subscription and SubWatch will suggest another service that serves a similar purpose."
-              : !hasActiveSubscriptions
-                ? "Activate a subscription to see relevant alternative apps here."
-                : "There is no matching suggestion for your current apps yet."}
-          </p>
-          {(!hasSubscriptions || !hasActiveSubscriptions) && (
-            <button type="button" onClick={onAdd} className="cb-btn cb-btn-ink mt-5 shrink-0">
-              Add subscription <ArrowRight size={13} aria-hidden="true" />
-            </button>
+          <div className="mx-6 mb-5 overflow-hidden rounded-[16px] border border-[var(--cb-line)] max-sm:mx-4">
+            <div className="hidden grid-cols-[minmax(0,1fr)_minmax(115px,.55fr)_minmax(115px,.55fr)] gap-4 bg-[var(--cb-well)] px-4 py-3 sm:grid">
+              <span className="cb-faint text-[9px] font-semibold uppercase tracking-[.12em]">Service</span>
+              <span className="cb-faint text-[9px] font-semibold uppercase tracking-[.12em]">Equivalent / month</span>
+              <span className="cb-faint text-[9px] font-semibold uppercase tracking-[.12em]">Equivalent / year</span>
+            </div>
+            <div className="divide-y divide-[var(--cb-line)]">
+              {activeSubscriptions.map(({ subscription, monthlyAmount, annualAmount }, index) => (
+                <motion.article
+                  key={subscription.id}
+                  className="grid grid-cols-1 items-center gap-3 bg-[var(--cb-float)] px-4 py-3.5 transition-colors duration-200 hover:bg-[var(--cb-surface-2)] sm:grid-cols-[minmax(0,1fr)_minmax(115px,.55fr)_minmax(115px,.55fr)] sm:gap-4"
+                  initial={{ opacity: 0, y: 5 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ duration: 0.22, delay: Math.min(index, 6) * 0.035 }}
+                >
+                  <div className="flex min-w-0 items-center gap-3">
+                    <SubscriptionLogo name={subscription.name} className="h-10 w-10 shrink-0 rounded-[11px]" />
+                    <div className="min-w-0">
+                      <p className="truncate text-[12px] font-semibold text-ink">{subscription.name}</p>
+                      <p className="cb-faint mt-1 truncate text-[10px]">{billingPeriod[subscription.frequency]}</p>
+                    </div>
+                  </div>
+                  <div className="flex items-center justify-between gap-3 sm:block">
+                    <span className="cb-faint text-[10px] sm:hidden">Per month</span>
+                    <span className="text-[12px] font-medium tabular-nums text-ink">
+                      {monthlyAmount === null ? "—" : formatPrice(monthlyAmount, subscription.currency)}
+                    </span>
+                  </div>
+                  <div className="flex items-center justify-between gap-3 sm:block">
+                    <span className="cb-faint text-[10px] sm:hidden">Per year</span>
+                    <span className="text-[12px] font-medium tabular-nums text-ink">
+                      {annualAmount === null ? "—" : formatPrice(annualAmount, subscription.currency)}
+                    </span>
+                  </div>
+                </motion.article>
+              ))}
+            </div>
+          </div>
+          {activeSubscriptions.some((item) => item.annualAmount === null) && (
+            <p className="cb-faint px-6 pb-4 text-[10px] max-sm:px-4">
+              One-time payments are shown in the list but excluded from recurring totals.
+            </p>
           )}
+        </>
+      ) : (
+        <div className="mx-6 mb-6 flex flex-col items-start rounded-[16px] border border-[var(--cb-line)] bg-[var(--cb-float)] px-5 py-6 max-sm:mx-4">
+          <span className="cb-muted mb-4 grid h-10 w-10 place-items-center rounded-[12px] bg-[var(--cb-well)]">
+            <Plus size={17} aria-hidden="true" />
+          </span>
+          <p className="text-[14px] font-semibold tracking-[-.02em] text-ink">No active subscriptions yet</p>
+          <p className="cb-muted mt-1.5 max-w-[480px] text-[11.5px] leading-relaxed">
+            Add your subscriptions to see your monthly and yearly spending here.
+          </p>
+          <button type="button" onClick={onAdd} className="cb-btn cb-btn-ink mt-5 shrink-0">
+            Add subscription <ArrowRight size={13} aria-hidden="true" />
+          </button>
         </div>
       )}
-
-      <div className="cb-faint border-t border-[var(--cb-line)] px-6 py-3 text-[10px] max-sm:px-4">
-        Recommendations are based on the subscriptions saved in your account.
-      </div>
     </Land>
   );
 }
