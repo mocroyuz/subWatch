@@ -1028,58 +1028,6 @@ function AlternativePanel({ onAdd, subscriptions }: { onAdd: () => void; subscri
     [subscriptions],
   );
 
-  const spending = useMemo(() => {
-    const groups = new Map<string, {
-      currency: string;
-      monthlyTotal: number;
-      annualTotal: number;
-      items: { subscription: TrackedSubscription; monthlyAmount: number }[];
-    }>();
-
-    activeSubscriptions.forEach((subscription) => {
-      if (subscription.frequency === "one_time") return;
-
-      let monthlyAmount = subscription.amount;
-      if (subscription.frequency === "weekly") monthlyAmount = (subscription.amount * 52) / 12;
-      if (subscription.frequency === "quarterly") monthlyAmount = subscription.amount / 3;
-      if (subscription.frequency === "yearly") monthlyAmount = subscription.amount / 12;
-
-      const currency = subscription.currency || "EUR";
-      const group = groups.get(currency) ?? {
-        currency,
-        monthlyTotal: 0,
-        annualTotal: 0,
-        items: [],
-      };
-      group.monthlyTotal += monthlyAmount;
-      group.annualTotal += monthlyAmount * 12;
-      group.items.push({ subscription, monthlyAmount });
-      groups.set(currency, group);
-    });
-
-    return Array.from(groups.values())
-      .map((group) => ({
-        ...group,
-        items: group.items.sort((a, b) => b.monthlyAmount - a.monthlyAmount),
-      }))
-      .sort((a, b) => a.currency.localeCompare(b.currency));
-  }, [activeSubscriptions]);
-
-  const formatPrice = (amount: number, currency: string) => {
-    try {
-      return new Intl.NumberFormat("en-GB", {
-        style: "currency",
-        currency,
-        minimumFractionDigits: 2,
-        maximumFractionDigits: 2,
-      }).format(amount);
-    } catch {
-      return `${amount.toFixed(2)} ${currency}`;
-    }
-  };
-
-  const hasOneTimePayments = activeSubscriptions.some((item) => item.frequency === "one_time");
-
   return (
     <div className="col-span-12 grid min-w-0 grid-cols-1 gap-4 lg:grid-cols-[minmax(0,3fr)_minmax(0,7fr)]">
       <Land
@@ -1114,67 +1062,11 @@ function AlternativePanel({ onAdd, subscriptions }: { onAdd: () => void; subscri
         ) : (
           <div className="flex flex-1 flex-col items-start justify-center py-8">
             <p className="text-[13px] font-medium text-ink">No active subscriptions</p>
-            <p className="cb-muted mt-1.5 text-[11px]">Add an app to start tracking your spending.</p>
+            <p className="cb-muted mt-1.5 text-[11px]">Add an app to start tracking your subscriptions.</p>
             <button type="button" onClick={onAdd} className="cb-btn cb-btn-ink mt-4">
               Add subscription <ArrowRight size={13} aria-hidden="true" />
             </button>
           </div>
-        )}
-      </Land>
-
-      <Land
-        i={2}
-        className="cb-pane flex min-w-0 flex-col overflow-hidden p-5 max-sm:p-4"
-        label="Spending chart"
-      >
-
-        {spending.length > 0 ? (
-          <div className="flex flex-col gap-5">
-            {spending.map((group) => {
-              const maximum = Math.max(...group.items.map((item) => item.monthlyAmount), 0);
-              return (
-                <section key={group.currency} aria-label={`Monthly spending in ${group.currency}`}>
-                  {spending.length > 1 && (
-                    <p className="cb-faint mb-3 text-[9px] font-semibold uppercase tracking-[.13em]">{group.currency}</p>
-                  )}
-                  <div className="flex flex-col gap-4">
-                    {group.items.map(({ subscription, monthlyAmount }) => (
-                      <div key={subscription.id} className="min-w-0">
-                        <div className="mb-2 flex items-baseline justify-between gap-3">
-                          <span className="truncate text-[11px] font-medium text-ink">{subscription.name}</span>
-                          <span className="cb-muted shrink-0 text-[11px] tabular-nums">
-                            {formatPrice(monthlyAmount, group.currency)}<span className="cb-faint"> / mo</span>
-                          </span>
-                        </div>
-                        <div className="h-[7px] overflow-hidden rounded-full bg-[var(--cb-well)]">
-                          <motion.div
-                            className="h-full rounded-full bg-[var(--cb-primary)]"
-                            initial={{ width: 0 }}
-                            animate={{ width: `${maximum > 0 ? (monthlyAmount / maximum) * 100 : 0}%` }}
-                            transition={{ duration: 0.65, ease: EXPO }}
-                          />
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                </section>
-              );
-            })}
-          </div>
-        ) : (
-          <div className="flex flex-1 items-center justify-center py-10">
-            <p className="cb-muted text-[12px]">
-              {activeSubscriptions.length > 0
-                ? "No recurring payments to display. One-time payments are excluded from this chart."
-                : "Your spending chart will appear here when you add active subscriptions."}
-            </p>
-          </div>
-        )}
-
-        {hasOneTimePayments && spending.length > 0 && (
-          <p className="cb-faint mt-4 border-t border-[var(--cb-line)] pt-3 text-[10px]">
-            One-time payments are excluded from recurring spending totals.
-          </p>
         )}
       </Land>
     </div>
