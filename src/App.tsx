@@ -15,7 +15,6 @@ import { AlternativesPage } from './pages/dashboard/AlternativesPage'
 import { AnalyticsPage } from './pages/dashboard/AnalyticsPage'
 import { CalendarPage } from './pages/dashboard/CalendarPage'
 import { NotificationsPage } from './pages/dashboard/NotificationsPage'
-import { PriceTrackerPage } from './pages/dashboard/PriceTrackerPage'
 import { SavingsPage } from './pages/dashboard/SavingsPage'
 import { SubscriptionsPage } from './pages/dashboard/SubscriptionsPage'
 import { InfoPage } from './pages/info/InfoPage'
@@ -46,10 +45,10 @@ export default function App() {
             <Route path="app" element={<RequireAuth />}>
               <Route index element={<CorbelDashboard />} />
               <Route path="settings" element={<CorbelDashboard />} />
+              <Route path="price-tracker" element={<CorbelDashboard />} />
               <Route element={<AppLayout />}>
                 <Route path="subscriptions" element={<SubscriptionsPage />} />
                 <Route path="calendar" element={<CalendarPage />} />
-                <Route path="price-tracker" element={<PriceTrackerPage />} />
                 <Route path="alternatives" element={<AlternativesPage />} />
                 <Route path="savings" element={<SavingsPage />} />
                 <Route path="analytics" element={<AnalyticsPage />} />
