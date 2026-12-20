@@ -53,6 +53,7 @@ import {
   MessageSquareHeart,
   Moon,
   MoreHorizontal,
+  Menu,
   Package,
   Plug,
   Plus,
