@@ -1,0 +1,32 @@
+import { useEffect } from 'react'
+
+export interface InfoContent {
+  title: string
+  intro: string
+  sections: { heading: string; body: string }[]
+}
+
+export function InfoPage({ title, intro, sections }: InfoContent) {
+  useEffect(() => {
+    window.scrollTo(0, 0)
+    document.title = `${title} · SubWatch`
+    return () => {
+      document.title = 'SubWatch'
+    }
+  }, [title])
+
+  return (
+    <div className="mx-auto max-w-2xl px-4 py-14 sm:px-6 sm:py-20">
+      <h1 className="text-3xl font-semibold tracking-tight text-ink">{title}</h1>
+      <p className="mt-4 text-[15px] leading-7 text-ink-2">{intro}</p>
+      <div className="mt-10 space-y-8">
+        {sections.map((section) => (
+          <section key={section.heading}>
+            <h2 className="text-[15px] font-semibold text-ink">{section.heading}</h2>
+            <p className="mt-2 text-[14px] leading-7 text-ink-2">{section.body}</p>
+          </section>
+        ))}
+      </div>
+    </div>
+  )
+}
