@@ -6,13 +6,15 @@
 
 import { useLocation, useNavigate } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
-import {
-  CorbelAddSubscriptionModal,
-  SUBSCRIPTIONS_STORAGE_KEY,
-  SUBSCRIPTIONS_UPDATED_EVENT,
-} from "./dashboard/CorbelAddSubscriptionModal";
+import { CorbelAddSubscriptionModal } from "./dashboard/CorbelAddSubscriptionModal";
 import { SubscriptionLogo } from "./dashboard/subscriptionLogos";
 import { features } from "./landing/Features";
+import {
+  listTrackedSubscriptions,
+  saveTrackedSubscription,
+  type NewTrackedSubscriptionInput,
+} from "../services/subscriptionService";
+import type { TrackedSubscription } from "../types";
 import {
   useCallback,
   useEffect,
@@ -1020,7 +1022,6 @@ function FeaturesSection({ i }: { i: number }) {
   );
 }
 
-type SavedDashboardSubscription = { name: string };
 type AlternativeOption = { name: string; note: string };
 
 const ALTERNATIVE_OPTIONS: Record<string, AlternativeOption[]> = {
@@ -1094,33 +1095,7 @@ const ALTERNATIVE_OPTIONS: Record<string, AlternativeOption[]> = {
   ],
 };
 
-function readSavedDashboardSubscriptions(): SavedDashboardSubscription[] {
-  if (typeof window === "undefined") return [];
-  try {
-    const raw = window.localStorage.getItem(SUBSCRIPTIONS_STORAGE_KEY);
-    const parsed: unknown = raw ? JSON.parse(raw) : [];
-    if (!Array.isArray(parsed)) return [];
-    return parsed.filter((item): item is SavedDashboardSubscription =>
-      Boolean(item && typeof item === "object" && typeof item.name === "string" && item.name.trim()),
-    );
-  } catch {
-    return [];
-  }
-}
-
-function AlternativePanel({ onAdd }: { onAdd: () => void }) {
-  const [subscriptions, setSubscriptions] = useState<SavedDashboardSubscription[]>(readSavedDashboardSubscriptions);
-
-  useEffect(() => {
-    const refresh = () => setSubscriptions(readSavedDashboardSubscriptions());
-    window.addEventListener(SUBSCRIPTIONS_UPDATED_EVENT, refresh);
-    window.addEventListener("storage", refresh);
-    return () => {
-      window.removeEventListener(SUBSCRIPTIONS_UPDATED_EVENT, refresh);
-      window.removeEventListener("storage", refresh);
-    };
-  }, []);
-
+function AlternativePanel({ onAdd, subscriptions }: { onAdd: () => void; subscriptions: TrackedSubscription[] }) {
   const recommendations = useMemo(() => {
     const seen = new Set<string>();
     const items: { current: string; alternative: string; note: string }[] = [];
@@ -1224,7 +1199,7 @@ function AlternativePanel({ onAdd }: { onAdd: () => void }) {
 
 }
 
-function DashboardView({ storeName, onGo, toast, onAddSubscription }: { storeName: string; onGo: (v: View) => void; toast: (t: string) => void; onAddSubscription: () => void }) {
+function DashboardView({ storeName, onGo, toast, onAddSubscription, subscriptions }: { storeName: string; onGo: (v: View) => void; toast: (t: string) => void; onAddSubscription: () => void; subscriptions: TrackedSubscription[] }) {
   const [scope, setScope] = useState<Scope>("all");
   const [exported, setExported] = useState(false);
   const k = KPI[scope];
@@ -1298,7 +1273,7 @@ function DashboardView({ storeName, onGo, toast, onAddSubscription }: { storeNam
             ))}
           </section>
 
-          <AlternativePanel onAdd={onAddSubscription} />
+          <AlternativePanel onAdd={onAddSubscription} subscriptions={subscriptions} />
 
           <Land i={2} className="cb-pane col-span-12 p-5 max-sm:p-4 @[1100px]:col-span-7" label="Revenue">
             <RevenueChart scope={scope} />
@@ -2786,6 +2761,7 @@ export default function CorbelDashboard({
   /* the address decides: /app/settings opens Settings, /app leaves it (also on back and forward) */
   useEffect(() => { setView((v) => (onSettingsPath ? "settings" : v === "settings" ? "dashboard" : v)); }, [onSettingsPath]);
   const [orders, setOrders] = useState<Order[]>(SEED_ORDERS);
+  const [subscriptions, setSubscriptions] = useState<TrackedSubscription[]>([]);
   const [openOrder, setOpenOrder] = useState<string | null>(null);
   const [bell, setBell] = useState(false);
   const [profileMenu, setProfileMenu] = useState(false);
@@ -2805,6 +2781,36 @@ export default function CorbelDashboard({
     const id = Date.now() + Math.random();
     setToasts((t) => [...t.slice(-2), { id, text }]);
     window.setTimeout(() => setToasts((t) => t.filter((x) => x.id !== id)), 2800);
+  }, []);
+
+  useEffect(() => {
+    let active = true;
+    if (!user?.id) {
+      setSubscriptions([]);
+      return () => { active = false; };
+    }
+
+    setSubscriptions([]);
+    listTrackedSubscriptions()
+      .then((rows) => { if (active) setSubscriptions(rows); })
+      .catch((error) => {
+        if (!active) return;
+        setSubscriptions([]);
+        toast(error instanceof Error ? `Could not load subscriptions: ${error.message}` : "Could not load subscriptions.");
+      });
+
+    return () => { active = false; };
+  }, [user?.id, toast]);
+
+  const handleSaveSubscription = useCallback(async (entry: NewTrackedSubscriptionInput) => {
+    const result = await saveTrackedSubscription(entry);
+    setSubscriptions((current) => {
+      if (current.some((item) => item.id === result.subscription.id)) {
+        return current.map((item) => item.id === result.subscription.id ? result.subscription : item);
+      }
+      return [...current, result.subscription];
+    });
+    return { replaced: result.replaced };
   }, []);
 
   const go = useCallback((v: View) => {
@@ -2983,6 +2989,25 @@ export default function CorbelDashboard({
               ))}
 
               <span className="mx-1 my-2.5 hidden h-px w-auto bg-white/15 lg:block" aria-hidden="true" />
+              {subscriptions.length > 0 && (
+                <div
+                  role="list"
+                  aria-label="Your subscriptions"
+                  className="hidden max-h-[min(34dvh,280px)] flex-col items-center gap-1 overflow-y-auto overscroll-contain py-1 lg:flex"
+                >
+                  {subscriptions.map((subscription) => (
+                    <span
+                      key={subscription.id}
+                      role="listitem"
+                      title={subscription.name}
+                      className="grid h-9 w-9 flex-none place-items-center rounded-xl transition-colors hover:bg-white/10"
+                    >
+                      <SubscriptionLogo name={subscription.name} className="!h-8 !w-8 !rounded-[10px]" />
+                      <span className="sr-only">{subscription.name}</span>
+                    </span>
+                  ))}
+                </div>
+              )}
               <div className="relative" data-cb-profile="">
                 <button
                   type="button"
@@ -3102,7 +3127,7 @@ export default function CorbelDashboard({
 
             <AnimatePresence mode="wait" initial={false}>
               <motion.div key={view} className={locked || view === "settings" ? "flex flex-col lg:flex-1" : undefined} exit={{ opacity: 0, y: -8, transition: { duration: 0.2 } }}>
-                {view === "dashboard" && <DashboardView storeName={storeName} onGo={go} toast={toast} onAddSubscription={() => setAddOpen(true)} />}
+                {view === "dashboard" && <DashboardView storeName={storeName} onGo={go} toast={toast} onAddSubscription={() => setAddOpen(true)} subscriptions={subscriptions} />}
                 {view === "orders" && <OrdersView orders={orders} onOpen={setOpenOrder} />}
                 {view === "settings" && (
                   <SettingsView
@@ -3126,7 +3151,7 @@ export default function CorbelDashboard({
 
         <OrderSheet order={orders.find((o) => o.id === openOrder) ?? null} onClose={() => setOpenOrder(null)} onAdvance={advance} />
 
-        <CorbelAddSubscriptionModal open={addOpen} onClose={closeAdd} triggerRef={addBtnRef} intro="never" />
+        <CorbelAddSubscriptionModal open={addOpen} onClose={closeAdd} triggerRef={addBtnRef} onSave={handleSaveSubscription} intro="never" />
 
         {/* toasts */}
         <div className="pointer-events-none fixed inset-x-3 bottom-[92px] z-[90] grid justify-items-center gap-2 lg:bottom-[18px]" role="status" aria-live="polite">
