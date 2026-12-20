@@ -1418,12 +1418,6 @@ function Stack({ label, hint, children }: { label: string; hint?: string; childr
 }
 
 /** Light / dark theme cards: a small preview of the app in each theme, a check on the active one. */
-interface ThemeSwatch { bg: string; side: string; bar: string; barSoft: string; card: string; btn: string; onBtn: string; line: string; dot: string }
-const THEME_OPTS: { id: CorbelTheme; label: string; desc: string; c: ThemeSwatch }[] = [
-  { id: "light", label: "Light", desc: "Clean and bright, best in daylight.", c: { bg: "#f1efeb", side: "#e6e4df", bar: "#cfcdc8", barSoft: "#dddbd6", card: "#fbfaf8", btn: "#171717", onBtn: "#ffffff", line: "rgba(0,0,0,.08)", dot: "#171717" } },
-  { id: "dark", label: "Dark", desc: "Easier on the eyes in the evening.", c: { bg: "#0b0b0b", side: "#171717", bar: "#333333", barSoft: "#262626", card: "#151515", btn: "#ffffff", onBtn: "#0b0b0b", line: "rgba(255,255,255,.09)", dot: "#ffffff" } },
-];
-
 function ThemePicker({ value, onChange }: { value: CorbelTheme; onChange: (t: CorbelTheme) => void }) {
   const refs = useRef<(HTMLButtonElement | null)[]>([]);
   const options = [
