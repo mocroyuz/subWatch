@@ -23,7 +23,7 @@ type SubscriptionRow = {
 const SELECT_COLUMNS = "id,user_id,service_name,amount,currency,billing_cycle,notes,status";
 
 function normalizeName(value: string) {
-  return value.normalize("NFD").replace(/[\\u0300-\\u036f]/g, "").trim().toLocaleLowerCase();
+  return value.normalize("NFD").replace(/[\u0300-\u036f]/g, "").trim().toLocaleLowerCase();
 }
 
 function mapSubscription(row: SubscriptionRow): TrackedSubscription {
@@ -61,7 +61,7 @@ export async function saveTrackedSubscription(
   input: NewTrackedSubscriptionInput,
 ): Promise<{ subscription: TrackedSubscription; replaced: boolean }> {
   const user = await getSignedInUser();
-  const name = input.name.replace(/\\s+/g, " ").trim();
+  const name = input.name.replace(/\s+/g, " ").trim();
   const currency = input.currency.trim().toUpperCase();
 
   if (!name) throw new Error("Choisis un service avant de l'enregistrer.");
@@ -90,22 +90,32 @@ export async function saveTrackedSubscription(
     status: "active" as const,
   };
 
-  const query = existing
-    ? supabase
-        .from("subscriptions")
-        .update(payload)
-        .eq("id", existing.id)
-        .eq("user_id", user.id)
-    : supabase
-        .from("subscriptions")
-        .insert({ ...payload, user_id: user.id });
+  let savedRow: SubscriptionRow | null = null;
 
-  const { data, error } = await query.select(SELECT_COLUMNS).single();
-  if (error) throw error;
-  if (!data) throw new Error("L'abonnement n'a pas pu être enregistré.");
+  if (existing) {
+    const { data, error } = await supabase
+      .from("subscriptions")
+      .update(payload)
+      .eq("id", existing.id)
+      .eq("user_id", user.id)
+      .select(SELECT_COLUMNS)
+      .single();
+    if (error) throw error;
+    savedRow = data as SubscriptionRow;
+  } else {
+    const { data, error } = await supabase
+      .from("subscriptions")
+      .insert({ ...payload, user_id: user.id })
+      .select(SELECT_COLUMNS)
+      .single();
+    if (error) throw error;
+    savedRow = data as SubscriptionRow;
+  }
+
+  if (!savedRow) throw new Error("L'abonnement n'a pas pu être enregistré.");
 
   return {
-    subscription: mapSubscription(data as SubscriptionRow),
+    subscription: mapSubscription(savedRow),
     replaced: Boolean(existing),
   };
 }
