@@ -2502,7 +2502,7 @@ export default function CorbelDashboard({
   const navigate = useNavigate();
   const location = useLocation();
   const onSettingsPath = /\/app\/settings\/?$/.test(location.pathname);
-  const { user, logout } = useAuth();
+  const { user, logout, updateAvatar } = useAuth();
   const rootRef = useRef<HTMLDivElement>(null);
   const mainRef = useRef<HTMLElement>(null);
   const [theme, setTheme] = useState<CorbelTheme>(() => {
