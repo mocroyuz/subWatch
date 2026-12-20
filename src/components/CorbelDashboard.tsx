@@ -376,14 +376,11 @@ const STYLE = `
 .cb-dock-btn{position:relative;display:grid;place-items:center;width:44px;height:44px;border-radius:50%;opacity:.74;transition:opacity .2s,background-color .2s}
 .cb-dock-btn:hover,.cb-dock-btn:focus-visible,.cb-dock-btn[aria-current="page"],.cb-dock-btn[aria-expanded="true"]{opacity:1;background:rgba(255,255,255,.13)}
 .cb-dock-btn:focus-visible{outline-color:var(--cb-on-dock)}
-.cb-dock-btn[aria-current="page"]::after{content:'';position:absolute;right:3px;top:50%;width:5px;height:5px;margin-top:-2.5px;border-radius:50%;background:var(--cb-mint)}
-.cb[data-palette="mono"]:not([data-theme="dark"]) .cb-dock-btn[aria-current="page"]::after{background:#fff}
 .cb-tipr{position:absolute;left:calc(100% + 14px);top:50%;translate:0 -50%;padding:6px 10px;border-radius:10px;background:var(--cb-float);color:var(--cb-text);box-shadow:var(--cb-shadow-pop);font-size:12.5px;font-weight:600;white-space:nowrap;pointer-events:none;opacity:0;transition:opacity .18s}
 .cb-dock-btn:hover .cb-tipr,.cb-dock-btn:focus-visible .cb-tipr,.cb-add:hover .cb-tipr,.cb-add:focus-visible .cb-tipr{opacity:1}
 .cb-add{place-items:center;width:44px;height:44px;justify-self:center;border-radius:50%;background:var(--cb-pill);color:var(--cb-on-pill);box-shadow:var(--cb-shadow-lift);transition:transform .45s cubic-bezier(.22,1,.36,1),box-shadow .45s cubic-bezier(.22,1,.36,1),background-color .45s ease}
 .cb-add:hover{transform:translateY(-2px);box-shadow:var(--cb-shadow-pop)}
 @media (max-width:1023.98px){
-  .cb-dock-btn[aria-current="page"]::after{right:auto;left:50%;top:auto;bottom:3px;margin:0 0 0 -2.5px}
   .cb-tipr{display:none}
 }
 .cb-scroll{scrollbar-width:thin;scrollbar-color:var(--cb-line-2) transparent}
@@ -398,8 +395,6 @@ const STYLE = `
 .cb[data-palette="mono"][data-theme="dark"] .cb-callout{background:radial-gradient(110% 130% at 100% 0%,rgba(255,255,255,.12),transparent 58%),linear-gradient(140deg,#2a2a2a,#111)}
 .cb-sk{--cb-glass-2:color-mix(in srgb,var(--cb-float) 88%,transparent)}
 .cb-dock-btn[data-on="true"]{opacity:1;background:rgba(255,255,255,.13)}
-.cb-dock-btn[data-on="true"]::after{content:'';position:absolute;left:50%;bottom:3px;width:5px;height:5px;margin-left:-2.5px;border-radius:50%;background:var(--cb-mint)}
-.cb[data-palette="mono"]:not([data-theme="dark"]) .cb-dock-btn[data-on="true"]::after{background:#fff}
 @media (prefers-reduced-motion:reduce){.cb-mesh i,.cb-ping::after{animation:none}}
 }
 ::view-transition-old(root),::view-transition-new(root){animation:none;mix-blend-mode:normal}
@@ -2595,20 +2590,6 @@ export default function CorbelDashboard({
   const location = useLocation();
   const onSettingsPath = /\/app\/settings\/?$/.test(location.pathname);
   const { user, logout, updateAvatar, updateProfile } = useAuth();
-  const [currentTime, setCurrentTime] = useState(() => new Date());
-  useEffect(() => {
-    const intervalId = window.setInterval(() => setCurrentTime(new Date()), 60_000);
-    return () => window.clearInterval(intervalId);
-  }, []);
-  const hour = currentTime.getHours();
-  const greeting =
-    hour < 5 || hour >= 22
-      ? "Good night"
-      : hour < 12
-        ? "Good morning"
-        : hour < 18
-          ? "Good afternoon"
-          : "Good evening";
   const rootRef = useRef<HTMLDivElement>(null);
   const mainRef = useRef<HTMLElement>(null);
   const [theme, setTheme] = useState<CorbelTheme>(() => {
@@ -2624,10 +2605,6 @@ export default function CorbelDashboard({
   useEffect(() => {
     setOwnerName(user?.name?.trim() || ownerProp || "SubWatch user");
   }, [user?.name, ownerProp]);
-  const greetingName =
-    [user?.firstName, user?.lastName].filter(Boolean).join(" ").trim() ||
-    user?.name?.trim() ||
-    ownerName;
   const [storeName, setStoreName] = useState(storeProp);
   useEffect(() => { setStoreName(storeProp); }, [storeProp]);
   const [view, setView] = useState<View>(onSettingsPath ? "settings" : "dashboard");
@@ -2987,16 +2964,10 @@ export default function CorbelDashboard({
           </motion.header>
 
           <main ref={mainRef} className={`cb-scroll min-w-0 flex-1 px-4 pb-[120px] sm:px-6 lg:overflow-y-auto lg:pb-10 lg:pl-[104px] lg:pr-7 ${locked || view === "settings" ? "lg:flex lg:flex-col" : ""}`}>
-            {/* page heading: a personalised greeting on the home screen */}
-            {view !== "settings" && (
-              <div className={`mb-5 flex min-h-12 w-full flex-wrap items-center gap-x-[clamp(20px,2.4vw,36px)] gap-y-3 max-md:mb-4 ${view === "dashboard" ? "justify-center text-center" : ""}`}>
-                {view === "dashboard" ? (
-                  <div className="w-full text-center">
-                    <RiseTitle key={view} text={`${greeting}, ${greetingName}`} />
-                  </div>
-                ) : (
-                  <RiseTitle key={view} text={TITLES[view]} />
-                )}
+            {/* page heading (none on the home screen or in Settings) */}
+            {view !== "settings" && view !== "dashboard" && (
+              <div className="mb-5 flex min-h-12 w-full flex-wrap items-center gap-x-[clamp(20px,2.4vw,36px)] gap-y-3 max-md:mb-4">
+                <RiseTitle key={view} text={TITLES[view]} />
               </div>
             )}
 
