@@ -2760,8 +2760,8 @@ export default function CorbelDashboard({
                   aria-haspopup="menu"
                   className="cb-dock-btn"
                 >
-                  <span className="grid h-7 w-7 place-items-center rounded-full bg-white/15 text-[10px] font-bold text-white ring-1 ring-white/25">
-                    {initialsOf(user?.name || ownerName) || <UserRound size={15} />}
+                  <span className="grid h-7 w-7 place-items-center overflow-hidden rounded-full bg-white/15 text-[10px] font-bold text-white ring-1 ring-white/25">
+                    {user?.avatarUrl ? <img src={user.avatarUrl} alt="" referrerPolicy="no-referrer" className="h-full w-full object-cover" /> : initialsOf(user?.name || ownerName) || <UserRound size={15} />}
                   </span>
                   <span className="cb-tipr">Account</span>
                 </button>
