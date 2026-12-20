@@ -6,6 +6,7 @@
 
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
+import { CorbelAddSubscriptionModal } from "./dashboard/CorbelAddSubscriptionModal";
 import {
   useCallback,
   useEffect,
@@ -37,7 +38,7 @@ import {
   Bell,
   ChartColumn,
   Check,
-  ChevronDown,
+  ChevronRight,
   CircleHelp,
   Clock,
   Download,
@@ -389,7 +390,8 @@ const STYLE = `
 .cb-dock-btn[aria-current="page"]::after{content:'';position:absolute;right:3px;top:50%;width:5px;height:5px;margin-top:-2.5px;border-radius:50%;background:var(--cb-mint)}
 .cb[data-palette="mono"]:not([data-theme="dark"]) .cb-dock-btn[aria-current="page"]::after{background:#fff}
 .cb-tipr{position:absolute;left:calc(100% + 14px);top:50%;translate:0 -50%;padding:6px 10px;border-radius:10px;background:var(--cb-float);color:var(--cb-text);box-shadow:var(--cb-shadow-pop);font-size:12.5px;font-weight:600;white-space:nowrap;pointer-events:none;opacity:0;transition:opacity .18s}
-.cb-dock-btn:hover .cb-tipr,.cb-dock-btn:focus-visible .cb-tipr{opacity:1}
+.cb-dock-btn:hover .cb-tipr,.cb-dock-btn:focus-visible .cb-tipr,.cb-add:hover .cb-tipr,.cb-add:focus-visible .cb-tipr{opacity:1}
+.cb-add{place-items:center;width:38px;height:38px;border-radius:50%;background:var(--cb-pill);color:var(--cb-on-pill);box-shadow:var(--cb-shadow-lift)}
 @media (max-width:1023.98px){
   .cb-dock-btn[aria-current="page"]::after{right:auto;left:50%;top:auto;bottom:3px;margin:0 0 0 -2.5px}
   .cb-tipr{display:none}
@@ -1007,6 +1009,48 @@ function RevenueChart({ scope }: { scope: Scope }) {
   );
 }
 
+/* ── From the Blog: four article cards at the bottom of the dashboard ──── */
+const BLOG_POSTS = [
+  { title: "The Best Time to Post on TikTok in 2026", date: "Jul 20, 2026", iso: "2026-07-20" },
+  { title: "The 11 Best AI Video Editors: I Tested Them All", date: "Jul 22, 2026", iso: "2026-07-22" },
+  { title: "How to Create a Social Media Content Calendar", date: "Jul 24, 2026", iso: "2026-07-24" },
+  { title: "17 Best AI Tools for Social Media Content", date: "Aug 3, 2026", iso: "2026-08-03" },
+];
+
+function BlogSection({ i, onOpen }: { i: number; onOpen: () => void }) {
+  return (
+    <Land i={i} className="mt-2" label="From the blog">
+      <header className="mb-3 flex items-center justify-between gap-3">
+        <h2 className="text-[15px] font-semibold">From the Blog</h2>
+        <button type="button" onClick={onOpen} className="cb-muted inline-flex items-center gap-0.5 text-[13px] font-semibold transition-colors hover:text-[var(--cb-text)]">
+          View All Articles <ChevronRight size={15} aria-hidden="true" />
+        </button>
+      </header>
+      <ul className="cb-noscroll m-0 grid list-none auto-cols-[minmax(250px,1fr)] grid-flow-col gap-4 overflow-x-auto p-0 max-sm:gap-3">
+        {BLOG_POSTS.map((post) => (
+          <li key={post.title} className="flex">
+            <button
+              type="button"
+              onClick={onOpen}
+              className="group flex w-full flex-col rounded-[22px] bg-[var(--cb-glass)] p-3.5 text-left shadow-[inset_0_0_0_1px_var(--cb-rim)] transition-colors hover:bg-[var(--cb-glass-3)]"
+            >
+              <span aria-hidden="true" className="aspect-[5/2] w-full rounded-[14px] bg-[var(--cb-well)]" />
+              <span className="mt-3.5 flex items-center justify-between gap-2">
+                <span className="rounded-lg bg-[#e6efff] px-2.5 py-1 text-xs font-semibold text-[#1d4ed8] [.cb[data-theme=dark]_&]:bg-[rgba(96,150,255,.16)] [.cb[data-theme=dark]_&]:text-[#8ab4ff]">Blog post</span>
+                <time dateTime={post.iso} className="cb-faint text-xs">{post.date}</time>
+              </span>
+              <span className="mt-3 text-[16px] font-semibold leading-snug">{post.title}</span>
+              <span className="mt-auto flex justify-end pt-3">
+                <ArrowRight size={18} aria-hidden="true" className="transition-transform duration-200 group-hover:translate-x-0.5" />
+              </span>
+            </button>
+          </li>
+        ))}
+      </ul>
+    </Land>
+  );
+}
+
 function DashboardView({ storeName, onGo, toast }: { storeName: string; onGo: (v: View) => void; toast: (t: string) => void }) {
   const [scope, setScope] = useState<Scope>("all");
   const [exported, setExported] = useState(false);
@@ -1085,8 +1129,11 @@ function DashboardView({ storeName, onGo, toast }: { storeName: string; onGo: (v
 
           <Land i={2} className="cb-pane col-span-12 p-5 max-sm:p-4 @[1100px]:col-span-8" label="Revenue">
             <RevenueChart scope={scope} />
-          </Land>        </div>
+          </Land>
+        </div>
       </div>
+
+      <BlogSection i={3} onOpen={() => toast("Blog articles are coming soon")} />
     </div>
   );
 }
@@ -1800,18 +1847,14 @@ const PAGES: Record<View, NavItem> = {
 const isFull = (v: View): v is FullView => PAGES[v].full === true;
 const TITLES: Record<View, string> = Object.fromEntries(Object.values(PAGES).map((p) => [p.id, p.label])) as Record<View, string>;
 
-/** The seven tabs across the top, in the template's order. */
-type TabId = "dashboard" | "orders" | "products" | "customers" | "messages" | "analytics" | "automations";
-const TABS: TabId[] = ["dashboard", "orders", "products", "customers", "messages", "analytics", "automations"];
-/** Three tabs hold a group of pages: the tab stays lit for each, and a glass row of them opens by the title. */
-const SUBS: Partial<Record<TabId, { id: View; label: string }[]>> = {
-  customers: [{ id: "customers", label: "Customers" }, { id: "feedback", label: "Feedback" }],
-  messages: [{ id: "messages", label: "Inbox" }, { id: "email", label: "Email" }],  automations: [{ id: "automations", label: "Automations" }, { id: "integrations", label: "Integrations" }],
-};
-const GROUP_OF: Partial<Record<View, TabId>> = { feedback: "customers", email: "messages", integrations: "automations" };
-const tabOf = (v: View): TabId | null => GROUP_OF[v] ?? (TABS.includes(v as TabId) ? (v as TabId) : null);
-/** Tabs shown before the More menu while the top bar is narrower than 1440px. */
-const TABS_NARROW = 4;
+/** The four tabs across the top. Overview is this dashboard; the other three open their own pages under /app. */
+type TabId = "overview" | "subscriptions" | "calendar" | "price-tracker";
+const TABS: { id: TabId; label: string }[] = [
+  { id: "overview", label: "Overview" },
+  { id: "subscriptions", label: "Subscriptions" },
+  { id: "calendar", label: "Calendar" },
+  { id: "price-tracker", label: "Price Tracker" },
+];
 
 /** The phone's More sheet: the template's two navs, grouped pages indented under their tab. */
 const PHONE_MORE: { id: string; label: string; items: { id: View; sub?: boolean }[] }[] = [
@@ -1825,18 +1868,6 @@ const PHONE_MORE: { id: string; label: string; items: { id: View; sub?: boolean 
   },
   { id: "tools", label: "Workspace and tools", items: [{ id: "workspace" }, { id: "settings" }, { id: "help" }] },
 ];
-
-function useMedia(query: string) {
-  const [on, setOn] = useState(false);
-  useEffect(() => {
-    const mq = window.matchMedia(query);
-    const sync = () => setOn(mq.matches);
-    sync();
-    mq.addEventListener("change", sync);
-    return () => mq.removeEventListener("change", sync);
-  }, [query]);
-  return on;
-}
 
 /* =========================================================================
    Full-template pages: what each holds, and a skeleton of its layout
@@ -2463,56 +2494,6 @@ function LockedView({ id }: { id: FullView }) {
   );
 }
 
-/* ── The top bar's More menu (lg+, under 1440px) ───────────────────────── */
-function MoreMenu({ items, view, onGo, onClose, triggerRef }: { items: TabId[]; view: View; onGo: (v: View) => void; onClose: () => void; triggerRef: RefObject<HTMLElement | null> }) {
-  const ref = useRef<HTMLDivElement>(null);
-  const current = tabOf(view);
-  useEffect(() => {
-    ref.current?.querySelector<HTMLElement>("button")?.focus();
-    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") { onClose(); triggerRef.current?.focus(); } };
-    const onDown = (e: PointerEvent) => {
-      const t = e.target as Node;
-      if (!ref.current?.contains(t) && !triggerRef.current?.contains(t)) onClose();
-    };
-    window.addEventListener("keydown", onKey);
-    window.addEventListener("pointerdown", onDown);
-    return () => { window.removeEventListener("keydown", onKey); window.removeEventListener("pointerdown", onDown); };
-  }, [onClose, triggerRef]);
-  return (
-    <motion.div
-      ref={ref}
-      id="cb-more-menu"
-      className="cb-float absolute right-0 top-[calc(100%+10px)] z-50 w-[248px] rounded-[20px] p-1.5"
-      initial={{ opacity: 0, y: -6, scale: 0.97 }}
-      animate={{ opacity: 1, y: 0, scale: 1 }}
-      exit={{ opacity: 0, y: -4, scale: 0.98, transition: { duration: 0.14 } }}
-      transition={{ duration: 0.3, ease: BACK }}
-      style={{ transformOrigin: "top right" }}
-    >
-      <ul className="m-0 grid list-none gap-0.5 p-0">
-        {items.map((id) => {
-          const p = PAGES[id];
-          const on = current === id;
-          return (
-            <li key={id}>
-              <button
-                type="button"
-                aria-current={on ? "page" : undefined}
-                onClick={() => { onGo(id); onClose(); }}
-                className={`flex h-11 w-full items-center gap-3 rounded-[14px] px-3 text-left text-[14px] font-semibold transition-colors ${on ? "bg-[var(--cb-pill)] text-[var(--cb-on-pill)]" : "hover:bg-[var(--cb-well)]"}`}
-              >
-                <p.icon size={18} aria-hidden="true" className={on ? "" : "cb-muted"} />
-                {p.label}
-                {p.full ? <><Lock size={13} strokeWidth={2.2} aria-hidden="true" className="ml-auto opacity-55" /><span className="sr-only">, full template page</span></> : null}
-              </button>
-            </li>
-          );
-        })}
-      </ul>
-    </motion.div>
-  );
-}
-
 /* ── The phone's More sheet ────────────────────────────────────────────── */
 function MoreSheet({ view, onGo, onClose, triggerRef }: { view: View; onGo: (v: View) => void; onClose: () => void; triggerRef: RefObject<HTMLButtonElement | null> }) {
   const ref = useRef<HTMLDivElement>(null);
@@ -2635,15 +2616,12 @@ export default function CorbelDashboard({
   const [isSigningOut, setIsSigningOut] = useState(false);
   const [unread, setUnread] = useState<Set<string>>(() => new Set(["n1", "n2", "n3"]));
   const [toasts, setToasts] = useState<{ id: number; text: string }[]>([]);
-  const [moreMenu, setMoreMenu] = useState(false);
   const [moreSheet, setMoreSheet] = useState(false);
-  const tabsWrap = useRef<HTMLDivElement>(null);
-  const moreTabRef = useRef<HTMLElement | null>(null);
+  const [addOpen, setAddOpen] = useState(false);
   const sheetBtnRef = useRef<HTMLButtonElement | null>(null);
-  const wideTabs = useMedia("(min-width: 1440px)");
-  const closeMenu = useCallback(() => setMoreMenu(false), []);
+  const addBtnRef = useRef<HTMLButtonElement | null>(null);
   const closeSheet = useCallback(() => setMoreSheet(false), []);
-  useEffect(() => { if (wideTabs) setMoreMenu(false); }, [wideTabs]);
+  const closeAdd = useCallback(() => setAddOpen(false), []);
 
   const team: Member[] = useMemo(() => [
     { initials: initialsOf(ownerName) || "MR", name: ownerName, hue: 206 },
@@ -2662,7 +2640,6 @@ export default function CorbelDashboard({
   const go = useCallback((v: View) => {
     setView(v);
     setBell(false);
-    setMoreMenu(false);
     mainRef.current?.scrollTo({ top: 0 });
     if (typeof window !== "undefined" && window.matchMedia("(max-width: 1023.98px)").matches) {
       const top = rootRef.current?.getBoundingClientRect().top ?? 0;
@@ -2730,26 +2707,6 @@ export default function CorbelDashboard({
   const openOrders = orders.filter(isOpen).length;
   const unreadN = unread.size;
 
-  /* the top tabs: all seven from 1440px, the first four and More below that */
-  const curTab = tabOf(view);
-  const shownTabs = wideTabs ? TABS : TABS.slice(0, TABS_NARROW);
-  const overTabs = wideTabs ? [] : TABS.slice(TABS_NARROW);
-  const curInMore = curTab !== null && overTabs.includes(curTab);
-  const tabValue: TabId | "more" | null = curInMore ? "more" : curTab;
-  const tabItems: PillItem<TabId | "more">[] = [
-    ...shownTabs.map((id) => ({ id, label: PAGES[id].label, locked: PAGES[id].full, count: id === "orders" ? openOrders : undefined })),
-    ...(overTabs.length
-      ? [{
-          id: "more" as const,
-          label: "More",
-          current: false,
-          trail: <ChevronDown size={14} strokeWidth={2.4} aria-hidden="true" className={`-ml-0.5 transition-transform ${moreMenu ? "rotate-180" : ""}`} />,
-          sr: curInMore && curTab ? `, showing ${PAGES[curTab].label}` : undefined,
-          attrs: { "aria-expanded": moreMenu, "aria-controls": moreMenu ? "cb-more-menu" : undefined },
-        }]
-      : []),
-  ];
-  const subs = curTab ? SUBS[curTab] : undefined;
   const locked = isFull(view);
 
   /* phones: the pages that are not on the dock live behind More */
@@ -2777,6 +2734,25 @@ export default function CorbelDashboard({
         <div className="relative mx-auto flex w-full max-w-[100rem] flex-col lg:h-full">
           {/* the dock: a dark pill at the left edge (lg+), a bar at the bottom below */}
           <div className="fixed inset-x-0 bottom-[max(12px,env(safe-area-inset-bottom))] z-40 flex justify-center lg:absolute lg:inset-x-auto lg:bottom-0 lg:left-5 lg:top-0 lg:items-center">
+            <div className="relative">
+            {/* add a subscription: a small round button right above the dock (lg+), black in light theme, white in dark */}
+            <motion.button
+              ref={addBtnRef}
+              type="button"
+              onClick={() => { setBell(false); setProfileMenu(false); setAddOpen(true); }}
+              aria-label="Add subscription"
+              aria-haspopup="dialog"
+              aria-expanded={addOpen}
+              className="cb-add absolute bottom-[calc(100%+12px)] left-1/2 hidden -translate-x-1/2 lg:grid"
+              initial={{ opacity: 0, scale: 0.8 }}
+              animate={{ opacity: 1, scale: 1 }}
+              whileHover={{ scale: 1.08 }}
+              whileTap={{ scale: 0.94 }}
+              transition={{ duration: 0.7, ease: EXPO, delay: 0.2 }}
+            >
+              <Plus size={18} strokeWidth={2.2} aria-hidden="true" />
+              <span className="cb-tipr">Add subscription</span>
+            </motion.button>
             <motion.nav
               aria-label="Workspace and tools"
               data-cb-bell=""
@@ -2894,6 +2870,7 @@ export default function CorbelDashboard({
                 )}
               </AnimatePresence>
             </motion.nav>
+            </div>
           </div>
 
           {/* top bar */}
@@ -2910,40 +2887,25 @@ export default function CorbelDashboard({
                 <small className="cb-muted whitespace-nowrap text-xs max-xl:hidden">Online and two shops</small>
               </span>
             </button>
-            <div ref={tabsWrap} className="relative hidden min-w-0 justify-self-center lg:block">
-              <PillTabs<TabId | "more">
+            <div className="relative hidden min-w-0 justify-self-center lg:block">
+              <PillTabs<TabId>
                 variant="ink"
                 label="Primary"
-                value={tabValue}
-                onSelect={(v) => {
-                  if (v !== "more") { go(v); return; }
-                  moreTabRef.current = tabsWrap.current?.querySelector<HTMLElement>('[data-tab="more"]') ?? null;
-                  setMoreMenu((o) => !o);
+                value={view === "dashboard" ? "overview" : null}
+                onSelect={(id) => {
+                  if (id === "overview") go("dashboard");
+                  else navigate(`/app/${id}`);
                 }}
-                items={tabItems}
+                items={TABS}
               />
-              <AnimatePresence>
-                {moreMenu && overTabs.length > 0 && <MoreMenu items={overTabs} view={view} onGo={go} onClose={closeMenu} triggerRef={moreTabRef} />}
-              </AnimatePresence>
             </div>
 
           </motion.header>
 
           <main ref={mainRef} className={`cb-scroll min-w-0 flex-1 px-4 pb-[120px] sm:px-6 lg:overflow-y-auto lg:pb-10 lg:pl-[104px] lg:pr-7 ${locked ? "lg:flex lg:flex-col" : ""}`}>
-            {/* page head: the title, the glass row of sub-pages, live shoppers */}
+            {/* page head: the title */}
             <div className="mb-5 flex min-h-12 flex-wrap items-center gap-x-[clamp(20px,2.4vw,36px)] gap-y-3 max-md:mb-4">
               <RiseTitle key={view} text={TITLES[view]} />
-              {subs && (
-                <motion.div key={`sub-${curTab}`} className="min-w-0 max-w-full max-md:order-3" initial={{ opacity: 0, x: -12 }} animate={{ opacity: 1, x: 0 }} transition={{ duration: 0.5, ease: EXPO }}>
-                  <PillTabs<View>
-                    variant="glass"
-                    label="In this section"
-                    value={view}
-                    onSelect={go}
-                    items={subs.map((x) => ({ id: x.id, label: x.label, locked: PAGES[x.id].full }))}
-                  />
-                </motion.div>
-              )}
             </div>
 
             <AnimatePresence mode="wait" initial={false}>
@@ -2974,6 +2936,8 @@ export default function CorbelDashboard({
         </AnimatePresence>
 
         <OrderSheet order={orders.find((o) => o.id === openOrder) ?? null} onClose={() => setOpenOrder(null)} onAdvance={advance} />
+
+        <CorbelAddSubscriptionModal open={addOpen} onClose={closeAdd} triggerRef={addBtnRef} />
 
         {/* toasts */}
         <div className="pointer-events-none fixed inset-x-3 bottom-[92px] z-[90] grid justify-items-center gap-2 lg:bottom-[18px]" role="status" aria-live="polite">
