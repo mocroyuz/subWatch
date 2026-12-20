@@ -1061,19 +1061,25 @@ function DashboardView({ storeName, onGo, toast }: { storeName: string; onGo: (v
 
       <div className="@container" role="tabpanel" aria-label={SCOPES.find((s) => s.id === scope)?.label}>
         <div className="grid grid-cols-12 gap-4 max-sm:gap-3">
-          <section aria-label="Key figures" className="col-span-12 grid grid-cols-2 gap-4 max-sm:gap-2.5 @[760px]:grid-cols-4">
-            <KpiTile i={0} tone="sky" label="Active sales" tip="Value of orders placed but not yet delivered." value={k.active} format={money} delta={k.activeD} more="See orders" onMore={() => onGo("orders")}>
-              <MiniBars values={last3} delay={0.45} />
-            </KpiTile>
-            <KpiTile i={1} tone="mint" label="Revenue" tip="Revenue this month across the channels shown." value={rev} format={money} delta={(rev - prevRev) / prevRev} more="See orders" onMore={() => onGo("orders")}>
-              <Spark scope={scope} delay={0.45} />
-            </KpiTile>
-            <KpiTile i={2} tone="lemon" label="Units sold" tip="Items sold this month against the monthly target." value={k.units} format={num} delta={k.unitsD} more="See workspace" onMore={() => onGo("workspace")}>
-              <MiniRing share={Math.min(1, k.units / UNIT_TARGET[scope])} delay={0.45} />
-            </KpiTile>
-            <KpiTile i={3} tone="coral" label="Conversion rate" tip="Share of visits that end in an order." value={k.conv} format={(n) => pct(n, 1)} delta={k.convD} points more="See orders" onMore={() => onGo("orders")}>
-              <Equaliser values={EQ[scope]} delay={0.45} />
-            </KpiTile>
+          <section aria-label="Subscription overview" className="col-span-12 grid grid-cols-2 gap-4 max-sm:gap-2.5 @[760px]:grid-cols-4">
+            {[
+              { label: "Monthly spending", value: "€124.90", meta: "€1,498.80 / year" },
+              { label: "Active subscriptions", value: "12", meta: "Currently active" },
+              { label: "Upcoming payments", value: "€48.90", meta: "Next 7 days" },
+              { label: "Price alerts", value: "2", meta: "Require your attention" },
+            ].map((item, i) => (
+              <motion.article
+                key={item.label}
+                className="cb-pane grid min-w-0 content-start gap-1.5 rounded-[22px] px-5 py-[18px] max-sm:p-4"
+                initial={{ opacity: 0, y: 22, scale: 0.985 }}
+                animate={{ opacity: 1, y: 0, scale: 1 }}
+                transition={{ duration: 0.75, ease: EXPO, delay: 0.12 + i * 0.07 }}
+              >
+                <p className="cb-muted text-[12.5px] font-semibold">{item.label}</p>
+                <p className="text-[27px] font-semibold leading-[1.1] tracking-[-0.035em] max-sm:text-[23px]">{item.value}</p>
+                <p className="cb-faint truncate text-[12.5px]">{item.meta}</p>
+              </motion.article>
+            ))}
           </section>
 
           <Land i={1} className="cb-ocean col-span-12 flex flex-col p-5 max-sm:p-4 @[700px]:grid @[700px]:grid-cols-2 @[700px]:items-center @[700px]:gap-x-6 @[1100px]:col-span-4 @[1100px]:flex" label="Sales performance">
