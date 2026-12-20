@@ -19,6 +19,12 @@ const LOGO_SOURCES: Record<string, string[]> = {
   "Fitness Park": ["https://www.google.com/s2/favicons?domain=fitnesspark.fr&sz=128"],
   "Basic-Fit": ["https://www.google.com/s2/favicons?domain=basic-fit.com&sz=128"],
   Keepcool: ["https://www.google.com/s2/favicons?domain=keepcool.fr&sz=128"],
+  "Crunchyroll": ["https://cdn.simpleicons.org/crunchyroll/F47521", "https://www.google.com/s2/favicons?domain=crunchyroll.com&sz=128"],
+  "Google One": ["https://cdn.simpleicons.org/googleone/4285F4", "https://www.google.com/s2/favicons?domain=one.google.com&sz=128"],
+  "Canva Pro": ["https://cdn.simpleicons.org/canva/00C4CC", "https://www.google.com/s2/favicons?domain=canva.com&sz=128"],
+  "Gemini Advanced": ["https://cdn.simpleicons.org/googlegemini/8E75B2", "https://www.google.com/s2/favicons?domain=gemini.google.com&sz=128"],
+  "Storytel": ["https://www.google.com/s2/favicons?domain=storytel.com&sz=128"],
+  "Obsidian": ["https://cdn.simpleicons.org/obsidianmd/7C3AED", "https://www.google.com/s2/favicons?domain=obsidian.md&sz=128"],
 };
 
 const FALLBACK_MARKS: Record<string, string> = {
@@ -27,6 +33,7 @@ const FALLBACK_MARKS: Record<string, string> = {
   "Claude Pro": "C", "Adobe Creative Cloud": "A", "Xbox Game Pass": "X",
   "PlayStation Plus": "PS", Dropbox: "D", Notion: "N", Audible: "a",
   "Fitness Park": "FP", "Basic-Fit": "B", Keepcool: "K",
+  Crunchyroll: "CR", "Google One": "G1", "Canva Pro": "C", "Gemini Advanced": "G", Storytel: "S", Obsidian: "O",
 };
 
 export function SubscriptionLogo({ name, className = "" }: { name: string; className?: string }) {
