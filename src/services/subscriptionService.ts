@@ -57,6 +57,21 @@ export async function listTrackedSubscriptions(): Promise<TrackedSubscription[]>
   return ((data ?? []) as SubscriptionRow[]).map(mapSubscription);
 }
 
+export async function deleteTrackedSubscription(id: string): Promise<void> {
+  const user = await getSignedInUser();
+  const { data, error } = await supabase
+    .from("subscriptions")
+    .delete()
+    .eq("id", id)
+    .eq("user_id", user.id)
+    .select("id");
+
+  if (error) throw error;
+  if (!data || data.length === 0) {
+    throw new Error("L'abonnement n'a pas pu être supprimé.");
+  }
+}
+
 export async function saveTrackedSubscription(
   input: NewTrackedSubscriptionInput,
 ): Promise<{ subscription: TrackedSubscription; replaced: boolean }> {

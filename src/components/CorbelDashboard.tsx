@@ -10,6 +10,7 @@ import { CorbelAddSubscriptionModal } from "./dashboard/CorbelAddSubscriptionMod
 import { SubscriptionLogo } from "./dashboard/subscriptionLogos";
 import { features } from "./landing/Features";
 import {
+  deleteTrackedSubscription,
   listTrackedSubscriptions,
   saveTrackedSubscription,
   type NewTrackedSubscriptionInput,
@@ -64,6 +65,7 @@ import {
   Package,
   Plug,
   Plus,
+  Trash2,
   Search,
   Settings,
   ShoppingCart,
@@ -2620,6 +2622,8 @@ export default function CorbelDashboard({
   const [toasts, setToasts] = useState<{ id: number; text: string }[]>([]);
   const [moreSheet, setMoreSheet] = useState(false);
   const [addOpen, setAddOpen] = useState(false);
+  const [deleteTarget, setDeleteTarget] = useState<TrackedSubscription | null>(null);
+  const [deleting, setDeleting] = useState(false);
   const [tab, setTab] = useState<TabId>("overview");
   const sheetBtnRef = useRef<HTMLButtonElement | null>(null);
   const addBtnRef = useRef<HTMLButtonElement | null>(null);
@@ -2662,6 +2666,21 @@ export default function CorbelDashboard({
     });
     return { replaced: result.replaced };
   }, []);
+
+  const handleDeleteSubscription = useCallback(async () => {
+    if (!deleteTarget || deleting) return;
+    setDeleting(true);
+    try {
+      await deleteTrackedSubscription(deleteTarget.id);
+      setSubscriptions((current) => current.filter((item) => item.id !== deleteTarget.id));
+      toast(`${deleteTarget.name} deleted`);
+      setDeleteTarget(null);
+    } catch (error) {
+      toast(error instanceof Error ? `Could not delete: ${error.message}` : "Could not delete this subscription.");
+    } finally {
+      setDeleting(false);
+    }
+  }, [deleteTarget, deleting, toast]);
 
   const go = useCallback((v: View) => {
     setView(v);
@@ -2846,15 +2865,21 @@ export default function CorbelDashboard({
                   className="hidden max-h-[min(34dvh,280px)] flex-col items-center gap-1 overflow-y-auto overscroll-contain py-1 lg:flex"
                 >
                   {subscriptions.map((subscription) => (
-                    <span
-                      key={subscription.id}
-                      role="listitem"
-                      title={subscription.name}
-                      className="grid h-9 w-9 flex-none place-items-center rounded-xl transition-colors hover:bg-white/10"
-                    >
-                      <SubscriptionLogo name={subscription.name} className="!h-8 !w-8 !rounded-[10px]" />
-                      <span className="sr-only">{subscription.name}</span>
-                    </span>
+                    <div key={subscription.id} role="listitem" className="contents">
+                      <button
+                        type="button"
+                        title={`${subscription.name} — click to delete`}
+                        aria-label={`Delete ${subscription.name}`}
+                        aria-haspopup="dialog"
+                        onClick={() => setDeleteTarget(subscription)}
+                        className="group relative grid h-9 w-9 flex-none place-items-center rounded-xl transition-colors hover:bg-white/10"
+                      >
+                        <SubscriptionLogo name={subscription.name} className="!h-8 !w-8 !rounded-[10px]" />
+                        <span aria-hidden="true" className="absolute inset-0 grid place-items-center rounded-xl bg-black/60 text-white opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100">
+                          <Trash2 size={15} />
+                        </span>
+                      </button>
+                    </div>
                   ))}
                 </div>
               )}
@@ -2998,6 +3023,45 @@ export default function CorbelDashboard({
         <OrderSheet order={orders.find((o) => o.id === openOrder) ?? null} onClose={() => setOpenOrder(null)} onAdvance={advance} />
 
         <CorbelAddSubscriptionModal open={addOpen} onClose={closeAdd} triggerRef={addBtnRef} onSave={handleSaveSubscription} intro="never" />
+
+        {/* delete a subscription: a small confirmation */}
+        <AnimatePresence>
+          {deleteTarget && (
+            <motion.div
+              key="delete-subscription"
+              className="fixed inset-0 z-[95] grid place-items-center bg-black/40 p-4"
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0, transition: { duration: 0.15 } }}
+              onClick={() => { if (!deleting) setDeleteTarget(null); }}
+              onKeyDown={(e) => { if (e.key === "Escape" && !deleting) setDeleteTarget(null); }}
+            >
+              <div
+                role="alertdialog"
+                aria-modal="true"
+                aria-labelledby="delete-sub-title"
+                aria-describedby="delete-sub-desc"
+                className="cb-float w-full max-w-[360px] rounded-[22px] p-5"
+                onClick={(e) => e.stopPropagation()}
+              >
+                <div className="flex items-center gap-3">
+                  <SubscriptionLogo name={deleteTarget.name} className="h-10 w-10 shrink-0 rounded-[12px]" />
+                  <h2 id="delete-sub-title" className="min-w-0 truncate text-[15px] font-semibold">Delete {deleteTarget.name}?</h2>
+                </div>
+                <p id="delete-sub-desc" className="cb-muted mt-3 text-[13px] leading-relaxed">
+                  This subscription will be removed from your account. You can add it again later.
+                </p>
+                <div className="mt-5 flex justify-end gap-2">
+                  <button type="button" autoFocus className="cb-btn cb-btn-sm" disabled={deleting} onClick={() => setDeleteTarget(null)}>Cancel</button>
+                  <button type="button" className="cb-btn cb-btn-ink cb-btn-sm" disabled={deleting} onClick={handleDeleteSubscription}>
+                    {deleting ? <LoaderCircle size={14} className="animate-spin" aria-hidden="true" /> : <Trash2 size={14} aria-hidden="true" />}
+                    Delete
+                  </button>
+                </div>
+              </div>
+            </motion.div>
+          )}
+        </AnimatePresence>
 
         {/* toasts */}
         <div className="pointer-events-none fixed inset-x-3 bottom-[92px] z-[90] grid justify-items-center gap-2 lg:bottom-[18px]" role="status" aria-live="polite">
