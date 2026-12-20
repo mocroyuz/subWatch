@@ -9,6 +9,7 @@ export interface AuthService {
   signInWithGoogle(): Promise<void>
   requestPasswordReset(email: string): Promise<void>
   updatePassword(password: string): Promise<void>
+  updateProfile(input: { firstName: string; lastName: string; email: string }): Promise<{ user: User; emailChangeRequested: boolean }>
   updateAvatar?(file: File): Promise<User>
   logout(): Promise<void>
 }
@@ -21,10 +22,16 @@ function mapUser(user: {
   const metadataName = user.user_metadata?.full_name ?? user.user_metadata?.name
   const email = user.email ?? ''
   const fallbackName = email.split('@')[0]?.replace(/[._-]+/g, ' ') ?? 'SubWatch user'
+  const name = typeof metadataName === 'string' && metadataName.trim() ? metadataName.trim() : fallbackName
+  const nameParts = name.split(/\\s+/).filter(Boolean)
+  const firstName = user.user_metadata?.first_name
+  const lastName = user.user_metadata?.last_name
 
   return {
     id: user.id,
-    name: typeof metadataName === 'string' && metadataName.trim() ? metadataName : fallbackName,
+    name,
+    firstName: typeof firstName === 'string' ? firstName : nameParts[0] ?? '',
+    lastName: typeof lastName === 'string' ? lastName : nameParts.slice(1).join(' '),
     email,
     avatarUrl: typeof user.user_metadata?.avatar_url === "string" ? user.user_metadata.avatar_url : typeof user.user_metadata?.picture === "string" ? user.user_metadata.picture : undefined,
   }
@@ -90,6 +97,38 @@ export const supabaseAuthService: AuthService = {
 
     const { error } = await supabase.auth.updateUser({ password })
     if (error) throw error
+  },
+
+  async updateProfile({ firstName, lastName, email }) {
+    const cleanFirstName = firstName.trim()
+    const cleanLastName = lastName.trim()
+    const cleanEmail = email.trim().toLowerCase()
+
+    if (!cleanFirstName) throw new Error('Enter your first name.')
+    if (!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(cleanEmail)) {
+      throw new Error('Enter a valid email address.')
+    }
+
+    const { data: currentData, error: currentError } = await supabase.auth.getUser()
+    if (currentError) throw currentError
+    if (!currentData.user) throw new Error('You must be signed in to update your profile.')
+
+    const currentEmail = (currentData.user.email ?? '').trim().toLowerCase()
+    const emailChanged = cleanEmail !== currentEmail
+    const fullName = [cleanFirstName, cleanLastName].filter(Boolean).join(' ')
+    const { data, error } = await supabase.auth.updateUser({
+      ...(emailChanged ? { email: cleanEmail } : {}),
+      data: {
+        first_name: cleanFirstName,
+        last_name: cleanLastName,
+        full_name: fullName,
+      },
+    })
+    if (error) throw error
+    if (!data.user) throw new Error('Your profile could not be refreshed. Please try again.')
+
+    const emailChangeRequested = emailChanged && (data.user.email ?? '').trim().toLowerCase() !== cleanEmail
+    return { user: mapUser(data.user), emailChangeRequested }
   },
 
   async updateAvatar(file) {
