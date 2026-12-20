@@ -1468,12 +1468,13 @@ function ThemePicker({ value, onChange }: { value: CorbelTheme; onChange: (t: Co
   );
 }
 
-function SettingsView({ theme, onTheme, user, toast, onAvatarChange }: {
+function SettingsView({ theme, onTheme, user, toast, onAvatarChange, onProfileSave }: {
   theme: CorbelTheme;
   onTheme: (t: CorbelTheme, el?: HTMLElement | null) => void;
-  user: { name: string; email: string; avatarUrl?: string } | null;
+  user: { id: string; name: string; firstName?: string; lastName?: string; email: string; avatarUrl?: string } | null;
   toast: (t: string) => void;
   onAvatarChange: (file: File) => Promise<unknown>;
+  onProfileSave: (input: { firstName: string; lastName: string; email: string }) => Promise<{ emailChangeRequested: boolean }>;
 }) {
   const seed = useCallback((): SetDraft => ({
     notify: { orders: true, stock: true, messages: true, weekly: true, marketing: false },
@@ -1484,9 +1485,36 @@ function SettingsView({ theme, onTheme, user, toast, onAvatarChange }: {
   const displayName = user?.name?.trim() || "SubWatch user";
   const displayEmail = user?.email?.trim() || "—";
   const initials = initialsOf(displayName) || "U";
+  const [profileDraft, setProfileDraft] = useState(() => {
+    const parts = displayName.split(/\\s+/).filter(Boolean);
+    return {
+      firstName: user?.firstName ?? parts[0] ?? "",
+      lastName: user?.lastName ?? parts.slice(1).join(" "),
+      email: user?.email ?? "",
+    };
+  });
+  const [savedProfile, setSavedProfile] = useState(profileDraft);
+  const [profileSaving, setProfileSaving] = useState(false);
+  const [emailNotice, setEmailNotice] = useState<string | null>(null);
+  const profileDirty =
+    profileDraft.firstName.trim() !== savedProfile.firstName.trim() ||
+    profileDraft.lastName.trim() !== savedProfile.lastName.trim() ||
+    profileDraft.email.trim().toLowerCase() !== savedProfile.email.trim().toLowerCase();
   const avatarInputRef = useRef<HTMLInputElement>(null);
   const [avatarPreview, setAvatarPreview] = useState<string | null>(null);
   const [avatarSaving, setAvatarSaving] = useState(false);
+
+  useEffect(() => {
+    const parts = (user?.name ?? "").trim().split(/\\s+/).filter(Boolean);
+    const nextProfile = {
+      firstName: user?.firstName ?? parts[0] ?? "",
+      lastName: user?.lastName ?? parts.slice(1).join(" "),
+      email: user?.email ?? "",
+    };
+    setProfileDraft(nextProfile);
+    setSavedProfile(nextProfile);
+    setEmailNotice(null);
+  }, [user?.id]);
 
   useEffect(() => {
     if (!avatarPreview) return;
@@ -1522,6 +1550,33 @@ function SettingsView({ theme, onTheme, user, toast, onAvatarChange }: {
     }
   };
 
+  const saveProfile = async () => {
+    if (profileSaving) return;
+    const nextProfile = {
+      firstName: profileDraft.firstName.trim(),
+      lastName: profileDraft.lastName.trim(),
+      email: profileDraft.email.trim(),
+    };
+    setProfileSaving(true);
+    setEmailNotice(null);
+    try {
+      const result = await onProfileSave(nextProfile);
+      setProfileDraft(nextProfile);
+      setSavedProfile(nextProfile);
+      if (result.emailChangeRequested) {
+        setEmailNotice("Your name is saved. Check your current and new email inboxes for Supabase confirmation messages. The new address becomes active after confirmation.");
+        toast("Profile saved. Confirm your new email address.");
+      } else {
+        setEmailNotice("Your profile changes are saved to your SubWatch account.");
+        toast("Profile updated");
+      }
+    } catch (error) {
+      toast(error instanceof Error ? error.message : "Could not save your profile.");
+    } finally {
+      setProfileSaving(false);
+    }
+  };
+
   const set = <K extends keyof SetDraft>(k: K, v: SetDraft[K]) => setDraft((d) => ({ ...d, [k]: v }));
 
   const save = () => {
@@ -1550,7 +1605,7 @@ function SettingsView({ theme, onTheme, user, toast, onAvatarChange }: {
                 </span>
                 <div className="min-w-0 pt-0.5">
                   <h2 id="settings-profile" className="text-[16px] font-semibold tracking-[-.02em]">Profile</h2>
-                  <p className="cb-faint mt-0.5 text-[12.5px]">Your details from your signed-in SubWatch account.</p>
+                  <p className="cb-faint mt-0.5 text-[12.5px]">Update the personal details linked to your SubWatch account.</p>
                 </div>
               </header>
 
@@ -1594,37 +1649,62 @@ function SettingsView({ theme, onTheme, user, toast, onAvatarChange }: {
                 </div>
               </div>
 
-              <form className="mt-6 grid max-w-[720px] grid-cols-1 gap-4 sm:grid-cols-2" onSubmit={(event) => event.preventDefault()}>
-                <Stack label="Full name" hint="From your SubWatch account profile.">
+              <form
+                className="mt-6 grid max-w-[720px] grid-cols-1 gap-4 sm:grid-cols-2"
+                onSubmit={(event) => { event.preventDefault(); void saveProfile(); }}
+              >
+                <Stack label="First name" hint="Your first name on your account.">
                   <input
                     type="text"
-                    name="full-name"
-                    autoComplete="name"
-                    value={displayName}
-                    readOnly
-                    aria-label="Full name"
-                    className="cb-input cursor-default"
+                    name="first-name"
+                    autoComplete="given-name"
+                    value={profileDraft.firstName}
+                    onChange={(event) => setProfileDraft((current) => ({ ...current, firstName: event.target.value }))}
+                    required
+                    className="cb-input w-full"
                   />
                 </Stack>
 
-                <Stack label="Email address" hint="The email address linked to your account.">
+                <Stack label="Last name" hint="Your family name.">
                   <input
-                    type="email"
-                    name="email"
-                    autoComplete="email"
-                    value={displayEmail === "—" ? "" : displayEmail}
-                    placeholder="No email available"
-                    readOnly
-                    aria-label="Email address"
-                    className="cb-input cursor-default"
+                    type="text"
+                    name="last-name"
+                    autoComplete="family-name"
+                    value={profileDraft.lastName}
+                    onChange={(event) => setProfileDraft((current) => ({ ...current, lastName: event.target.value }))}
+                    className="cb-input w-full"
                   />
                 </Stack>
-              </form>
 
-              <p className="cb-faint mt-4 flex items-center gap-2 text-[11.5px]">
-                <Lock size={13} aria-hidden="true" />
-                These details are managed by your sign-in account.
-              </p>
+                <div className="sm:col-span-2">
+                  <Stack label="Email address" hint="Supabase may ask you to confirm an email change before it becomes active.">
+                    <input
+                      type="email"
+                      name="email"
+                      autoComplete="email"
+                      value={profileDraft.email}
+                      onChange={(event) => setProfileDraft((current) => ({ ...current, email: event.target.value }))}
+                      required
+                      className="cb-input w-full"
+                    />
+                  </Stack>
+                </div>
+
+                <div className="sm:col-span-2 flex flex-wrap items-center justify-between gap-3 pt-1">
+                  <p className="cb-faint text-[11.5px]" aria-live="polite">
+                    {profileDirty ? "You have unsaved profile changes." : "Your profile is up to date."}
+                  </p>
+                  <button
+                    type="submit"
+                    className="cb-btn cb-btn-ink disabled:cursor-not-allowed disabled:opacity-40"
+                    disabled={!profileDirty || profileSaving}
+                  >
+                    {profileSaving ? <LoaderCircle size={14} className="mr-1 animate-spin" aria-hidden="true" /> : <Check size={14} className="mr-1" aria-hidden="true" />}
+                    {profileSaving ? "Saving..." : "Save profile"}
+                  </button>
+                </div>
+              </form>
+              {emailNotice && <p className="cb-faint mt-3 max-w-[720px] text-[12px]" role="status">{emailNotice}</p>}
             </section>
 
             <div aria-hidden="true" className="h-px bg-[var(--cb-line)]" />
@@ -2458,7 +2538,7 @@ export default function CorbelDashboard({
   const navigate = useNavigate();
   const location = useLocation();
   const onSettingsPath = /\/app\/settings\/?$/.test(location.pathname);
-  const { user, logout, updateAvatar } = useAuth();
+  const { user, logout, updateAvatar, updateProfile } = useAuth();
   const rootRef = useRef<HTMLDivElement>(null);
   const mainRef = useRef<HTMLElement>(null);
   const [theme, setTheme] = useState<CorbelTheme>(() => {
@@ -2801,6 +2881,7 @@ export default function CorbelDashboard({
                     user={user}
                     toast={toast}
                     onAvatarChange={updateAvatar}
+                    onProfileSave={updateProfile}
                   />
                 )}
                 {isFull(view) && <LockedView id={view} />}
