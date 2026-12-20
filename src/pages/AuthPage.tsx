@@ -77,14 +77,25 @@ export function AuthPage({ mode }: { mode: Mode }) {
     if (Object.keys(found).length > 0) return
 
     setSubmitting(true)
+    setNotice(null)
     try {
       if (mode === 'login') {
         await login({ email: form.email.trim(), password: form.password, remember: form.remember })
         navigate(redirectTo, { replace: true })
       } else {
-        await signup({ name: form.name.trim(), email: form.email.trim(), password: form.password })
-        navigate('/app', { replace: true })
+        const createdUser = await signup({
+          name: form.name.trim(),
+          email: form.email.trim(),
+          password: form.password,
+        })
+        if (createdUser) {
+          navigate('/app', { replace: true })
+        } else {
+          setNotice('Account created. Check your email and confirm your address before logging in.')
+        }
       }
+    } catch (error) {
+      setNotice(error instanceof Error ? error.message : 'Something went wrong. Please try again.')
     } finally {
       setSubmitting(false)
     }
