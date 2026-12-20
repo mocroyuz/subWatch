@@ -1146,54 +1146,89 @@ function AlternativePanel({ onAdd }: { onAdd: () => void }) {
       className="cb-ocean col-span-12 flex flex-col p-5 max-sm:p-4 @[1100px]:col-span-4"
       label="Alternative"
     >
-      <header className="mb-4 flex min-h-8 items-center justify-between gap-3">
-        <div>
-          <h2 className="flex items-center gap-1.5 text-[15px] font-semibold">
-            Alternative <InfoDot text="Suggestions are based on the subscriptions you have added." />
-          </h2>
-          <p className="cb-muted mt-1 text-[12px]">Services you could consider instead</p>
+      <header className="mb-5 flex items-center justify-between gap-3">
+        <div className="flex min-w-0 items-center gap-3">
+          <span className="grid h-10 w-10 shrink-0 place-items-center rounded-[13px] bg-white/10 text-white ring-1 ring-white/10">
+            <Zap size={17} aria-hidden="true" />
+          </span>
+          <div className="min-w-0">
+            <h2 className="flex items-center gap-1.5 text-[15px] font-semibold">
+              Alternative <InfoDot text="Suggestions are based only on the subscriptions you have added." />
+            </h2>
+            <p className="mt-1 text-[11.5px] text-white/65">Find a better fit for your services</p>
+          </div>
         </div>
-        {recommendations.length > 0 && <span className="cb-faint text-[11px]">For your subscriptions</span>}
+        {recommendations.length > 0 && (
+          <span className="shrink-0 rounded-full bg-white/10 px-2.5 py-1.5 text-[10px] font-semibold tracking-wide text-white/85">
+            {recommendations.length} {recommendations.length === 1 ? "MATCH" : "MATCHES"}
+          </span>
+        )}
       </header>
 
       {recommendations.length > 0 ? (
-        <div className="grid gap-3">
-          {recommendations.map((item) => (
-            <div key={`${item.current}-${item.alternative}`} className="flex min-w-0 items-center gap-2.5 rounded-[15px] border border-[var(--cb-line)] bg-[var(--cb-well)]/55 p-3">
-              <div className="flex min-w-0 flex-1 items-center gap-2.5">
-                <SubscriptionLogo name={item.current} className="h-9 w-9 shrink-0 rounded-[10px]" />
-                <div className="min-w-0">
-                  <p className="truncate text-[12px] font-semibold">{item.current}</p>
-                  <p className="cb-faint text-[10.5px]">Currently added</p>
+        <>
+          <div className="mb-2 flex items-center justify-between px-1">
+            <span className="text-[9.5px] font-semibold uppercase tracking-[.13em] text-white/45">Personalized suggestions</span>
+            <span className="text-[9.5px] text-white/45">Based on your list</span>
+          </div>
+          <div className="grid gap-2.5">
+            {recommendations.map((item, index) => (
+              <motion.article
+                key={`${item.current}-${item.alternative}`}
+                className="rounded-[16px] border border-white/10 bg-white/[.055] p-3.5 transition-colors duration-200 hover:bg-white/[.085]"
+                initial={{ opacity: 0, y: 8 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.4, delay: index * 0.07 }}
+              >
+                <div className="grid grid-cols-[minmax(0,1fr)_26px_minmax(0,1fr)] items-center gap-2.5">
+                  <div className="min-w-0">
+                    <p className="mb-2 text-[9px] font-semibold uppercase tracking-[.12em] text-white/45">You use</p>
+                    <div className="flex min-w-0 items-center gap-2">
+                      <SubscriptionLogo name={item.current} className="h-9 w-9 shrink-0 rounded-[10px]" />
+                      <p className="min-w-0 truncate text-[12px] font-semibold text-white">{item.current}</p>
+                    </div>
+                  </div>
+                  <span className="mt-4 grid h-7 w-7 place-items-center rounded-full bg-white/10 text-white/75" aria-hidden="true">
+                    <ArrowRight size={14} />
+                  </span>
+                  <div className="min-w-0">
+                    <p className="mb-2 text-[9px] font-semibold uppercase tracking-[.12em] text-[#a9e3ca]">Try instead</p>
+                    <div className="flex min-w-0 items-center gap-2">
+                      <SubscriptionLogo name={item.alternative} className="h-9 w-9 shrink-0 rounded-[10px]" />
+                      <p className="min-w-0 truncate text-[12px] font-semibold text-white">{item.alternative}</p>
+                    </div>
+                  </div>
                 </div>
-              </div>
-              <ArrowRight size={15} className="cb-muted shrink-0" aria-hidden="true" />
-              <div className="flex min-w-0 flex-1 items-center gap-2.5">
-                <SubscriptionLogo name={item.alternative} className="h-9 w-9 shrink-0 rounded-[10px]" />
-                <div className="min-w-0">
-                  <p className="truncate text-[12px] font-semibold">{item.alternative}</p>
-                  <p className="cb-faint line-clamp-2 text-[10.5px]">{item.note}</p>
-                </div>
-              </div>
-            </div>
-          ))}
-        </div>
+                <p className="mt-3 border-t border-white/10 pt-2.5 text-[10.5px] leading-relaxed text-white/65">{item.note}</p>
+              </motion.article>
+            ))}
+          </div>
+          <p className="mt-3 text-[10px] leading-relaxed text-white/40">Compare features and pricing before making a switch.</p>
+        </>
       ) : subscriptions.length === 0 ? (
-        <div className="flex flex-1 flex-col items-start justify-center gap-3 py-4">
-          <p className="cb-muted max-w-[290px] text-[13px] leading-relaxed">
-            Add a subscription to get alternatives based on the services you actually use.
+        <div className="flex flex-1 flex-col items-center justify-center rounded-[18px] border border-dashed border-white/20 bg-white/[.035] px-5 py-7 text-center">
+          <span className="mb-3 grid h-12 w-12 place-items-center rounded-[15px] bg-white/10 text-white/85">
+            <Plus size={20} aria-hidden="true" />
+          </span>
+          <h3 className="text-[14px] font-semibold text-white">Discover better alternatives</h3>
+          <p className="cb-muted mt-2 max-w-[250px] text-[12px] leading-relaxed">
+            Add your subscriptions to get suggestions tailored to the services you actually use.
           </p>
-          <button type="button" onClick={onAdd} className="cb-btn cb-btn-ink inline-flex items-center gap-2">
-            <Plus size={15} aria-hidden="true" /> Connect a subscription
+          <button type="button" onClick={onAdd} className="cb-btn cb-btn-ink mt-4 inline-flex items-center gap-2">
+            Connect a subscription <ArrowRight size={14} aria-hidden="true" />
           </button>
         </div>
       ) : (
-        <div className="flex flex-1 flex-col items-start justify-center gap-3 py-4">
-          <p className="cb-muted max-w-[290px] text-[13px] leading-relaxed">
-            No alternatives found for your current subscriptions yet.
+        <div className="flex flex-1 flex-col items-center justify-center rounded-[18px] border border-dashed border-white/20 bg-white/[.035] px-5 py-7 text-center">
+          <span className="mb-3 grid h-12 w-12 place-items-center rounded-[15px] bg-white/10 text-white/85">
+            <Info size={19} aria-hidden="true" />
+          </span>
+          <h3 className="text-[14px] font-semibold text-white">No match just yet</h3>
+          <p className="cb-muted mt-2 max-w-[250px] text-[12px] leading-relaxed">
+            We couldn't find a suggested alternative for your current subscriptions.
           </p>
-          <button type="button" onClick={onAdd} className="cb-btn inline-flex items-center gap-2">
-            <Plus size={15} aria-hidden="true" /> Add a subscription
+          <button type="button" onClick={onAdd} className="cb-btn mt-4 inline-flex items-center gap-2">
+            Add a subscription <Plus size={14} aria-hidden="true" />
           </button>
         </div>
       )}
