@@ -1397,7 +1397,7 @@ function Switch({ on, onChange, label }: { on: boolean; onChange: (v: boolean) =
       aria-checked={on}
       aria-label={label}
       onClick={() => onChange(!on)}
-      className={\`relative inline-flex h-7 w-12 flex-none items-center rounded-full p-[3px] transition-colors duration-300 \${on ? "bg-[var(--cb-accent)]" : "bg-[var(--cb-line-2)]"}\`}
+      className={`relative inline-flex h-7 w-12 flex-none items-center rounded-full p-[3px] transition-colors duration-300 ${on ? "bg-[var(--cb-accent)]" : "bg-[var(--cb-line-2)]"}`}
     >
       <motion.span
         aria-hidden="true"
@@ -1462,10 +1462,10 @@ function ThemePicker({ value, onChange }: { value: CorbelTheme; onChange: (t: Co
             tabIndex={on ? 0 : -1}
             onClick={() => onChange(t.id)}
             onKeyDown={onKey(i)}
-            className={\`group grid gap-3.5 rounded-[22px] bg-[var(--cb-float)] p-3 text-left transition-[box-shadow,transform] duration-300 hover:-translate-y-0.5 \${on ? "shadow-[inset_0_0_0_2px_var(--cb-accent),0_18px_34px_-18px_rgba(0,0,0,.45)]" : "shadow-[inset_0_0_0_1px_var(--cb-line-2),0_10px_24px_-18px_rgba(0,0,0,.3)] hover:shadow-[inset_0_0_0_1px_var(--cb-accent),0_16px_30px_-18px_rgba(0,0,0,.4)]"}\`}
+            className={`group grid gap-3.5 rounded-[22px] bg-[var(--cb-float)] p-3 text-left transition-[box-shadow,transform] duration-300 hover:-translate-y-0.5 ${on ? "shadow-[inset_0_0_0_2px_var(--cb-accent),0_18px_34px_-18px_rgba(0,0,0,.45)]" : "shadow-[inset_0_0_0_1px_var(--cb-line-2),0_10px_24px_-18px_rgba(0,0,0,.3)] hover:shadow-[inset_0_0_0_1px_var(--cb-accent),0_16px_30px_-18px_rgba(0,0,0,.4)]"}`}
           >
-            <span aria-hidden="true" className="relative flex h-[132px] overflow-hidden rounded-[15px]" style={{ background: c.bg, boxShadow: \`inset 0 0 0 1px \${c.line}\` }}>
-              <span className="grid w-[27%] flex-none content-start gap-2 p-3" style={{ background: c.side, boxShadow: \`inset -1px 0 0 \${c.line}\` }}>
+            <span aria-hidden="true" className="relative flex h-[132px] overflow-hidden rounded-[15px]" style={{ background: c.bg, boxShadow: `inset 0 0 0 1px ${c.line}` }}>
+              <span className="grid w-[27%] flex-none content-start gap-2 p-3" style={{ background: c.side, boxShadow: `inset -1px 0 0 ${c.line}` }}>
                 <span className="mb-1 flex items-center gap-1.5"><i className="size-3.5 rounded-[5px]" style={{ background: c.dot }} /><i className="h-1.5 w-8 rounded-full" style={{ background: c.bar }} /></span>
                 <i className="h-2 w-full rounded-full" style={{ background: c.bar }} />
                 <i className="h-2 w-4/5 rounded-full" style={{ background: c.barSoft }} />
@@ -1476,7 +1476,7 @@ function ThemePicker({ value, onChange }: { value: CorbelTheme; onChange: (t: Co
                 <i className="h-3 w-1/2 rounded-full" style={{ background: c.bar }} />
                 <span className="grid grid-cols-3 gap-2">
                   {[0, 1, 2].map((n) => (
-                    <i key={n} className="grid h-10 content-center gap-1.5 rounded-[9px] px-2" style={{ background: c.card, boxShadow: \`inset 0 0 0 1px \${c.line}, 0 2px 4px -2px rgba(0,0,0,.2)\` }}>
+                    <i key={n} className="grid h-10 content-center gap-1.5 rounded-[9px] px-2" style={{ background: c.card, boxShadow: `inset 0 0 0 1px ${c.line}, 0 2px 4px -2px rgba(0,0,0,.2)` }}>
                       <b className="block h-1 w-2/3 rounded-full" style={{ background: c.barSoft }} />
                       <b className="block h-2 w-1/2 rounded-full" style={{ background: c.bar }} />
                     </i>
@@ -1504,7 +1504,7 @@ function ThemePicker({ value, onChange }: { value: CorbelTheme; onChange: (t: Co
                 <b className="text-[15px] font-semibold text-[var(--cb-text)]">{t.label}</b>
                 <small className="cb-faint text-[12.5px] font-medium">{t.desc}</small>
               </span>
-              <span className={\`flex-none rounded-full px-2.5 py-1 text-[11px] font-bold transition-opacity duration-300 \${on ? "bg-[var(--cb-accent-soft)] text-[var(--cb-accent)] opacity-100" : "opacity-0"}\`}>Active</span>
+              <span className={`flex-none rounded-full px-2.5 py-1 text-[11px] font-bold transition-opacity duration-300 ${on ? "bg-[var(--cb-accent-soft)] text-[var(--cb-accent)] opacity-100" : "opacity-0"}`}>Active</span>
             </span>
           </button>
         );
