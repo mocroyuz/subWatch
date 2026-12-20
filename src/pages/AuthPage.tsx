@@ -124,8 +124,8 @@ export function AuthPage({ mode }: { mode: Mode }) {
   }
 
   return (
-    <main className="min-h-screen bg-black p-2 sm:p-3 lg:p-4">
-      <div className="mx-auto grid min-h-[calc(100vh-1.5rem)] w-full max-w-[1200px] grid-cols-1 overflow-hidden rounded-[20px] bg-black md:grid-cols-[1.08fr_0.92fr]">
+    <main className="min-h-screen bg-black p-2 sm:p-2.5 lg:p-3">
+      <div className="grid min-h-[calc(100vh-1.5rem)] w-full grid-cols-1 overflow-hidden rounded-[16px] bg-black md:grid-cols-[1fr_1fr]">
         <AuthHeroPanel mode={mode} />
 
         <section className="flex items-center justify-center px-4 py-8 sm:px-6 lg:px-8">
