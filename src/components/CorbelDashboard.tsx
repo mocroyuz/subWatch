@@ -36,6 +36,8 @@ import {
   ArrowRight,
   ArrowUp,
   Bell,
+  Camera,
+  LoaderCircle,
   ChartColumn,
   Check,
   CircleHelp,
@@ -1501,11 +1503,12 @@ function ThemePicker({ value, onChange }: { value: CorbelTheme; onChange: (t: Co
   );
 }
 
-function SettingsView({ theme, onTheme, user, toast }: {
+function SettingsView({ theme, onTheme, user, toast, onAvatarChange }: {
   theme: CorbelTheme;
   onTheme: (t: CorbelTheme, el?: HTMLElement | null) => void;
   user: { name: string; email: string; avatarUrl?: string } | null;
   toast: (t: string) => void;
+  onAvatarChange: (file: File) => Promise<unknown>;
 }) {
   const seed = useCallback((): SetDraft => ({
     notify: { orders: true, stock: true, messages: true, weekly: true, marketing: false },
@@ -1516,6 +1519,44 @@ function SettingsView({ theme, onTheme, user, toast }: {
   const displayName = user?.name?.trim() || "SubWatch user";
   const displayEmail = user?.email?.trim() || "—";
   const initials = initialsOf(displayName) || "U";
+  const avatarInputRef = useRef<HTMLInputElement>(null);
+  const [avatarPreview, setAvatarPreview] = useState<string | null>(null);
+  const [avatarSaving, setAvatarSaving] = useState(false);
+
+  useEffect(() => {
+    if (!avatarPreview) return;
+    return () => URL.revokeObjectURL(avatarPreview);
+  }, [avatarPreview]);
+
+  const handleAvatarChange = async (file: File | undefined) => {
+    if (!file) return;
+    const validTypes = ["image/jpeg", "image/png", "image/webp"];
+    if (!validTypes.includes(file.type)) {
+      toast("Choose a JPG, PNG or WebP image");
+      if (avatarInputRef.current) avatarInputRef.current.value = "";
+      return;
+    }
+    if (file.size > 5 * 1024 * 1024) {
+      toast("Profile photos must be 5 MB or less");
+      if (avatarInputRef.current) avatarInputRef.current.value = "";
+      return;
+    }
+
+    setAvatarPreview(URL.createObjectURL(file));
+    setAvatarSaving(true);
+    try {
+      await onAvatarChange(file);
+      setAvatarPreview(null);
+      toast("Profile photo updated");
+    } catch (error) {
+      setAvatarPreview(null);
+      toast(error instanceof Error ? error.message : "Could not update profile photo");
+    } finally {
+      setAvatarSaving(false);
+      if (avatarInputRef.current) avatarInputRef.current.value = "";
+    }
+  };
+
   const set = <K extends keyof SetDraft>(k: K, v: SetDraft[K]) => setDraft((d) => ({ ...d, [k]: v }));
 
   const save = () => {
@@ -1552,14 +1593,41 @@ function SettingsView({ theme, onTheme, user, toast }: {
 
               <div className="mt-5 flex flex-wrap items-center gap-4">
                 <span className="relative grid size-[68px] flex-none place-items-center overflow-hidden rounded-full bg-[var(--cb-pill)] text-[16px] font-bold tracking-[-.03em] text-[var(--cb-on-pill)] shadow-[0_5px_16px_-9px_rgba(0,0,0,.4)]">
-                  {user?.avatarUrl ? (
-                    <img src={user.avatarUrl} alt={`Profile photo of ${displayName}`} referrerPolicy="no-referrer" className="h-full w-full object-cover" />
+                  {avatarPreview || user?.avatarUrl ? (
+                    <img
+                      src={avatarPreview ?? user?.avatarUrl ?? ""}
+                      alt={`Profile photo of ${displayName}`}
+                      referrerPolicy="no-referrer"
+                      className="h-full w-full object-cover"
+                    />
                   ) : initials}
+                  {avatarSaving && (
+                    <span className="absolute inset-0 grid place-items-center bg-black/45 text-white">
+                      <LoaderCircle size={20} className="animate-spin" aria-label="Uploading photo" />
+                    </span>
+                  )}
                 </span>
-                <div className="grid min-w-0 gap-1">
+                <div className="grid min-w-0 justify-items-start gap-1.5">
                   <span className="text-[13px] font-semibold">{displayName}</span>
                   <span className="cb-faint break-all text-[12px]">{displayEmail}</span>
-                  <span className="cb-faint text-[11px]">Profile photo from your connected account</span>
+                  <input
+                    ref={avatarInputRef}
+                    type="file"
+                    accept="image/jpeg,image/png,image/webp"
+                    className="sr-only"
+                    aria-label="Choose a profile photo"
+                    onChange={(event) => void handleAvatarChange(event.target.files?.[0])}
+                  />
+                  <button
+                    type="button"
+                    className="cb-btn cb-btn-ghost mt-1"
+                    disabled={avatarSaving}
+                    onClick={() => avatarInputRef.current?.click()}
+                  >
+                    {avatarSaving ? <LoaderCircle size={14} className="mr-1 animate-spin" aria-hidden="true" /> : <Camera size={14} className="mr-1" aria-hidden="true" />}
+                    {avatarSaving ? "Uploading..." : "Change photo"}
+                  </button>
+                  <span className="cb-faint text-[10.5px]">JPG, PNG or WebP · Up to 5 MB</span>
                 </div>
               </div>
 
@@ -2759,6 +2827,7 @@ export default function CorbelDashboard({
                     onTheme={setThemeTo}
                     user={user}
                     toast={toast}
+                    onAvatarChange={updateAvatar}
                   />
                 )}
                 {isFull(view) && <LockedView id={view} />}
