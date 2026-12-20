@@ -1146,105 +1146,96 @@ function AlternativePanel({ onAdd, subscriptions }: { onAdd: () => void; subscri
       className="cb-pane col-span-12 flex flex-col overflow-hidden"
       label="Alternative"
     >
-      <div className="flex flex-wrap items-end justify-between gap-4 px-6 pb-5 pt-6 max-sm:px-4 max-sm:pt-5">
+      <div className="flex flex-wrap items-end justify-between gap-4 px-6 pb-6 pt-6 max-sm:px-4">
         <div className="min-w-0">
-          <p className="cb-faint mb-1 text-[9px] font-semibold uppercase tracking-[.16em]">SubWatch recommendations</p>
-          <h2 className="text-[20px] font-semibold tracking-[-.045em] text-ink">Explore alternatives</h2>
+          <p className="cb-faint mb-1.5 text-[9px] font-semibold uppercase tracking-[.16em]">Discover something else</p>
+          <h2 className="text-[20px] font-semibold tracking-[-.045em] text-ink">Alternatives for your apps</h2>
           <p className="cb-muted mt-1.5 max-w-[540px] text-[12px] leading-relaxed">
-            Discover other services that could meet the same needs as your current subscriptions.
+            A service you use, and another app worth considering for the same need.
           </p>
         </div>
         {recommendations.length > 0 ? (
-          <span className="cb-faint inline-flex shrink-0 items-center gap-2 pb-1 text-[11px]">
-            <span className="h-1.5 w-1.5 rounded-full bg-[var(--cb-up)]" aria-hidden="true" />
-            {recommendations.length} {recommendations.length === 1 ? "match found" : "matches found"}
+          <span className="cb-faint shrink-0 pb-1 text-[11px]">
+            {recommendations.length} {recommendations.length === 1 ? "suggestion" : "suggestions"}
           </span>
         ) : null}
       </div>
 
       {recommendations.length > 0 ? (
-        <div className="mx-6 mb-5 overflow-hidden rounded-[16px] border border-[var(--cb-line)] max-sm:mx-4">
-          <div className="hidden grid-cols-[minmax(0,1fr)_32px_minmax(0,1fr)_minmax(190px,1.15fr)] items-center gap-3 bg-[var(--cb-well)] px-4 py-3 md:grid">
-            <span className="cb-faint text-[9px] font-semibold uppercase tracking-[.12em]">Your subscription</span>
-            <span />
-            <span className="cb-faint text-[9px] font-semibold uppercase tracking-[.12em]">Alternative to explore</span>
-            <span className="cb-faint text-[9px] font-semibold uppercase tracking-[.12em]">Why it may fit</span>
-          </div>
+        <div className="mx-6 mb-6 grid grid-cols-1 items-stretch gap-4 md:grid-cols-2 xl:grid-cols-3 max-sm:mx-4">
+          {recommendations.map((item, index) => (
+            <motion.article
+              key={`${item.current.id}-${item.alternative}`}
+              className="group flex min-w-0 flex-col rounded-[20px] border border-[var(--cb-line)] bg-[var(--cb-float)] p-5 transition-all duration-200 hover:-translate-y-0.5 hover:border-[var(--cb-line-strong)] hover:shadow-[0_12px_30px_rgba(0,0,0,0.06)]"
+              initial={{ opacity: 0, y: 8 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.28, delay: index * 0.06 }}
+            >
+              <div className="flex items-center justify-between gap-3">
+                <span className="cb-faint text-[9px] font-semibold uppercase tracking-[.15em]">Alternative suggestion</span>
+                <span className="cb-faint text-[10px] tabular-nums">{String(index + 1).padStart(2, "0")}</span>
+              </div>
 
-          <div className="divide-y divide-[var(--cb-line)]">
-            {recommendations.map((item, index) => (
-              <motion.article
-                key={`${item.current.id}-${item.alternative}`}
-                className="grid grid-cols-1 items-center gap-3 bg-[var(--cb-float)] px-4 py-4 transition-colors duration-200 hover:bg-[var(--cb-surface-2)] sm:grid-cols-[minmax(0,1fr)_28px_minmax(0,1fr)] md:grid-cols-[minmax(0,1fr)_32px_minmax(0,1fr)_minmax(190px,1.15fr)]"
-                initial={{ opacity: 0, y: 5 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.3, delay: index * 0.05 }}
-              >
-                <div className="flex min-w-0 items-center gap-3">
-                  <SubscriptionLogo name={item.current.name} className="h-10 w-10 shrink-0 rounded-[11px]" />
-                  <div className="min-w-0">
-                    <p className="truncate text-[12px] font-semibold text-ink">{item.current.name}</p>
-                    <p className="cb-faint mt-1 truncate text-[10.5px]">
-                      {formatPrice(item.current.amount, item.current.currency)} <span className="opacity-70">/ {billingPeriod[item.current.frequency]}</span>
-                    </p>
-                  </div>
+              <div className="mt-5 flex min-w-0 items-center gap-3">
+                <SubscriptionLogo name={item.current.name} className="h-10 w-10 shrink-0 rounded-[12px]" />
+                <div className="min-w-0 flex-1">
+                  <p className="cb-faint text-[9px] font-medium uppercase tracking-[.1em]">Your current app</p>
+                  <p className="mt-1 truncate text-[13px] font-semibold text-ink">{item.current.name}</p>
+                  <p className="cb-muted mt-0.5 text-[10.5px]">
+                    {formatPrice(item.current.amount, item.current.currency)} / {billingPeriod[item.current.frequency]}
+                  </p>
                 </div>
+              </div>
 
-                <span className="cb-faint hidden h-7 w-7 place-items-center rounded-full bg-[var(--cb-well)] sm:grid" aria-hidden="true">
-                  <ArrowRight size={13} strokeWidth={1.8} />
+              <div className="my-4 flex items-center gap-2.5" aria-hidden="true">
+                <span className="h-px flex-1 bg-[var(--cb-line)]" />
+                <span className="cb-muted grid h-7 w-7 shrink-0 place-items-center rounded-full border border-[var(--cb-line)] bg-[var(--cb-well)]">
+                  <ArrowRight size={13} className="rotate-90" strokeWidth={1.8} />
                 </span>
-                <span className="cb-faint flex items-center gap-2 text-[10px] sm:hidden" aria-hidden="true">
-                  <span className="h-px flex-1 bg-[var(--cb-line)]" />
-                  <ArrowRight size={13} />
-                  <span className="h-px flex-1 bg-[var(--cb-line)]" />
-                </span>
+                <span className="h-px flex-1 bg-[var(--cb-line)]" />
+              </div>
 
-                <div className="flex min-w-0 items-center gap-3">
-                  <SubscriptionLogo name={item.alternative} className="h-10 w-10 shrink-0 rounded-[11px]" />
-                  <div className="min-w-0">
-                    <p className="truncate text-[12px] font-semibold text-ink">{item.alternative}</p>
-                    <p className="cb-faint mt-1 truncate text-[10.5px]">Alternative service</p>
-                  </div>
+              <div className="flex min-w-0 items-center gap-3">
+                <SubscriptionLogo name={item.alternative} className="h-[52px] w-[52px] shrink-0 rounded-[15px]" />
+                <div className="min-w-0">
+                  <p className="cb-faint text-[9px] font-medium uppercase tracking-[.1em]">App to discover</p>
+                  <h3 className="mt-1 truncate text-[17px] font-semibold tracking-[-.035em] text-ink">{item.alternative}</h3>
                 </div>
+              </div>
 
-                <div className="min-w-0 border-t border-[var(--cb-line)] pt-3 sm:col-span-3 md:col-span-1 md:border-l md:border-t-0 md:pl-4 md:pt-0">
-                  <p className="cb-faint mb-1 text-[9px] font-semibold uppercase tracking-[.1em] md:hidden">Why it may fit</p>
-                  <p className="cb-muted text-[11px] leading-[1.55]">{item.note}</p>
-                </div>
-              </motion.article>
-            ))}
-          </div>
+              <p className="cb-muted mt-4 min-h-[44px] text-[11.5px] leading-[1.65]">{item.note}</p>
+
+              <div className="cb-faint mt-5 border-t border-[var(--cb-line)] pt-3 text-[10px] leading-relaxed">
+                Compare features and plans before making a switch.
+              </div>
+            </motion.article>
+          ))}
         </div>
       ) : (
-        <div className="mx-6 mb-5 flex flex-wrap items-center justify-between gap-4 rounded-[16px] border border-[var(--cb-line)] bg-[var(--cb-surface-2)] px-5 py-5 max-sm:mx-4 max-sm:px-4">
-          <div className="flex min-w-0 items-center gap-3.5">
-            <span className="cb-muted grid h-10 w-10 shrink-0 place-items-center rounded-[12px] bg-[var(--cb-well)]">
-              {hasSubscriptions && hasActiveSubscriptions ? <Info size={17} aria-hidden="true" /> : <Plus size={17} aria-hidden="true" />}
-            </span>
-            <div className="min-w-0">
-              <p className="text-[12px] font-semibold text-ink">
-                {!hasSubscriptions ? "Your alternatives start here" : !hasActiveSubscriptions ? "No active subscriptions to compare" : "No matching alternatives yet"}
-              </p>
-              <p className="cb-muted mt-1 max-w-[520px] text-[11px] leading-relaxed">
-                {!hasSubscriptions
-                  ? "Add the subscriptions you already use and we'll find relevant services to compare."
-                  : !hasActiveSubscriptions
-                    ? "Add or reactivate a subscription to get recommendations based on your current services."
-                    : "We couldn't find a suitable match for your active subscriptions right now."}
-              </p>
-            </div>
-          </div>
+        <div className="mx-6 mb-6 flex flex-col items-start rounded-[20px] border border-[var(--cb-line)] bg-[var(--cb-float)] px-5 py-6 max-sm:mx-4">
+          <span className="cb-muted mb-4 grid h-10 w-10 place-items-center rounded-[13px] bg-[var(--cb-well)]">
+            {hasSubscriptions && hasActiveSubscriptions ? <Info size={17} aria-hidden="true" /> : <Plus size={17} aria-hidden="true" />}
+          </span>
+          <p className="text-[14px] font-semibold tracking-[-.02em] text-ink">
+            {!hasSubscriptions ? "Add an app to get alternatives" : !hasActiveSubscriptions ? "No active subscriptions to compare" : "No alternative found for now"}
+          </p>
+          <p className="cb-muted mt-1.5 max-w-[480px] text-[11.5px] leading-relaxed">
+            {!hasSubscriptions
+              ? "Add a subscription and SubWatch will suggest another service that serves a similar purpose."
+              : !hasActiveSubscriptions
+                ? "Activate a subscription to see relevant alternative apps here."
+                : "There is no matching suggestion for your current apps yet."}
+          </p>
           {(!hasSubscriptions || !hasActiveSubscriptions) && (
-            <button type="button" onClick={onAdd} className="cb-btn cb-btn-ink shrink-0">
+            <button type="button" onClick={onAdd} className="cb-btn cb-btn-ink mt-5 shrink-0">
               Add subscription <ArrowRight size={13} aria-hidden="true" />
             </button>
           )}
         </div>
       )}
 
-      <div className="cb-faint flex flex-wrap items-center justify-between gap-2 border-t border-[var(--cb-line)] px-6 py-3 text-[10px] max-sm:px-4">
-        <span>Suggestions are based on your active subscriptions.</span>
-        <span>Pricing may vary by plan and region.</span>
+      <div className="cb-faint border-t border-[var(--cb-line)] px-6 py-3 text-[10px] max-sm:px-4">
+        Recommendations are based on the subscriptions saved in your account.
       </div>
     </Land>
   );
