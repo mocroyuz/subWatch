@@ -306,6 +306,7 @@ const STYLE = `
   --cb-well:rgba(255,255,255,.035);--cb-line:rgba(255,255,255,.065);--cb-line-2:rgba(255,255,255,.11);
   --cb-shadow:0 1px 0 rgba(255,255,255,.025) inset,0 24px 48px -30px rgba(0,0,0,.92);
 }
+.cb{--cb-accent:#10b981;--cb-accent-soft:rgba(16,185,129,.16)}
 @layer components{
 .cb *,.cb *::before,.cb *::after{box-sizing:border-box}
 .cb button{cursor:pointer}
@@ -1415,11 +1416,11 @@ function Switch({ on, onChange, label }: { on: boolean; onChange: (v: boolean) =
       aria-checked={on}
       aria-label={label}
       onClick={() => onChange(!on)}
-      className={`relative inline-flex h-7 w-12 flex-none items-center rounded-full p-[3px] transition-colors duration-300 ${on ? "bg-[var(--cb-pill)]" : "bg-[var(--cb-line-2)]"}`}
+      className={`relative inline-flex h-7 w-12 flex-none items-center rounded-full p-[3px] transition-colors duration-300 ${on ? "bg-[var(--cb-accent)]" : "bg-[var(--cb-line-2)]"}`}
     >
       <motion.span
         aria-hidden="true"
-        className={`block h-[22px] w-[22px] rounded-full shadow-[0_1px_3px_rgba(0,0,0,.2)] ${on ? "bg-[var(--cb-on-pill)]" : "bg-white"}`}
+        className={`block h-[22px] w-[22px] rounded-full shadow-[0_1px_3px_rgba(0,0,0,.2)] bg-white`}
         initial={false}
         animate={{ x: on ? 20 : 0 }}
         transition={{ duration: 0.4, ease: CALM }}
@@ -1479,7 +1480,7 @@ function ThemePicker({ value, onChange }: { value: CorbelTheme; onChange: (t: Co
             tabIndex={on ? 0 : -1}
             onClick={() => onChange(t.id)}
             onKeyDown={onKey(i)}
-            className={`group grid gap-3.5 rounded-[22px] bg-[var(--cb-float)] p-3 text-left transition-[box-shadow,transform] duration-300 hover:-translate-y-0.5 ${on ? "shadow-[inset_0_0_0_2px_var(--cb-text),0_18px_34px_-18px_rgba(0,0,0,.45)]" : "shadow-[inset_0_0_0_1px_var(--cb-line-2),0_10px_24px_-18px_rgba(0,0,0,.3)] hover:shadow-[inset_0_0_0_1px_var(--cb-text),0_16px_30px_-18px_rgba(0,0,0,.4)]"}`}
+            className={`group grid gap-3.5 rounded-[22px] bg-[var(--cb-float)] p-3 text-left transition-[box-shadow,transform] duration-300 hover:-translate-y-0.5 ${on ? "shadow-[inset_0_0_0_2px_var(--cb-accent),0_18px_34px_-18px_rgba(0,0,0,.45)]" : "shadow-[inset_0_0_0_1px_var(--cb-line-2),0_10px_24px_-18px_rgba(0,0,0,.3)] hover:shadow-[inset_0_0_0_1px_var(--cb-accent),0_16px_30px_-18px_rgba(0,0,0,.4)]"}`}
           >
             <span aria-hidden="true" className="relative flex h-[132px] overflow-hidden rounded-[15px]" style={{ background: c.bg, boxShadow: `inset 0 0 0 1px ${c.line}` }}>
               <span className="grid w-[27%] flex-none content-start gap-2 p-3" style={{ background: c.side, boxShadow: `inset -1px 0 0 ${c.line}` }}>
@@ -1505,7 +1506,7 @@ function ThemePicker({ value, onChange }: { value: CorbelTheme; onChange: (t: Co
               <AnimatePresence initial={false}>
                 {on && (
                   <motion.span
-                    className="absolute right-3 top-3 grid size-7 place-items-center rounded-full bg-[#10b981] text-white shadow-[0_0_0_3px_rgba(255,255,255,.9),0_4px_10px_rgba(0,0,0,.3)]"
+                    className="absolute right-3 top-3 grid size-7 place-items-center rounded-full bg-[var(--cb-accent)] text-white shadow-[0_0_0_3px_rgba(255,255,255,.9),0_4px_10px_rgba(0,0,0,.3)]"
                     initial={{ opacity: 0, scale: 0.6 }}
                     animate={{ opacity: 1, scale: 1 }}
                     exit={{ opacity: 0, scale: 0.6 }}
@@ -1521,7 +1522,7 @@ function ThemePicker({ value, onChange }: { value: CorbelTheme; onChange: (t: Co
                 <b className="text-[15px] font-semibold text-[var(--cb-text)]">{t.label}</b>
                 <small className="cb-faint text-[12.5px] font-medium">{t.desc}</small>
               </span>
-              <span className={`flex-none rounded-full px-2.5 py-1 text-[11px] font-bold transition-opacity duration-300 ${on ? "bg-[var(--cb-pill)] text-[var(--cb-on-pill)] opacity-100" : "opacity-0"}`}>Active</span>
+              <span className={`flex-none rounded-full px-2.5 py-1 text-[11px] font-bold transition-opacity duration-300 ${on ? "bg-[var(--cb-accent-soft)] text-[var(--cb-accent)] opacity-100" : "opacity-0"}`}>Active</span>
             </span>
           </button>
         );
@@ -1606,7 +1607,7 @@ function SettingsView({ theme, onTheme, owner, store, onSave, toast, team }: {
   const curTab = SET_TABS.find((t) => t.id === tab) ?? SET_TABS[0]!;
 
   return (
-    <div className="grid items-start gap-4 pb-5 lg:grid-cols-[264px_minmax(0,1fr)]">
+    <div className="grid w-full items-start gap-4 pb-5 lg:my-auto lg:grid-cols-[264px_minmax(0,1fr)]">
       {/* the settings menu */}
       <aside className="cb-pane grid gap-4 rounded-[26px] p-3.5 lg:sticky lg:top-1">
         <button type="button" onClick={() => navigate("/app")} className="flex min-w-0 items-center gap-3 rounded-[16px] p-1.5 text-left transition-colors hover:bg-[var(--cb-well)]" aria-label={`${store}: back to the dashboard`}>
@@ -1734,7 +1735,7 @@ function SettingsView({ theme, onTheme, owner, store, onSave, toast, team }: {
                 <>
                   <SetRow title="Seats" desc={`Your plan includes ${SEATS} seats.`}>
                     <div className="cb-well h-2 max-w-[420px] overflow-hidden rounded-full" role="img" aria-label={`${mates.length} of ${SEATS} seats used`}>
-                      <motion.span className="block h-full origin-left rounded-full bg-[var(--cb-primary)]" initial={{ scaleX: 0 }} animate={{ scaleX: mates.length / SEATS }} transition={{ duration: 0.8, ease: CALM }} />
+                      <motion.span className="block h-full origin-left rounded-full bg-[var(--cb-accent)]" initial={{ scaleX: 0 }} animate={{ scaleX: mates.length / SEATS }} transition={{ duration: 0.8, ease: CALM }} />
                     </div>
                   </SetRow>
                   <SetRow title="Invite a teammate" desc="They get an email with a link to join.">
@@ -2893,7 +2894,7 @@ export default function CorbelDashboard({
                 <small className="cb-muted whitespace-nowrap text-xs max-xl:hidden">Online and two shops</small>
               </span>
             </button>
-            <div className="relative hidden min-w-0 justify-self-center lg:block">
+            <div className={`relative min-w-0 justify-self-center ${view === "settings" ? "hidden" : "hidden lg:block"}`}>
               <PillTabs<TabId>
                 variant="ink"
                 label="Primary"
@@ -2905,7 +2906,7 @@ export default function CorbelDashboard({
 
           </motion.header>
 
-          <main ref={mainRef} className={`cb-scroll min-w-0 flex-1 px-4 pb-[120px] sm:px-6 lg:overflow-y-auto lg:pb-10 lg:pl-[104px] lg:pr-7 ${locked ? "lg:flex lg:flex-col" : ""}`}>
+          <main ref={mainRef} className={`cb-scroll min-w-0 flex-1 px-4 pb-[120px] sm:px-6 lg:overflow-y-auto lg:pb-10 lg:pl-[104px] lg:pr-7 ${locked || view === "settings" ? "lg:flex lg:flex-col" : ""}`}>
             {/* page head: the title */}
             {view !== "settings" && (
               <div className="mb-5 flex min-h-12 flex-wrap items-center gap-x-[clamp(20px,2.4vw,36px)] gap-y-3 max-md:mb-4">
@@ -2914,7 +2915,7 @@ export default function CorbelDashboard({
             )}
 
             <AnimatePresence mode="wait" initial={false}>
-              <motion.div key={view} className={locked ? "flex flex-col lg:flex-1" : undefined} exit={{ opacity: 0, y: -8, transition: { duration: 0.2 } }}>
+              <motion.div key={view} className={locked || view === "settings" ? "flex flex-col lg:flex-1" : undefined} exit={{ opacity: 0, y: -8, transition: { duration: 0.2 } }}>
                 {view === "dashboard" && <DashboardView storeName={storeName} onGo={go} toast={toast} />}
                 {view === "orders" && <OrdersView orders={orders} onOpen={setOpenOrder} />}
                 {view === "settings" && (
