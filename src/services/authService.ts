@@ -23,7 +23,7 @@ function mapUser(user: {
   const email = user.email ?? ''
   const fallbackName = email.split('@')[0]?.replace(/[._-]+/g, ' ') ?? 'SubWatch user'
   const name = typeof metadataName === 'string' && metadataName.trim() ? metadataName.trim() : fallbackName
-  const nameParts = name.split(/\\s+/).filter(Boolean)
+  const nameParts = name.split(/\s+/).filter(Boolean)
   const firstName = user.user_metadata?.first_name
   const lastName = user.user_metadata?.last_name
 
@@ -105,7 +105,7 @@ export const supabaseAuthService: AuthService = {
     const cleanEmail = email.trim().toLowerCase()
 
     if (!cleanFirstName) throw new Error('Enter your first name.')
-    if (!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(cleanEmail)) {
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
       throw new Error('Enter a valid email address.')
     }
 
