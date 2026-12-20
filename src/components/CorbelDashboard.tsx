@@ -2772,10 +2772,9 @@ export default function CorbelDashboard({
   /* phones: the pages that are not on the dock live behind More */
   const inSheet = isFull(view) || view === "settings";
   const dockBtns: { id: string; label: string; icon: LucideIcon; onClick: (el: HTMLButtonElement) => void; current?: boolean; expanded?: boolean; count?: number; bell?: boolean; locked?: boolean; className?: string }[] = [
-    { id: "home", label: "Home", icon: House, onClick: () => go("dashboard"), current: view === "dashboard", className: "max-lg:hidden" },
-    { id: "settings", label: "Settings", icon: Settings, onClick: () => go("settings"), current: view === "settings", className: "max-lg:hidden" },
-    { id: "help", label: "Help center", icon: CircleHelp, onClick: () => go("help"), current: view === "help", locked: true, className: "max-lg:hidden" },
-    { id: "more", label: "More pages", icon: MoreHorizontal, onClick: () => { setBell(false); setMoreSheet((o) => !o); }, expanded: moreSheet, className: "lg:hidden" },
+    { id: "home", label: "Home", icon: House, onClick: () => go("dashboard"), current: view === "dashboard" },
+    { id: "settings", label: "Settings", icon: Settings, onClick: () => go("settings"), current: view === "settings" },
+    { id: "help", label: "Help center", icon: CircleHelp, onClick: () => go("help"), current: view === "help", locked: true },
     { id: "bell", label: "Notifications", icon: Bell, onClick: () => setBell((b) => !b), expanded: bell, bell: true },
     { id: "theme", label: theme === "dark" ? "Switch to light theme" : "Switch to dark theme", icon: theme === "dark" ? Sun : Moon, onClick: (el) => toggleTheme(el) },
   ];
@@ -2793,7 +2792,7 @@ export default function CorbelDashboard({
 
         <div className="relative mx-auto flex w-full max-w-[100rem] flex-col lg:h-full">
           {/* the dock: a dark pill at the left edge (lg+), a bar at the bottom below */}
-          <div className="fixed inset-x-0 bottom-[max(12px,env(safe-area-inset-bottom))] z-40 flex justify-center lg:absolute lg:inset-x-auto lg:bottom-0 lg:left-5 lg:top-0 lg:items-center">
+          <div className="fixed inset-x-0 bottom-[max(12px,env(safe-area-inset-bottom))] z-40 flex justify-center px-3 lg:absolute lg:inset-x-auto lg:bottom-0 lg:left-5 lg:top-0 lg:items-center lg:px-0">
             <div className="relative">
             {/* add a subscription: a button as wide as the dock, right above it (lg+), black in light theme, white in dark */}
             <motion.button
@@ -2803,7 +2802,7 @@ export default function CorbelDashboard({
               aria-label="Add subscription"
               aria-haspopup="dialog"
               aria-expanded={addOpen}
-              className="cb-add absolute left-1/2 bottom-[calc(100%+12px)] hidden -translate-x-1/2 lg:grid"
+              className="cb-add absolute left-1/2 bottom-[calc(100%+12px)] hidden -translate-x-1/2 max-lg:grid"
               initial={{ opacity: 0, scale: 0.8 }}
               animate={{ opacity: 1, scale: 1 }}
               whileHover={{ scale: 1.08 }}
@@ -2816,31 +2815,26 @@ export default function CorbelDashboard({
             <motion.nav
               aria-label="Workspace and tools"
               data-cb-bell=""
-              className="relative flex gap-1 rounded-full bg-[var(--cb-dock)] p-1.5 text-[var(--cb-on-dock)] shadow-[0_20px_40px_-18px_rgba(10,20,30,.5)] lg:flex-col lg:p-2 [.cb[data-theme=dark]_&]:shadow-[inset_0_0_0_1px_var(--cb-line),0_20px_40px_-18px_rgba(0,0,0,.6)] [.cb[data-theme=dark]_&]:backdrop-blur-[18px]"
+              className="relative flex max-w-full flex-none gap-1 overflow-x-auto rounded-full bg-[var(--cb-dock)] p-1.5 text-[var(--cb-on-dock)] shadow-[0_20px_40px_-18px_rgba(10,20,30,.5)] lg:flex-col lg:overflow-visible lg:p-2 [.cb[data-theme=dark]_&]:shadow-[inset_0_0_0_1px_var(--cb-line),0_20px_40px_-18px_rgba(0,0,0,.6)] [.cb[data-theme=dark]_&]:backdrop-blur-[18px]"
               initial={{ opacity: 0, scale: 0.9 }}
               animate={{ opacity: 1, scale: 1 }}
               transition={{ duration: 0.7, ease: EXPO, delay: 0.1 }}
             >
-              <button type="button" onClick={() => go("dashboard")} aria-current={view === "dashboard" ? "page" : undefined} aria-label="Dashboard" className="cb-dock-btn lg:hidden"><Logo className="h-[18px] w-[18px]" /></button>
-              <button type="button" onClick={() => go("orders")} aria-current={view === "orders" ? "page" : undefined} aria-label={`Orders, ${openOrders} open`} className="cb-dock-btn lg:hidden">
-                <ShoppingCart size={18} aria-hidden="true" />
-                <span className="absolute right-px top-0.5 h-[18px] min-w-[18px] rounded-full bg-[var(--cb-coral)] px-[5px] text-center text-[11px] font-bold leading-[18px] text-[#14202a]">{openOrders}</span>
-              </button>
-              <span className="mx-1 my-2.5 w-px bg-white/15 lg:hidden" aria-hidden="true" />
+
               {dockBtns.map((b, i) => (
                 <div key={b.id} className="contents">
                   {b.id === "bell" && <span className="mx-1 my-2.5 w-px bg-white/15 lg:mx-2.5 lg:my-1 lg:h-px lg:w-auto" aria-hidden="true" />}
                   <button
                     type="button"
-                    ref={b.id === "more" ? sheetBtnRef : undefined}
+                    
                     onClick={(e) => b.onClick(e.currentTarget)}
-                    aria-label={b.count ? `${b.label}, ${b.count} open cards` : b.locked ? `${b.label}, full template page` : b.id === "more" && inSheet ? `${b.label}, showing ${PAGES[view].label}` : b.label}
+                    aria-label={b.count ? `${b.label}, ${b.count} open cards` : b.locked ? `${b.label}, full template page` : b.label}
                     aria-current={b.current ? "page" : undefined}
-                    aria-expanded={b.bell || b.id === "more" ? b.expanded : undefined}
-                    aria-haspopup={b.bell || b.id === "more" ? "dialog" : undefined}
-                    aria-controls={b.id === "more" && b.expanded ? "cb-more-sheet" : undefined}
-                    data-on={b.id === "more" && inSheet ? "true" : undefined}
-                    className={`cb-dock-btn ${b.className ?? ""}`}
+                    aria-expanded={b.bell ? b.expanded : undefined}
+                    aria-haspopup={b.bell ? "dialog" : undefined}
+                    
+                    
+                    className="cb-dock-btn"
                   >
                     <motion.span key={b.id === "theme" ? theme : b.id} className="inline-flex" initial={b.id === "theme" ? { opacity: 0, scale: 0.8 } : false} animate={{ opacity: 1, scale: 1 }} transition={{ duration: 0.45, ease: BACK }}>
                       <b.icon size={18} aria-hidden="true" />
