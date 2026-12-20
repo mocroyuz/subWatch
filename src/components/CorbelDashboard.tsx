@@ -1531,44 +1531,40 @@ function SettingsView({ theme, onTheme, user, toast }: {
   return (
     <div className="w-full py-4 lg:py-6">
       <div className="mx-auto w-full max-w-[960px]">
-        <header className="mb-7 flex flex-wrap items-end justify-between gap-4">
-          <div>
-            <p className="mb-2 text-[10px] font-bold uppercase tracking-[.18em] text-[var(--cb-faint)]">Account preferences</p>
-            <h1 className="text-[clamp(27px,3vw,34px)] font-semibold tracking-[-.045em]">Settings</h1>
-            <p className="cb-faint mt-1.5 max-w-[480px] text-[13.5px]">Manage your profile, notification preferences and appearance.</p>
-          </div>
-          <span className="inline-flex items-center gap-2 rounded-full bg-[var(--cb-glass-2)] px-3 py-1.5 text-[11px] font-semibold text-[var(--cb-muted)]">
-            <span className="size-1.5 rounded-full bg-[var(--cb-up)]" />
-            Personal account
-          </span>
+        <header className="mb-7">
+          <p className="mb-2 text-[10px] font-bold uppercase tracking-[.18em] text-[var(--cb-faint)]">Account preferences</p>
+          <h1 className="text-[clamp(27px,3vw,34px)] font-semibold tracking-[-.045em]">Settings</h1>
+          <p className="cb-faint mt-1.5 max-w-[480px] text-[13.5px]">Manage your profile, notification preferences and appearance.</p>
         </header>
 
         <div className="rounded-[26px] bg-[var(--cb-float)] p-5 shadow-[0_24px_70px_-54px_rgba(0,0,0,.42)] sm:p-7 lg:p-9">
           <div className="grid gap-8 sm:gap-9">
             <section aria-labelledby="settings-profile">
-              <header className="flex items-start justify-between gap-5">
-                <div className="flex min-w-0 items-start gap-3.5">
-                  <span className="grid size-10 flex-none place-items-center rounded-[13px] bg-[var(--cb-glass-2)] text-[var(--cb-muted)]">
-                    <UserRound size={18} strokeWidth={1.8} aria-hidden="true" />
-                  </span>
-                  <div className="min-w-0 pt-0.5">
-                    <h2 id="settings-profile" className="text-[16px] font-semibold tracking-[-.02em]">Profile</h2>
-                    <p className="cb-faint mt-0.5 text-[12.5px]">Your details from your signed-in SubWatch account.</p>
-                  </div>
-                </div>
-
-                <div className="flex flex-none flex-col items-center gap-1.5">
-                  <span className="relative grid size-[72px] place-items-center overflow-hidden rounded-full bg-[var(--cb-pill)] text-[17px] font-bold tracking-[-.03em] text-[var(--cb-on-pill)] shadow-[0_8px_20px_-10px_rgba(0,0,0,.4)] ring-4 ring-[var(--cb-well)]">
-                    {user?.avatarUrl ? (
-                      <img src={user.avatarUrl} alt={`Profile photo of ${displayName}`} referrerPolicy="no-referrer" className="h-full w-full object-cover" />
-                    ) : initials}
-                  </span>
-                  <span className="cb-faint text-[10px] font-semibold uppercase tracking-[.1em]">Profile photo</span>
+              <header className="flex items-start gap-3.5">
+                <span className="grid size-10 flex-none place-items-center rounded-[13px] bg-[var(--cb-glass-2)] text-[var(--cb-muted)]">
+                  <UserRound size={18} strokeWidth={1.8} aria-hidden="true" />
+                </span>
+                <div className="min-w-0 pt-0.5">
+                  <h2 id="settings-profile" className="text-[16px] font-semibold tracking-[-.02em]">Profile</h2>
+                  <p className="cb-faint mt-0.5 text-[12.5px]">Your details from your signed-in SubWatch account.</p>
                 </div>
               </header>
 
-              <form className="mt-6 grid max-w-[680px] gap-4" onSubmit={(event) => event.preventDefault()}>
-                <Stack label="Full name" hint="Loaded from your SubWatch account.">
+              <div className="mt-5 flex flex-wrap items-center gap-4">
+                <span className="relative grid size-[68px] flex-none place-items-center overflow-hidden rounded-full bg-[var(--cb-pill)] text-[16px] font-bold tracking-[-.03em] text-[var(--cb-on-pill)] shadow-[0_5px_16px_-9px_rgba(0,0,0,.4)]">
+                  {user?.avatarUrl ? (
+                    <img src={user.avatarUrl} alt={\`Profile photo of \${displayName}\`} referrerPolicy="no-referrer" className="h-full w-full object-cover" />
+                  ) : initials}
+                </span>
+                <div className="grid min-w-0 gap-1">
+                  <span className="text-[13px] font-semibold">{displayName}</span>
+                  <span className="cb-faint break-all text-[12px]">{displayEmail}</span>
+                  <span className="cb-faint text-[11px]">Profile photo from your connected account</span>
+                </div>
+              </div>
+
+              <form className="mt-6 grid max-w-[720px] grid-cols-1 gap-4 sm:grid-cols-2" onSubmit={(event) => event.preventDefault()}>
+                <Stack label="Full name" hint="From your SubWatch account profile.">
                   <input
                     type="text"
                     name="full-name"
@@ -1592,12 +1588,12 @@ function SettingsView({ theme, onTheme, user, toast }: {
                     className="cb-input cursor-default"
                   />
                 </Stack>
-
-                <p className="cb-faint flex items-center gap-2 pt-1 text-[11.5px]">
-                  <Lock size={13} aria-hidden="true" />
-                  These details are managed by your sign-in account.
-                </p>
               </form>
+
+              <p className="cb-faint mt-4 flex items-center gap-2 text-[11.5px]">
+                <Lock size={13} aria-hidden="true" />
+                These details are managed by your sign-in account.
+              </p>
             </section>
 
             <div aria-hidden="true" className="h-px bg-[var(--cb-line)]" />
