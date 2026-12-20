@@ -7,6 +7,7 @@
 import { useLocation, useNavigate } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
 import { CorbelAddSubscriptionModal } from "./dashboard/CorbelAddSubscriptionModal";
+import { PriceTrackerPage } from "../pages/dashboard/PriceTrackerPage";
 import { SubscriptionLogo } from "./dashboard/subscriptionLogos";
 import { features } from "./landing/Features";
 import {
@@ -2579,6 +2580,7 @@ export default function CorbelDashboard({
   const navigate = useNavigate();
   const location = useLocation();
   const onSettingsPath = /\/app\/settings\/?$/.test(location.pathname);
+  const onPriceTrackerPath = /\/app\/price-tracker\/?$/.test(location.pathname);
   const { user, logout, updateAvatar, updateProfile } = useAuth();
   const rootRef = useRef<HTMLDivElement>(null);
   const mainRef = useRef<HTMLElement>(null);
@@ -2599,7 +2601,7 @@ export default function CorbelDashboard({
   useEffect(() => { setStoreName(storeProp); }, [storeProp]);
   const [view, setView] = useState<View>(onSettingsPath ? "settings" : "dashboard");
   /* the address decides: /app/settings opens Settings, /app leaves it (also on back and forward) */
-  useEffect(() => { setView((v) => (onSettingsPath ? "settings" : v === "settings" ? "dashboard" : v)); }, [onSettingsPath]);
+  useEffect(() => { setView(onSettingsPath ? "settings" : "dashboard"); }, [onSettingsPath, onPriceTrackerPath]);
   const [orders, setOrders] = useState<Order[]>(SEED_ORDERS);
   const [subscriptions, setSubscriptions] = useState<TrackedSubscription[]>([]);
   const [openOrder, setOpenOrder] = useState<string | null>(null);
@@ -2690,14 +2692,14 @@ export default function CorbelDashboard({
   const go = useCallback((v: View) => {
     setView(v);
     if (v === "settings") navigate("/app/settings");
-    else if (onSettingsPath) navigate("/app");
+    else if (onSettingsPath || onPriceTrackerPath) navigate("/app");
     setBell(false);
     mainRef.current?.scrollTo({ top: 0 });
     if (typeof window !== "undefined" && window.matchMedia("(max-width: 1023.98px)").matches) {
       const top = rootRef.current?.getBoundingClientRect().top ?? 0;
       if (top < 0) window.scrollBy({ top, behavior: reduce ? "auto" : "smooth" });
     }
-  }, [reduce, navigate, onSettingsPath]);
+  }, [reduce, navigate, onSettingsPath, onPriceTrackerPath]);
 
   const toggleTheme = (btn: HTMLElement | null) => setThemeTo(theme === "dark" ? "light" : "dark", btn);
   const setThemeTo = (next: CorbelTheme, btn?: HTMLElement | null) => {
@@ -2781,7 +2783,7 @@ export default function CorbelDashboard({
   /* phones: the pages that are not on the dock live behind More */
   const inSheet = isFull(view) || view === "settings";
   const dockBtns: { id: string; label: string; icon: LucideIcon; onClick: (el: HTMLButtonElement) => void; current?: boolean; expanded?: boolean; count?: number; bell?: boolean; locked?: boolean; className?: string }[] = [
-    { id: "home", label: "Home", icon: House, onClick: () => go("dashboard"), current: view === "dashboard" },
+    { id: "home", label: "Home", icon: House, onClick: () => go("dashboard"), current: view === "dashboard" && !onPriceTrackerPath },
     { id: "settings", label: "Settings", icon: Settings, onClick: () => go("settings"), current: view === "settings" },
     { id: "help", label: "Help center", icon: CircleHelp, onClick: () => go("help"), current: view === "help", locked: true },
     { id: "bell", label: "Notifications", icon: Bell, onClick: () => setBell((b) => !b), expanded: bell, bell: true },
@@ -2980,7 +2982,7 @@ export default function CorbelDashboard({
               <PillTabs<TabId>
                 variant="ink"
                 label="Primary"
-                value={view === "dashboard" ? tab : null}
+                value={onPriceTrackerPath ? "price-tracker" : view === "dashboard" ? tab : null}
                 onSelect={(id) => { if (id === "price-tracker") { navigate("/app/price-tracker"); return; } setTab(id); go("dashboard"); }}
                 items={TABS}
               />
@@ -2997,8 +2999,8 @@ export default function CorbelDashboard({
             )}
 
             <AnimatePresence mode="wait" initial={false}>
-              <motion.div key={view} className={locked || view === "settings" ? "flex flex-col lg:flex-1" : undefined} exit={{ opacity: 0, y: -8, transition: { duration: 0.2 } }}>
-                {view === "dashboard" && <DashboardView storeName={storeName} onGo={go} toast={toast} onAddSubscription={() => setAddOpen(true)} subscriptions={subscriptions} />}
+              <motion.div key={onPriceTrackerPath ? "price-tracker" : view} className={locked || view === "settings" ? "flex flex-col lg:flex-1" : undefined} exit={{ opacity: 0, y: -8, transition: { duration: 0.2 } }}>
+                {onPriceTrackerPath ? <PriceTrackerPage /> : view === "dashboard" && <DashboardView storeName={storeName} onGo={go} toast={toast} onAddSubscription={() => setAddOpen(true)} subscriptions={subscriptions} />}
                 {view === "orders" && <OrdersView orders={orders} onOpen={setOpenOrder} />}
                 {view === "settings" && (
                   <SettingsView
