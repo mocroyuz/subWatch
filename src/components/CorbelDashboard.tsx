@@ -1098,118 +1098,137 @@ const ALTERNATIVE_OPTIONS: Record<string, AlternativeOption[]> = {
 function AlternativePanel({ onAdd, subscriptions }: { onAdd: () => void; subscriptions: TrackedSubscription[] }) {
   const recommendations = useMemo(() => {
     const seen = new Set<string>();
-    const items: { current: string; alternative: string; note: string }[] = [];
-    for (const subscription of subscriptions) {
+    const items: { current: TrackedSubscription; alternative: string; note: string }[] = [];
+    const eligible = subscriptions.filter((item) => item.status === "active" || item.status === "trial");
+
+    for (const subscription of eligible) {
       const currentKey = subscription.name.trim().toLowerCase();
       const option = (ALTERNATIVE_OPTIONS[currentKey] ?? []).find((candidate) =>
         !subscriptions.some((saved) => saved.name.trim().toLowerCase() === candidate.name.toLowerCase()),
       );
       if (!option) continue;
-      const alternativeKey = option.name.toLowerCase();
-      const key = `${currentKey}::${alternativeKey}`;
+
+      const key = `${currentKey}::${option.name.toLowerCase()}`;
       if (seen.has(key)) continue;
       seen.add(key);
-      items.push({ current: subscription.name, alternative: option.name, note: option.note });
-      if (items.length === 3) return items;
+      items.push({ current: subscription, alternative: option.name, note: option.note });
+      if (items.length === 3) break;
     }
     return items;
   }, [subscriptions]);
 
+  const formatPrice = (amount: number, currency: string) => {
+    try {
+      return new Intl.NumberFormat("en-GB", {
+        style: "currency",
+        currency,
+        maximumFractionDigits: 2,
+      }).format(amount);
+    } catch {
+      return `${amount.toFixed(2)} ${currency}`;
+    }
+  };
+
+  const billingPeriod: Record<TrackedSubscription["frequency"], string> = {
+    weekly: "week",
+    monthly: "month",
+    quarterly: "quarter",
+    yearly: "year",
+    one_time: "one time",
+  };
+
   return (
     <Land
       i={1}
-      className="cb-pane col-span-12 flex flex-col p-5 max-sm:p-4 @[1100px]:col-span-5"
+      className="cb-pane col-span-12 flex flex-col p-6 max-sm:p-4"
       label="Alternative"
     >
-      <header className="flex items-start justify-between gap-4">
+      <header className="flex flex-wrap items-end justify-between gap-3">
         <div className="min-w-0">
-          <p className="cb-faint mb-1 text-[9px] font-semibold uppercase tracking-[.15em]">For your subscriptions</p>
-          <h2 className="text-[17px] font-semibold tracking-[-.035em] text-ink">
-            Alternatives
-            <InfoDot text="Suggestions are based on the subscriptions you have added." />
-          </h2>
-          <p className="cb-muted mt-1 text-[12px]">Consider services that may suit you better.</p>
+          <p className="cb-faint mb-1 text-[9px] font-semibold uppercase tracking-[.14em]">Subscription intelligence</p>
+          <h2 className="text-[19px] font-semibold tracking-[-.04em] text-ink">Alternatives</h2>
+          <p className="cb-muted mt-1 text-[12px]">Relevant services to compare with the subscriptions you already have.</p>
         </div>
         {recommendations.length > 0 && (
-          <span className="cb-faint shrink-0 pt-1 text-[11px] tabular-nums">
-            {String(recommendations.length).padStart(2, "0")}
+          <span className="cb-faint inline-flex items-center gap-2 rounded-full border border-[var(--cb-line)] px-3 py-1.5 text-[10px] font-medium">
+            <span className="h-1.5 w-1.5 rounded-full bg-[var(--cb-up)]" aria-hidden="true" />
+            {recommendations.length} {recommendations.length === 1 ? "recommendation" : "recommendations"}
           </span>
         )}
       </header>
 
       {recommendations.length > 0 ? (
-        <div className="mt-4">
+        <div className="mt-5 grid gap-3 md:grid-cols-2 xl:grid-cols-3">
           {recommendations.map((item, index) => (
             <motion.article
-              key={`${item.current}-${item.alternative}`}
-              className="border-t border-[var(--cb-line)] py-3.5 first:border-t-0 first:pt-1 last:pb-1"
-              initial={{ opacity: 0, y: 5 }}
+              key={`${item.current.id}-${item.alternative}`}
+              className="flex min-w-0 flex-col rounded-[18px] border border-[var(--cb-line)] bg-[var(--cb-float)] p-4"
+              initial={{ opacity: 0, y: 7 }}
               animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.3, delay: index * 0.045 }}
+              transition={{ duration: 0.32, delay: index * 0.06 }}
             >
-              <div className="grid grid-cols-[minmax(0,1fr)_28px_minmax(0,1fr)] items-center gap-2">
+              <div className="mb-4 flex items-center justify-between gap-2">
+                <span className="cb-faint truncate text-[9px] font-semibold uppercase tracking-[.11em]">
+                  Alternative for {item.current.name}
+                </span>
+                <span className="shrink-0 rounded-full bg-[var(--cb-up-soft)] px-2 py-1 text-[9px] font-semibold text-[var(--cb-up)]">
+                  Suggested
+                </span>
+              </div>
+
+              <div className="grid grid-cols-[minmax(0,1fr)_26px_minmax(0,1fr)] items-center gap-2">
                 <div className="min-w-0">
-                  <p className="cb-faint mb-2 text-[9px] font-medium uppercase tracking-[.1em]">Current</p>
-                  <div className="flex min-w-0 items-center gap-2.5">
-                    <SubscriptionLogo name={item.current} className="h-10 w-10 shrink-0 rounded-[11px]" />
-                    <p className="truncate text-[12px] font-semibold tracking-[-.01em] text-ink">{item.current}</p>
-                  </div>
+                  <SubscriptionLogo name={item.current.name} className="mb-2.5 h-11 w-11 rounded-[12px]" />
+                  <p className="truncate text-[12px] font-semibold text-ink">{item.current.name}</p>
+                  <p className="cb-faint mt-1 truncate text-[10px]">
+                    {formatPrice(item.current.amount, item.current.currency)} / {billingPeriod[item.current.frequency]}
+                  </p>
                 </div>
 
-                <span className="cb-faint grid h-7 w-7 place-items-center rounded-full bg-[var(--cb-well)]" aria-hidden="true">
+                <span className="cb-faint mt-[-18px] grid h-7 w-7 place-items-center rounded-full bg-[var(--cb-well)]" aria-hidden="true">
                   <ArrowRight size={13} strokeWidth={1.8} />
                 </span>
 
                 <div className="min-w-0">
-                  <p className="mb-2 text-[9px] font-medium uppercase tracking-[.1em] text-[var(--cb-up)]">Alternative</p>
-                  <div className="flex min-w-0 items-center gap-2.5">
-                    <SubscriptionLogo name={item.alternative} className="h-10 w-10 shrink-0 rounded-[11px]" />
-                    <p className="truncate text-[12px] font-semibold tracking-[-.01em] text-ink">{item.alternative}</p>
-                  </div>
+                  <SubscriptionLogo name={item.alternative} className="mb-2.5 h-11 w-11 rounded-[12px]" />
+                  <p className="truncate text-[12px] font-semibold text-ink">{item.alternative}</p>
+                  <p className="cb-faint mt-1 truncate text-[10px]">View current pricing</p>
                 </div>
               </div>
-              <p className="cb-muted mt-2.5 pl-[50px] text-[10.5px] leading-[1.55]">{item.note}</p>
+
+              <div className="mt-4 border-t border-[var(--cb-line)] pt-3">
+                <p className="cb-faint mb-1 text-[9px] font-semibold uppercase tracking-[.1em]">Why consider it</p>
+                <p className="cb-muted text-[11px] leading-[1.55]">{item.note}</p>
+              </div>
             </motion.article>
           ))}
-          <p className="cb-faint mt-3 border-t border-[var(--cb-line)] pt-3 text-[10px] leading-relaxed">
-            Compare features and pricing before making a change.
-          </p>
         </div>
       ) : subscriptions.length === 0 ? (
-        <div className="mt-5 flex items-center gap-3 border-t border-[var(--cb-line)] pt-4">
-          <span className="cb-muted grid h-10 w-10 shrink-0 place-items-center rounded-[12px] bg-[var(--cb-well)]">
-            <Plus size={16} aria-hidden="true" />
+        <div className="mt-5 flex flex-col items-center justify-center rounded-[18px] border border-dashed border-[var(--cb-line-2)] bg-[var(--cb-surface-2)] px-5 py-9 text-center">
+          <span className="cb-muted mb-3 grid h-11 w-11 place-items-center rounded-[14px] bg-[var(--cb-well)]">
+            <Plus size={18} aria-hidden="true" />
           </span>
-          <div className="min-w-0 flex-1">
-            <p className="text-[12px] font-medium text-ink">No subscriptions yet</p>
-            <p className="cb-muted mt-0.5 text-[10.5px] leading-relaxed">Add one to see relevant alternatives here.</p>
-          </div>
-          <button
-            type="button"
-            onClick={onAdd}
-            aria-label="Connect a subscription"
-            className="cb-btn cb-btn-sm cb-btn-ink shrink-0"
-          >
-            Add <ArrowRight size={13} aria-hidden="true" />
+          <h3 className="text-[14px] font-semibold tracking-[-.02em] text-ink">Start with your subscriptions</h3>
+          <p className="cb-muted mt-1.5 max-w-[330px] text-[11.5px] leading-relaxed">
+            Add the services you currently pay for. SubWatch will use your list to find relevant alternatives.
+          </p>
+          <button type="button" onClick={onAdd} className="cb-btn cb-btn-ink mt-4 inline-flex items-center gap-2">
+            Add a subscription <ArrowRight size={13} aria-hidden="true" />
           </button>
         </div>
       ) : (
-        <div className="mt-5 border-t border-[var(--cb-line)] pt-4">
-          <p className="text-[12px] font-medium text-ink">No alternatives available</p>
-          <p className="cb-muted mt-1 text-[10.5px]">We couldn't find a relevant match for the subscriptions in your list.</p>
-          <button
-            type="button"
-            onClick={onAdd}
-            className="mt-3 inline-flex items-center gap-1.5 text-[11px] font-semibold text-[var(--cb-primary-ink)] transition-opacity hover:opacity-70"
-          >
-            <Plus size={13} aria-hidden="true" />
-            Add a subscription
-          </button>
+        <div className="mt-5 flex flex-col items-start rounded-[18px] border border-[var(--cb-line)] bg-[var(--cb-surface-2)] px-5 py-6">
+          <h3 className="text-[13px] font-semibold text-ink">You're all caught up</h3>
+          <p className="cb-muted mt-1 max-w-[420px] text-[11.5px] leading-relaxed">
+            We don't have a relevant alternative for your active subscriptions right now. New matches will appear here when available.
+          </p>
         </div>
       )}
+      <p className="cb-faint mt-4 text-[10px] leading-relaxed">
+        Alternative prices and features can change. Check the provider's current offer before switching.
+      </p>
     </Land>
   );
-
 }
 
 function DashboardView({ storeName, onGo, toast, onAddSubscription, subscriptions }: { storeName: string; onGo: (v: View) => void; toast: (t: string) => void; onAddSubscription: () => void; subscriptions: TrackedSubscription[] }) {
@@ -1288,7 +1307,7 @@ function DashboardView({ storeName, onGo, toast, onAddSubscription, subscription
 
           <AlternativePanel onAdd={onAddSubscription} subscriptions={subscriptions} />
 
-          <Land i={2} className="cb-pane col-span-12 p-5 max-sm:p-4 @[1100px]:col-span-7" label="Revenue">
+          <Land i={2} className="cb-pane col-span-12 p-5 max-sm:p-4" label="Revenue">
             <RevenueChart scope={scope} />
           </Land>
         </div>
