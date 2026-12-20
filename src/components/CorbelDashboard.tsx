@@ -1125,13 +1125,10 @@ function AlternativePanel({ onAdd, subscriptions }: { onAdd: () => void; subscri
       <Land
         i={2}
         className="cb-pane flex min-w-0 flex-col overflow-hidden p-5 max-sm:p-4"
-        label="Spending chart"
+        label="Revenue"
       >
-        <div className="mb-5 flex flex-wrap items-start justify-between gap-4">
-          <div>
-            <h2 className="text-[15px] font-semibold tracking-[-.035em] text-ink">Spending overview</h2>
-            <p className="cb-muted mt-1 text-[11px]">Monthly cost by application</p>
-          </div>
+        <div className="mb-4 flex min-h-[38px] flex-wrap items-center justify-between gap-4">
+          <h2 className="text-[15px] font-semibold tracking-[-.035em] text-ink">Revenue</h2>
           {spending.length > 0 && (
             <div className="flex flex-wrap gap-x-6 gap-y-3">
               {spending.map((group) => (
