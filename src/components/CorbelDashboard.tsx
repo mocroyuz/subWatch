@@ -4,6 +4,8 @@
  * Full Corbel app, every page: https://codeandchill.store/templates/corbel?utm_source=21st&utm_medium=code
  */
 
+import { useNavigate } from "react-router-dom";
+import { useAuth } from "../context/AuthContext";
 import {
   useCallback,
   useEffect,
@@ -44,6 +46,7 @@ import {
   Kanban,
   LayoutGrid,
   Lock,
+  LogOut,
   Mail,
   MessageSquare,
   MessageSquareHeart,
@@ -57,6 +60,7 @@ import {
   ShoppingCart,
   Store,
   Sun,
+  UserRound,
   TriangleAlert,
   Users,
   X,
@@ -435,8 +439,6 @@ function Avatar({ m, size = 36, ring = false }: { m: Member; size?: number; ring
 /** A figure that counts to its value, through a formatter, from where it is. */
 function Count({ value, format, duration = 1.2, delay = 0, className }: { value: number; format: (n: number) => string; duration?: number; delay?: number; className?: string }) {
   const reduce = useReducedMotion();
-  const navigate = useNavigate();
-  const { user, logout } = useAuth();
   const mv = useMotionValue(0);
   const text = useTransform(mv, (v) => format(v));
   useEffect(() => {
