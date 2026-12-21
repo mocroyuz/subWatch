@@ -170,105 +170,91 @@ function latestChanges(history: PriceHistoryEntry[]): Map<string, PriceHistoryEn
 }
 
 const PRICE_TRACKER_THEME = `
-.cb[data-theme="dark"] .price-tracker-page {
-  color-scheme: dark;
-  --pt-surface: #151d21;
-  --pt-surface-raised: #1b252a;
-  --pt-surface-soft: #202c31;
-  --pt-input: #10171b;
-  --pt-border: rgba(222, 237, 230, .105);
-  --pt-divider: rgba(222, 237, 230, .075);
-  --pt-text: #edf4f0;
-  --pt-muted: #aab8b1;
-  --pt-faint: #84938b;
-  --pt-accent: #9bcdb3;
-  --pt-accent-strong: #75b994;
-  --pt-accent-soft: rgba(105, 179, 137, .14);
-  --pt-positive: #83d0a6;
-  --pt-negative: #f09a88;
-  --pt-shadow: 0 18px 48px -30px rgba(0, 0, 0, .8), inset 0 1px 0 rgba(255,255,255,.025);
+.price-tracker-page {
+  color: var(--cb-text);
 }
-.cb[data-theme="dark"] .price-tracker-page .pt-panel {
-  background: linear-gradient(145deg, rgba(28, 39, 43, .98), rgba(19, 28, 32, .98));
-  border-color: var(--pt-border);
-  box-shadow: var(--pt-shadow);
+.price-tracker-page .pt-panel {
+  background: var(--cb-glass) !important;
+  border-color: var(--cb-rim) !important;
+  box-shadow: var(--cb-shadow) !important;
+  backdrop-filter: blur(18px);
 }
-.cb[data-theme="dark"] .price-tracker-page [class*="text-ink"] { color: var(--pt-text) !important; }
-.cb[data-theme="dark"] .price-tracker-page .text-ink-2 { color: var(--pt-muted) !important; }
-.cb[data-theme="dark"] .price-tracker-page .text-ink-3 { color: var(--pt-faint) !important; }
-.cb[data-theme="dark"] .price-tracker-page [class*="bg-white"] {
-  background-color: var(--pt-surface-raised) !important;
+.price-tracker-page [class*="text-ink"] { color: var(--cb-text) !important; }
+.price-tracker-page .text-ink-2 { color: var(--cb-muted) !important; }
+.price-tracker-page .text-ink-3 { color: var(--cb-faint) !important; }
+.price-tracker-page [class*="bg-white"] {
+  background-color: var(--cb-float) !important;
 }
-.cb[data-theme="dark"] .price-tracker-page [class*="border-white"],
-.cb[data-theme="dark"] .price-tracker-page [class*="border-[#203c30]"] {
-  border-color: var(--pt-border) !important;
+.price-tracker-page [class*="border-white"],
+.price-tracker-page [class*="border-[#203c30]"] {
+  border-color: var(--cb-line) !important;
 }
-.cb[data-theme="dark"] .price-tracker-page [class*="divide-[#203c30]"] > :not([hidden]) ~ :not([hidden]) {
-  border-color: var(--pt-divider) !important;
+.price-tracker-page [class*="divide-[#203c30]"] > :not([hidden]) ~ :not([hidden]) {
+  border-color: var(--cb-line) !important;
 }
-.cb[data-theme="dark"] .price-tracker-page [class*="bg-[#edf3ef]"],
-.cb[data-theme="dark"] .price-tracker-page [class*="bg-[#eef2ef]"],
-.cb[data-theme="dark"] .price-tracker-page [class*="bg-[#f3f6f3]"] {
-  background-color: var(--pt-accent-soft) !important;
-  color: var(--pt-accent) !important;
+.price-tracker-page [class*="bg-[#edf3ef]"],
+.price-tracker-page [class*="bg-[#eef2ef]"],
+.price-tracker-page [class*="bg-[#f3f6f3]"] {
+  background-color: var(--cb-well) !important;
+  color: var(--cb-primary) !important;
 }
-.cb[data-theme="dark"] .price-tracker-page [class*="bg-[#203c30]"] {
-  background-color: #42785e !important;
-  color: #f4fbf6 !important;
-  box-shadow: 0 8px 22px -12px rgba(75, 156, 111, .7);
+.price-tracker-page [class*="bg-[#203c30]"] {
+  background-color: var(--cb-pill) !important;
+  color: var(--cb-on-pill) !important;
+  box-shadow: none !important;
 }
-.cb[data-theme="dark"] .price-tracker-page [class*="bg-[#203c30]"]:hover {
-  background-color: #528b6e !important;
+.price-tracker-page [class*="bg-[#203c30]"]:hover {
+  background-color: color-mix(in srgb, var(--cb-pill) 86%, var(--cb-primary)) !important;
 }
-.cb[data-theme="dark"] .price-tracker-page [class*="bg-[#527b62]"] { background-color: #76b892 !important; }
-.cb[data-theme="dark"] .price-tracker-page [class*="text-[#315d47]"],
-.cb[data-theme="dark"] .price-tracker-page [class*="text-[#557561]"],
-.cb[data-theme="dark"] .price-tracker-page [class*="text-[#527b62]"],
-.cb[data-theme="dark"] .price-tracker-page [class*="text-[#347654]"] { color: var(--pt-positive) !important; }
-.cb[data-theme="dark"] .price-tracker-page [class*="text-[#b45a45]"],
-.cb[data-theme="dark"] .price-tracker-page [class*="text-[#a54838]"] { color: var(--pt-negative) !important; }
-.cb[data-theme="dark"] .price-tracker-page [class*="bg-[#fbefec]"] {
-  background-color: rgba(208, 103, 87, .14) !important;
+.price-tracker-page [class*="bg-[#527b62]"] { background-color: var(--cb-primary) !important; }
+.price-tracker-page [class*="text-[#315d47]"],
+.price-tracker-page [class*="text-[#557561]"],
+.price-tracker-page [class*="text-[#527b62]"] { color: var(--cb-primary) !important; }
+.price-tracker-page [class*="text-[#347654]"] { color: var(--cb-up) !important; }
+.price-tracker-page [class*="text-[#b45a45]"],
+.price-tracker-page [class*="text-[#a54838]"] { color: var(--cb-down) !important; }
+.price-tracker-page [class*="bg-[#fbefec]"] {
+  background-color: var(--cb-down-soft) !important;
 }
-.cb[data-theme="dark"] .price-tracker-page [class*="bg-[#eaf3ed]"] {
-  background-color: rgba(105, 179, 137, .14) !important;
+.price-tracker-page [class*="bg-[#eaf3ed]"] {
+  background-color: var(--cb-up-soft) !important;
 }
-.cb[data-theme="dark"] .price-tracker-page [class*="bg-[#eef2ef]"] {
-  background-color: var(--pt-surface-soft) !important;
+.price-tracker-page [class*="bg-[#eef2ef]"] {
+  background-color: var(--cb-well) !important;
 }
-.cb[data-theme="dark"] .price-tracker-page [class*="bg-[#f9fbf9]"] {
-  background-color: #182226 !important;
+.price-tracker-page [class*="bg-[#f9fbf9]"] {
+  background-color: var(--cb-float) !important;
 }
-.cb[data-theme="dark"] .price-tracker-page [class*="bg-[#14231c]"] {
-  background-color: rgba(0, 0, 0, .72) !important;
+.price-tracker-page [class*="bg-[#14231c]"] {
+  background-color: rgba(0, 0, 0, .62) !important;
 }
-.cb[data-theme="dark"] .price-tracker-page input,
-.cb[data-theme="dark"] .price-tracker-page select {
-  color: var(--pt-text) !important;
-  background-color: var(--pt-input) !important;
-  border-color: var(--pt-border) !important;
+.price-tracker-page input,
+.price-tracker-page select {
+  color: var(--cb-text) !important;
+  background-color: var(--cb-surface) !important;
+  border-color: var(--cb-line-2) !important;
 }
-.cb[data-theme="dark"] .price-tracker-page input::placeholder { color: #718078 !important; }
-.cb[data-theme="dark"] .price-tracker-page input:focus,
-.cb[data-theme="dark"] .price-tracker-page select:focus {
-  border-color: rgba(117, 185, 148, .65) !important;
-  box-shadow: 0 0 0 3px rgba(117, 185, 148, .12);
+.price-tracker-page input::placeholder { color: var(--cb-faint) !important; }
+.price-tracker-page input:focus,
+.price-tracker-page select:focus {
+  border-color: var(--cb-primary) !important;
+  box-shadow: 0 0 0 3px var(--cb-primary-soft);
 }
-.cb[data-theme="dark"] .price-tracker-page .animate-pulse {
-  background: linear-gradient(90deg, #1a2529 25%, #243237 50%, #1a2529 75%);
+.price-tracker-page .animate-pulse {
+  background: linear-gradient(90deg, var(--cb-well) 25%, var(--cb-glass-3) 50%, var(--cb-well) 75%);
   background-size: 200% 100%;
 }
-.cb[data-theme="dark"] .price-tracker-page article:hover {
-  background-color: rgba(255,255,255,.035) !important;
+.price-tracker-page article:hover {
+  background-color: var(--cb-well) !important;
 }
-.cb[data-theme="dark"] .price-tracker-page [class*="hover:bg-[#edf2ee]"]:hover,
-.cb[data-theme="dark"] .price-tracker-page [class*="hover:bg-white"]:hover {
-  background-color: rgba(255,255,255,.07) !important;
+.price-tracker-page [class*="hover:bg-[#edf2ee]"]:hover,
+.price-tracker-page [class*="hover:bg-white"]:hover {
+  background-color: var(--cb-well) !important;
 }
-.cb[data-theme="dark"] .price-tracker-page .pt-dialog {
-  background: linear-gradient(155deg, #1c282c, #131c20);
-  border-color: var(--pt-border);
-  box-shadow: 0 32px 100px -38px rgba(0,0,0,.9), inset 0 1px 0 rgba(255,255,255,.04);
+.price-tracker-page .pt-dialog {
+  background: var(--cb-float);
+  border-color: var(--cb-line);
+  box-shadow: var(--cb-shadow-pop);
 }
 `;
 
