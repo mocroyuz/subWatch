@@ -394,6 +394,8 @@ const STYLE = `
 }
 .cb-scroll{scrollbar-width:thin;scrollbar-color:var(--cb-line-2) transparent}
 .cb-noscroll{scrollbar-width:none}.cb-noscroll::-webkit-scrollbar{display:none}
+.cb-overview-scrollbar-hidden{scrollbar-width:none!important}
+.cb-overview-scrollbar-hidden::-webkit-scrollbar{display:none!important;width:0!important;height:0!important}
 .cb-fade-x{-webkit-mask-image:linear-gradient(90deg,transparent,#000 14px,#000 calc(100% - 14px),transparent);mask-image:linear-gradient(90deg,transparent,#000 14px,#000 calc(100% - 14px),transparent)}
 .cb-row{transition:background-color .15s}
 .cb-row:hover{background:var(--cb-surface-2)}
@@ -2629,6 +2631,14 @@ export default function CorbelDashboard({
   const [view, setView] = useState<View>(onSettingsPath ? "settings" : "dashboard");
   /* the address decides: /app/settings opens Settings, /app leaves it (also on back and forward) */
   useEffect(() => { setView(onSettingsPath ? "settings" : "dashboard"); }, [onSettingsPath, onPriceTrackerPath]);
+  /* Hide the native page scrollbar on Overview without disabling scrolling. */
+  useEffect(() => {
+    const shouldHide = view === "dashboard" && !onPriceTrackerPath;
+    if (!shouldHide) return;
+    const targets = [document.documentElement, document.body];
+    targets.forEach((target) => target.classList.add("cb-overview-scrollbar-hidden"));
+    return () => targets.forEach((target) => target.classList.remove("cb-overview-scrollbar-hidden"));
+  }, [view, onPriceTrackerPath]);
   const [orders, setOrders] = useState<Order[]>(SEED_ORDERS);
   const [subscriptions, setSubscriptions] = useState<TrackedSubscription[]>([]);
   const [openOrder, setOpenOrder] = useState<string | null>(null);
@@ -3017,7 +3027,7 @@ export default function CorbelDashboard({
 
           </motion.header>
 
-          <main ref={mainRef} className={`cb-scroll min-w-0 flex-1 px-4 pb-[120px] sm:px-6 lg:overflow-y-auto lg:pb-10 lg:pl-[104px] lg:pr-7 ${locked || view === "settings" ? "lg:flex lg:flex-col" : ""}`}>
+          <main ref={mainRef} className={`cb-scroll ${view === "dashboard" && !onPriceTrackerPath ? "cb-noscroll" : ""} min-w-0 flex-1 px-4 pb-[120px] sm:px-6 lg:overflow-y-auto lg:pb-10 lg:pl-[104px] lg:pr-7 ${locked || view === "settings" ? "lg:flex lg:flex-col" : ""}`}>
             {/* page heading (none on the home screen or in Settings) */}
             {view !== "settings" && view !== "dashboard" && (
               <div className="mb-5 flex min-h-12 w-full flex-wrap items-center gap-x-[clamp(20px,2.4vw,36px)] gap-y-3 max-md:mb-4">
