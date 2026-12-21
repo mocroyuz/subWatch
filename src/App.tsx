@@ -27,7 +27,6 @@ export default function App() {
             <Route element={<GuestOnly />}>
               <Route element={<SiteLayout />}>
                 <Route index element={<LandingPage />} />
-                <Route path="features" element={<FeaturesPage />} />
                 <Route path="about" element={<InfoPage {...aboutContent} />} />
                 <Route path="privacy" element={<InfoPage {...privacyContent} />} />
                 <Route path="terms" element={<InfoPage {...termsContent} />} />
@@ -36,6 +35,10 @@ export default function App() {
               <Route path="login" element={<AuthPage mode="login" />} />
               <Route path="signup" element={<AuthPage mode="signup" />} />
               <Route path="forgot-password" element={<ForgotPasswordPage />} />
+            </Route>
+
+            <Route element={<SiteLayout />}>
+              <Route path="features" element={<FeaturesPage />} />
             </Route>
 
             <Route path="reset-password" element={<ResetPasswordPage />} />
