@@ -1,12 +1,14 @@
 import { Link } from 'react-router-dom'
 
-export function LogoMark({ className = 'size-6' }: { className?: string }) {
+export function LogoMark({ className = 'h-6 w-12 object-cover object-center' }: { className?: string }) {
   return (
-    <svg viewBox="0 0 32 32" className={className} aria-hidden="true">
-      <rect width="32" height="32" rx="7" fill="#1f2328" />
-      <circle cx="16" cy="16" r="7" fill="none" stroke="#fff" strokeWidth="2.4" />
-      <circle cx="16" cy="16" r="2.4" fill="#ffffff" />
-    </svg>
+    <img
+      src="/banana_logo.png"
+      alt=""
+      aria-hidden="true"
+      draggable={false}
+      className={className}
+    />
   )
 }
 
