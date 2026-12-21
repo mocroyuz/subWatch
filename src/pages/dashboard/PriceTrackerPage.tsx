@@ -169,6 +169,109 @@ function latestChanges(history: PriceHistoryEntry[]): Map<string, PriceHistoryEn
   return result;
 }
 
+const PRICE_TRACKER_THEME = `
+.cb[data-theme="dark"] .price-tracker-page {
+  color-scheme: dark;
+  --pt-surface: #151d21;
+  --pt-surface-raised: #1b252a;
+  --pt-surface-soft: #202c31;
+  --pt-input: #10171b;
+  --pt-border: rgba(222, 237, 230, .105);
+  --pt-divider: rgba(222, 237, 230, .075);
+  --pt-text: #edf4f0;
+  --pt-muted: #aab8b1;
+  --pt-faint: #84938b;
+  --pt-accent: #9bcdb3;
+  --pt-accent-strong: #75b994;
+  --pt-accent-soft: rgba(105, 179, 137, .14);
+  --pt-positive: #83d0a6;
+  --pt-negative: #f09a88;
+  --pt-shadow: 0 18px 48px -30px rgba(0, 0, 0, .8), inset 0 1px 0 rgba(255,255,255,.025);
+}
+.cb[data-theme="dark"] .price-tracker-page .pt-panel {
+  background: linear-gradient(145deg, rgba(28, 39, 43, .98), rgba(19, 28, 32, .98));
+  border-color: var(--pt-border);
+  box-shadow: var(--pt-shadow);
+}
+.cb[data-theme="dark"] .price-tracker-page [class*="text-ink"] { color: var(--pt-text) !important; }
+.cb[data-theme="dark"] .price-tracker-page .text-ink-2 { color: var(--pt-muted) !important; }
+.cb[data-theme="dark"] .price-tracker-page .text-ink-3 { color: var(--pt-faint) !important; }
+.cb[data-theme="dark"] .price-tracker-page [class*="bg-white"] {
+  background-color: var(--pt-surface-raised) !important;
+}
+.cb[data-theme="dark"] .price-tracker-page [class*="border-white"],
+.cb[data-theme="dark"] .price-tracker-page [class*="border-[#203c30]"] {
+  border-color: var(--pt-border) !important;
+}
+.cb[data-theme="dark"] .price-tracker-page [class*="divide-[#203c30]"] > :not([hidden]) ~ :not([hidden]) {
+  border-color: var(--pt-divider) !important;
+}
+.cb[data-theme="dark"] .price-tracker-page [class*="bg-[#edf3ef]"],
+.cb[data-theme="dark"] .price-tracker-page [class*="bg-[#eef2ef]"],
+.cb[data-theme="dark"] .price-tracker-page [class*="bg-[#f3f6f3]"] {
+  background-color: var(--pt-accent-soft) !important;
+  color: var(--pt-accent) !important;
+}
+.cb[data-theme="dark"] .price-tracker-page [class*="bg-[#203c30]"] {
+  background-color: #42785e !important;
+  color: #f4fbf6 !important;
+  box-shadow: 0 8px 22px -12px rgba(75, 156, 111, .7);
+}
+.cb[data-theme="dark"] .price-tracker-page [class*="bg-[#203c30]"]:hover {
+  background-color: #528b6e !important;
+}
+.cb[data-theme="dark"] .price-tracker-page [class*="bg-[#527b62]"] { background-color: #76b892 !important; }
+.cb[data-theme="dark"] .price-tracker-page [class*="text-[#315d47]"],
+.cb[data-theme="dark"] .price-tracker-page [class*="text-[#557561]"],
+.cb[data-theme="dark"] .price-tracker-page [class*="text-[#527b62]"],
+.cb[data-theme="dark"] .price-tracker-page [class*="text-[#347654]"] { color: var(--pt-positive) !important; }
+.cb[data-theme="dark"] .price-tracker-page [class*="text-[#b45a45]"],
+.cb[data-theme="dark"] .price-tracker-page [class*="text-[#a54838]"] { color: var(--pt-negative) !important; }
+.cb[data-theme="dark"] .price-tracker-page [class*="bg-[#fbefec]"] {
+  background-color: rgba(208, 103, 87, .14) !important;
+}
+.cb[data-theme="dark"] .price-tracker-page [class*="bg-[#eaf3ed]"] {
+  background-color: rgba(105, 179, 137, .14) !important;
+}
+.cb[data-theme="dark"] .price-tracker-page [class*="bg-[#eef2ef]"] {
+  background-color: var(--pt-surface-soft) !important;
+}
+.cb[data-theme="dark"] .price-tracker-page [class*="bg-[#f9fbf9]"] {
+  background-color: #182226 !important;
+}
+.cb[data-theme="dark"] .price-tracker-page [class*="bg-[#14231c]"] {
+  background-color: rgba(0, 0, 0, .72) !important;
+}
+.cb[data-theme="dark"] .price-tracker-page input,
+.cb[data-theme="dark"] .price-tracker-page select {
+  color: var(--pt-text) !important;
+  background-color: var(--pt-input) !important;
+  border-color: var(--pt-border) !important;
+}
+.cb[data-theme="dark"] .price-tracker-page input::placeholder { color: #718078 !important; }
+.cb[data-theme="dark"] .price-tracker-page input:focus,
+.cb[data-theme="dark"] .price-tracker-page select:focus {
+  border-color: rgba(117, 185, 148, .65) !important;
+  box-shadow: 0 0 0 3px rgba(117, 185, 148, .12);
+}
+.cb[data-theme="dark"] .price-tracker-page .animate-pulse {
+  background: linear-gradient(90deg, #1a2529 25%, #243237 50%, #1a2529 75%);
+  background-size: 200% 100%;
+}
+.cb[data-theme="dark"] .price-tracker-page article:hover {
+  background-color: rgba(255,255,255,.035) !important;
+}
+.cb[data-theme="dark"] .price-tracker-page [class*="hover:bg-[#edf2ee]"]:hover,
+.cb[data-theme="dark"] .price-tracker-page [class*="hover:bg-white"]:hover {
+  background-color: rgba(255,255,255,.07) !important;
+}
+.cb[data-theme="dark"] .price-tracker-page .pt-dialog {
+  background: linear-gradient(155deg, #1c282c, #131c20);
+  border-color: var(--pt-border);
+  box-shadow: 0 32px 100px -38px rgba(0,0,0,.9), inset 0 1px 0 rgba(255,255,255,.04);
+}
+`;
+
 function MetricCard({
   label,
   value,
@@ -181,7 +284,7 @@ function MetricCard({
   icon: typeof Activity;
 }) {
   return (
-    <section className="rounded-[20px] border border-white/80 bg-white/70 p-5 shadow-[0_12px_34px_-28px_rgba(27,54,43,.3)] backdrop-blur-xl">
+    <section className="pt-panel rounded-[20px] border border-white/80 bg-white/70 p-5 shadow-[0_12px_34px_-28px_rgba(27,54,43,.3)] backdrop-blur-xl">
       <div className="flex items-center justify-between gap-3">
         <p className="text-[12px] font-medium text-ink-3">{label}</p>
         <span className="grid size-9 place-items-center rounded-[12px] bg-[#edf3ef] text-[#315d47]">
@@ -373,7 +476,8 @@ export function PriceTrackerPage() {
   const increases = history.filter((entry) => entry.currentAmount > entry.previousAmount).length;
 
   return (
-    <div className="space-y-6">
+    <div className="price-tracker-page space-y-6">
+      <style>{PRICE_TRACKER_THEME}</style>
       <header className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
         <div>
           <div className="mb-2 inline-flex items-center gap-2 text-[10px] font-bold uppercase tracking-[.18em] text-[#557561]">
@@ -419,7 +523,7 @@ export function PriceTrackerPage() {
       </div>
 
       <div className="grid min-w-0 gap-5 xl:grid-cols-[minmax(0,1.65fr)_minmax(290px,.85fr)]">
-        <section className="min-w-0 overflow-hidden rounded-[21px] border border-white/80 bg-white/70 shadow-[0_12px_34px_-28px_rgba(27,54,43,.3)] backdrop-blur-xl">
+        <section className="pt-panel min-w-0 pt-panel overflow-hidden rounded-[21px] border border-white/80 bg-white/70 shadow-[0_12px_34px_-28px_rgba(27,54,43,.3)] backdrop-blur-xl">
           <div className="flex flex-col gap-4 border-b border-[#203c30]/[.07] px-5 py-5 sm:px-6">
             <div className="flex items-start justify-between gap-3">
               <div>
@@ -561,7 +665,7 @@ export function PriceTrackerPage() {
         </section>
 
         <div className="space-y-5">
-          <section className="rounded-[21px] border border-white/80 bg-white/70 p-5 shadow-[0_12px_34px_-28px_rgba(27,54,43,.3)] backdrop-blur-xl sm:p-6">
+          <section className="pt-panel rounded-[21px] border border-white/80 bg-white/70 p-5 shadow-[0_12px_34px_-28px_rgba(27,54,43,.3)] backdrop-blur-xl sm:p-6">
             <div className="flex items-start justify-between">
               <div>
                 <h2 className="text-[14px] font-semibold text-ink">Price movement</h2>
@@ -592,7 +696,7 @@ export function PriceTrackerPage() {
             )}
           </section>
 
-          <section className="overflow-hidden rounded-[21px] border border-white/80 bg-white/70 shadow-[0_12px_34px_-28px_rgba(27,54,43,.3)] backdrop-blur-xl">
+          <section className="pt-panel overflow-hidden rounded-[21px] border border-white/80 bg-white/70 shadow-[0_12px_34px_-28px_rgba(27,54,43,.3)] backdrop-blur-xl">
             <div className="flex items-center justify-between border-b border-[#203c30]/[.07] px-5 py-4 sm:px-6">
               <div>
                 <h2 className="text-[14px] font-semibold text-ink">Recent price changes</h2>
@@ -658,7 +762,7 @@ export function PriceTrackerPage() {
             role="dialog"
             aria-modal="true"
             aria-labelledby="price-dialog-title"
-            className="w-full max-w-[440px] rounded-[23px] border border-white/80 bg-[#f9fbf9] p-5 shadow-[0_28px_90px_-35px_rgba(15,35,25,.5)] sm:p-6"
+            className="pt-dialog w-full max-w-[440px] rounded-[23px] border border-white/80 bg-[#f9fbf9] p-5 shadow-[0_28px_90px_-35px_rgba(15,35,25,.5)] sm:p-6"
           >
             <div className="flex items-start justify-between gap-4">
               <div>
