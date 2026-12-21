@@ -46,7 +46,6 @@ import {
   animate,
   motion,
   useMotionValue,
-  useMotionValueEvent,
   useReducedMotion,
   useTransform,
 } from "motion/react";
@@ -163,12 +162,6 @@ const KPI: Record<Scope, { active: number; activeD: number; units: number; units
   all: { active: 48320, activeD: 0.142, units: 3842, unitsD: 0.064, conv: 0.048, convD: -0.002, score: 86, scoreD: 3, note: ["Ahead of plan", "Both channels beat last month. Online did most of the lifting."] },
   online: { active: 31140, activeD: 0.186, units: 2316, unitsD: 0.098, conv: 0.039, convD: -0.004, score: 91, scoreD: 6, note: ["Online is carrying the quarter", "Mobile checkout is converting better since the new payment page."] },
   store: { active: 17180, activeD: 0.071, units: 1526, unitsD: 0.022, conv: 0.074, convD: 0.008, score: 74, scoreD: -2, note: ["Shops slightly behind plan", "Weekday footfall dipped at Harbor. Weekends are still strong."] },
-};
-const UNIT_TARGET: Record<Scope, number> = { all: 5000, online: 3000, store: 2000 };
-const EQ: Record<Scope, number[]> = {
-  all: [0.42, 0.55, 0.5, 0.68, 0.61, 0.74, 0.58, 0.82, 0.7, 0.9],
-  online: [0.35, 0.48, 0.44, 0.6, 0.56, 0.66, 0.5, 0.7, 0.62, 0.78],
-  store: [0.6, 0.72, 0.66, 0.8, 0.7, 0.88, 0.76, 0.9, 0.84, 1],
 };
 const fillY = (v: number, max: number) => (1 - Math.min(1, v / max)) * 100;
 
@@ -464,18 +457,6 @@ function Count({ value, format, duration = 1.2, delay = 0, className }: { value:
   return <motion.span className={className}>{text}</motion.span>;
 }
 
-function Delta({ v, points = false }: { v: number; points?: boolean }) {
-  const down = v < 0;
-  const txt = points ? `${Math.abs(v * 100).toFixed(1)} pt` : `${Math.abs(v * 100).toFixed(1)}%`;
-  return (
-    <span className={`cb-delta ${down ? "is-down" : ""}`}>
-      <ArrowUp size={12} strokeWidth={2.4} aria-hidden="true" />
-      <span className="sr-only">{down ? "down " : "up "}</span>
-      {txt}
-    </span>
-  );
-}
-
 function InfoDot({ text }: { text: string }) {
   return (
     <span className="cb-faint inline-grid place-items-center rounded-full" tabIndex={0} role="note" aria-label={text} title={text}>
@@ -686,33 +667,6 @@ function Land({ i = 0, className = "", children, as = "section", label }: { i?: 
 /* =========================================================================
    Dashboard
    ========================================================================= */
-function KpiTile({ i, tone, label, tip, value, format, delta, points, more, onMore, children }: {
-  i: number; tone: "sky" | "mint" | "lemon" | "coral"; label: string; tip: string; value: number; format: (n: number) => string; delta: number; points?: boolean; more: string; onMore: () => void; children: ReactNode;
-}) {
-  return (
-    <motion.article
-      className={`cb-tile cb-${tone} grid min-w-0 gap-3 px-5 pb-4 pt-[18px] max-sm:gap-2 max-sm:p-3.5`}
-      initial={{ opacity: 0, y: 14 }}
-      animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.6, ease: [0.22, 1, 0.36, 1], delay: 0.27 + i * 0.08 }}
-    >
-      <h2 className="cb-muted flex items-center gap-1.5 text-[12.5px] font-semibold">{label} <InfoDot text={tip} /></h2>
-      <div className="flex items-end justify-between gap-3">
-        <div className="grid min-w-0 gap-2">
-          <p className="whitespace-nowrap text-[26px] font-semibold leading-[1.1] tracking-[-0.025em] max-sm:text-[22px]">
-            <Count value={value} format={format} duration={1.3} delay={0.45} />
-          </p>
-          <p className="cb-faint flex flex-wrap items-center gap-1.5 text-[12.5px]"><Delta v={delta} points={points} /><span className="max-sm:hidden">vs last month</span></p>
-        </div>
-        <div className="flex h-11 w-[84px] flex-none items-end justify-end max-sm:hidden" aria-hidden="true">{children}</div>
-      </div>
-      <button type="button" onClick={onMore} className="cb-muted inline-flex w-full items-center gap-1.5 border-t border-dashed border-[var(--cb-line-2)] pt-2.5 text-left text-[12.5px] font-semibold underline decoration-[var(--cb-line-2)] underline-offset-[3px] hover:decoration-current max-sm:text-xs">
-        {more}
-      </button>
-    </motion.article>
-  );
-}
-
 function MiniBars({ values, delay }: { values: number[]; delay: number }) {
   const max = Math.max(...values);
   return (
@@ -782,66 +736,6 @@ function Equaliser({ values, delay }: { values: number[]; delay: number }) {
         </span>
       ))}
     </span>
-  );
-}
-
-const TICKS = 31;
-const GAUGE_ARC = "M30 125 A90 90 0 0 1 210 125";
-const TICK_LINES = Array.from({ length: TICKS }, (_, i) => {
-  const a = Math.PI - (i / (TICKS - 1)) * Math.PI;
-  const r1 = 104, r2 = i % 5 === 0 ? 113 : 109;
-  return { x1: 120 + r1 * Math.cos(a), y1: 125 - r1 * Math.sin(a), x2: 120 + r2 * Math.cos(a), y2: 125 - r2 * Math.sin(a) };
-});
-
-/** One tweened value drives the arc, the knob, the ticks and the figure. */
-function Gauge({ score, scoreD }: { score: number; scoreD: number }) {
-  const id = useId().replace(/:/g, "");
-  const reduce = useReducedMotion();
-  const v = useMotionValue(0);
-  const first = useRef(true);
-  useEffect(() => {
-    if (reduce) { v.set(score); return; }
-    const c = animate(v, score, { duration: 1.7, delay: first.current ? 0.45 : 0, ease: IN_OUT });
-    first.current = false;
-    return () => c.stop();
-  }, [score, reduce, v]);
-  const len = useTransform(v, (x) => x / 100);
-  const kx = useTransform(v, (x) => 120 + 90 * Math.cos(Math.PI - (x / 100) * Math.PI));
-  const ky = useTransform(v, (x) => 125 - 90 * Math.sin(Math.PI - (x / 100) * Math.PI));
-  const txt = useTransform(v, (x) => String(Math.round(x)));
-  const [lit, setLit] = useState(-1);
-  useMotionValueEvent(v, "change", (x) => {
-    const n = x > 0.5 ? Math.round((x / 100) * (TICKS - 1)) : -1;
-    setLit((p) => (p === n ? p : n));
-  });
-  return (
-    <div className="relative mx-auto mt-0.5 w-full max-w-[290px]">
-      <svg viewBox="0 0 240 136" className="block h-auto w-full overflow-visible" role="img" aria-label={`Sales score ${score} of 100`}>
-        <defs>
-          <linearGradient id={`${id}g`} x1="0" x2="1" y1="0" y2="0">
-            <stop offset="0" style={{ stopColor: "var(--cb-c2)" }} />
-            <stop offset=".55" style={{ stopColor: "var(--cb-c1)" }} />
-            <stop offset="1" style={{ stopColor: "var(--cb-c4)" }} />
-          </linearGradient>
-        </defs>
-        <g>
-          {TICK_LINES.map((t, i) => (
-            <line key={i} x1={t.x1} y1={t.y1} x2={t.x2} y2={t.y2} stroke="var(--cb-primary)" strokeWidth={2} strokeLinecap="round" style={{ opacity: i <= lit ? 0.85 : 0.14, transition: "opacity .25s" }} />
-          ))}
-        </g>
-        <path d={GAUGE_ARC} fill="none" stroke="var(--cb-well)" strokeWidth={16} strokeLinecap="round" />
-        <motion.path d={GAUGE_ARC} fill="none" stroke={`url(#${id}g)`} strokeWidth={16} strokeLinecap="round" style={{ pathLength: len }} />
-        <motion.circle r={10} cx={kx} cy={ky} fill="var(--cb-surface)" stroke="var(--cb-primary)" strokeWidth={3} />
-        <motion.circle r={4} cx={kx} cy={ky} fill="var(--cb-primary)" />
-      </svg>
-      <div className="absolute inset-x-0 bottom-0 grid justify-items-center gap-0.5">
-        <p className="flex items-center gap-1.5">
-          <motion.b className="text-[34px] font-semibold leading-none tracking-[-0.035em]">{txt}</motion.b>
-          <span className={`cb-delta ${scoreD < 0 ? "is-down" : ""}`}><ArrowUp size={12} strokeWidth={2.4} aria-hidden="true" />{scoreD >= 0 ? "+" : "−"}{Math.abs(scoreD)}</span>
-        </p>
-        <small className="cb-faint text-xs">of 100 points</small>
-      </div>
-    </div>
   );
 }
 
@@ -1117,8 +1011,7 @@ function DashboardView({ storeName, onGo, toast, onAddSubscription, subscription
   const [exported, setExported] = useState(false);
   const k = KPI[scope];
   const r = revenue(scope, "cur");
-  const rev = (r[MONTH] ?? 0) * 1000, prevRev = (r[MONTH - 1] ?? 1) * 1000;
-  const last3 = [r[MONTH - 2] ?? 0, r[MONTH - 1] ?? 0, r[MONTH] ?? 0];
+  const rev = (r[MONTH] ?? 0) * 1000;
   const doExport = () => {
     const label = { all: "overview", online: "online", store: "in-store" }[scope];
     const rows: (string | number)[][] = [
@@ -2895,7 +2788,6 @@ export default function CorbelDashboard({
     }
   };
 
-  const openOrders = orders.filter(isOpen).length;
   const unreadN = notifications.filter((item) => !item.read_at).length;
   const visibleNotifications = notifications.filter((item) => {
     if (notificationFilter === "team") return false;
@@ -2908,7 +2800,6 @@ export default function CorbelDashboard({
   const locked = isFull(view);
 
   /* phones: the pages that are not on the dock live behind More */
-  const inSheet = isFull(view) || view === "settings";
   const dockBtns: { id: string; label: string; icon: LucideIcon; onClick: (el: HTMLButtonElement) => void; current?: boolean; expanded?: boolean; count?: number; bell?: boolean; locked?: boolean; className?: string }[] = [
     { id: "home", label: "Home", icon: House, onClick: () => go("dashboard"), current: view === "dashboard" && activeTab === "overview" },
     { id: "settings", label: "Settings", icon: Settings, onClick: () => go("settings"), current: view === "settings" },
