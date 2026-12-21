@@ -1132,9 +1132,7 @@ function PriceTrackerView({ subscriptions, loading }: { subscriptions: TrackedSu
             {paidSubscriptions.map((subscription) => (
               <article key={subscription.id} className="flex flex-wrap items-center justify-between gap-3 px-5 py-4 max-sm:px-4">
                 <div className="flex min-w-0 items-center gap-3">
-                  <div className="grid h-10 w-10 flex-none place-items-center rounded-[13px] bg-[var(--cb-well)] text-[var(--cb-text)]">
-                    <Package size={17} aria-hidden="true" />
-                  </div>
+                  <SubscriptionLogo name={subscription.name} className="h-10 w-10 rounded-[13px]" />
                   <div className="min-w-0">
                     <p className="truncate text-[13.5px] font-semibold">{subscription.name}</p>
                     <p className="cb-muted text-[12px]">Paid on {formatPaymentDate(subscription.lastPaymentDate!)}</p>
