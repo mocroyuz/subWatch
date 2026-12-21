@@ -2,9 +2,9 @@ import { useEffect, useMemo, useState } from 'react'
 import { ArrowRight, Bell, CalendarClock, CircleDollarSign, CreditCard, TrendingUp } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import { AddSubscriptionButton } from '../../components/dashboard/AddSubscriptionButton'
-import { FeatureCardArtwork } from '../../components/dashboard/FeatureCardArtwork'
 import { SubscriptionLogo } from '../../components/dashboard/subscriptionLogos'
 import { features } from '../../components/landing/Features'
+import { DashboardDock } from '../../components/layout/DashboardDock'
 import { useAuth } from '../../context/AuthContext'
 import { listTrackedSubscriptions } from '../../services/subscriptionService'
 import type { TrackedSubscription } from '../../types'
@@ -17,7 +17,12 @@ const monthlyFactor: Record<TrackedSubscription['frequency'], number> = {
   one_time: 0,
 }
 
-const featureLabels = ['AI INTEGRATION', 'TEAM WORKSPACE', 'PRICE MONITORING', 'RENEWAL ALERTS']
+const featureCards = [
+  { label: 'AI INTEGRATION', image: '/features/mcp.webp', position: 'object-[28%_center]' },
+  { label: 'TEAM WORKSPACE', image: '/features/team.webp', position: 'object-[28%_center]' },
+  { label: 'PRICE MONITORING', image: '/features/prices.webp', position: 'object-[28%_center]' },
+  { label: 'RENEWAL ALERTS', image: '/features/alerts.webp', position: 'object-[28%_center]' },
+]
 
 function money(amount: number, currency: string) {
   try {
@@ -119,6 +124,9 @@ export function DashboardPage() {
   }).format(new Date())
 
   return (
+    <div className="min-h-screen bg-[#f7f7f7] text-ink">
+      <DashboardDock subscriptions={active} loading={loading} />
+      <main className="mx-auto min-h-screen w-full max-w-[1600px] px-4 py-6 sm:px-6 sm:py-8 lg:pl-28 lg:pr-10 xl:py-10">
     <div className="space-y-6">
       <header className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
         <div>
@@ -299,10 +307,10 @@ export function DashboardPage() {
       </section>
 
       <section aria-labelledby="dashboard-features-title">
-        <div className="mb-3 flex flex-wrap items-end justify-between gap-3">
+        <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
           <div>
             <h2 id="dashboard-features-title" className="text-[17px] font-semibold tracking-[-.035em] text-ink">Features</h2>
-            <p className="mt-1 text-[11px] text-ink-3">A clearer view of every recurring expense.</p>
+            <p className="mt-1 text-[11px] text-ink-3">Everything that makes subscription tracking easier.</p>
           </div>
           <Link to="/features" className="inline-flex items-center gap-1.5 text-[10px] font-semibold text-ink-2 transition-colors hover:text-ink">
             Explore all features <ArrowRight size={12} />
@@ -315,29 +323,32 @@ export function DashboardPage() {
               key={feature.title}
               to="/features"
               aria-label={`Explore ${feature.title}`}
-              className="group relative isolate flex min-w-0 flex-col overflow-hidden rounded-[17px] border border-[#2b2b2b] bg-[#0b0b0b] shadow-[0_14px_34px_-25px_rgba(0,0,0,.8),inset_0_1px_0_rgba(255,255,255,.06)] transition-transform duration-300 hover:-translate-y-1"
+              className="group relative isolate flex h-[270px] min-w-0 flex-col overflow-hidden rounded-[19px] border border-[#262626] bg-[#080808] shadow-[0_18px_42px_-28px_rgba(0,0,0,.85)] transition-transform duration-300 hover:-translate-y-1"
             >
-              <div className="relative h-[158px] overflow-hidden bg-[radial-gradient(ellipse_at_50%_0%,rgba(255,255,255,.13),transparent_68%),linear-gradient(145deg,#242424,#090909_72%)]">
-                <div aria-hidden="true" className="pointer-events-none absolute inset-0 opacity-[.13]" style={{ backgroundImage: 'linear-gradient(rgba(255,255,255,.12) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,.12) 1px, transparent 1px)', backgroundSize: '34px 34px', maskImage: 'linear-gradient(to bottom, black, transparent 88%)' }} />
-                <div className="absolute inset-0 scale-[.84] grayscale transition-transform duration-700 group-hover:scale-[.88]">
-                  <FeatureCardArtwork index={index} />
-                </div>
-                <div className="pointer-events-none absolute inset-x-0 bottom-0 h-12 bg-gradient-to-t from-[#111111] to-transparent" />
+              <div className="relative min-h-0 flex-1 overflow-hidden bg-[#080808]">
+                <img
+                  src={featureCards[index]!.image}
+                  alt=""
+                  width={1100}
+                  height={716}
+                  loading="lazy"
+                  decoding="async"
+                  className={`absolute -left-[8%] top-[-6%] h-[116%] w-[122%] object-cover ${featureCards[index]!.position} transition-transform duration-700 group-hover:scale-[1.06]`}
+                />
+                <div aria-hidden="true" className="pointer-events-none absolute inset-0 bg-gradient-to-r from-transparent via-transparent to-[#080808]/75" />
+                <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 bottom-0 h-16 bg-gradient-to-t from-[#080808] to-transparent" />
               </div>
-              <div className="relative z-10 -mt-5 flex min-h-[126px] flex-col justify-end border-t border-white/[.1] bg-[#111111]/95 px-3.5 pb-4 pt-4 backdrop-blur-xl sm:px-4">
-                <div className="mb-2 flex items-center justify-between gap-3">
-                  <span className="text-[8px] font-semibold tracking-[.17em] text-white/45">{featureLabels[index]}</span>
-                  <span className="grid size-6 place-items-center rounded-full border border-white/[.12] bg-white/[.05] text-white/80">
-                    <feature.icon size={14} strokeWidth={1.7} aria-hidden="true" />
-                  </span>
-                </div>
-                <h3 className="text-[14px] font-semibold leading-tight tracking-[-.025em] text-white sm:text-[15px]">{feature.title}</h3>
-                <p className="mt-1.5 text-[10px] leading-[1.5] text-white/55">{feature.description}</p>
+              <div className="relative z-10 -mt-5 flex min-h-[126px] flex-col justify-end border-t border-white/10 bg-white/[.10] px-4 pb-4 pt-4 backdrop-blur-2xl backdrop-saturate-150">
+                <span className="text-[8px] font-semibold tracking-[.17em] text-white/55">{featureCards[index]!.label}</span>
+                <h3 className="mt-1.5 text-[14px] font-semibold leading-tight tracking-[-.025em] text-white sm:text-[15px]">{feature.title}</h3>
+                <p className="mt-1.5 text-[10px] leading-[1.5] text-white/70">{feature.description}</p>
               </div>
             </Link>
           ))}
         </div>
       </section>
+    </div>
+      </main>
     </div>
   )
 }
