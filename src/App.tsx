@@ -7,6 +7,7 @@ import { AuthProvider } from './context/AuthContext'
 import { SubscriptionsProvider } from './context/SubscriptionsContext'
 import { aboutContent, privacyContent, termsContent } from './data/content'
 import { LandingPage } from './pages/LandingPage'
+import { FeaturesPage } from './pages/FeaturesPage'
 import { AuthPage } from './pages/AuthPage'
 import { ForgotPasswordPage } from './pages/ForgotPasswordPage'
 import { ResetPasswordPage } from './pages/ResetPasswordPage'
@@ -26,6 +27,7 @@ export default function App() {
             <Route element={<GuestOnly />}>
               <Route element={<SiteLayout />}>
                 <Route index element={<LandingPage />} />
+                <Route path="features" element={<FeaturesPage />} />
                 <Route path="about" element={<InfoPage {...aboutContent} />} />
                 <Route path="privacy" element={<InfoPage {...privacyContent} />} />
                 <Route path="terms" element={<InfoPage {...termsContent} />} />
