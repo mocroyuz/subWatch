@@ -38,6 +38,10 @@ src/
 
 Components only depend on the `AuthService` interface in `src/services/authService.ts`. Implement it against a real backend and pass it to `<AuthProvider service={...} />`.
 
+## Legal pages
+
+The Terms of Service (`/terms`), Privacy Policy (`/privacy`) and Help & Support (`/help`) pages read the facts they state (publisher, contact email, host, payment provider, consumer mediator) from `src/data/legal.ts`. Fill in every field marked REQUIRED there before going live: `npm run dev` logs the missing ones. Update `lastUpdated` whenever the Terms or the Privacy Policy change, and revise the Privacy Policy whenever a new provider, a new kind of data or a new browser-storage item is added.
+
 ## Design tokens
 
 Colors, radii and shadows are defined once in `src/index.css` under `@theme`.

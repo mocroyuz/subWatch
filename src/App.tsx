@@ -5,7 +5,7 @@ import { GuestOnly, RequireAuth } from './components/layout/RouteGuards'
 import { SiteLayout } from './components/layout/SiteLayout'
 import { AuthProvider } from './context/AuthContext'
 import { SubscriptionsProvider } from './context/SubscriptionsContext'
-import { aboutContent, privacyContent, termsContent } from './data/content'
+import { aboutContent } from './data/content'
 import { LandingPage } from './pages/LandingPage'
 import { FeaturesPage } from './pages/FeaturesPage'
 import { AuthPage } from './pages/AuthPage'
@@ -18,6 +18,9 @@ import { NotificationsPage } from './pages/dashboard/NotificationsPage'
 import { CancellationAssistantPage } from './pages/dashboard/CancellationAssistantPage'
 import { SavingsPage } from './pages/dashboard/SavingsPage'
 import { InfoPage } from './pages/info/InfoPage'
+import { HelpPage } from './pages/help/HelpPage'
+import { PrivacyPage } from './pages/legal/PrivacyPage'
+import { TermsPage } from './pages/legal/TermsPage'
 
 export default function App() {
   return (
@@ -28,9 +31,6 @@ export default function App() {
             <Route element={<GuestOnly />}>
               <Route element={<SiteLayout />}>
                 <Route index element={<LandingPage />} />
-                <Route path="about" element={<InfoPage {...aboutContent} />} />
-                <Route path="privacy" element={<InfoPage {...privacyContent} />} />
-                <Route path="terms" element={<InfoPage {...termsContent} />} />
               </Route>
 
               <Route path="login" element={<AuthPage mode="login" />} />
@@ -38,8 +38,14 @@ export default function App() {
               <Route path="forgot-password" element={<ForgotPasswordPage />} />
             </Route>
 
+            {/* Public pages stay reachable when signed in: users must always be able to read the legal texts. */}
             <Route element={<SiteLayout />}>
               <Route path="features" element={<FeaturesPage />} />
+              <Route path="about" element={<InfoPage {...aboutContent} />} />
+              <Route path="terms" element={<TermsPage />} />
+              <Route path="privacy" element={<PrivacyPage />} />
+              <Route path="help" element={<HelpPage />} />
+              <Route path="support" element={<Navigate to="/help" replace />} />
             </Route>
 
             <Route path="reset-password" element={<ResetPasswordPage />} />

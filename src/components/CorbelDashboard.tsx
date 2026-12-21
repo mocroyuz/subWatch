@@ -61,6 +61,7 @@ import {
   CircleHelp,
   Clock,
   Download,
+  FileText,
   Globe,
   Info,
   Kanban,
@@ -79,6 +80,7 @@ import {
   Trash2,
   Search,
   Settings,
+  ShieldCheck,
   ShoppingCart,
   Store,
   Sun,
@@ -214,7 +216,6 @@ const subtotal = (o: Order) => o.lines.reduce((s, l) => s + l.qty * l.price, 0);
 const shippingOf = (o: Order) => (o.channel === "store" || subtotal(o) > 75 ? 0 : 6.5);
 const orderTotal = (o: Order) => subtotal(o) + shippingOf(o);
 const itemsOf = (o: Order) => o.lines.reduce((s, l) => s + l.qty, 0);
-const isOpen = (o: Order) => o.status === "pending" || o.status === "paid" || o.status === "packed";
 
 /* ── notifications ──────────────────────────────────────────────────────── */
 function notificationIcon(type: AppNotification["alert_type"]): LucideIcon {
@@ -2768,6 +2769,12 @@ export default function CorbelDashboard({
   }, [deleteTarget, deleting, confirmText, toast, closeManage]);
 
   const go = useCallback((v: View) => {
+    /* Help is the public Help & Support page, not one of the template's preview views. */
+    if (v === "help") {
+      setBell(false);
+      navigate("/help");
+      return;
+    }
     setView(v);
     if (v === "settings") navigate("/app/settings");
     else if (onSettingsPath || activeTab !== "overview") navigate("/app");
@@ -2868,7 +2875,7 @@ export default function CorbelDashboard({
   const dockBtns: { id: string; label: string; icon: LucideIcon; onClick: (el: HTMLButtonElement) => void; current?: boolean; expanded?: boolean; count?: number; bell?: boolean; locked?: boolean; className?: string }[] = [
     { id: "home", label: "Home", icon: House, onClick: () => go("dashboard"), current: view === "dashboard" && activeTab === "overview" },
     { id: "settings", label: "Settings", icon: Settings, onClick: () => go("settings"), current: view === "settings" },
-    { id: "help", label: "Help center", icon: CircleHelp, onClick: () => go("help"), current: view === "help", locked: true },
+    { id: "help", label: "Help & Support", icon: CircleHelp, onClick: () => go("help") },
     { id: "bell", label: "Notifications", icon: Bell, onClick: () => setBell((b) => !b), expanded: bell, bell: true },
     { id: "theme", label: theme === "dark" ? "Switch to light theme" : "Switch to dark theme", icon: theme === "dark" ? Sun : Moon, onClick: (el) => toggleTheme(el) },
   ];
@@ -2997,6 +3004,23 @@ export default function CorbelDashboard({
                         <b className="block truncate text-[13px]">{user?.name || ownerName}</b>
                         <span className="cb-faint block truncate text-[11px]">{user?.email || ""}</span>
                       </div>
+                      {[
+                        { label: "Help & Support", to: "/help", icon: CircleHelp },
+                        { label: "Privacy Policy", to: "/privacy", icon: ShieldCheck },
+                        { label: "Terms of Service", to: "/terms", icon: FileText },
+                      ].map(({ label, to, icon: ItemIcon }) => (
+                        <button
+                          key={to}
+                          type="button"
+                          role="menuitem"
+                          onClick={() => { setProfileMenu(false); navigate(to); }}
+                          className="mt-1 flex w-full items-center gap-2.5 rounded-[10px] px-3 py-2.5 text-left text-[13px] font-medium transition-colors hover:bg-[var(--cb-well)]"
+                        >
+                          <ItemIcon size={15} aria-hidden="true" />
+                          {label}
+                        </button>
+                      ))}
+                      <div className="mx-1 mt-1.5 border-t border-[var(--cb-line)]" aria-hidden="true" />
                       <button
                         type="button"
                         role="menuitem"

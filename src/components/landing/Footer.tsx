@@ -9,6 +9,7 @@ const hashLinks = [
 const pageLinks = [
   { label: 'Features', to: '/features' },
   { label: 'About', to: '/about' },
+  { label: 'Help & Support', to: '/help' },
   { label: 'Privacy Policy', to: '/privacy' },
   { label: 'Terms of Service', to: '/terms' },
 ]

@@ -14,6 +14,7 @@ interface FormState {
   email: string
   password: string
   remember: boolean
+  accepted: boolean
 }
 
 type Errors = Partial<Record<keyof FormState, string>>
@@ -30,11 +31,28 @@ function validate(mode: Mode, form: FormState): Errors {
     else if (form.password.length < MIN_PASSWORD_LENGTH) {
       errors.password = `Use at least ${MIN_PASSWORD_LENGTH} characters.`
     }
+    if (!form.accepted) errors.accepted = 'Please accept the Terms of Service and the Privacy Policy to continue.'
   } else if (!form.password) {
     errors.password = 'Enter your password.'
   }
 
   return errors
+}
+
+/** Links to the legal texts. They open in a new tab so the form keeps what was typed. */
+function LegalLinks() {
+  const linkClass = 'text-white underline underline-offset-2 transition-colors hover:text-[#a6a6ac]'
+  return (
+    <>
+      <Link to="/terms" target="_blank" rel="noopener noreferrer" className={linkClass}>
+        Terms of Service
+      </Link>{' '}
+      and{' '}
+      <Link to="/privacy" target="_blank" rel="noopener noreferrer" className={linkClass}>
+        Privacy Policy
+      </Link>
+    </>
+  )
 }
 
 const copy: Record<Mode, { title: string; subtitle: string; cta: string; busy: string }> = {
@@ -65,6 +83,7 @@ export function AuthPage({ mode }: { mode: Mode }) {
     email: '',
     password: '',
     remember: true,
+    accepted: false,
   })
   const [errors, setErrors] = useState<Errors>({})
   const [submitting, setSubmitting] = useState(false)
@@ -156,6 +175,9 @@ export function AuthPage({ mode }: { mode: Mode }) {
               <GoogleIcon />
               Continue with Google
             </button>
+            <p className="mt-2 text-center text-[10.5px] leading-4 text-[#8b8b91]">
+              By continuing with Google, you agree to our <LegalLinks />.
+            </p>
 
             <div className="my-5 flex items-center gap-3 text-[11px] text-[#8b8b91]">
               <span className="h-px flex-1 bg-[#29292d]" />
@@ -212,6 +234,28 @@ export function AuthPage({ mode }: { mode: Mode }) {
                   </p>
                 )}
               </div>
+
+              {!isLogin && (
+                <div>
+                  <label className="flex cursor-pointer items-start gap-2 text-[11px] leading-4 text-[#a6a6ac]">
+                    <input
+                      type="checkbox"
+                      checked={form.accepted}
+                      onChange={(event) => update('accepted', event.target.checked)}
+                      aria-invalid={Boolean(errors.accepted)}
+                      className="mt-0.5 size-3.5 flex-none rounded border-[#444] bg-[#1a1a1c] accent-white"
+                    />
+                    <span>
+                      I agree to the <LegalLinks />.
+                    </span>
+                  </label>
+                  {errors.accepted && (
+                    <p role="alert" className="mt-1.5 text-[11px] text-[#ff8a80]">
+                      {errors.accepted}
+                    </p>
+                  )}
+                </div>
+              )}
 
               {isLogin && (
                 <div className="flex items-center justify-between text-[11px] text-[#a6a6ac]">

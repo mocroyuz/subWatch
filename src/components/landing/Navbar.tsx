@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { Menu, X } from 'lucide-react'
+import { useAuth } from '../../context/AuthContext'
 import { buttonStyles } from '../ui/buttonStyles'
 import { Logo } from '../ui/Logo'
 
@@ -13,6 +14,7 @@ const links = [
 
 export function Navbar() {
   const [open, setOpen] = useState(false)
+  const { isAuthenticated } = useAuth()
 
   return (
     <header className="sticky top-0 z-30 border-b border-line bg-canvas/95 backdrop-blur-none">
@@ -33,12 +35,20 @@ export function Navbar() {
         </div>
 
         <div className="hidden items-center gap-2 md:flex">
-          <Link to="/login" className={buttonStyles('ghost', 'sm')}>
-            Login
-          </Link>
-          <Link to="/signup" className={buttonStyles('primary', 'sm')}>
-            Get started
-          </Link>
+          {isAuthenticated ? (
+            <Link to="/app" className={buttonStyles('primary', 'sm')}>
+              Open app
+            </Link>
+          ) : (
+            <>
+              <Link to="/login" className={buttonStyles('ghost', 'sm')}>
+                Login
+              </Link>
+              <Link to="/signup" className={buttonStyles('primary', 'sm')}>
+                Get started
+              </Link>
+            </>
+          )}
         </div>
 
         <button
@@ -66,14 +76,22 @@ export function Navbar() {
               </a>
             ))}
           </nav>
-          <div className="mt-3 grid grid-cols-2 gap-2">
-            <Link to="/login" className={buttonStyles('secondary', 'md')}>
-              Login
-            </Link>
-            <Link to="/signup" className={buttonStyles('primary', 'md')}>
-              Get started
-            </Link>
-          </div>
+          {isAuthenticated ? (
+            <div className="mt-3">
+              <Link to="/app" className={`${buttonStyles('primary', 'md')} w-full`}>
+                Open app
+              </Link>
+            </div>
+          ) : (
+            <div className="mt-3 grid grid-cols-2 gap-2">
+              <Link to="/login" className={buttonStyles('secondary', 'md')}>
+                Login
+              </Link>
+              <Link to="/signup" className={buttonStyles('primary', 'md')}>
+                Get started
+              </Link>
+            </div>
+          )}
         </div>
       )}
     </header>
