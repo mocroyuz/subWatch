@@ -19,6 +19,14 @@ import {
 } from "../services/subscriptionService";
 import type { TrackedSubscription } from "../types";
 import {
+  ensureUpcomingRenewalNotifications,
+  listNotifications,
+  markAllNotificationsRead,
+  markNotificationRead,
+  subscribeToNotifications,
+  type AppNotification,
+} from "../services/notificationService";
+import {
   useCallback,
   useEffect,
   useId,
@@ -45,6 +53,7 @@ import {
 import {
   ArrowRight,
   ArrowUp,
+  ArrowDown,
   Bell,
   Camera,
   LoaderCircle,
@@ -215,13 +224,17 @@ const itemsOf = (o: Order) => o.lines.reduce((s, l) => s + l.qty, 0);
 const isOpen = (o: Order) => o.status === "pending" || o.status === "paid" || o.status === "packed";
 
 /* ── notifications ──────────────────────────────────────────────────────── */
-interface Notice { id: string; icon: LucideIcon; text: string; ago: number }
-const NOTICES: Notice[] = [
-  { id: "n1", icon: ShoppingCart, text: "New order #10482 from Sofia Bianchi", ago: 22 },
-  { id: "n2", icon: MessageSquare, text: "Sofia Bianchi sent you a message", ago: 4 },
-  { id: "n3", icon: TriangleAlert, text: "Enamel Colander is out of stock", ago: 180 },
-  { id: "n4", icon: Package, text: "Wren & Field Café order is packed", ago: 300 },
-];
+function notificationIcon(type: AppNotification["alert_type"]): LucideIcon {
+  if (type === "price_decrease") return ArrowDown;
+  if (type === "price_increase") return ArrowUp;
+  if (type === "renewal") return Clock;
+  if (type === "trial_ending") return TriangleAlert;
+  if (type === "alternative_found") return Zap;
+  return Bell;
+}
+function notificationTime(value: string) {
+  return relTime(Math.max(0, (Date.now() - new Date(value).getTime()) / 60000));
+}
 
 /* =========================================================================
    Styles: tokens per theme, the tiles, a few keyframes.
@@ -2652,7 +2665,9 @@ export default function CorbelDashboard({
   const [bell, setBell] = useState(false);
   const [profileMenu, setProfileMenu] = useState(false);
   const [isSigningOut, setIsSigningOut] = useState(false);
-  const [unread, setUnread] = useState<Set<string>>(() => new Set(["n1", "n2", "n3"]));
+  const [notifications, setNotifications] = useState<AppNotification[]>([]);
+  const [notificationFilter, setNotificationFilter] = useState<"all" | "subscriptions" | "team">("all");
+  const [loadingNotifications, setLoadingNotifications] = useState(false);
   const [toasts, setToasts] = useState<{ id: number; text: string }[]>([]);
   const [moreSheet, setMoreSheet] = useState(false);
   const [addOpen, setAddOpen] = useState(false);
@@ -2707,6 +2722,52 @@ export default function CorbelDashboard({
 
     return () => { active = false; };
   }, [user?.id, toast]);
+
+  useEffect(() => {
+    if (!user?.id) {
+      setNotifications([]);
+      return;
+    }
+    let active = true;
+    setLoadingNotifications(true);
+    const refresh = async () => {
+      await ensureUpcomingRenewalNotifications();
+      const rows = await listNotifications();
+      if (active) setNotifications(rows);
+    };
+    void refresh()
+      .catch((error) => {
+        if (active) toast(error instanceof Error ? error.message : "Could not load notifications.");
+      })
+      .finally(() => { if (active) setLoadingNotifications(false); });
+    const unsubscribe = subscribeToNotifications(user.id, () => {
+      void listNotifications().then((rows) => { if (active) setNotifications(rows); }).catch(() => undefined);
+    });
+    return () => { active = false; unsubscribe(); };
+  }, [user?.id, toast]);
+
+  const handleMarkNotificationRead = useCallback(async (id: string) => {
+    const current = notifications.find((item) => item.id === id);
+    if (!current || current.read_at) return;
+    setNotifications((items) => items.map((item) => item.id === id ? { ...item, read_at: new Date().toISOString() } : item));
+    try {
+      await markNotificationRead(id);
+    } catch (error) {
+      setNotifications((items) => items.map((item) => item.id === id ? current : item));
+      toast(error instanceof Error ? error.message : "Could not update notification.");
+    }
+  }, [notifications, toast]);
+
+  const handleMarkAllNotificationsRead = useCallback(async () => {
+    const previous = notifications;
+    setNotifications((items) => items.map((item) => ({ ...item, read_at: item.read_at ?? new Date().toISOString() })));
+    try {
+      await markAllNotificationsRead();
+    } catch (error) {
+      setNotifications(previous);
+      toast(error instanceof Error ? error.message : "Could not update notifications.");
+    }
+  }, [notifications, toast]);
 
   const handleSetRenewal = useCallback(async (id: string, date: string | null) => {
     try {
@@ -2831,7 +2892,14 @@ export default function CorbelDashboard({
   };
 
   const openOrders = orders.filter(isOpen).length;
-  const unreadN = unread.size;
+  const unreadN = notifications.filter((item) => !item.read_at).length;
+  const visibleNotifications = notifications.filter((item) => {
+    if (notificationFilter === "team") return false;
+    if (notificationFilter === "subscriptions") {
+      return ["price_increase", "price_decrease", "renewal", "trial_ending", "alternative_found"].includes(item.alert_type);
+    }
+    return true;
+  });
 
   const locked = isFull(view);
 
@@ -2998,15 +3066,38 @@ export default function CorbelDashboard({
                     >
                       <div className="flex items-center justify-between border-b border-[var(--cb-line)] px-4 py-3.5">
                         <b className="text-sm font-bold">Notifications</b>
-                        <button type="button" className="text-[12.5px] font-semibold text-[var(--cb-primary-ink)] hover:underline" onClick={() => setUnread(new Set())}>Mark all read</button>
+                        <button type="button" disabled={unreadN === 0} className="text-[12.5px] font-semibold text-[var(--cb-primary-ink)] hover:underline disabled:opacity-40" onClick={() => void handleMarkAllNotificationsRead()}>Mark all read</button>
                       </div>
-                      <ul className="m-0 list-none p-0">
-                        {NOTICES.map((n, i) => {
-                          const on = unread.has(n.id);
+                      <div className="flex gap-1 border-b border-[var(--cb-line)] px-3 py-2">
+                        {(["all", "subscriptions", "team"] as const).map((filter) => (
+                          <button key={filter} type="button" onClick={() => setNotificationFilter(filter)} className={`rounded-full px-2.5 py-1 text-[11px] font-semibold capitalize transition-colors ${notificationFilter === filter ? "bg-[var(--cb-pill)] text-[var(--cb-on-pill)]" : "cb-faint hover:bg-[var(--cb-glass-2)]"}`}>
+                            {filter === "all" ? "All" : filter === "subscriptions" ? "Subscriptions" : "Team"}
+                          </button>
+                        ))}
+                      </div>
+                      <ul className="m-0 max-h-[min(60vh,420px)] list-none overflow-y-auto p-0">
+                        {loadingNotifications && notifications.length === 0 ? (
+                          <li className="px-4 py-8 text-center text-[12px] cb-faint">Loading notifications…</li>
+                        ) : visibleNotifications.length === 0 ? (
+                          <li className="px-4 py-8 text-center">
+                            <span className="mx-auto mb-2 grid h-9 w-9 place-items-center rounded-full bg-[var(--cb-glass-2)]"><Bell size={16} /></span>
+                            <p className="text-[13px] font-semibold">{notificationFilter === "team" ? "No team activity yet" : "You're all caught up"}</p>
+                            <p className="cb-faint mt-1 text-[11.5px]">{notificationFilter === "team" ? "Team notifications will appear here when workspace activity is available." : "Important subscription updates will appear here."}</p>
+                          </li>
+                        ) : visibleNotifications.map((n, i) => {
+                          const on = !n.read_at;
+                          const Icon = notificationIcon(n.alert_type);
                           return (
-                            <motion.li key={n.id} className={`flex gap-[11px] border-b border-[var(--cb-line)] px-4 py-3 transition-colors last:border-b-0 ${on ? "bg-[color-mix(in_srgb,var(--cb-primary-soft)_55%,transparent)]" : ""}`} initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.05 + i * 0.04, duration: 0.4 }}>
-                              <span className="cb-well grid h-8 w-8 flex-none place-items-center rounded-full text-[var(--cb-primary)]"><n.icon size={16} aria-hidden="true" /></span>
-                              <span className="min-w-0"><p className="text-[13.5px]">{n.text}</p><small className="cb-faint text-xs">{relTime(n.ago)}{on ? " · new" : ""}</small></span>
+                            <motion.li key={n.id} initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: Math.min(0.16, i * 0.025), duration: 0.3 }}>
+                              <button type="button" onClick={() => void handleMarkNotificationRead(n.id)} className={`flex w-full items-start gap-[11px] border-b border-[var(--cb-line)] px-4 py-3 text-left transition-colors last:border-b-0 hover:bg-[var(--cb-glass-2)] ${on ? "bg-[color-mix(in_srgb,var(--cb-primary-soft)_42%,transparent)]" : ""}`}>
+                                <span className="cb-well grid h-8 w-8 flex-none place-items-center rounded-full text-[var(--cb-primary)]"><Icon size={16} aria-hidden="true" /></span>
+                                <span className="min-w-0 flex-1">
+                                  <span className="block text-[13px] font-semibold">{n.title}</span>
+                                  {n.message && <span className="mt-0.5 block text-[12px] leading-5 cb-muted">{n.message}</span>}
+                                  <small className="cb-faint mt-1 block text-[11px]">{notificationTime(n.created_at)}{on ? " · new" : ""}</small>
+                                </span>
+                                {on && <span className="mt-1.5 h-2 w-2 flex-none rounded-full bg-[var(--cb-primary)]" />}
+                              </button>
                             </motion.li>
                           );
                         })}
