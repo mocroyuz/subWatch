@@ -1,4 +1,4 @@
-import { Eye, PiggyBank, Repeat, TrendingUp, type LucideIcon } from 'lucide-react'
+import { BellRing, Bot, TrendingDown, Users, type LucideIcon } from 'lucide-react'
 
 export interface Feature {
   icon: LucideIcon
@@ -8,24 +8,24 @@ export interface Feature {
 
 export const features: Feature[] = [
   {
-    icon: Repeat,
-    title: 'Subscription Tracking',
-    description: 'Manage all your recurring subscriptions in one place.',
+    icon: Bot,
+    title: 'MCP Server for AI',
+    description: 'Connect SubWatch to AI assistants and access your subscription data through MCP.',
   },
   {
-    icon: TrendingUp,
-    title: 'Price Monitoring',
-    description: 'Detect price increases and track pricing changes.',
+    icon: Users,
+    title: 'Team Collaboration',
+    description: 'Share subscription visibility and manage recurring costs together with your team.',
   },
   {
-    icon: Eye,
-    title: 'Better Alternatives',
-    description: 'Discover cheaper alternatives to your current services.',
+    icon: TrendingDown,
+    title: 'Advanced Price Tracking',
+    description: 'Track plan prices over time, compare changes and spot ways to pay less.',
   },
   {
-    icon: PiggyBank,
-    title: 'Smart Savings',
-    description: 'Identify opportunities to reduce your monthly expenses.',
+    icon: BellRing,
+    title: 'Smart Renewal Alerts',
+    description: 'Get reminders before renewals and price changes so you are never caught off guard.',
   },
 ]
 
