@@ -6,7 +6,18 @@ import { Sidebar } from './Sidebar'
 
 export function AppLayout() {
   const [drawerOpen, setDrawerOpen] = useState(false)
+  const [isOnline, setIsOnline] = useState(() => typeof navigator === 'undefined' ? true : navigator.onLine)
   const { pathname } = useLocation()
+
+  useEffect(() => {
+    const update = () => setIsOnline(navigator.onLine)
+    window.addEventListener('online', update)
+    window.addEventListener('offline', update)
+    return () => {
+      window.removeEventListener('online', update)
+      window.removeEventListener('offline', update)
+    }
+  }, [])
 
   useEffect(() => {
     window.scrollTo(0, 0)
@@ -53,6 +64,7 @@ export function AppLayout() {
       )}
 
       <main className="relative z-10 lg:pl-[258px]">
+        {!isOnline && <div role="status" className="mx-4 mt-3 rounded-xl border border-[#e4d7b8] bg-[#fbf7ed] px-4 py-2.5 text-xs leading-5 text-[#6d5830] lg:mx-8">You are offline. The app shell may remain available, but account data, imports and changes need an internet connection and are not queued.</div>}
         <div className="mx-auto w-full max-w-[1500px] px-4 py-6 sm:px-6 sm:py-8 xl:px-10 xl:py-10">
           <Outlet />
           <footer className="mt-10 flex flex-wrap items-center justify-between gap-2 border-t border-white/70 pt-5 text-[11px] text-ink-3">

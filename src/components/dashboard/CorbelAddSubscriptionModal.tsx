@@ -26,7 +26,9 @@ interface CorbelAddSubscriptionModalProps {
    */
   intro?: IntroMode;
   /** Si défini à l'ouverture, le modal modifie cet abonnement (le service ne change pas). */
-  editing?: { name: string; amount: number; currency: string; note: string; frequency: string; lastPaymentDate?: string | null } | null;
+  editing?: { name: string; amount: number; currency: string; note: string; frequency: string; lastPaymentDate?: string | null; nextRenewal?: string | null; status?: "active" | "paused" | "cancelled" | "trial" } | null;
+  /** Optional service name supplied by the browser extension or a deep link. */
+  prefillName?: string | null;
 }
 
 const SEEN_KEY = "subwatch-onboarding-seen";
@@ -61,6 +63,8 @@ type SavedSubscription = {
   note: string;
   frequency: Frequency;
   lastPaymentDate?: string | null;
+  nextRenewal?: string | null;
+  status?: "active" | "trial";
 };
 type Step = "intro" | "pick" | "price" | "date" | "note" | "saved";
 type Item = { id: string; name: string };
@@ -334,6 +338,7 @@ export function CorbelAddSubscriptionModal({
   onSave,
   intro = "auto",
   editing = null,
+  prefillName = null,
 }: CorbelAddSubscriptionModalProps) {
   const reduce = useReducedMotion() ?? false;
   const panel = useRef<HTMLDivElement>(null);
@@ -350,6 +355,7 @@ export function CorbelAddSubscriptionModal({
   const [frequency, setFrequency] = useState<Frequency>("monthly");
   const [note, setNote] = useState("");
   const [lastPayment, setLastPayment] = useState("");
+  const [trialEndDate, setTrialEndDate] = useState("");
   const [result, setResult] = useState<{ entry: SavedSubscription; replaced: boolean } | null>(null);
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState<string | null>(null);
@@ -369,7 +375,25 @@ export function CorbelAddSubscriptionModal({
     setFrequency(FREQUENCIES.some((f) => f.value === editing.frequency) ? (editing.frequency as Frequency) : "monthly");
     setNote(editing.note);
     setLastPayment(editing.lastPaymentDate ?? "");
+    setTrialEndDate(editing.nextRenewal ?? "");
   }, [open, editing]);
+
+  useLayoutEffect(() => {
+    if (!open || !prefillName || editing) return;
+    setEditMode(false);
+    setWithIntro(false);
+    setStep("price");
+    setDirection(1);
+    setSelectedId(prefillName);
+    setServiceName(prefillName);
+    setQuery(prefillName);
+    setAmount("");
+    setCurrency("EUR");
+    setFrequency("monthly");
+    setNote("");
+    setLastPayment("");
+    setTrialEndDate("");
+  }, [open, prefillName, editing]);
 
   const q = normalize(query);
   const items = useMemo<Item[]>(() => {
@@ -394,7 +418,8 @@ export function CorbelAddSubscriptionModal({
   const progress = ((barIndex + 1) / (barSteps.length + 1)) * 100;
   const onDark = step === "intro" || step === "saved";
   const showBack = (step === "price" && !editMode) || step === "date" || step === "note" || (step === "pick" && withIntro);
-  const canContinue = step === "pick" ? selectedItem !== null : step === "price" ? value !== null : step === "date" ? lastPayment !== "" && !invalidDate : true;
+  const hasFreeTrial = note.toLowerCase().includes("essai gratuit");
+  const canContinue = step === "pick" ? selectedItem !== null : step === "price" ? value !== null : step === "date" ? lastPayment !== "" && !invalidDate : step === "note" ? (!hasFreeTrial || Boolean(trialEndDate)) : true;
 
   const close = useCallback(() => {
     onClose();
@@ -415,6 +440,7 @@ export function CorbelAddSubscriptionModal({
     setFrequency("monthly");
     setNote("");
     setLastPayment("");
+    setTrialEndDate("");
     setResult(null);
     setSaving(false);
     setSaveError(null);
@@ -502,6 +528,8 @@ export function CorbelAddSubscriptionModal({
       lastPaymentDate: editMode
         ? lastPayment === (editing?.lastPaymentDate ?? "") ? undefined : lastPayment || null
         : lastPayment || undefined,
+      status: hasFreeTrial ? "trial" : "active",
+      nextRenewal: hasFreeTrial ? trialEndDate : undefined,
     };
 
     setSaving(true);
@@ -893,6 +921,13 @@ export function CorbelAddSubscriptionModal({
                           placeholder="Ex. partagé à deux, engagement jusqu’en mars"
                           className="mt-5 w-full resize-none rounded-[14px] border-2 border-transparent bg-[var(--cb-well)]/60 px-4 py-3 text-[15px] leading-relaxed outline-none transition-colors placeholder:text-[var(--cb-muted)] focus:border-[#1a7a58] focus:bg-transparent"
                         />
+                        {hasFreeTrial && (
+                          <label className="mt-4 block text-[13px] font-medium text-[var(--cb-text)]">
+                            Date de fin de l’essai gratuit
+                            <input type="date" min={isoDay()} required value={trialEndDate} onChange={(event) => setTrialEndDate(event.target.value)} className="mt-2 block h-11 w-full rounded-[12px] border border-[var(--cb-line-2)] bg-[var(--cb-well)] px-3 text-sm text-[var(--cb-text)]" />
+                            <span className="mt-1 block text-[11px] font-normal text-[var(--cb-muted)]">Banana Sub pourra afficher un rappel avant cette date.</span>
+                          </label>
+                        )}
                         <div className="mt-3 flex flex-wrap items-center gap-2">
                           {TAGS.map((tag) => {
                             const used = note.toLowerCase().includes(tag.toLowerCase());

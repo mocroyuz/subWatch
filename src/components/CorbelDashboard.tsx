@@ -2634,16 +2634,27 @@ export default function CorbelDashboard({
   const [toasts, setToasts] = useState<{ id: number; text: string }[]>([]);
   const [moreSheet, setMoreSheet] = useState(false);
   const [addOpen, setAddOpen] = useState(false);
+  const [subscriptionPrefill, setSubscriptionPrefill] = useState<string | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<TrackedSubscription | null>(null);
   const [deleting, setDeleting] = useState(false);
   const [confirmText, setConfirmText] = useState("");
   const [hoverSub, setHoverSub] = useState<{ sub: TrackedSubscription; top: number; left: number; placement: "side" | "above" } | null>(null);
   const [editTarget, setEditTarget] = useState<TrackedSubscription | null>(null);
   const [loadingSubs, setLoadingSubs] = useState(true);
+
+  useEffect(() => {
+    const params = new URLSearchParams(location.search);
+    const prefill = params.get("prefill");
+    if (!prefill) return;
+    setSubscriptionPrefill(prefill.slice(0, 100));
+    setAddOpen(true);
+    params.delete("prefill");
+    navigate({ pathname: location.pathname, search: params.toString() ? `?${params.toString()}` : "" }, { replace: true });
+  }, [location.pathname, location.search, navigate]);
   const sheetBtnRef = useRef<HTMLButtonElement | null>(null);
   const addBtnRef = useRef<HTMLButtonElement | null>(null);
   const closeSheet = useCallback(() => setMoreSheet(false), []);
-  const closeAdd = useCallback(() => { setAddOpen(false); setEditTarget(null); }, []);
+  const closeAdd = useCallback(() => { setAddOpen(false); setEditTarget(null); setSubscriptionPrefill(null); }, []);
   const closeManage = useCallback(() => { setDeleteTarget(null); setConfirmText(""); }, []);
   const openSubMenu = useCallback((sub: TrackedSubscription, el: HTMLElement) => {
     const r = el.getBoundingClientRect();
@@ -3162,7 +3173,7 @@ export default function CorbelDashboard({
 
         <OrderSheet order={orders.find((o) => o.id === openOrder) ?? null} onClose={() => setOpenOrder(null)} onAdvance={advance} />
 
-        <CorbelAddSubscriptionModal open={addOpen || editTarget !== null} onClose={closeAdd} triggerRef={addBtnRef} onSave={handleSaveSubscription} intro="never" editing={editTarget} />
+        <CorbelAddSubscriptionModal open={addOpen || editTarget !== null} onClose={closeAdd} triggerRef={addBtnRef} onSave={handleSaveSubscription} intro="never" editing={editTarget} prefillName={subscriptionPrefill} />
 
         {/* "…" menu next to a subscription icon: edit or delete */}
         <AnimatePresence>

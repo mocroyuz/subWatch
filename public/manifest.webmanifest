@@ -1,0 +1,18 @@
+{
+  "name": "Banana Sub",
+  "short_name": "Banana Sub",
+  "description": "Keep subscriptions, renewal dates and recurring expenses under control.",
+  "start_url": "/app",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#e8eeeb",
+  "theme_color": "#203c30",
+  "icons": [
+    {
+      "src": "/favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}

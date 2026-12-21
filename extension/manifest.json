@@ -1,0 +1,15 @@
+{
+  "manifest_version": 3,
+  "name": "Banana Sub — Subscription Reminder",
+  "version": "1.0.0",
+  "description": "Quickly add a subscription you are viewing to Banana Sub.",
+  "permissions": [
+    "activeTab",
+    "storage"
+  ],
+  "action": {
+    "default_popup": "popup.html",
+    "default_title": "Add to Banana Sub"
+  },
+  "options_page": "options.html"
+}

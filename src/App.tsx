@@ -20,6 +20,10 @@ import { DashboardPage } from './pages/dashboard/DashboardPage'
 import { SettingsPage } from './pages/dashboard/SettingsPage'
 import { CancellationAssistantPage } from './pages/dashboard/CancellationAssistantPage'
 import { SavingsPage } from './pages/dashboard/SavingsPage'
+import { ImportPage } from './pages/dashboard/ImportPage'
+import { BillsPage } from './pages/dashboard/BillsPage'
+import { FamilyPage } from './pages/dashboard/FamilyPage'
+import { PriceHistoryPage } from './pages/dashboard/PriceHistoryPage'
 import { InfoPage } from './pages/info/InfoPage'
 import { HelpPage } from './pages/help/HelpPage'
 import { PrivacyPage } from './pages/legal/PrivacyPage'
@@ -62,6 +66,10 @@ export default function App() {
                 <Route path="alternatives" element={<AlternativesPage />} />
                 <Route path="savings" element={<SavingsPage />} />
                 <Route path="analytics" element={<AnalyticsPage />} />
+                <Route path="price-history" element={<PriceHistoryPage />} />
+                <Route path="import" element={<ImportPage />} />
+                <Route path="bills" element={<BillsPage />} />
+                <Route path="family" element={<FamilyPage />} />
                 <Route path="notifications" element={<NotificationsPage />} />
                 <Route path="cancellation-assistant" element={<CancellationAssistantPage />} />
                 <Route path="settings" element={<SettingsPage />} />

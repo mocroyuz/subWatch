@@ -7,9 +7,11 @@ export type NewTrackedSubscriptionInput = {
   amount: number;
   currency: string;
   note: string;
-  frequency: Extract<TrackedSubscriptionCycle, "weekly" | "monthly" | "yearly">;
+  frequency: Extract<TrackedSubscriptionCycle, "weekly" | "monthly" | "quarterly" | "yearly">;
   /** undefined keeps what is stored, null clears it. */
   lastPaymentDate?: string | null;
+  nextRenewal?: string | null;
+  status?: TrackedSubscription["status"];
 };
 
 type SubscriptionRow = {
@@ -162,11 +164,12 @@ export async function saveTrackedSubscription(
     currency,
     billing_cycle: input.frequency,
     notes: input.note.trim() || null,
-    status: "active" as const,
+    status: input.status ?? "active",
     // A newly reported payment restarts the schedule, so the older next date is dropped.
     ...(input.lastPaymentDate !== undefined
       ? { last_payment_date: input.lastPaymentDate, ...(input.lastPaymentDate ? { next_renewal: null } : {}) }
       : {}),
+    ...(input.nextRenewal !== undefined ? { next_renewal: input.nextRenewal } : {}),
   };
 
   let savedRow: SubscriptionRow | null = null;
