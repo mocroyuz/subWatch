@@ -57,14 +57,14 @@ export function ResetPasswordPage() {
                   Password updated
                 </h1>
                 <p className="mt-2 text-[12px] leading-5 text-[#929298]">
-                  Your SubWatch password has been changed successfully.
+                  Your Banana Sub password has been changed successfully.
                 </p>
                 <button
                   type="button"
                   onClick={() => navigate('/app', { replace: true })}
                   className="mt-6 h-[44px] w-full cursor-pointer rounded-[8px] bg-white text-[12px] font-semibold text-[#111] transition-colors hover:bg-[#e9e9eb]"
                 >
-                  Continue to SubWatch
+                  Continue to Banana Sub
                 </button>
               </div>
             ) : !isAuthenticated ? (
@@ -89,7 +89,7 @@ export function ResetPasswordPage() {
                     Set a new password
                   </h1>
                   <p className="mt-1.5 text-[12px] text-[#929298]">
-                    Choose a new password for your SubWatch account.
+                    Choose a new password for your Banana Sub account.
                   </p>
                 </div>
 

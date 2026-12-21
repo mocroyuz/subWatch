@@ -1,15 +1,16 @@
 import { Asterisk } from './AuthIcons'
+import { LogoMark } from '../ui/Logo'
 
 type AuthMode = 'login' | 'signup'
 
 const steps: Record<AuthMode, { title: string; subtitle: string; items: string[] }> = {
   signup: {
-    title: 'Get Started with SubWatch',
+    title: 'Get Started with Banana Sub',
     subtitle: 'A few simple steps to take control of your subscriptions.',
     items: ['Sign up your account', 'Set up your workspace', 'Start tracking subscriptions'],
   },
   login: {
-    title: 'Welcome Back to SubWatch',
+    title: 'Welcome Back to Banana Sub',
     subtitle: 'Your subscriptions and savings, all in one place.',
     items: ['Log in to your account', 'Review your subscriptions', 'Find new ways to save'],
   },
@@ -32,10 +33,8 @@ export function AuthHeroPanel({ mode }: { mode: AuthMode }) {
 
       <div className="relative z-10 mx-auto w-full max-w-[340px] text-center">
         <div className="mb-5 flex items-center justify-center gap-2">
-          <span className="flex size-5 items-center justify-center rounded-full border-2 border-white">
-            <span className="size-1.5 rounded-full bg-white" />
-          </span>
-          <span className="text-[13px] font-medium tracking-tight">SubWatch</span>
+          <LogoMark className="h-8 w-auto object-contain" />
+          <span className="text-[13px] font-medium tracking-tight">Banana Sub</span>
         </div>
 
         <h2 className="text-[22px] font-semibold leading-tight tracking-[-0.035em] sm:text-[24px]">

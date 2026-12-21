@@ -51,7 +51,7 @@ export function ForgotPasswordPage() {
                 Forgot Password?
               </h1>
               <p className="mt-1.5 text-[12px] text-[#929298]">
-                Enter the email linked to your SubWatch account and we’ll send you a reset link.
+                Enter the email linked to your Banana Sub account and we’ll send you a reset link.
               </p>
             </div>
 

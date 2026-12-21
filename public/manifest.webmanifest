@@ -9,9 +9,9 @@
   "theme_color": "#203c30",
   "icons": [
     {
-      "src": "/favicon.svg",
-      "sizes": "any",
-      "type": "image/svg+xml",
+      "src": "/banana_logo.png",
+      "sizes": "224x107",
+      "type": "image/png",
       "purpose": "any"
     }
   ]
