@@ -230,6 +230,7 @@ export interface SharedSubscription {
   id: string;
   household_id: string;
   created_by: string;
+  source_subscription_id: string | null;
   member_name: string;
   service_name: string;
   amount: number;
