@@ -41,13 +41,24 @@ export function SubscriptionLogo({ name, className = "" }: { name: string; class
   const sources = LOGO_SOURCES[name] ?? [];
   const source = sources[sourceIndex];
   return (
-    <span className={`grid h-11 w-11 flex-none place-items-center overflow-hidden rounded-[13px] bg-white ring-1 ring-black/[.06] ${className}`}>
-      {source ? (
-        <img key={source} src={source} alt="" aria-hidden="true" loading="lazy"
+    <span className={`relative grid h-11 w-11 flex-none place-items-center overflow-hidden rounded-[13px] bg-white ring-1 ring-black/[.06] ${className}`}>
+      <span className="absolute inset-0 grid place-items-center text-[12px] font-black tracking-tight text-[#252525]" aria-hidden="true">
+        {FALLBACK_MARKS[name] ?? name.slice(0, 2).toUpperCase()}
+      </span>
+      {source && (
+        <img
+          key={source}
+          src={source}
+          alt=""
+          aria-hidden="true"
+          loading="lazy"
+          decoding="async"
+          fetchPriority="low"
+          width={44}
+          height={44}
           onError={() => setSourceIndex((index) => index + 1)}
-          className="h-[68%] w-[68%] object-contain" />
-      ) : (
-        <span className="text-[13px] font-black tracking-tight text-[#252525]">{FALLBACK_MARKS[name] ?? name.slice(0, 2).toUpperCase()}</span>
+          className="relative z-10 h-[68%] w-[68%] object-contain"
+        />
       )}
     </span>
   );
