@@ -855,16 +855,6 @@ export function CorbelAddSubscriptionModal({
                           minDate="2000-01-01"
                           maxDate={isoDay()}
                         />
-                        <div className="mt-3 flex justify-center">
-                          <button
-                            type="button"
-                            aria-pressed={lastPayment === isoDay(-1)}
-                            onClick={() => setLastPayment(isoDay(-1))}
-                            className={`h-9 rounded-full border border-[var(--cb-line-2)] px-3.5 text-[13px] font-medium aria-pressed:border-[#1a7a58] aria-pressed:bg-[#1a7a58]/10 ${focusRing}`}
-                          >
-                            Hier
-                          </button>
-                        </div>
                         {invalidDate && <p role="alert" className="mt-3 text-[13px] font-medium text-[var(--cb-down)]">Choisis une date passée ou celle d’aujourd’hui.</p>}
                       </motion.div>
                     </motion.div>
