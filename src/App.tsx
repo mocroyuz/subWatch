@@ -73,9 +73,9 @@ export default function App() {
                 <Route path="notifications" element={<NotificationsPage />} />
                 <Route path="cancellation-assistant" element={<CancellationAssistantPage />} />
                 <Route path="settings" element={<SettingsPage />} />
+                <Route path="subscriptions" element={<SubscriptionManagementPage />} />
+                <Route path="calendar" element={<SubscriptionManagementPage />} />
               </Route>
-              <Route path="subscriptions" element={<SubscriptionManagementPage />} />
-              <Route path="calendar" element={<SubscriptionManagementPage />} />
             </Route>
 
             <Route element={<SiteLayout />}>
