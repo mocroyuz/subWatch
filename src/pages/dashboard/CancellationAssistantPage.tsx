@@ -116,7 +116,6 @@ const GUIDES: Guide[] = [
     },
     links: {
       direct: [
-        { label: "Crunchyroll official website", url: "https://www.crunchyroll.com/", kind: "manage" },
         { label: "Official cancellation instructions", url: "https://help.crunchyroll.com/hc/fr/articles/17931128982164-Comment-r%C3%A9silier-mon-abonnement", kind: "help" },
       ],
       apple: [
