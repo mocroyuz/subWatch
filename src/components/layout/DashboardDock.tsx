@@ -12,7 +12,6 @@ interface DashboardDockProps {
 }
 
 const items = [
-  { to: '/app', label: 'Overview', icon: House, end: true },
   { to: '/app/subscriptions', label: 'Subscriptions', icon: CreditCard, end: false },
   { to: '/app/price-tracker', label: 'Price tracker', icon: ChartNoAxesCombined, end: false },
   { to: '/app/notifications', label: 'Notifications', icon: Bell, end: false },
