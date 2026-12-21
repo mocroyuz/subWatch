@@ -23,7 +23,7 @@ export function Calendar({
   value,
   onChange,
   minDate = "2000-01-01",
-  maxDate = toIsoDate(new Date()),
+  maxDate = "9999-12-31",
 }: CalendarProps) {
   const [visibleMonth, setVisibleMonth] = useState(() =>
     value ? monthStart(fromIsoDate(value)) : monthStart(new Date()),
