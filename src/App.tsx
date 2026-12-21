@@ -60,8 +60,8 @@ export default function App() {
             <Route path="setting" element={<Navigate to="/app/settings" replace />} />
 
             <Route path="app" element={<RequireAuth />}>
+              <Route index element={<DashboardPage />} />
               <Route element={<AppLayout />}>
-                <Route index element={<DashboardPage />} />
                 <Route path="price-tracker" element={<PriceTrackerPage />} />
                 <Route path="alternatives" element={<AlternativesPage />} />
                 <Route path="savings" element={<SavingsPage />} />
