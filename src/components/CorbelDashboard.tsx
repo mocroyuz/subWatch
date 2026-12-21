@@ -998,24 +998,173 @@ function SubscriptionCostChart({ subscriptions, onAdd }: { subscriptions: Tracke
   );
 }
 
-/* ── Features: the product's six features, as cards at the bottom of the dashboard ─ */
-function FeaturesSection({ i }: { i: number }) {
+/* ── Bento features ─────────────────────────────────────────────────────── */
+function FeatureArtwork({ index }: { index: number }) {
+  if (index === 0) {
+    return (
+      <div className="absolute inset-0 flex items-center justify-center px-5 pb-2 pt-5">
+        <div className="relative w-full max-w-[390px] -rotate-[2deg] rounded-[20px] border border-white/[.1] bg-[#172321]/95 p-4 shadow-[0_22px_60px_-28px_rgba(0,0,0,.9)] transition-transform duration-700 group-hover:rotate-0">
+          <div className="mb-4 flex items-center justify-between">
+            <div>
+              <p className="text-[9px] font-semibold tracking-[.18em] text-[#9bcdb3]">YOUR LIBRARY</p>
+              <p className="mt-1 text-[13px] font-semibold text-white">Subscriptions</p>
+            </div>
+            <span className="rounded-full border border-white/10 bg-white/[.05] px-2.5 py-1 text-[9px] font-medium text-white/65">4 ACTIVE</span>
+          </div>
+          <div className="space-y-2">
+            {[
+              { name: "Netflix", detail: "Monthly plan", amount: "€13.99", mark: "N", tint: "#df655f" },
+              { name: "Spotify", detail: "Premium", amount: "€10.99", mark: "S", tint: "#87c9a1" },
+              { name: "ChatGPT Plus", detail: "Monthly plan", amount: "€22.99", mark: "✳", tint: "#a9cdb9" },
+            ].map((item) => (
+              <div key={item.name} className="flex items-center justify-between rounded-[11px] border border-white/[.06] bg-white/[.035] px-3 py-2">
+                <div className="flex min-w-0 items-center gap-2.5">
+                  <span className="grid size-7 shrink-0 place-items-center rounded-[8px] text-[11px] font-bold text-[#101817]" style={{ background: item.tint }}>{item.mark}</span>
+                  <span className="min-w-0">
+                    <span className="block truncate text-[10px] font-semibold text-white/90">{item.name}</span>
+                    <span className="mt-0.5 block text-[9px] text-white/40">{item.detail}</span>
+                  </span>
+                </div>
+                <span className="ml-3 text-[10px] font-semibold tabular-nums text-white/80">{item.amount}</span>
+              </div>
+            ))}
+          </div>
+        </div>
+        <span className="absolute right-5 top-6 grid size-10 place-items-center rounded-full border border-white/10 bg-[#9bcdb3] text-[#122019] shadow-[0_8px_24px_rgba(0,0,0,.3)] transition-transform duration-500 group-hover:translate-y-1">
+          <Check size={18} strokeWidth={2.2} />
+        </span>
+      </div>
+    );
+  }
+
+  if (index === 1) {
+    return (
+      <div className="absolute inset-x-6 top-8 mx-auto max-w-[410px] rounded-[20px] border border-white/[.09] bg-[#172321]/95 p-4 shadow-[0_24px_65px_-30px_rgba(0,0,0,.9)] transition-transform duration-700 group-hover:-translate-y-1">
+        <div className="flex items-start justify-between gap-3">
+          <div>
+            <p className="text-[9px] font-semibold tracking-[.18em] text-white/40">PRICE HISTORY</p>
+            <p className="mt-1 text-[12px] font-semibold text-white">Monthly price</p>
+          </div>
+          <span className="inline-flex items-center gap-1 rounded-full bg-[#9bcdb3]/10 px-2.5 py-1 text-[10px] font-semibold text-[#9bcdb3]">
+            <ArrowDown size={12} /> 12.5%
+          </span>
+        </div>
+        <div className="relative mt-3 h-[112px] overflow-hidden">
+          <div className="absolute inset-0 flex flex-col justify-between">
+            {[0, 1, 2, 3].map((line) => <span key={line} className="border-t border-dashed border-white/[.09]" />)}
+          </div>
+          <svg viewBox="0 0 360 112" preserveAspectRatio="none" className="absolute inset-0 h-full w-full overflow-visible" aria-hidden="true">
+            <defs>
+              <linearGradient id="subwatch-price-area" x1="0" x2="0" y1="0" y2="1">
+                <stop offset="0%" stopColor="#9bcdb3" stopOpacity=".26" />
+                <stop offset="100%" stopColor="#9bcdb3" stopOpacity="0" />
+              </linearGradient>
+            </defs>
+            <path d="M0 24 C34 20 48 32 78 35 S125 25 155 43 S202 53 235 62 S292 55 360 82 L360 112 L0 112 Z" fill="url(#subwatch-price-area)" />
+            <path d="M0 24 C34 20 48 32 78 35 S125 25 155 43 S202 53 235 62 S292 55 360 82" fill="none" stroke="#9bcdb3" strokeWidth="2.5" strokeLinecap="round" />
+            <circle cx="360" cy="82" r="4" fill="#9bcdb3" stroke="#172321" strokeWidth="2" />
+          </svg>
+        </div>
+        <div className="mt-2 flex justify-between text-[9px] text-white/35">
+          <span>JAN</span><span>FEB</span><span>MAR</span><span>APR</span><span>MAY</span><span>JUN</span>
+        </div>
+      </div>
+    );
+  }
+
+  if (index === 2) {
+    return (
+      <div className="absolute inset-x-7 top-7 mx-auto max-w-[390px] rounded-[20px] border border-white/[.09] bg-[#172321]/95 p-4 shadow-[0_24px_65px_-30px_rgba(0,0,0,.9)] transition-transform duration-700 group-hover:scale-[1.015]">
+        <div className="flex items-center justify-between">
+          <div>
+            <p className="text-[9px] font-semibold tracking-[.18em] text-white/40">SPENDING OVERVIEW</p>
+            <p className="mt-1 text-[12px] font-semibold text-white">Your monthly total</p>
+          </div>
+          <span className="rounded-lg border border-white/[.08] bg-white/[.04] px-2 py-1 text-[9px] text-white/55">6 months</span>
+        </div>
+        <div className="mt-5 flex h-[112px] items-end justify-between gap-2 px-1">
+          {[38, 55, 46, 72, 62, 88, 67, 96, 74, 58, 81, 69].map((height, bar) => (
+            <span key={bar} className="relative flex-1 overflow-hidden rounded-t-[5px] bg-white/[.07]" style={{ height: `${height}%` }}>
+              <span className="absolute inset-x-0 bottom-0 rounded-t-[5px] bg-gradient-to-t from-[#69977f] to-[#b4d9c2]" style={{ height: bar === 7 ? "100%" : "72%", opacity: bar === 7 ? 1 : .52 }} />
+            </span>
+          ))}
+        </div>
+        <div className="mt-3 flex items-center justify-between border-t border-white/[.08] pt-3">
+          <span className="text-[9px] text-white/40">Recurring expenses</span>
+          <span className="text-[11px] font-semibold text-white/85">Monthly view <ArrowRight className="ml-1 inline" size={11} /></span>
+        </div>
+      </div>
+    );
+  }
+
   return (
-    <Land i={i} className="mt-2" label="Features">
-      <h2 className="mb-3 text-[15px] font-semibold">Features</h2>
-      <ul className="m-0 grid list-none grid-cols-2 gap-3 p-0 sm:grid-cols-3 xl:grid-cols-4">
-        {features.map((f) => (
-          <li key={f.title} className="flex min-w-0">
-            <article className="flex min-h-[220px] w-full min-w-0 flex-col rounded-[18px] bg-[var(--cb-glass)] p-3.5 shadow-[inset_0_0_0_1px_var(--cb-rim)]">
-              <span aria-hidden="true" className="grid h-24 w-full place-items-center rounded-[12px] bg-[var(--cb-well)]">
-                <f.icon size={22} strokeWidth={1.6} />
-              </span>
-              <h3 className="mt-2.5 text-[14px] font-semibold leading-snug">{f.title}</h3>
-              <p className="cb-muted mt-1 text-[12px] leading-relaxed">{f.description}</p>
-            </article>
-          </li>
+    <div className="absolute inset-x-6 top-8 mx-auto max-w-[410px] rounded-[20px] border border-white/[.09] bg-[#172321]/95 p-4 shadow-[0_24px_65px_-30px_rgba(0,0,0,.9)] transition-transform duration-700 group-hover:-translate-y-1">
+      <div className="mb-3 flex items-center justify-between">
+        <div>
+          <p className="text-[9px] font-semibold tracking-[.18em] text-white/40">SMARTER CHOICES</p>
+          <p className="mt-1 text-[12px] font-semibold text-white">Compare your options</p>
+        </div>
+        <span className="grid size-8 place-items-center rounded-full bg-[#9bcdb3]/10 text-[#9bcdb3]"><Zap size={15} /></span>
+      </div>
+      <div className="space-y-2">
+        <div className="flex items-center justify-between rounded-[11px] border border-white/[.07] bg-white/[.035] px-3 py-2.5">
+          <span><span className="block text-[10px] font-semibold text-white/85">Current plan</span><span className="mt-0.5 block text-[9px] text-white/40">Your subscription</span></span>
+          <span className="text-[11px] font-semibold text-white/70">€14.99<span className="text-[9px] font-normal text-white/35"> /mo</span></span>
+        </div>
+        <div className="flex items-center justify-between rounded-[11px] border border-[#9bcdb3]/30 bg-[#9bcdb3]/[.08] px-3 py-2.5">
+          <span><span className="block text-[10px] font-semibold text-white">Alternative</span><span className="mt-0.5 block text-[9px] text-[#9bcdb3]/70">Lower monthly cost</span></span>
+          <span className="text-right"><span className="block text-[11px] font-semibold text-[#b8dfc8]">€9.99</span><span className="text-[9px] text-[#9bcdb3]/70"> /mo</span></span>
+        </div>
+      </div>
+      <div className="mt-3 flex items-center justify-between text-[9px]">
+        <span className="text-white/40">Potential savings</span>
+        <span className="font-semibold text-[#9bcdb3]">€5.00 / month</span>
+      </div>
+    </div>
+  );
+}
+
+function FeaturesSection({ i }: { i: number }) {
+  const labels = ["CONTROL", "PRICE WATCH", "OVERVIEW", "SAVINGS"];
+
+  return (
+    <Land i={i} className="mt-3" label="Features">
+      <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
+        <div>
+          <h2 className="text-[17px] font-semibold tracking-[-.035em]">Features</h2>
+          <p className="cb-muted mt-1 text-[12px]">A clearer view of every recurring expense.</p>
+        </div>
+        <span className="rounded-full border border-[var(--cb-line)] px-3 py-1.5 text-[9px] font-semibold tracking-[.14em] text-[var(--cb-faint)]">SUBWATCH TOOLS</span>
+      </div>
+
+      <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+        {features.slice(0, 4).map((feature, index) => (
+          <motion.article
+            key={feature.title}
+            className="group relative isolate flex min-w-0 flex-col overflow-hidden rounded-[23px] border border-white/[.09] bg-[#0d1514] shadow-[0_18px_48px_-30px_rgba(0,0,0,.72),inset_0_1px_0_rgba(255,255,255,.035)]"
+            initial={{ opacity: 0, y: 18 }}
+            animate={{ opacity: 1, y: 0 }}
+            whileHover={{ y: -4 }}
+            transition={{ duration: 0.65, ease: EXPO, delay: 0.12 + index * 0.08 }}
+          >
+            <div className="relative h-[222px] overflow-hidden bg-[radial-gradient(ellipse_at_50%_0%,rgba(112,164,132,.18),transparent_68%),linear-gradient(145deg,#172321,#0d1514_72%)] sm:h-[238px]">
+              <div className="pointer-events-none absolute inset-0 opacity-[.14]" style={{ backgroundImage: "linear-gradient(rgba(255,255,255,.12) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,.12) 1px, transparent 1px)", backgroundSize: "34px 34px", maskImage: "linear-gradient(to bottom, black, transparent 88%)" }} />
+              <FeatureArtwork index={index} />
+              <div className="pointer-events-none absolute inset-x-0 bottom-0 h-16 bg-gradient-to-t from-[#101817] to-transparent" />
+            </div>
+            <div className="relative z-10 -mt-7 flex min-h-[148px] flex-col justify-end border-t border-white/[.08] bg-[#101817]/95 px-5 pb-5 pt-5 backdrop-blur-xl sm:px-6">
+              <div className="mb-2 flex items-center justify-between gap-3">
+                <span className="text-[9px] font-semibold tracking-[.19em] text-[#9bcdb3]">{labels[index]}</span>
+                <span className="grid size-7 place-items-center rounded-full border border-white/[.09] bg-white/[.04] text-[#b8dfc8]">
+                  <feature.icon size={14} strokeWidth={1.7} aria-hidden="true" />
+                </span>
+              </div>
+              <h3 className="text-[19px] font-semibold leading-tight tracking-[-.025em] text-white sm:text-[21px]">{feature.title}</h3>
+              <p className="mt-2 max-w-[540px] text-[12px] leading-[1.65] text-white/55">{feature.description}</p>
+            </div>
+          </motion.article>
         ))}
-      </ul>
+      </div>
     </Land>
   );
 }
