@@ -15,6 +15,7 @@ import { NotFoundPage } from './pages/NotFoundPage'
 import { AlternativesPage } from './pages/dashboard/AlternativesPage'
 import { AnalyticsPage } from './pages/dashboard/AnalyticsPage'
 import { NotificationsPage } from './pages/dashboard/NotificationsPage'
+import { CancellationAssistantPage } from './pages/dashboard/CancellationAssistantPage'
 import { SavingsPage } from './pages/dashboard/SavingsPage'
 import { InfoPage } from './pages/info/InfoPage'
 
@@ -56,6 +57,7 @@ export default function App() {
                 <Route path="savings" element={<SavingsPage />} />
                 <Route path="analytics" element={<AnalyticsPage />} />
                 <Route path="notifications" element={<NotificationsPage />} />
+                <Route path="cancellation-assistant" element={<CancellationAssistantPage />} />
               </Route>
             </Route>
 
