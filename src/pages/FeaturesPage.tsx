@@ -1,4 +1,4 @@
-import { ArrowDownRight, ArrowUpRight, Check, Clock3, Sparkles } from 'lucide-react'
+import { ArrowUpRight, Check, Clock3, Sparkles } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import { FeatureArtwork, type FeatureArtworkVariant } from '../components/landing/FeatureArtwork'
 import { buttonStyles } from '../components/ui/buttonStyles'
