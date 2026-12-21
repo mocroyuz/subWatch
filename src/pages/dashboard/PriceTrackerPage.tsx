@@ -466,10 +466,6 @@ export function PriceTrackerPage() {
       <style>{PRICE_TRACKER_THEME}</style>
       <header className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <div className="mb-2 inline-flex items-center gap-2 text-[10px] font-bold uppercase tracking-[.18em] text-[#557561]">
-            <Activity className="size-3.5" />
-            Subscription intelligence
-          </div>
           <h1 className="text-[28px] font-semibold leading-tight tracking-[-.045em] text-ink sm:text-[32px]">
             Price Tracker
           </h1>
