@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { Suspense, useEffect, useState } from 'react'
 import { Outlet, useLocation } from 'react-router-dom'
 import { Menu, X } from 'lucide-react'
 import { Logo } from '../ui/Logo'
@@ -20,7 +20,7 @@ export function AppLayout() {
   }, [])
 
   useEffect(() => {
-    window.scrollTo(0, 0)
+    window.scrollTo({ top: 0, left: 0, behavior: 'auto' })
   }, [pathname])
 
   useEffect(() => {
@@ -33,12 +33,12 @@ export function AppLayout() {
   }, [drawerOpen])
 
   return (
-    <div className="min-h-screen bg-white text-ink">
-      <aside className="fixed inset-y-0 left-0 z-30 hidden w-[258px] lg:block">
+    <div className="min-h-screen bg-[#f7f7f7] text-ink">
+      <aside className="fixed inset-y-0 left-0 z-30 hidden w-[252px] lg:block">
         <Sidebar />
       </aside>
 
-      <div className="sticky top-0 z-20 flex h-14 items-center justify-between border-b border-line bg-white px-4 lg:hidden">
+      <div className="sticky top-0 z-20 flex h-14 items-center justify-between border-b border-line bg-white/95 px-4 backdrop-blur lg:hidden">
         <Logo to="/app" />
         <button
           type="button"
@@ -67,14 +67,16 @@ export function AppLayout() {
         </div>
       )}
 
-      <main className="min-h-screen lg:pl-[258px]">
+      <main className="min-h-screen lg:pl-[252px]">
         {!isOnline && (
           <div role="status" className="mx-4 mt-3 rounded-md border border-line-strong bg-sunken px-4 py-2.5 text-xs text-ink-2 lg:mx-8">
             You are offline. Account data and changes need an internet connection.
           </div>
         )}
-        <div className="mx-auto w-full max-w-[1500px] px-4 py-6 sm:px-6 sm:py-8 xl:px-10 xl:py-10">
-          <Outlet />
+        <div className="mx-auto w-full max-w-[1440px] px-4 py-6 sm:px-7 sm:py-8 xl:px-10 xl:py-9">
+          <Suspense fallback={<div className="grid min-h-[45vh] place-items-center text-sm text-ink-3" role="status">Loading page…</div>}>
+            <Outlet />
+          </Suspense>
           <footer className="mt-10 flex flex-wrap items-center justify-between gap-2 border-t border-line pt-4 text-[11px] text-ink-3">
             <span>SubWatch · Your subscriptions, under control.</span>
             <span>Private by design</span>
