@@ -877,6 +877,7 @@ export function PriceTrackerPage() {
               </div>
 
               {dialog.mode === "add" && (
+                <>
                 <label className="block space-y-1.5">
                   <span className="text-[11px] font-semibold text-ink-2">Last payment date</span>
                   <input type="date" max={new Date().toISOString().slice(0, 10)} required value={form.lastPaymentDate}
@@ -894,6 +895,7 @@ export function PriceTrackerPage() {
                     className="h-11 w-full rounded-[11px] border border-[#203c30]/12 bg-white px-3 text-[13px] text-ink outline-none focus:border-[#527b62]"
                   />
                 </label>
+                </>
               )}
             </div>
 
