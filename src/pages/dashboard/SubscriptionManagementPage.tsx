@@ -11,14 +11,14 @@ import {
 import type { TrackedSubscription, TrackedSubscriptionCycle } from "../../types";
 import { Check, X } from "lucide-react";
 
-type RecurringCycle = Extract<TrackedSubscriptionCycle, "weekly" | "monthly" | "quarterly" | "yearly">;
+type BillingCycle = TrackedSubscriptionCycle;
 type SubscriptionStatus = TrackedSubscription["status"];
 
 type FormState = {
   name: string;
   amount: string;
   currency: string;
-  frequency: RecurringCycle;
+  frequency: BillingCycle;
   note: string;
   lastPaymentDate: string;
   nextRenewal: string;
@@ -174,7 +174,7 @@ export function SubscriptionManagementPage() {
       name: subscription.name,
       amount: String(subscription.amount),
       currency: subscription.currency,
-      frequency: subscription.frequency === "one_time" ? "monthly" : subscription.frequency,
+      frequency: subscription.frequency,
       note: subscription.note,
       lastPaymentDate: subscription.lastPaymentDate ?? "",
       nextRenewal: subscription.nextRenewal ?? "",
@@ -334,11 +334,12 @@ export function SubscriptionManagementPage() {
                 </label>
                 <label className="text-sm font-medium text-[#526057]">
                   Billing frequency
-                  <select value={form.frequency} onChange={(event) => updateForm("frequency", event.target.value as RecurringCycle)} className={inputClass}>
+                  <select value={form.frequency} onChange={(event) => updateForm("frequency", event.target.value as BillingCycle)} className={inputClass}>
                     <option value="weekly">Every week</option>
                     <option value="monthly">Every month</option>
                     <option value="quarterly">Every 3 months</option>
                     <option value="yearly">Every year</option>
+                    <option value="one_time">One-time payment</option>
                   </select>
                 </label>
                 <label className="text-sm font-medium text-[#526057]">

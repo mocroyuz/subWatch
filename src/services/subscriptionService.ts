@@ -7,7 +7,7 @@ export type NewTrackedSubscriptionInput = {
   amount: number;
   currency: string;
   note: string;
-  frequency: Extract<TrackedSubscriptionCycle, "weekly" | "monthly" | "quarterly" | "yearly">;
+  frequency: TrackedSubscriptionCycle;
   /** undefined keeps what is stored, null clears it. */
   lastPaymentDate?: string | null;
   nextRenewal?: string | null;
