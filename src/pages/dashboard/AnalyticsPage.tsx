@@ -35,11 +35,11 @@ function downloadCsv(subscriptions: TrackedSubscription[]) {
   const url = URL.createObjectURL(blob)
   const anchor = document.createElement('a')
   anchor.href = url
-  anchor.download = 'banana-sub-subscriptions.csv'
+  anchor.download = 'subwatch-subscriptions.csv'
   document.body.appendChild(anchor)
   anchor.click()
   anchor.remove()
-  URL.revokeObjectURL(url)
+  window.setTimeout(() => URL.revokeObjectURL(url), 1000)
 }
 
 export function AnalyticsPage() {
@@ -56,7 +56,7 @@ export function AnalyticsPage() {
     return () => { alive = false }
   }, [])
 
-  const active = useMemo(() => subscriptions.filter((sub) => sub.status === 'active' || sub.status === 'trial'), [subscriptions])
+  const active = useMemo(() => subscriptions.filter((sub) => sub.status === 'active' || sub.status === 'trial').sort((a, b) => b.amount * monthlyFactor[b.frequency] - a.amount * monthlyFactor[a.frequency]), [subscriptions])
   const totalsByCurrency = useMemo(() => {
     const totals = new Map<string, number>()
     for (const sub of active) totals.set(sub.currency, (totals.get(sub.currency) ?? 0) + sub.amount * monthlyFactor[sub.frequency])
