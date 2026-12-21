@@ -2615,7 +2615,7 @@ function MoreSheet({ view, onGo, onClose, triggerRef }: { view: View; onGo: (v: 
    ========================================================================= */
 
 export default function CorbelDashboard({
-  storeName: storeProp = "Corbel Supply Co.",
+  storeName: storeProp = "Banana Sub",
   ownerName: ownerProp = "",
   theme: themeProp = "light",
   className = "",
@@ -3121,7 +3121,6 @@ export default function CorbelDashboard({
               <span className="grid h-10 w-10 flex-none place-items-center rounded-[13px] bg-[var(--cb-pill)] text-[var(--cb-on-pill)]"><Logo className="h-5 w-5" /></span>
               <span className="grid min-w-0 leading-[1.2]">
                 <b className="truncate text-[17px] font-bold tracking-[-0.02em] max-md:text-[15px]">{storeName}</b>
-                <small className="cb-muted whitespace-nowrap text-xs max-xl:hidden">Online and two shops</small>
               </span>
             </button>
             <div className={`relative min-w-0 justify-self-center ${view === "settings" ? "hidden" : "hidden lg:block"}`}>
