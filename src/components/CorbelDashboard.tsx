@@ -1000,10 +1000,10 @@ function SubscriptionCostChart({ subscriptions, onAdd }: { subscriptions: Tracke
 
 /* ── Feature cards ──────────────────────────────────────────────────────── */
 const FEATURE_CARDS = [
-  { label: "Control", image: "/features/mcp.webp" },
-  { label: "Teamwork", image: "/features/team.webp" },
-  { label: "Price watch", image: "/features/prices.webp" },
-  { label: "Reminders", image: "/features/alerts.webp" },
+  { label: "Control", image: "/features/mcp.webp", position: "object-[64%_top]" },
+  { label: "Teamwork", image: "/features/team.webp", position: "object-[72%_top]" },
+  { label: "Price watch", image: "/features/prices.webp", position: "object-[62%_top]" },
+  { label: "Reminders", image: "/features/alerts.webp", position: "object-[70%_top]" },
 ];
 
 function FeaturesSection({ i }: { i: number }) {
@@ -1014,20 +1014,20 @@ function FeaturesSection({ i }: { i: number }) {
         <p className="cb-muted mt-1 text-[12px]">A clearer view of every recurring expense.</p>
       </div>
 
-      <div className="grid grid-cols-1 gap-3 min-[720px]:grid-cols-2">
+      <div className="grid grid-cols-1 gap-3 min-[560px]:grid-cols-2 lg:grid-cols-4">
         {features.slice(0, 4).map((feature, index) => (
           <motion.article
             key={feature.title}
-            className="relative isolate flex min-h-[320px] min-w-0 flex-col justify-end overflow-hidden rounded-[19px] bg-black shadow-[0_14px_34px_-25px_rgba(0,0,0,.8)] min-[720px]:aspect-[20/13]"
+            className="relative isolate flex min-h-[300px] min-w-0 flex-col justify-end overflow-hidden rounded-[19px] bg-black shadow-[0_14px_34px_-25px_rgba(0,0,0,.8)]"
             initial={{ opacity: 0, y: 18 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.65, ease: EXPO, delay: 0.12 + index * 0.08 }}
           >
-            <img src={FEATURE_CARDS[index]!.image} alt="" width={1100} height={716} loading="lazy" decoding="async" className="absolute inset-0 -z-10 h-full w-full object-cover object-top" />
-            <div className="border-t border-white/10 bg-white/[.12] px-5 py-4 backdrop-blur-2xl backdrop-saturate-150 sm:px-7 sm:py-5">
-              <p className="text-[12px] text-white/80">{FEATURE_CARDS[index]!.label}</p>
-              <h3 className="mt-1.5 text-[17px] font-semibold leading-tight tracking-[-.02em] text-white sm:text-[19px]">{feature.title}</h3>
-              <p className="mt-1.5 text-[12.5px] leading-[1.55] text-white/75">{feature.description}</p>
+            <img src={FEATURE_CARDS[index]!.image} alt="" width={1100} height={716} loading="lazy" decoding="async" className={`absolute inset-0 -z-10 h-full w-full object-cover ${FEATURE_CARDS[index]!.position}`} />
+            <div className="border-t border-white/10 bg-white/[.12] px-4 py-3.5 backdrop-blur-2xl backdrop-saturate-150 lg:min-h-[136px]">
+              <p className="text-[11px] text-white/80">{FEATURE_CARDS[index]!.label}</p>
+              <h3 className="mt-1 text-[14px] font-semibold leading-tight tracking-[-.02em] text-white">{feature.title}</h3>
+              <p className="mt-1.5 text-[11px] leading-[1.5] text-white/75">{feature.description}</p>
             </div>
           </motion.article>
         ))}
