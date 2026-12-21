@@ -92,7 +92,7 @@ function Heading({ title, onAdd }: { title: string; onAdd: () => void }) {
   return (
     <div className="flex min-h-10 items-center justify-between gap-3">
       <h1 className="text-[28px] font-semibold leading-none tracking-[-0.025em]">{title}</h1>
-      <button type="button" className="cb-btn cb-btn-ink" onClick={onAdd}>
+      <button type="button" className="subscription-btn subscription-btn-ink" onClick={onAdd}>
         <Plus size={16} aria-hidden="true" /> Add
       </button>
     </div>
@@ -101,10 +101,10 @@ function Heading({ title, onAdd }: { title: string; onAdd: () => void }) {
 
 function Figure({ label, value, meta }: { label: string; value: ReactNode; meta: string }) {
   return (
-    <div className="cb-pane grid min-w-0 content-start gap-1.5 px-5 py-[18px] max-sm:p-4">
-      <p className="cb-muted text-[12.5px] font-semibold">{label}</p>
+    <div className="subscription-pane grid min-w-0 content-start gap-1.5 px-5 py-[18px] max-sm:p-4">
+      <p className="subscription-muted text-[12.5px] font-semibold">{label}</p>
       <p className="truncate text-[26px] font-semibold leading-[1.1] tracking-[-0.025em] max-sm:text-[20px]">{value}</p>
-      <p className="cb-faint truncate text-[12.5px]">{meta}</p>
+      <p className="subscription-faint truncate text-[12.5px]">{meta}</p>
     </div>
   );
 }
@@ -173,7 +173,7 @@ function RenewalInput({ sub, onSetRenewal }: { sub: TrackedSubscription; onSetRe
   }, [calendarOpen]);
 
   const portalTarget = typeof document !== "undefined"
-    ? document.querySelector(".cb") ?? document.body
+    ? document.querySelector(".subscription-management") ?? document.body
     : null;
 
   return (
@@ -186,10 +186,10 @@ function RenewalInput({ sub, onSetRenewal }: { sub: TrackedSubscription; onSetRe
         aria-controls={popupId}
         aria-haspopup="dialog"
         onClick={() => setCalendarOpen((open) => !open)}
-        className="cb-input inline-flex !h-9 !w-[168px] items-center justify-between gap-2 !rounded-[12px] !px-3 text-left text-[12.5px]"
+        className="subscription-input inline-flex !h-9 !w-[168px] items-center justify-between gap-2 !rounded-[12px] !px-3 text-left text-[12.5px]"
       >
         <span className="truncate">{label}</span>
-        <CalendarDays size={14} className="shrink-0 cb-faint" aria-hidden="true" />
+        <CalendarDays size={14} className="shrink-0 subscription-faint" aria-hidden="true" />
       </button>
       {calendarOpen && position && portalTarget && createPortal(
         <div
@@ -197,7 +197,7 @@ function RenewalInput({ sub, onSetRenewal }: { sub: TrackedSubscription; onSetRe
           id={popupId}
           role="dialog"
           aria-label={`Next renewal date for ${sub.name}`}
-          className="cb-float fixed z-[9999] w-[min(380px,calc(100vw-24px))] overflow-y-auto rounded-[18px] p-2"
+          className="subscription-float fixed z-[9999] w-[min(380px,calc(100vw-24px))] overflow-y-auto rounded-[18px] p-2"
           style={{
             top: position.top,
             left: position.left,
@@ -256,44 +256,44 @@ export function SubscriptionsView({ subscriptions, loading, onAdd, onSetRenewal,
       </div>
 
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="cb-well inline-flex rounded-full p-[3px] max-sm:w-full" role="group" aria-label="Filter by status">
+        <div className="subscription-well inline-flex rounded-full p-[3px] max-sm:w-full" role="group" aria-label="Filter by status">
           {FILTERS.map((f) => (
             <button key={f.id} type="button" aria-pressed={filter === f.id} onClick={() => setFilter(f.id)}
-              className={`h-8 rounded-full px-3.5 text-[12.5px] font-semibold max-sm:flex-1 ${filter === f.id ? "bg-[var(--cb-glass-3)] shadow-[0_2px_8px_rgba(20,40,56,.1)]" : "cb-muted"}`}>
+              className={`h-8 rounded-full px-3.5 text-[12.5px] font-semibold max-sm:flex-1 ${filter === f.id ? "bg-[var(--subscription-glass-3)] shadow-[0_2px_8px_rgba(20,40,56,.1)]" : "subscription-muted"}`}>
               {f.label}
             </button>
           ))}
         </div>
         <label className="relative block w-[260px] max-sm:w-full">
-          <Search size={15} className="cb-faint pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2" aria-hidden="true" />
-          <input type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search" aria-label="Search subscriptions" className="cb-input !pl-10" />
+          <Search size={15} className="subscription-faint pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2" aria-hidden="true" />
+          <input type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search" aria-label="Search subscriptions" className="subscription-input !pl-10" />
         </label>
       </div>
 
-      <div className="cb-pane overflow-hidden">
+      <div className="subscription-pane overflow-hidden">
         {shown.length === 0 ? (
-          <p className="cb-muted px-5 py-14 text-center text-[13px]">
+          <p className="subscription-muted px-5 py-14 text-center text-[13px]">
             {loading ? "Loading…" : subscriptions.length === 0 ? "No subscriptions yet." : "Nothing matches."}
           </p>
         ) : (
-          <ul className="m-0 list-none divide-y divide-[var(--cb-line)] p-0">
+          <ul className="m-0 list-none divide-y divide-[var(--subscription-line)] p-0">
             {shown.map((sub) => (
-              <li key={sub.id} className="cb-row flex flex-wrap items-center gap-x-4 gap-y-3 px-5 py-3.5 max-sm:gap-x-3 max-sm:px-4">
+              <li key={sub.id} className="subscription-row flex flex-wrap items-center gap-x-4 gap-y-3 px-5 py-3.5 max-sm:gap-x-3 max-sm:px-4">
                 <SubscriptionLogo name={sub.name} className="h-10 w-10 shrink-0 rounded-[12px]" />
                 <div className="min-w-0 flex-1 basis-[140px] max-sm:basis-0">
                   <p className="truncate text-[14px] font-semibold">{sub.name}</p>
-                  <p className="cb-faint truncate text-[12px]">
+                  <p className="subscription-faint truncate text-[12px]">
                     {[CYCLE_LABEL[sub.frequency], sub.status === "active" ? "" : sub.status[0]!.toUpperCase() + sub.status.slice(1), sub.note].filter(Boolean).join(" · ")}
                   </p>
                 </div>
                 <p className="w-[100px] text-right text-[14px] font-semibold max-sm:w-auto">{money(sub.amount, sub.currency)}</p>
                 <div className="flex items-center gap-2 max-sm:order-last max-sm:w-full max-sm:justify-between">
-                  <span className="cb-faint text-[12px] sm:sr-only">Renews on</span>
+                  <span className="subscription-faint text-[12px] sm:sr-only">Renews on</span>
                   <RenewalInput sub={sub} onSetRenewal={onSetRenewal} />
                 </div>
                 <div className="flex gap-1">
-                  <button type="button" onClick={() => onEdit(sub)} aria-label={`Edit ${sub.name}`} className="cb-muted grid h-9 w-9 place-items-center rounded-full hover:bg-[var(--cb-well)]"><Pencil size={15} aria-hidden="true" /></button>
-                  <button type="button" onClick={() => onDelete(sub)} aria-label={`Delete ${sub.name}`} className="cb-muted grid h-9 w-9 place-items-center rounded-full hover:bg-red-500/10 hover:text-red-600"><Trash2 size={15} aria-hidden="true" /></button>
+                  <button type="button" onClick={() => onEdit(sub)} aria-label={`Edit ${sub.name}`} className="subscription-muted grid h-9 w-9 place-items-center rounded-full hover:bg-[var(--subscription-well)]"><Pencil size={15} aria-hidden="true" /></button>
+                  <button type="button" onClick={() => onDelete(sub)} aria-label={`Delete ${sub.name}`} className="subscription-muted grid h-9 w-9 place-items-center rounded-full hover:bg-red-500/10 hover:text-red-600"><Trash2 size={15} aria-hidden="true" /></button>
                 </div>
               </li>
             ))}
@@ -337,20 +337,20 @@ export function CalendarView({ subscriptions, loading, onAdd, onSetRenewal }: Vi
     <div className="flex flex-col gap-4">
       <Heading title="Calendar" onAdd={onAdd} />
 
-      <section className="cb-pane flex flex-col overflow-hidden lg:min-h-[calc(100dvh-190px)]" aria-label={title}>
+      <section className="subscription-pane flex flex-col overflow-hidden lg:min-h-[calc(100dvh-190px)]" aria-label={title}>
         <div className="flex flex-wrap items-center justify-between gap-3 px-5 py-4 max-sm:px-4">
           <h2 className="text-[20px] font-semibold tracking-[-.02em]" aria-live="polite">{title}</h2>
-          <div className="cb-muted ml-auto flex items-center gap-4 text-[12px] font-semibold max-sm:order-last max-sm:ml-0 max-sm:w-full">
-            <span className="flex items-center gap-1.5"><i className="h-2.5 w-2.5 rounded-full bg-[var(--cb-text)] opacity-25" />Paid</span>
-            <span className="flex items-center gap-1.5"><i className="h-2.5 w-2.5 rounded-full bg-[var(--cb-text)]" />Upcoming</span>
+          <div className="subscription-muted ml-auto flex items-center gap-4 text-[12px] font-semibold max-sm:order-last max-sm:ml-0 max-sm:w-full">
+            <span className="flex items-center gap-1.5"><i className="h-2.5 w-2.5 rounded-full bg-[var(--subscription-text)] opacity-25" />Paid</span>
+            <span className="flex items-center gap-1.5"><i className="h-2.5 w-2.5 rounded-full bg-[var(--subscription-text)]" />Upcoming</span>
           </div>
           <div className="flex gap-1.5">
-            <button type="button" className="cb-btn cb-btn-sm" onClick={() => go(new Date(startOfToday().getFullYear(), startOfToday().getMonth(), 1))}>Today</button>
-            <button type="button" className="cb-btn cb-btn-sm !w-[34px] !px-0" aria-label="Previous month" onClick={() => go(new Date(month.getFullYear(), month.getMonth() - 1, 1))}><ChevronLeft size={16} aria-hidden="true" /></button>
-            <button type="button" className="cb-btn cb-btn-sm !w-[34px] !px-0" aria-label="Next month" onClick={() => go(new Date(month.getFullYear(), month.getMonth() + 1, 1))}><ChevronRight size={16} aria-hidden="true" /></button>
+            <button type="button" className="subscription-btn subscription-btn-sm" onClick={() => go(new Date(startOfToday().getFullYear(), startOfToday().getMonth(), 1))}>Today</button>
+            <button type="button" className="subscription-btn subscription-btn-sm !w-[34px] !px-0" aria-label="Previous month" onClick={() => go(new Date(month.getFullYear(), month.getMonth() - 1, 1))}><ChevronLeft size={16} aria-hidden="true" /></button>
+            <button type="button" className="subscription-btn subscription-btn-sm !w-[34px] !px-0" aria-label="Next month" onClick={() => go(new Date(month.getFullYear(), month.getMonth() + 1, 1))}><ChevronRight size={16} aria-hidden="true" /></button>
           </div>
         </div>
-        <div className="cb-faint grid grid-cols-7 border-y border-[var(--cb-line)] text-[12px] font-semibold">
+        <div className="subscription-faint grid grid-cols-7 border-y border-[var(--subscription-line)] text-[12px] font-semibold">
           {WEEKDAYS.map((d) => <span key={d} className="px-2.5 py-2 max-sm:px-0 max-sm:text-center">{d}</span>)}
         </div>
         <div className="grid flex-1 auto-rows-fr grid-cols-7">
@@ -362,16 +362,16 @@ export function CalendarView({ subscriptions, loading, onAdd, onSetRenewal }: Vi
               <button key={key} type="button" disabled={outside} aria-pressed={selected === key}
                 aria-label={`${shortDate(date)}${events.length ? `: ${events.map((e) => `${e.sub.name}${e.paid ? " (paid)" : ""}`).join(", ")}` : ""}`}
                 onClick={() => setSelected(selected === key ? null : key)}
-                className={`flex min-h-[112px] min-w-0 flex-col items-stretch justify-start gap-1 border-[var(--cb-line)] p-1.5 text-left max-sm:min-h-[64px] max-sm:items-center ${i % 7 !== 6 ? "border-r" : ""} ${i < days.length - 7 ? "border-b" : ""} ${selected === key ? "bg-[var(--cb-well)]" : outside ? "" : "hover:bg-[var(--cb-surface-2)]"}`}>
-                <span className={`grid h-6 w-6 place-items-center rounded-full text-[12px] font-semibold ${key === todayISO ? "bg-[var(--cb-pill)] text-[var(--cb-on-pill)]" : outside ? "cb-faint opacity-40" : ""}`}>{date.getDate()}</span>
+                className={`flex min-h-[112px] min-w-0 flex-col items-stretch justify-start gap-1 border-[var(--subscription-line)] p-1.5 text-left max-sm:min-h-[64px] max-sm:items-center ${i % 7 !== 6 ? "border-r" : ""} ${i < days.length - 7 ? "border-b" : ""} ${selected === key ? "bg-[var(--subscription-well)]" : outside ? "" : "hover:bg-[var(--subscription-surface-2)]"}`}>
+                <span className={`grid h-6 w-6 place-items-center rounded-full text-[12px] font-semibold ${key === todayISO ? "bg-[var(--subscription-pill)] text-[var(--subscription-on-pill)]" : outside ? "subscription-faint opacity-40" : ""}`}>{date.getDate()}</span>
                 {events.slice(0, 3).map((e) => (
-                  <span key={e.sub.id} className={`flex min-w-0 items-center gap-1.5 rounded-[9px] p-1 text-[12px] font-semibold max-sm:p-0 ${e.paid ? "cb-faint bg-[var(--cb-well)] opacity-60 grayscale max-sm:bg-transparent" : "bg-[var(--cb-float)] shadow-[var(--cb-shadow-lift)] max-sm:shadow-none"}`}>
+                  <span key={e.sub.id} className={`flex min-w-0 items-center gap-1.5 rounded-[9px] p-1 text-[12px] font-semibold max-sm:p-0 ${e.paid ? "subscription-faint bg-[var(--subscription-well)] opacity-60 grayscale max-sm:bg-transparent" : "bg-[var(--subscription-float)] shadow-[var(--subscription-shadow-lift)] max-sm:shadow-none"}`}>
                     <SubscriptionLogo name={e.sub.name} className="!h-5 !w-5 shrink-0 !rounded-[6px]" />
                     <span className="min-w-0 flex-1 truncate max-lg:hidden">{e.sub.name}</span>
                     <span className="shrink-0 pr-1 max-xl:hidden">{money(e.sub.amount, e.sub.currency)}</span>
                   </span>
                 ))}
-                {events.length > 3 && <span className="cb-faint px-1 text-[11px]">+{events.length - 3}</span>}
+                {events.length > 3 && <span className="subscription-faint px-1 text-[11px]">+{events.length - 3}</span>}
               </button>
             );
           })}
@@ -379,17 +379,17 @@ export function CalendarView({ subscriptions, loading, onAdd, onSetRenewal }: Vi
       </section>
 
       <div className="grid items-start gap-4 lg:grid-cols-2">
-        <section className={`cb-pane p-5 max-sm:p-4 ${undated.length ? "" : "lg:col-span-2"}`} aria-label="Payments">
+        <section className={`subscription-pane p-5 max-sm:p-4 ${undated.length ? "" : "lg:col-span-2"}`} aria-label="Payments">
           <h2 className="text-[15px] font-semibold tracking-[-.02em]">{selected ? shortDate(parseISO(selected)) : "Payments this month"}</h2>
-          <p className="cb-muted mt-1 text-[12.5px]">{listed.length ? summary : loading ? "Loading…" : "No payments."}</p>
+          <p className="subscription-muted mt-1 text-[12.5px]">{listed.length ? summary : loading ? "Loading…" : "No payments."}</p>
           {listed.length > 0 && (
-            <ul className="m-0 mt-3 list-none divide-y divide-[var(--cb-line)] p-0">
+            <ul className="m-0 mt-3 list-none divide-y divide-[var(--subscription-line)] p-0">
               {listed.map((c) => (
                 <li key={`${c.sub.id}-${c.date}`} className={`flex items-center gap-3 py-2.5 ${c.paid ? "opacity-55 grayscale" : ""}`}>
                   <SubscriptionLogo name={c.sub.name} className="h-8 w-8 shrink-0 rounded-[10px]" />
                   <span className="min-w-0 flex-1">
                     <span className="block truncate text-[13px] font-semibold">{c.sub.name}</span>
-                    <span className="cb-faint block text-[11.5px]">{parseISO(c.date).toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short" })} · {c.paid ? "Paid" : "Upcoming"}</span>
+                    <span className="subscription-faint block text-[11.5px]">{parseISO(c.date).toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short" })} · {c.paid ? "Paid" : "Upcoming"}</span>
                   </span>
                   <span className="text-[13px] font-semibold">{money(c.sub.amount, c.sub.currency)}</span>
                 </li>
@@ -399,10 +399,10 @@ export function CalendarView({ subscriptions, loading, onAdd, onSetRenewal }: Vi
         </section>
 
         {undated.length > 0 && (
-          <section className="cb-pane p-5 max-sm:p-4" aria-label="Missing dates">
+          <section className="subscription-pane p-5 max-sm:p-4" aria-label="Missing dates">
             <h2 className="text-[15px] font-semibold tracking-[-.02em]">Missing a date</h2>
-            <p className="cb-muted mt-1 text-[12.5px]">Set the next renewal to place it on the calendar.</p>
-            <ul className="m-0 mt-3 list-none divide-y divide-[var(--cb-line)] p-0">
+            <p className="subscription-muted mt-1 text-[12.5px]">Set the next renewal to place it on the calendar.</p>
+            <ul className="m-0 mt-3 list-none divide-y divide-[var(--subscription-line)] p-0">
               {undated.map((sub) => (
                 <li key={sub.id} className="flex flex-wrap items-center justify-between gap-2 py-2.5">
                   <span className="min-w-0 truncate text-[13px] font-semibold">{sub.name}</span>

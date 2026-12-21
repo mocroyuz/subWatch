@@ -39,23 +39,25 @@ const emptyForm = (): FormState => ({
 const inputClass = "mt-1.5 h-11 w-full rounded-xl border border-[#203c30]/10 bg-white px-3 text-sm text-[#17241d] outline-none transition placeholder:text-[#89948d] focus:border-[#527b62] focus:ring-2 focus:ring-[#527b62]/10";
 
 const SUBSCRIPTION_VIEW_STYLES = `
-.cb {
-  --cb-text:#17241d;
-  --cb-muted:#526057;
-  --cb-faint:#7b8980;
-  --cb-glass:rgba(255,255,255,.72);
-  --cb-glass-3:#ffffff;
-  --cb-line:rgba(32,60,48,.10);
-  --cb-line-2:rgba(32,60,48,.16);
-  --cb-well:#edf2ee;
-  --cb-float:#ffffff;
-  --cb-pill:#203c30;
-  --cb-on-pill:#ffffff;
-  --cb-primary-ink:#1d5578;
-  color:var(--cb-text);
+.subscription-management {
+  --subscription-text:#17241d;
+  --subscription-muted:#526057;
+  --subscription-faint:#7b8980;
+  --subscription-glass:rgba(255,255,255,.72);
+  --subscription-glass-3:#ffffff;
+  --subscription-line:rgba(32,60,48,.10);
+  --subscription-line-2:rgba(32,60,48,.16);
+  --subscription-well:#edf2ee;
+  --subscription-float:#ffffff;
+  --subscription-pill:#203c30;
+  --subscription-surface-2:rgba(255,255,255,.55);
+  --subscription-shadow-lift:0 1px 2px rgba(20,32,42,.05),0 12px 30px -16px rgba(28,60,82,.24);
+  --subscription-on-pill:#ffffff;
+  --subscription-primary-ink:#1d5578;
+  color:var(--subscription-text);
   min-width:0;
 }
-.cb-pane {
+.subscription-pane {
   min-width:0;
   border:1px solid rgba(255,255,255,.9);
   border-radius:20px;
@@ -63,47 +65,47 @@ const SUBSCRIPTION_VIEW_STYLES = `
   box-shadow:0 12px 34px -28px rgba(27,54,43,.3),inset 0 1px 0 rgba(255,255,255,.85);
   backdrop-filter:blur(18px);
 }
-.cb-muted { color:var(--cb-muted); }
-.cb-faint { color:var(--cb-faint); }
-.cb-well { background:var(--cb-well); }
-.cb-input {
+.subscription-muted { color:var(--subscription-muted); }
+.subscription-faint { color:var(--subscription-faint); }
+.subscription-well { background:var(--subscription-well); }
+.subscription-input {
   width:100%;
   height:40px;
   padding:0 14px;
-  border:1px solid var(--cb-line-2);
+  border:1px solid var(--subscription-line-2);
   border-radius:12px;
   background:rgba(255,255,255,.88);
-  color:var(--cb-text);
+  color:var(--subscription-text);
   font:inherit;
   outline:none;
 }
-.cb-input:focus { border-color:#527b62; box-shadow:0 0 0 3px rgba(82,123,98,.1); }
-.cb-btn {
+.subscription-input:focus { border-color:#527b62; box-shadow:0 0 0 3px rgba(82,123,98,.1); }
+.subscription-btn {
   display:inline-flex;
   min-height:40px;
   align-items:center;
   justify-content:center;
   gap:7px;
-  border:1px solid var(--cb-line-2);
+  border:1px solid var(--subscription-line-2);
   border-radius:999px;
   padding:0 15px;
   background:rgba(255,255,255,.88);
-  color:var(--cb-text);
+  color:var(--subscription-text);
   font-size:13px;
   font-weight:600;
   transition:background .18s ease,border-color .18s ease;
 }
-.cb-btn:hover { background:#f7faf8; border-color:rgba(32,60,48,.24); }
-.cb-btn-ink { background:#203c30; border-color:#203c30; color:white; }
-.cb-btn-ink:hover { background:#294d3d; border-color:#294d3d; }
-.cb-btn-sm { min-height:34px; padding:0 11px; font-size:12px; }
-.cb-float {
-  border:1px solid var(--cb-line);
-  background:var(--cb-float);
-  color:var(--cb-text);
+.subscription-btn:hover { background:#f7faf8; border-color:rgba(32,60,48,.24); }
+.subscription-btn-ink { background:#203c30; border-color:#203c30; color:white; }
+.subscription-btn-ink:hover { background:#294d3d; border-color:#294d3d; }
+.subscription-btn-sm { min-height:34px; padding:0 11px; font-size:12px; }
+.subscription-float {
+  border:1px solid var(--subscription-line);
+  background:var(--subscription-float);
+  color:var(--subscription-text);
   box-shadow:0 24px 60px -28px rgba(20,40,30,.35);
 }
-.cb-row:hover { background:rgba(237,242,238,.55); }
+.subscription-row:hover { background:rgba(237,242,238,.55); }
 `;
 
 export function SubscriptionManagementPage() {
@@ -263,7 +265,7 @@ export function SubscriptionManagementPage() {
   }
 
   return (
-    <div className="cb subscription-management space-y-6">
+    <div className="subscription-management space-y-6">
       <style>{SUBSCRIPTION_VIEW_STYLES}</style>
       {error && (
         <div role="alert" className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
