@@ -2936,7 +2936,7 @@ export default function CorbelDashboard({
               aria-label="Add subscription"
               aria-haspopup="dialog"
               aria-expanded={addOpen}
-              className="cb-add absolute left-1/2 bottom-[calc(100%+12px)] hidden -translate-x-1/2 max-lg:grid"
+              className="cb-add absolute left-1/2 bottom-[calc(100%+12px)] grid -translate-x-1/2"
               initial={{ opacity: 0, scale: 0.8 }}
               animate={{ opacity: 1, scale: 1 }}
               whileHover={{ scale: 1.08 }}
