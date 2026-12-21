@@ -9,7 +9,9 @@ export function SiteLayout() {
     <div className="flex min-h-screen flex-col">
       <Navbar />
       <main className="flex-1">
-        <Outlet />
+        <Suspense fallback={<div className="grid min-h-[45vh] place-items-center text-sm text-ink-3" role="status">Loading page…</div>}>
+          <Outlet />
+        </Suspense>
       </main>
       <Footer />
     </div>
