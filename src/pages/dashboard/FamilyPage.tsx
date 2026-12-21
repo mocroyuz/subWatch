@@ -141,22 +141,58 @@ export function FamilyPage() {
             <div className="rounded-xl border border-line bg-white/70 p-4"><p className="text-xs text-ink-3">Visible members</p><p className="mt-1 text-2xl font-semibold text-ink">{isOwner ? members.length : 1}</p></div>
             <div className="rounded-xl border border-line bg-white/70 p-4"><p className="text-xs text-ink-3">Shared subscriptions</p><p className="mt-1 text-2xl font-semibold text-ink">{shares.length}</p></div>
           </div>
-          {isOwner && <Panel title="Invite someone" description="The invited account must use the exact email address entered here.">
-            <div className="flex flex-col gap-2 sm:flex-row"><label className="min-w-0 flex-1"><span className="sr-only">Email address</span><input type="email" required value={email} onChange={(event) => setEmail(event.target.value)} placeholder="name@example.com" className="h-10 w-full rounded-md border border-line-strong bg-white px-3 text-sm" /></label><button type="button" onClick={() => void handleInvite()} disabled={busy || !email.includes("@")} className="inline-flex h-10 items-center justify-center gap-2 rounded-full bg-[#171717] px-4 text-sm font-semibold text-white disabled:opacity-40"><MailPlus className="size-4" /> Create invite</button></div>
-            {pendingInvites.length > 0 && <div className="mt-4 border-t border-line pt-3"><p className="mb-2 text-xs font-semibold text-ink">Pending invitations</p><ul className="space-y-2">{pendingInvites.map((invite) => <li key={invite.id} className="flex items-center justify-between gap-3 text-xs text-ink-2"><span className="truncate">{invite.invite_email}</span><span className="shrink-0 text-ink-3">Expires {new Date(invite.expires_at).toLocaleDateString("en-GB")}</span></li>)}</ul></div>}
-          </Panel>}
-          {isOwner && <Panel title="Members" className="mt-6" flush>
-            <ul className="divide-y divide-line">{members.map((member) => <li key={member.id} className="flex items-center gap-3 px-4 py-3 sm:px-5"><span className="inline-grid size-9 place-items-center rounded-full bg-[#f1f1f1] text-[#333333]"><Users className="size-4" /></span><div className="min-w-0 flex-1"><p className="truncate text-sm font-medium text-ink">{member.invite_email}</p><p className="text-xs text-ink-3">{member.role === "owner" ? "Owner" : member.user_id ? "Member" : "Invitation pending"}</p></div>{member.user_id && <Check className="size-4 text-[#444444]" />}</li>)}</ul>
-          </Panel>}
-          <Panel title="Subscriptions shared with this household" description="Members see only the snapshots intentionally shared here." className="mt-6" flush>
-            {shares.length === 0 ? <p className="px-5 py-10 text-center text-sm text-ink-3">Nothing has been shared yet.</p> : <ul className="divide-y divide-line">{shares.map((share) => <li key={share.id} className="flex flex-wrap items-center gap-3 px-4 py-3 sm:px-5"><span className="inline-grid size-9 place-items-center rounded-xl bg-[#f3f3f3] text-[#333333]"><Share2 className="size-4" /></span><div className="min-w-0 flex-1"><p className="truncate text-sm font-semibold text-ink">{share.service_name}</p><p className="text-xs text-ink-3">Shared by {share.member_name} · {share.billing_cycle}</p></div><p className="text-sm font-semibold tabular-nums text-ink">{money(share.amount, share.currency)}</p>{share.created_by === user?.id && <button type="button" onClick={() => void handleRemoveShare(share.id)} disabled={busy} className="rounded-full px-3 py-2 text-xs text-red-600 hover:bg-red-50">Remove</button>}</li>)}</ul>}
-          </Panel>
-          <Panel title="Share one of your subscriptions" description="Sharing sends a snapshot of the service, amount and renewal date. Later changes are not synced automatically." className="mt-6" flush>
-            {subscriptions.length === 0 ? <p className="px-5 py-8 text-sm text-ink-3">Add a subscription first.</p> : <ul className="divide-y divide-line">{subscriptions.map((sub) => {
-              const alreadyShared = shares.some((share) => share.source_subscription_id === sub.id && share.created_by === user?.id);
-              return <li key={sub.id} className="flex items-center gap-3 px-4 py-3 sm:px-5"><div className="min-w-0 flex-1"><p className="truncate text-sm font-medium text-ink">{sub.name}</p><p className="text-xs text-ink-3">{money(sub.amount * factors[sub.frequency], sub.currency)} monthly equivalent</p></div><button type="button" disabled={busy || alreadyShared} onClick={() => void handleShare(sub)} className="inline-flex h-8 items-center gap-1.5 rounded-full border border-line px-3 text-xs font-semibold text-ink disabled:opacity-40">{alreadyShared ? <><Check className="size-3.5" /> Shared</> : <><Link2 className="size-3.5" /> Share</>}</button></li>;
-            })}</ul>}
-          </Panel>
+          <div className="grid items-start gap-5 xl:grid-cols-[minmax(0,1.08fr)_minmax(0,.92fr)]">
+            <div className="space-y-5">
+              {isOwner && <Panel title="Invite someone" description="Invite a person by email. They can only see subscriptions you choose to share.">
+                <div className="flex flex-col gap-2 sm:flex-row">
+                  <label className="min-w-0 flex-1">
+                    <span className="sr-only">Email address</span>
+                    <input type="email" required value={email} onChange={(event) => setEmail(event.target.value)} placeholder="name@example.com" className="h-11 w-full rounded-xl border border-line-strong bg-white px-3 text-sm outline-none transition focus:border-[#777777] focus:ring-2 focus:ring-[#171717]/10" />
+                  </label>
+                  <button type="button" onClick={() => void handleInvite()} disabled={busy || !email.includes("@")} className="inline-flex h-11 shrink-0 items-center justify-center gap-2 rounded-full bg-[#171717] px-4 text-sm font-semibold text-white transition hover:bg-[#333333] disabled:opacity-40">
+                    <MailPlus className="size-4" /> Create invite
+                  </button>
+                </div>
+                {pendingInvites.length > 0 && <div className="mt-4 border-t border-line pt-4">
+                  <p className="mb-2 text-[11px] font-semibold uppercase tracking-wide text-ink-3">Pending invitations</p>
+                  <ul className="space-y-2">{pendingInvites.map((invite) => <li key={invite.id} className="flex items-center justify-between gap-3 text-xs text-ink-2"><span className="truncate">{invite.invite_email}</span><span className="shrink-0 text-ink-3">Expires {new Date(invite.expires_at).toLocaleDateString("en-GB")}</span></li>)}</ul>
+                </div>}
+              </Panel>}
+
+              {isOwner && <Panel title="Members" description="People who belong to this household." flush>
+                <ul className="divide-y divide-line">{members.map((member) => <li key={member.id} className="flex items-center gap-3 px-5 py-3.5">
+                  <span className="inline-grid size-9 shrink-0 place-items-center rounded-full bg-[#f1f1f1] text-[#333333]"><Users className="size-4" /></span>
+                  <div className="min-w-0 flex-1"><p className="truncate text-sm font-medium text-ink">{member.invite_email}</p><p className="text-xs text-ink-3">{member.role === "owner" ? "Owner" : member.user_id ? "Member" : "Invitation pending"}</p></div>
+                  {member.user_id && <Check className="size-4 text-[#444444]" />}
+                </li>)}</ul>
+              </Panel>}
+
+              <Panel title="Share a subscription" description="Choose which of your subscriptions the household can see." flush>
+                {subscriptions.length === 0 ? <p className="px-5 py-8 text-sm text-ink-3">Add a subscription first.</p> : <ul className="divide-y divide-line">{subscriptions.map((sub) => {
+                  const alreadyShared = shares.some((share) => share.source_subscription_id === sub.id && share.created_by === user?.id);
+                  return <li key={sub.id} className="flex items-center gap-3 px-5 py-3.5">
+                    <span className="inline-grid size-9 shrink-0 place-items-center rounded-xl bg-[#f3f3f3] text-[#333333]"><Link2 className="size-4" /></span>
+                    <div className="min-w-0 flex-1"><p className="truncate text-sm font-semibold text-ink">{sub.name}</p><p className="text-xs text-ink-3">{money(sub.amount * factors[sub.frequency], sub.currency)} monthly equivalent</p></div>
+                    <button type="button" disabled={busy || alreadyShared} onClick={() => void handleShare(sub)} className="inline-flex h-8 shrink-0 items-center gap-1.5 rounded-full border border-line px-3 text-xs font-semibold text-ink transition hover:bg-[#f5f5f5] disabled:opacity-40">
+                      {alreadyShared ? <><Check className="size-3.5" /> Shared</> : <><Plus className="size-3.5" /> Share</>}
+                    </button>
+                  </li>;
+                })}</ul>}
+              </Panel>
+            </div>
+
+            <Panel title="Shared with this household" description="Members see only the snapshots intentionally shared here." flush>
+              {shares.length === 0 ? <div className="grid justify-items-center px-5 py-14 text-center">
+                <span className="grid size-11 place-items-center rounded-full bg-[#f2f2f2] text-ink-2"><Share2 className="size-5" /></span>
+                <p className="mt-3 text-sm font-semibold text-ink">Nothing shared yet</p>
+                <p className="mt-1 max-w-xs text-xs leading-5 text-ink-3">Choose a subscription from the list to make a snapshot visible to your household.</p>
+              </div> : <ul className="divide-y divide-line">{shares.map((share) => <li key={share.id} className="flex flex-wrap items-center gap-3 px-5 py-4">
+                <span className="inline-grid size-9 shrink-0 place-items-center rounded-xl bg-[#f3f3f3] text-[#333333]"><Share2 className="size-4" /></span>
+                <div className="min-w-0 flex-1"><p className="truncate text-sm font-semibold text-ink">{share.service_name}</p><p className="text-xs text-ink-3">Shared by {share.member_name} · {share.billing_cycle}</p></div>
+                <div className="text-right"><p className="text-sm font-semibold tabular-nums text-ink">{money(share.amount, share.currency)}</p>{share.created_by === user?.id && <button type="button" onClick={() => void handleRemoveShare(share.id)} disabled={busy} className="mt-1 text-[11px] font-medium text-red-600 hover:underline disabled:opacity-40">Remove share</button>}</div>
+              </li>)}</ul>}
+            </Panel>
+          </div>
         </>
       )}
     </>
