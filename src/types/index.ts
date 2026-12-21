@@ -34,6 +34,8 @@ export interface TrackedSubscription {
   frequency: TrackedSubscriptionCycle
   /** ISO date (YYYY-MM-DD) of a charge, or null when the user has not set one */
   nextRenewal?: string | null
+  /** ISO date of the last payment the user reported when saving the subscription */
+  lastPaymentDate?: string | null
   status: 'active' | 'paused' | 'cancelled' | 'trial'
 }
 

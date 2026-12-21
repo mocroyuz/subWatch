@@ -25,7 +25,7 @@ interface CorbelAddSubscriptionModalProps {
    */
   intro?: IntroMode;
   /** Si défini à l'ouverture, le modal modifie cet abonnement (le service ne change pas). */
-  editing?: { name: string; amount: number; currency: string; note: string; frequency: string } | null;
+  editing?: { name: string; amount: number; currency: string; note: string; frequency: string; lastPaymentDate?: string | null } | null;
 }
 
 const SEEN_KEY = "subwatch-onboarding-seen";
@@ -59,8 +59,9 @@ type SavedSubscription = {
   currency: string;
   note: string;
   frequency: Frequency;
+  lastPaymentDate?: string | null;
 };
-type Step = "intro" | "pick" | "price" | "note" | "saved";
+type Step = "intro" | "pick" | "price" | "date" | "note" | "saved";
 type Item = { id: string; name: string };
 
 // Dégradé de l'intro et de la célébration : vert forêt vers blanc (ou vers le fond du modal en thème sombre).
@@ -105,6 +106,13 @@ const stepVariants: Variants = {
 const rise: Variants = {
   initial: { opacity: 0, y: 10 },
   animate: { opacity: 1, y: 0, transition: { duration: 0.24, ease: "easeOut" } },
+};
+
+/** Date locale au format AAAA-MM-JJ, décalée de `offset` jours. */
+const isoDay = (offset = 0) => {
+  const d = new Date();
+  d.setDate(d.getDate() + offset);
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 };
 
 const normalize = (value: string) =>
@@ -340,6 +348,7 @@ export function CorbelAddSubscriptionModal({
   const [currency, setCurrency] = useState("EUR");
   const [frequency, setFrequency] = useState<Frequency>("monthly");
   const [note, setNote] = useState("");
+  const [lastPayment, setLastPayment] = useState("");
   const [result, setResult] = useState<{ entry: SavedSubscription; replaced: boolean } | null>(null);
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState<string | null>(null);
@@ -358,6 +367,7 @@ export function CorbelAddSubscriptionModal({
     setCurrency(editing.currency);
     setFrequency(FREQUENCIES.some((f) => f.value === editing.frequency) ? (editing.frequency as Frequency) : "monthly");
     setNote(editing.note);
+    setLastPayment(editing.lastPaymentDate ?? "");
   }, [open, editing]);
 
   const q = normalize(query);
@@ -377,12 +387,13 @@ export function CorbelAddSubscriptionModal({
     value === null ? null : frequency === "weekly" ? (value * 52) / 12 : frequency === "yearly" ? value / 12 : null;
   const priceSummary = value !== null ? `${formatMoney(value, currency)} ${frequencyLabel(frequency)}` : "";
 
-  const barSteps: Step[] = editMode ? ["price", "note"] : ["pick", "price", "note"];
+  const barSteps: Step[] = editMode ? ["price", "date", "note"] : ["pick", "price", "date", "note"];
+  const invalidDate = lastPayment !== "" && (lastPayment < "2000-01-01" || lastPayment > isoDay());
   const barIndex = barSteps.indexOf(step);
   const progress = ((barIndex + 1) / (barSteps.length + 1)) * 100;
   const onDark = step === "intro" || step === "saved";
-  const showBack = (step === "price" && !editMode) || step === "note" || (step === "pick" && withIntro);
-  const canContinue = step === "pick" ? selectedItem !== null : step === "price" ? value !== null : true;
+  const showBack = (step === "price" && !editMode) || step === "date" || step === "note" || (step === "pick" && withIntro);
+  const canContinue = step === "pick" ? selectedItem !== null : step === "price" ? value !== null : step === "date" ? lastPayment !== "" && !invalidDate : true;
 
   const close = useCallback(() => {
     onClose();
@@ -402,6 +413,7 @@ export function CorbelAddSubscriptionModal({
     setCurrency("EUR");
     setFrequency("monthly");
     setNote("");
+    setLastPayment("");
     setResult(null);
     setSaving(false);
     setSaveError(null);
@@ -485,6 +497,10 @@ export function CorbelAddSubscriptionModal({
       currency,
       note: note.trim(),
       frequency,
+      // En modification, on n'envoie la date que si elle a changé.
+      lastPaymentDate: editMode
+        ? lastPayment === (editing?.lastPaymentDate ?? "") ? undefined : lastPayment || null
+        : lastPayment || undefined,
     };
 
     setSaving(true);
@@ -514,6 +530,10 @@ export function CorbelAddSubscriptionModal({
         return;
       }
       setDirection(1);
+      setStep("date");
+    } else if (step === "date") {
+      if (invalidDate) return;
+      setDirection(1);
       setStep("note");
     } else if (step === "note") {
       save();
@@ -522,7 +542,13 @@ export function CorbelAddSubscriptionModal({
 
   const back = () => {
     setDirection(-1);
-    setStep(step === "note" ? "price" : step === "price" ? "pick" : "intro");
+    setStep(step === "note" ? "date" : step === "date" ? "price" : step === "price" ? "pick" : "intro");
+  };
+
+  const skipDate = () => {
+    setLastPayment(editMode ? editing?.lastPaymentDate ?? "" : "");
+    setDirection(1);
+    setStep("note");
   };
 
   const startAnother = () => {
@@ -535,6 +561,7 @@ export function CorbelAddSubscriptionModal({
     setAmount("");
     setFrequency("monthly");
     setNote("");
+    setLastPayment("");
     setResult(null);
   };
 
@@ -807,6 +834,55 @@ export function CorbelAddSubscriptionModal({
                     </motion.div>
                   )}
 
+                  {step === "date" && (
+                    <motion.div key="date" {...stepMotion} className={`h-full overflow-y-auto pt-2 ${pad}`}>
+                      <motion.div variants={rise} className="inline-flex max-w-full items-center gap-2.5 rounded-full bg-[var(--cb-well)] py-1.5 pl-1.5 pr-4">
+                        <SubscriptionLogo name={serviceName} className="h-7 w-7 shrink-0 rounded-full" />
+                        <span className="truncate text-[14px] font-medium">{serviceName}</span>
+                        <span className="shrink-0 text-[14px] tabular-nums text-[var(--cb-muted)]">{priceSummary}</span>
+                      </motion.div>
+                      <motion.h2 variants={rise} className={`${titleClass} mt-5`}>
+                        Quand a eu lieu ton dernier paiement ?
+                      </motion.h2>
+                      <motion.p variants={rise} className={descClass}>
+                        Il sert à placer les paiements dans le calendrier. Tu peux passer cette question.
+                      </motion.p>
+                      <motion.div variants={rise}>
+                        <label htmlFor="subwatch-last-payment" className="sr-only">Date du dernier paiement</label>
+                        <input
+                          id="subwatch-last-payment"
+                          type="date"
+                          min="2000-01-01"
+                          max={isoDay()}
+                          value={lastPayment}
+                          onChange={(event) => setLastPayment(event.target.value)}
+                          onKeyDown={(event) => {
+                            if (event.key === "Enter" && canContinue) {
+                              event.preventDefault();
+                              next();
+                            }
+                          }}
+                          aria-invalid={invalidDate ? true : undefined}
+                          className="mt-5 h-12 w-full rounded-[14px] border-2 border-transparent bg-[var(--cb-well)]/60 px-4 text-[15px] outline-none transition-colors focus:border-[#1a7a58] focus:bg-transparent"
+                        />
+                        <div className="mt-3 flex gap-2">
+                          {[{ label: "Aujourd’hui", offset: 0 }, { label: "Hier", offset: -1 }].map((day) => (
+                            <button
+                              key={day.label}
+                              type="button"
+                              aria-pressed={lastPayment === isoDay(day.offset)}
+                              onClick={() => setLastPayment(isoDay(day.offset))}
+                              className={`h-9 rounded-full border border-[var(--cb-line-2)] px-3.5 text-[13px] font-medium aria-pressed:border-[#1a7a58] aria-pressed:bg-[#1a7a58]/10 ${focusRing}`}
+                            >
+                              {day.label}
+                            </button>
+                          ))}
+                        </div>
+                        {invalidDate && <p role="alert" className="mt-3 text-[13px] font-medium text-[var(--cb-down)]">Choisis une date passée ou celle d’aujourd’hui.</p>}
+                      </motion.div>
+                    </motion.div>
+                  )}
+
                   {step === "note" && (
                     <motion.div key="note" {...stepMotion} className={`h-full overflow-y-auto pt-2 ${pad}`}>
                       <motion.div
@@ -915,6 +991,11 @@ export function CorbelAddSubscriptionModal({
                     >
                       {saving ? "Enregistrement…" : step === "intro" ? "Commencer" : step === "note" ? (editMode ? "Enregistrer" : "Ajouter") : "Continuer"}
                     </motion.button>
+                    {step === "date" ? (
+                      <button type="button" onClick={skipDate} className={`mt-2 h-7 w-full rounded-[8px] text-[14px] font-medium text-[var(--cb-muted)] transition-colors hover:text-[var(--cb-text)] ${focusRing}`}>
+                        Passer cette question
+                      </button>
+                    ) : (
                     <p
                       aria-hidden="true"
                       className="mt-2 hidden h-5 items-center justify-center gap-1.5 text-[12px] text-[var(--cb-muted)] [@media(pointer:fine)]:flex"
@@ -928,6 +1009,7 @@ export function CorbelAddSubscriptionModal({
                         </>
                       )}
                     </p>
+                    )}
                   </>
                 )}
               </footer>

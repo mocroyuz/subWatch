@@ -8,6 +8,8 @@ export type NewTrackedSubscriptionInput = {
   currency: string;
   note: string;
   frequency: Extract<TrackedSubscriptionCycle, "weekly" | "monthly" | "yearly">;
+  /** undefined keeps what is stored, null clears it. */
+  lastPaymentDate?: string | null;
 };
 
 type SubscriptionRow = {
@@ -20,9 +22,10 @@ type SubscriptionRow = {
   notes: string | null;
   status: TrackedSubscription["status"];
   next_renewal: string | null;
+  last_payment_date: string | null;
 };
 
-const SELECT_COLUMNS = "id,user_id,service_name,amount,currency,billing_cycle,notes,status,next_renewal";
+const SELECT_COLUMNS = "id,user_id,service_name,amount,currency,billing_cycle,notes,status,next_renewal,last_payment_date";
 
 function normalizeName(value: string) {
   return value.normalize("NFD").replace(/[\u0300-\u036f]/g, "").trim().toLocaleLowerCase();
@@ -38,6 +41,7 @@ function mapSubscription(row: SubscriptionRow): TrackedSubscription {
     frequency: row.billing_cycle,
     status: row.status,
     nextRenewal: row.next_renewal,
+    lastPaymentDate: row.last_payment_date,
   };
 }
 
@@ -159,6 +163,10 @@ export async function saveTrackedSubscription(
     billing_cycle: input.frequency,
     notes: input.note.trim() || null,
     status: "active" as const,
+    // A newly reported payment restarts the schedule, so the older next date is dropped.
+    ...(input.lastPaymentDate !== undefined
+      ? { last_payment_date: input.lastPaymentDate, ...(input.lastPaymentDate ? { next_renewal: null } : {}) }
+      : {}),
   };
 
   let savedRow: SubscriptionRow | null = null;
