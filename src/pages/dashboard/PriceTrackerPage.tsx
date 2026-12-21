@@ -42,6 +42,7 @@ type PriceForm = {
   currency: string;
   frequency: "weekly" | "monthly" | "yearly";
   note: string;
+  lastPaymentDate: string;
 };
 
 const CURRENCIES = [
@@ -81,6 +82,7 @@ const emptyForm = (): PriceForm => ({
   currency: "EUR",
   frequency: "monthly",
   note: "",
+  lastPaymentDate: "",
 });
 
 const historyKey = (userId: string) => `subwatch-price-history:v1:${userId}`;
@@ -129,6 +131,13 @@ function formatDate(value: string): string {
   }).format(date);
 }
 
+function previousCalendarMonthRange(reference = new Date()) {
+  const start = new Date(reference.getFullYear(), reference.getMonth() - 1, 1);
+  const end = new Date(reference.getFullYear(), reference.getMonth(), 0);
+  const toISO = (date: Date) => [date.getFullYear(), String(date.getMonth() + 1).padStart(2, "0"), String(date.getDate()).padStart(2, "0")].join("-");
+  return { start: toISO(start), end: toISO(end) };
+}
+
 function monthlyEquivalent(subscription: TrackedSubscription): number {
   switch (subscription.frequency) {
     case "weekly":
@@ -171,6 +180,27 @@ function latestChanges(history: PriceHistoryEntry[]): Map<string, PriceHistoryEn
 
 const PRICE_TRACKER_THEME = `
 .price-tracker-page {
+  --cb-text: #1d2923;
+  --cb-muted: #637168;
+  --cb-faint: #87948b;
+  --cb-glass: rgba(255,255,255,.82);
+  --cb-rim: rgba(255,255,255,.9);
+  --cb-shadow: 0 12px 34px -28px rgba(27,54,43,.3);
+  --cb-float: #ffffff;
+  --cb-line: rgba(32,60,48,.09);
+  --cb-well: #eef2ef;
+  --cb-primary: #315d47;
+  --cb-pill: #203c30;
+  --cb-on-pill: #ffffff;
+  --cb-up: #347654;
+  --cb-down: #b45a45;
+  --cb-down-soft: #fbefec;
+  --cb-up-soft: #eaf3ed;
+  --cb-surface: #ffffff;
+  --cb-line-2: rgba(32,60,48,.12);
+  --cb-glass-3: rgba(225,234,228,.8);
+  --cb-shadow-pop: 0 28px 90px -35px rgba(15,35,25,.5);
+  --cb-primary-soft: rgba(82,123,98,.1);
   color: var(--cb-text);
 }
 .price-tracker-page .pt-panel {
@@ -320,17 +350,24 @@ export function PriceTrackerPage() {
   }, [loadData]);
 
   const latestBySubscription = useMemo(() => latestChanges(history), [history]);
-
-  const monthlySpend = useMemo(
-    () => subscriptions
-      .filter((subscription) => subscription.status === "active")
-      .reduce((total, subscription) => total + monthlyEquivalent(subscription), 0),
-    [subscriptions],
-  );
+  const previousPeriod = useMemo(() => previousCalendarMonthRange(), []);
+  const paidPreviousPeriod = useMemo(() => subscriptions.filter((subscription) => (
+    Boolean(subscription.lastPaymentDate)
+    && subscription.lastPaymentDate! >= previousPeriod.start
+    && subscription.lastPaymentDate! <= previousPeriod.end
+  )), [subscriptions, previousPeriod]);
+  const monthlySpendByCurrency = useMemo(() => {
+    const totals = new Map<string, number>();
+    for (const subscription of paidPreviousPeriod.filter((item) => item.status === "active")) {
+      totals.set(subscription.currency, (totals.get(subscription.currency) ?? 0) + monthlyEquivalent(subscription));
+    }
+    return [...totals.entries()].sort((a, b) => b[1] - a[1]);
+  }, [paidPreviousPeriod]);
+  const monthlySpendLabel = monthlySpendByCurrency.map(([currency, amount]) => formatMoney(amount, currency)).join(" + ") || "—";
 
   const visibleSubscriptions = useMemo(() => {
     const normalizedQuery = query.trim().toLocaleLowerCase();
-    return subscriptions.filter((subscription) => {
+    return paidPreviousPeriod.filter((subscription) => {
       const latest = latestBySubscription.get(subscription.id);
       const matchesQuery = !normalizedQuery || subscription.name.toLocaleLowerCase().includes(normalizedQuery);
       const matchesFilter = filter === "all"
@@ -338,7 +375,7 @@ export function PriceTrackerPage() {
         || (filter === "decreased" && latest !== undefined && latest.currentAmount < latest.previousAmount);
       return matchesQuery && matchesFilter;
     });
-  }, [subscriptions, query, filter, latestBySubscription]);
+  }, [paidPreviousPeriod, query, filter, latestBySubscription]);
 
   const chartData = useMemo(() => {
     const now = new Date();
@@ -420,6 +457,14 @@ export function PriceTrackerPage() {
       setFormError("Enter the subscription name.");
       return;
     }
+    if (dialog.mode === "add" && !form.lastPaymentDate) {
+      setFormError("Enter the date of the last payment.");
+      return;
+    }
+    if (dialog.mode === "add" && form.lastPaymentDate > new Date().toISOString().slice(0, 10)) {
+      setFormError("The last payment date cannot be in the future.");
+      return;
+    }
 
     setSaving(true);
     setFormError("");
@@ -434,6 +479,7 @@ export function PriceTrackerPage() {
           currency: form.currency,
           note: form.note,
           frequency: form.frequency,
+          lastPaymentDate: form.lastPaymentDate,
         });
         if (existing && Math.abs(existing.amount - amount) >= 0.005) {
           recordPriceChange(existing, amount);
@@ -470,7 +516,7 @@ export function PriceTrackerPage() {
             Price Tracker
           </h1>
           <p className="mt-2 max-w-[620px] text-[13px] leading-6 text-ink-2">
-            Keep every subscription price under control and build a clear history of changes.
+            Subscriptions paid during the previous calendar month, based on each recorded last-payment date.
           </p>
         </div>
         <button
@@ -485,15 +531,15 @@ export function PriceTrackerPage() {
 
       <div className="grid gap-3 sm:grid-cols-3">
         <MetricCard
-          label="Tracked subscriptions"
-          value={String(subscriptions.length)}
-          detail={`${subscriptions.filter((item) => item.status === "active").length} active services`}
+          label="Paid last month"
+          value={String(paidPreviousPeriod.length)}
+          detail={new Intl.DateTimeFormat("en-GB", { month: "long", year: "numeric" }).format(new Date(previousPeriod.start + "T12:00:00")) + " · recorded payments"}
           icon={Activity}
         />
         <MetricCard
           label="Monthly subscription cost"
-          value={formatMoney(monthlySpend)}
-          detail="Active recurring subscriptions"
+          value={monthlySpendLabel}
+          detail="Monthly equivalent of last month's paid services"
           icon={TrendingUp}
         />
         <MetricCard
@@ -513,7 +559,7 @@ export function PriceTrackerPage() {
                 <p className="mt-1 text-[11px] text-ink-3">Current price for each saved subscription</p>
               </div>
               <span className="rounded-full bg-[#edf3ef] px-2.5 py-1 text-[10px] font-semibold text-[#315d47]">
-                {subscriptions.length} tracked
+                {paidPreviousPeriod.length} paid last month
               </span>
             </div>
 
@@ -562,18 +608,18 @@ export function PriceTrackerPage() {
                 Try again
               </button>
             </div>
-          ) : subscriptions.length === 0 ? (
+          ) : paidPreviousPeriod.length === 0 ? (
             <div className="flex flex-col items-center px-6 py-14 text-center">
               <span className="grid size-12 place-items-center rounded-[16px] bg-[#edf3ef] text-[#315d47]">
                 <TrendingUp className="size-5" />
               </span>
-              <h3 className="mt-4 text-[14px] font-semibold text-ink">Nothing tracked yet</h3>
+              <h3 className="mt-4 text-[14px] font-semibold text-ink">No payments recorded last month</h3>
               <p className="mt-1 max-w-sm text-[12px] leading-5 text-ink-3">
-                Add your first subscription to keep its current price and record future changes.
+                This page only includes subscriptions with a last-payment date in the previous calendar month. Add a subscription with its real payment date to see it here.
               </p>
               <button type="button" onClick={openAddDialog} className="mt-4 inline-flex h-10 items-center gap-2 rounded-[11px] bg-[#203c30] px-4 text-[12px] font-semibold text-white transition hover:bg-[#294d3d]">
                 <Plus className="size-4" />
-                Track your first price
+                Add a paid subscription
               </button>
             </div>
           ) : visibleSubscriptions.length === 0 ? (
@@ -639,7 +685,7 @@ export function PriceTrackerPage() {
               })}
             </div>
           )}
-          {!loading && !error && subscriptions.length > 0 && (
+          {!loading && !error && paidPreviousPeriod.length > 0 && (
             <div className="border-t border-[#203c30]/[.07] px-5 py-3 text-[10px] text-ink-3 sm:px-6">
               Price updates are recorded when you enter a new amount.
             </div>
@@ -831,6 +877,13 @@ export function PriceTrackerPage() {
               </div>
 
               {dialog.mode === "add" && (
+                <label className="block space-y-1.5">
+                  <span className="text-[11px] font-semibold text-ink-2">Last payment date</span>
+                  <input type="date" max={new Date().toISOString().slice(0, 10)} required value={form.lastPaymentDate}
+                    onChange={(event) => setForm((current) => ({ ...current, lastPaymentDate: event.target.value }))}
+                    className="h-11 w-full rounded-[11px] border border-[#203c30]/12 bg-white px-3 text-[13px] text-ink outline-none focus:border-[#527b62]" />
+                  <span className="text-[10px] text-ink-3">Only payments from the previous calendar month appear in this tracker.</span>
+                </label>
                 <label className="block space-y-1.5">
                   <span className="text-[11px] font-semibold text-ink-2">Note <span className="font-normal text-ink-3">(optional)</span></span>
                   <input
