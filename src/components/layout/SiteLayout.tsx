@@ -1,3 +1,4 @@
+import { Suspense } from 'react'
 import { Outlet } from 'react-router-dom'
 import { Footer } from '../landing/Footer'
 import { Navbar } from '../landing/Navbar'
