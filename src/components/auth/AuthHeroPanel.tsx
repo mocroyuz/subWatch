@@ -32,9 +32,7 @@ export function AuthHeroPanel({ mode }: { mode: AuthMode }) {
 
       <div className="relative z-10 mx-auto w-full max-w-[340px] text-center">
         <div className="mb-5 flex items-center justify-center gap-2">
-          <span className="flex size-5 items-center justify-center rounded-full border-2 border-white">
-            <span className="size-1.5 rounded-full bg-white" />
-          </span>
+          <img src="/banana_logo.png" alt="" aria-hidden="true" draggable={false} className="h-6 w-12 object-cover object-center" />
           <span className="text-[13px] font-medium tracking-tight">SubWatch</span>
         </div>
 
