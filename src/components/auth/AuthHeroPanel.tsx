@@ -1,16 +1,15 @@
 import { Asterisk } from './AuthIcons'
-import { LogoMark } from '../ui/Logo'
 
 type AuthMode = 'login' | 'signup'
 
 const steps: Record<AuthMode, { title: string; subtitle: string; items: string[] }> = {
   signup: {
-    title: 'Get Started with Banana Sub',
+    title: 'Get Started with SubWatch',
     subtitle: 'A few simple steps to take control of your subscriptions.',
     items: ['Sign up your account', 'Set up your workspace', 'Start tracking subscriptions'],
   },
   login: {
-    title: 'Welcome Back to Banana Sub',
+    title: 'Welcome Back to SubWatch',
     subtitle: 'Your subscriptions and savings, all in one place.',
     items: ['Log in to your account', 'Review your subscriptions', 'Find new ways to save'],
   },
@@ -26,15 +25,17 @@ export function AuthHeroPanel({ mode }: { mode: AuthMode }) {
         className="absolute inset-0"
         style={{
           background:
-            'radial-gradient(ellipse 120% 74% at 50% -14%, rgba(90,90,90,.72) 0%, rgba(56,56,56,.72) 28%, rgba(30,30,30,.92) 50%, #111111 66%, rgba(18,18,18,.42) 82%, transparent 92%), linear-gradient(180deg, #252525 0%, #111111 50%, #050705 100%)',
+            'radial-gradient(ellipse 120% 74% at 50% -14%, rgba(72,98,75,.76) 0%, rgba(52,79,56,.72) 28%, rgba(34,62,39,.92) 50%, #132615 66%, rgba(19,38,21,.42) 82%, transparent 92%), linear-gradient(180deg, #1a321e 0%, #132615 50%, #050705 100%)',
         }}
       />
-      <div aria-hidden="true" className="absolute inset-0 bg-gradient-to-b from-transparent via-[#080808]/10 to-black/85" />
+      <div aria-hidden="true" className="absolute inset-0 bg-gradient-to-b from-transparent via-[#071b10]/10 to-black/85" />
 
       <div className="relative z-10 mx-auto w-full max-w-[340px] text-center">
         <div className="mb-5 flex items-center justify-center gap-2">
-          <LogoMark className="h-8 w-auto object-contain" />
-          <span className="text-[13px] font-medium tracking-tight">Banana Sub</span>
+          <span className="flex size-5 items-center justify-center rounded-full border-2 border-white">
+            <span className="size-1.5 rounded-full bg-white" />
+          </span>
+          <span className="text-[13px] font-medium tracking-tight">SubWatch</span>
         </div>
 
         <h2 className="text-[22px] font-semibold leading-tight tracking-[-0.035em] sm:text-[24px]">
@@ -50,13 +51,13 @@ export function AuthHeroPanel({ mode }: { mode: AuthMode }) {
               key={item}
               className={`flex min-h-[44px] items-center gap-3 rounded-[8px] px-3.5 py-2 text-[12px] font-medium transition-colors ${
                 index === 0
-                  ? 'bg-white text-[#111111] shadow-[0_6px_18px_rgba(0,0,0,.12)]'
+                  ? 'bg-white text-[#102016] shadow-[0_6px_18px_rgba(0,0,0,.12)]'
                   : 'bg-white/[0.13] text-white/80 ring-1 ring-inset ring-white/[0.06]'
               }`}
             >
               <span
                 className={`flex size-5 shrink-0 items-center justify-center rounded-full text-[10px] font-semibold ${
-                  index === 0 ? 'bg-[#111111] text-white' : 'bg-white/15 text-white/80'
+                  index === 0 ? 'bg-[#132615] text-white' : 'bg-white/15 text-white/80'
                 }`}
               >
                 {index + 1}

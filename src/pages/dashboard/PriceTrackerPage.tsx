@@ -180,22 +180,22 @@ function latestChanges(history: PriceHistoryEntry[]): Map<string, PriceHistoryEn
 
 const PRICE_TRACKER_THEME = `
 .price-tracker-page {
-  --cb-text: #171717;
-  --cb-muted: #666666;
-  --cb-faint: #777777;
+  --cb-text: #1d2923;
+  --cb-muted: #637168;
+  --cb-faint: #87948b;
   --cb-glass: rgba(255,255,255,.82);
   --cb-rim: rgba(255,255,255,.9);
   --cb-shadow: 0 12px 34px -28px rgba(27,54,43,.3);
   --cb-float: #ffffff;
   --cb-line: rgba(32,60,48,.09);
-  --cb-well: #f3f3f3;
-  --cb-primary: #333333;
-  --cb-pill: #171717;
+  --cb-well: #eef2ef;
+  --cb-primary: #315d47;
+  --cb-pill: #203c30;
   --cb-on-pill: #ffffff;
-  --cb-up: #444444;
-  --cb-down: #555555;
-  --cb-down-soft: #f3f3f3;
-  --cb-up-soft: #f1f1f1;
+  --cb-up: #347654;
+  --cb-down: #b45a45;
+  --cb-down-soft: #fbefec;
+  --cb-up-soft: #eaf3ed;
   --cb-surface: #ffffff;
   --cb-line-2: rgba(32,60,48,.12);
   --cb-glass-3: rgba(225,234,228,.8);
@@ -216,46 +216,46 @@ const PRICE_TRACKER_THEME = `
   background-color: var(--cb-float) !important;
 }
 .price-tracker-page [class*="border-white"],
-.price-tracker-page [class*="border-[#171717]"] {
+.price-tracker-page [class*="border-[#203c30]"] {
   border-color: var(--cb-line) !important;
 }
-.price-tracker-page [class*="divide-[#171717]"] > :not([hidden]) ~ :not([hidden]) {
+.price-tracker-page [class*="divide-[#203c30]"] > :not([hidden]) ~ :not([hidden]) {
   border-color: var(--cb-line) !important;
 }
-.price-tracker-page [class*="bg-[#f3f3f3]"],
-.price-tracker-page [class*="bg-[#f3f3f3]"],
-.price-tracker-page [class*="bg-[#f5f5f5]"] {
+.price-tracker-page [class*="bg-[#edf3ef]"],
+.price-tracker-page [class*="bg-[#eef2ef]"],
+.price-tracker-page [class*="bg-[#f3f6f3]"] {
   background-color: var(--cb-well) !important;
   color: var(--cb-primary) !important;
 }
-.price-tracker-page [class*="bg-[#171717]"] {
+.price-tracker-page [class*="bg-[#203c30]"] {
   background-color: var(--cb-pill) !important;
   color: var(--cb-on-pill) !important;
   box-shadow: none !important;
 }
-.price-tracker-page [class*="bg-[#171717]"]:hover {
+.price-tracker-page [class*="bg-[#203c30]"]:hover {
   background-color: color-mix(in srgb, var(--cb-pill) 86%, var(--cb-primary)) !important;
 }
-.price-tracker-page [class*="bg-[#555555]"] { background-color: var(--cb-primary) !important; }
-.price-tracker-page [class*="text-[#333333]"],
-.price-tracker-page [class*="text-[#555555]"],
-.price-tracker-page [class*="text-[#555555]"] { color: var(--cb-primary) !important; }
-.price-tracker-page [class*="text-[#444444]"] { color: var(--cb-up) !important; }
-.price-tracker-page [class*="text-[#555555]"],
-.price-tracker-page [class*="text-[#444444]"] { color: var(--cb-down) !important; }
-.price-tracker-page [class*="bg-[#f3f3f3]"] {
+.price-tracker-page [class*="bg-[#527b62]"] { background-color: var(--cb-primary) !important; }
+.price-tracker-page [class*="text-[#315d47]"],
+.price-tracker-page [class*="text-[#557561]"],
+.price-tracker-page [class*="text-[#527b62]"] { color: var(--cb-primary) !important; }
+.price-tracker-page [class*="text-[#347654]"] { color: var(--cb-up) !important; }
+.price-tracker-page [class*="text-[#b45a45]"],
+.price-tracker-page [class*="text-[#a54838]"] { color: var(--cb-down) !important; }
+.price-tracker-page [class*="bg-[#fbefec]"] {
   background-color: var(--cb-down-soft) !important;
 }
-.price-tracker-page [class*="bg-[#f1f1f1]"] {
+.price-tracker-page [class*="bg-[#eaf3ed]"] {
   background-color: var(--cb-up-soft) !important;
 }
-.price-tracker-page [class*="bg-[#f3f3f3]"] {
+.price-tracker-page [class*="bg-[#eef2ef]"] {
   background-color: var(--cb-well) !important;
 }
-.price-tracker-page [class*="bg-[#fafafa]"] {
+.price-tracker-page [class*="bg-[#f9fbf9]"] {
   background-color: var(--cb-float) !important;
 }
-.price-tracker-page [class*="bg-[#111111]"] {
+.price-tracker-page [class*="bg-[#14231c]"] {
   background-color: rgba(0, 0, 0, .62) !important;
 }
 .price-tracker-page input,
@@ -277,7 +277,7 @@ const PRICE_TRACKER_THEME = `
 .price-tracker-page article:hover {
   background-color: var(--cb-well) !important;
 }
-.price-tracker-page [class*="hover:bg-[#f3f3f3]"]:hover,
+.price-tracker-page [class*="hover:bg-[#edf2ee]"]:hover,
 .price-tracker-page [class*="hover:bg-white"]:hover {
   background-color: var(--cb-well) !important;
 }
@@ -303,7 +303,7 @@ function MetricCard({
     <section className="pt-panel rounded-[20px] border border-white/80 bg-white/70 p-5 shadow-[0_12px_34px_-28px_rgba(27,54,43,.3)] backdrop-blur-xl">
       <div className="flex items-center justify-between gap-3">
         <p className="text-[12px] font-medium text-ink-3">{label}</p>
-        <span className="grid size-9 place-items-center rounded-[12px] bg-[#f3f3f3] text-[#333333]">
+        <span className="grid size-9 place-items-center rounded-[12px] bg-[#edf3ef] text-[#315d47]">
           <Icon className="size-[17px]" strokeWidth={1.8} />
         </span>
       </div>
@@ -522,7 +522,7 @@ export function PriceTrackerPage() {
         <button
           type="button"
           onClick={openAddDialog}
-          className="inline-flex h-11 shrink-0 items-center justify-center gap-2 rounded-[13px] bg-[#171717] px-4 text-[13px] font-semibold text-white shadow-[0_8px_20px_-12px_rgba(32,60,48,.85)] transition hover:bg-[#333333] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#171717]"
+          className="inline-flex h-11 shrink-0 items-center justify-center gap-2 rounded-[13px] bg-[#203c30] px-4 text-[13px] font-semibold text-white shadow-[0_8px_20px_-12px_rgba(32,60,48,.85)] transition hover:bg-[#294d3d] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#203c30]"
         >
           <Plus className="size-4" />
           Track a subscription
@@ -552,13 +552,13 @@ export function PriceTrackerPage() {
 
       <div className="grid min-w-0 gap-5 xl:grid-cols-[minmax(0,1.65fr)_minmax(290px,.85fr)]">
         <section className="pt-panel min-w-0 pt-panel overflow-hidden rounded-[21px] border border-white/80 bg-white/70 shadow-[0_12px_34px_-28px_rgba(27,54,43,.3)] backdrop-blur-xl">
-          <div className="flex flex-col gap-4 border-b border-[#171717]/[.07] px-5 py-5 sm:px-6">
+          <div className="flex flex-col gap-4 border-b border-[#203c30]/[.07] px-5 py-5 sm:px-6">
             <div className="flex items-start justify-between gap-3">
               <div>
                 <h2 className="text-[14px] font-semibold text-ink">Your tracked prices</h2>
                 <p className="mt-1 text-[11px] text-ink-3">Current price for each saved subscription</p>
               </div>
-              <span className="rounded-full bg-[#f3f3f3] px-2.5 py-1 text-[10px] font-semibold text-[#333333]">
+              <span className="rounded-full bg-[#edf3ef] px-2.5 py-1 text-[10px] font-semibold text-[#315d47]">
                 {paidPreviousPeriod.length} paid last month
               </span>
             </div>
@@ -571,10 +571,10 @@ export function PriceTrackerPage() {
                   onChange={(event) => setQuery(event.target.value)}
                   placeholder="Search a subscription"
                   aria-label="Search subscriptions"
-                  className="h-10 w-full rounded-[11px] border border-[#171717]/10 bg-white/80 pl-9 pr-3 text-[12px] text-ink outline-none transition placeholder:text-ink-3 focus:border-[#555555] focus:ring-2 focus:ring-[#555555]/10"
+                  className="h-10 w-full rounded-[11px] border border-[#203c30]/10 bg-white/80 pl-9 pr-3 text-[12px] text-ink outline-none transition placeholder:text-ink-3 focus:border-[#527b62] focus:ring-2 focus:ring-[#527b62]/10"
                 />
               </label>
-              <div className="flex items-center gap-1 rounded-[11px] bg-[#f3f3f3] p-1">
+              <div className="flex items-center gap-1 rounded-[11px] bg-[#eef2ef] p-1">
                 {([
                   ["all", "All"],
                   ["increased", "Increased"],
@@ -597,27 +597,27 @@ export function PriceTrackerPage() {
           {loading ? (
             <div className="space-y-3 p-5 sm:p-6" aria-label="Loading tracked subscriptions">
               {[0, 1, 2].map((item) => (
-                <div key={item} className="h-[76px] animate-pulse rounded-[13px] bg-[#f3f3f3]" />
+                <div key={item} className="h-[76px] animate-pulse rounded-[13px] bg-[#eef2ef]" />
               ))}
             </div>
           ) : error ? (
             <div className="px-6 py-12 text-center">
               <p className="text-[13px] font-semibold text-ink">Could not load your prices</p>
               <p className="mx-auto mt-1 max-w-md text-[12px] text-ink-3">{error}</p>
-              <button type="button" onClick={() => void loadData()} className="mt-4 rounded-[10px] bg-[#171717] px-4 py-2 text-[12px] font-semibold text-white">
+              <button type="button" onClick={() => void loadData()} className="mt-4 rounded-[10px] bg-[#203c30] px-4 py-2 text-[12px] font-semibold text-white">
                 Try again
               </button>
             </div>
           ) : paidPreviousPeriod.length === 0 ? (
             <div className="flex flex-col items-center px-6 py-14 text-center">
-              <span className="grid size-12 place-items-center rounded-[16px] bg-[#f3f3f3] text-[#333333]">
+              <span className="grid size-12 place-items-center rounded-[16px] bg-[#edf3ef] text-[#315d47]">
                 <TrendingUp className="size-5" />
               </span>
               <h3 className="mt-4 text-[14px] font-semibold text-ink">No payments recorded last month</h3>
               <p className="mt-1 max-w-sm text-[12px] leading-5 text-ink-3">
                 This page only includes subscriptions with a last-payment date in the previous calendar month. Add a subscription with its real payment date to see it here.
               </p>
-              <button type="button" onClick={openAddDialog} className="mt-4 inline-flex h-10 items-center gap-2 rounded-[11px] bg-[#171717] px-4 text-[12px] font-semibold text-white transition hover:bg-[#333333]">
+              <button type="button" onClick={openAddDialog} className="mt-4 inline-flex h-10 items-center gap-2 rounded-[11px] bg-[#203c30] px-4 text-[12px] font-semibold text-white transition hover:bg-[#294d3d]">
                 <Plus className="size-4" />
                 Add a paid subscription
               </button>
@@ -627,7 +627,7 @@ export function PriceTrackerPage() {
               No subscriptions match this search or filter.
             </div>
           ) : (
-            <div className="divide-y divide-[#171717]/[.07]">
+            <div className="divide-y divide-[#203c30]/[.07]">
               {visibleSubscriptions.map((subscription) => {
                 const latest = latestBySubscription.get(subscription.id);
                 const change = latest ? latest.currentAmount - latest.previousAmount : 0;
@@ -655,7 +655,7 @@ export function PriceTrackerPage() {
                       <div className="min-w-0">
                         {latest ? (
                           <>
-                            <span className={`inline-flex items-center gap-1 text-[10px] font-semibold ${raised ? "text-[#555555]" : lowered ? "text-[#444444]" : "text-ink-3"}`}>
+                            <span className={`inline-flex items-center gap-1 text-[10px] font-semibold ${raised ? "text-[#b45a45]" : lowered ? "text-[#347654]" : "text-ink-3"}`}>
                               {raised ? <ArrowUpRight className="size-3.5" /> : lowered ? <ArrowDownRight className="size-3.5" /> : <Check className="size-3.5" />}
                               {raised ? "Price increased" : lowered ? "Price decreased" : "No change"}
                             </span>
@@ -675,7 +675,7 @@ export function PriceTrackerPage() {
                     <button
                       type="button"
                       onClick={() => openEditDialog(subscription)}
-                      className="inline-flex h-9 shrink-0 items-center justify-center gap-1.5 rounded-[10px] border border-[#171717]/10 bg-white/80 px-3 text-[11px] font-semibold text-ink-2 transition hover:border-[#555555]/40 hover:bg-[#f3f3f3] hover:text-ink"
+                      className="inline-flex h-9 shrink-0 items-center justify-center gap-1.5 rounded-[10px] border border-[#203c30]/10 bg-white/80 px-3 text-[11px] font-semibold text-ink-2 transition hover:border-[#527b62]/40 hover:bg-[#edf3ef] hover:text-ink"
                     >
                       <Activity className="size-3.5" />
                       Update price
@@ -686,7 +686,7 @@ export function PriceTrackerPage() {
             </div>
           )}
           {!loading && !error && paidPreviousPeriod.length > 0 && (
-            <div className="border-t border-[#171717]/[.07] px-5 py-3 text-[10px] text-ink-3 sm:px-6">
+            <div className="border-t border-[#203c30]/[.07] px-5 py-3 text-[10px] text-ink-3 sm:px-6">
               Price updates are recorded when you enter a new amount.
             </div>
           )}
@@ -699,7 +699,7 @@ export function PriceTrackerPage() {
                 <h2 className="text-[14px] font-semibold text-ink">Price movement</h2>
                 <p className="mt-1 text-[11px] text-ink-3">Recorded changes · last 6 months</p>
               </div>
-              <span className="grid size-8 place-items-center rounded-[11px] bg-[#f3f3f3] text-[#333333]">
+              <span className="grid size-8 place-items-center rounded-[11px] bg-[#edf3ef] text-[#315d47]">
                 <Activity className="size-4" />
               </span>
             </div>
@@ -707,9 +707,9 @@ export function PriceTrackerPage() {
               {chartData.map((item) => (
                 <div key={item.label} className="flex h-full min-w-0 flex-1 flex-col items-center justify-end gap-2">
                   <span className="text-[10px] font-medium tabular-nums text-ink-3">{item.count || ""}</span>
-                  <div className="flex h-[92px] w-full items-end rounded-t-[7px] bg-[#f3f3f3]">
+                  <div className="flex h-[92px] w-full items-end rounded-t-[7px] bg-[#eef2ef]">
                     <div
-                      className="w-full rounded-t-[7px] bg-[#555555] transition-all"
+                      className="w-full rounded-t-[7px] bg-[#527b62] transition-all"
                       style={{ height: item.count ? `${Math.max(10, (item.count / peakChanges) * 100)}%` : "3px" }}
                     />
                   </div>
@@ -718,14 +718,14 @@ export function PriceTrackerPage() {
               ))}
             </div>
             {history.length === 0 && (
-              <p className="mt-3 rounded-[10px] bg-[#f5f5f5] px-3 py-2.5 text-[10px] leading-4 text-ink-3">
+              <p className="mt-3 rounded-[10px] bg-[#f3f6f3] px-3 py-2.5 text-[10px] leading-4 text-ink-3">
                 Your chart will fill in as you record price updates.
               </p>
             )}
           </section>
 
           <section className="pt-panel overflow-hidden rounded-[21px] border border-white/80 bg-white/70 shadow-[0_12px_34px_-28px_rgba(27,54,43,.3)] backdrop-blur-xl">
-            <div className="flex items-center justify-between border-b border-[#171717]/[.07] px-5 py-4 sm:px-6">
+            <div className="flex items-center justify-between border-b border-[#203c30]/[.07] px-5 py-4 sm:px-6">
               <div>
                 <h2 className="text-[14px] font-semibold text-ink">Recent price changes</h2>
                 <p className="mt-1 text-[11px] text-ink-3">Your latest recorded updates</p>
@@ -734,7 +734,7 @@ export function PriceTrackerPage() {
             </div>
             {recentHistory.length === 0 ? (
               <div className="px-5 py-8 text-center sm:px-6">
-                <span className="mx-auto grid size-9 place-items-center rounded-[12px] bg-[#f3f3f3] text-[#333333]">
+                <span className="mx-auto grid size-9 place-items-center rounded-[12px] bg-[#edf3ef] text-[#315d47]">
                   <Clock3 className="size-4" />
                 </span>
                 <p className="mt-3 text-[12px] font-semibold text-ink">No price changes recorded</p>
@@ -743,13 +743,13 @@ export function PriceTrackerPage() {
                 </p>
               </div>
             ) : (
-              <div className="divide-y divide-[#171717]/[.07]">
+              <div className="divide-y divide-[#203c30]/[.07]">
                 {recentHistory.map((entry) => {
                   const increased = entry.currentAmount > entry.previousAmount;
                   const difference = Math.abs(entry.currentAmount - entry.previousAmount);
                   return (
                     <div key={entry.id} className="flex items-center gap-3 px-5 py-3.5 sm:px-6">
-                      <span className={`grid size-8 shrink-0 place-items-center rounded-full ${increased ? "bg-[#f3f3f3] text-[#555555]" : "bg-[#f1f1f1] text-[#444444]"}`}>
+                      <span className={`grid size-8 shrink-0 place-items-center rounded-full ${increased ? "bg-[#fbefec] text-[#b45a45]" : "bg-[#eaf3ed] text-[#347654]"}`}>
                         {increased ? <TrendingUp className="size-4" /> : <TrendingDown className="size-4" />}
                       </span>
                       <div className="min-w-0 flex-1">
@@ -757,7 +757,7 @@ export function PriceTrackerPage() {
                         <p className="text-[10px] text-ink-3">{formatDate(entry.changedAt)}</p>
                       </div>
                       <div className="text-right">
-                        <p className={`text-[11px] font-semibold tabular-nums ${increased ? "text-[#555555]" : "text-[#444444]"}`}>
+                        <p className={`text-[11px] font-semibold tabular-nums ${increased ? "text-[#b45a45]" : "text-[#347654]"}`}>
                           {increased ? "+" : "−"}{formatMoney(difference, entry.currency)}
                         </p>
                         <p className="text-[9px] text-ink-3">
@@ -779,7 +779,7 @@ export function PriceTrackerPage() {
 
       {dialog && (
         <div
-          className="fixed inset-0 z-[80] grid place-items-center bg-[#111111]/35 p-4 backdrop-blur-sm"
+          className="fixed inset-0 z-[80] grid place-items-center bg-[#14231c]/35 p-4 backdrop-blur-sm"
           role="presentation"
           onMouseDown={(event) => {
             if (event.target === event.currentTarget) closeDialog();
@@ -790,11 +790,11 @@ export function PriceTrackerPage() {
             role="dialog"
             aria-modal="true"
             aria-labelledby="price-dialog-title"
-            className="pt-dialog w-full max-w-[440px] rounded-[23px] border border-white/80 bg-[#fafafa] p-5 shadow-[0_28px_90px_-35px_rgba(15,35,25,.5)] sm:p-6"
+            className="pt-dialog w-full max-w-[440px] rounded-[23px] border border-white/80 bg-[#f9fbf9] p-5 shadow-[0_28px_90px_-35px_rgba(15,35,25,.5)] sm:p-6"
           >
             <div className="flex items-start justify-between gap-4">
               <div>
-                <p className="text-[10px] font-bold uppercase tracking-[.16em] text-[#555555]">
+                <p className="text-[10px] font-bold uppercase tracking-[.16em] text-[#557561]">
                   {dialog.mode === "add" ? "New price to track" : "Price update"}
                 </p>
                 <h2 id="price-dialog-title" className="mt-1 text-[19px] font-semibold tracking-[-.03em] text-ink">
@@ -810,7 +810,7 @@ export function PriceTrackerPage() {
                 type="button"
                 onClick={closeDialog}
                 aria-label="Close"
-                className="grid size-8 shrink-0 place-items-center rounded-full text-ink-3 transition hover:bg-[#f3f3f3] hover:text-ink"
+                className="grid size-8 shrink-0 place-items-center rounded-full text-ink-3 transition hover:bg-[#edf2ee] hover:text-ink"
               >
                 <X className="size-4" />
               </button>
@@ -828,7 +828,7 @@ export function PriceTrackerPage() {
                       onChange={(event) => setForm((current) => ({ ...current, name: event.target.value }))}
                       placeholder="e.g. Netflix"
                       maxLength={70}
-                      className="h-11 w-full rounded-[11px] border border-[#171717]/12 bg-white px-3 text-[13px] text-ink outline-none focus:border-[#555555] focus:ring-2 focus:ring-[#555555]/10"
+                      className="h-11 w-full rounded-[11px] border border-[#203c30]/12 bg-white px-3 text-[13px] text-ink outline-none focus:border-[#527b62] focus:ring-2 focus:ring-[#527b62]/10"
                     />
                     <datalist id="price-tracker-services">
                       {SERVICES.map((service) => <option key={service} value={service} />)}
@@ -839,7 +839,7 @@ export function PriceTrackerPage() {
                     <select
                       value={form.frequency}
                       onChange={(event) => setForm((current) => ({ ...current, frequency: event.target.value as PriceForm["frequency"] }))}
-                      className="h-11 w-full rounded-[11px] border border-[#171717]/12 bg-white px-3 text-[13px] text-ink outline-none focus:border-[#555555]"
+                      className="h-11 w-full rounded-[11px] border border-[#203c30]/12 bg-white px-3 text-[13px] text-ink outline-none focus:border-[#527b62]"
                     >
                       {FREQUENCIES.map((frequency) => (
                         <option key={frequency.value} value={frequency.value}>{frequency.label}</option>
@@ -858,7 +858,7 @@ export function PriceTrackerPage() {
                     value={form.amount}
                     onChange={(event) => setForm((current) => ({ ...current, amount: event.target.value }))}
                     placeholder="9.99"
-                    className="h-11 w-full rounded-[11px] border border-[#171717]/12 bg-white px-3 text-[13px] tabular-nums text-ink outline-none focus:border-[#555555] focus:ring-2 focus:ring-[#555555]/10"
+                    className="h-11 w-full rounded-[11px] border border-[#203c30]/12 bg-white px-3 text-[13px] tabular-nums text-ink outline-none focus:border-[#527b62] focus:ring-2 focus:ring-[#527b62]/10"
                   />
                 </label>
                 <label className="block space-y-1.5">
@@ -867,7 +867,7 @@ export function PriceTrackerPage() {
                     value={form.currency}
                     disabled={dialog.mode === "edit"}
                     onChange={(event) => setForm((current) => ({ ...current, currency: event.target.value }))}
-                    className="h-11 w-full rounded-[11px] border border-[#171717]/12 bg-white px-2 text-[12px] text-ink outline-none disabled:bg-[#f3f3f3] focus:border-[#555555]"
+                    className="h-11 w-full rounded-[11px] border border-[#203c30]/12 bg-white px-2 text-[12px] text-ink outline-none disabled:bg-[#eef2ef] focus:border-[#527b62]"
                   >
                     {CURRENCIES.map((currency) => (
                       <option key={currency.value} value={currency.value}>{currency.label}</option>
@@ -877,12 +877,11 @@ export function PriceTrackerPage() {
               </div>
 
               {dialog.mode === "add" && (
-                <>
                 <label className="block space-y-1.5">
                   <span className="text-[11px] font-semibold text-ink-2">Last payment date</span>
                   <input type="date" max={new Date().toISOString().slice(0, 10)} required value={form.lastPaymentDate}
                     onChange={(event) => setForm((current) => ({ ...current, lastPaymentDate: event.target.value }))}
-                    className="h-11 w-full rounded-[11px] border border-[#171717]/12 bg-white px-3 text-[13px] text-ink outline-none focus:border-[#555555]" />
+                    className="h-11 w-full rounded-[11px] border border-[#203c30]/12 bg-white px-3 text-[13px] text-ink outline-none focus:border-[#527b62]" />
                   <span className="text-[10px] text-ink-3">Only payments from the previous calendar month appear in this tracker.</span>
                 </label>
                 <label className="block space-y-1.5">
@@ -892,32 +891,31 @@ export function PriceTrackerPage() {
                     onChange={(event) => setForm((current) => ({ ...current, note: event.target.value }))}
                     placeholder="A note about this subscription"
                     maxLength={160}
-                    className="h-11 w-full rounded-[11px] border border-[#171717]/12 bg-white px-3 text-[13px] text-ink outline-none focus:border-[#555555]"
+                    className="h-11 w-full rounded-[11px] border border-[#203c30]/12 bg-white px-3 text-[13px] text-ink outline-none focus:border-[#527b62]"
                   />
                 </label>
-                </>
               )}
             </div>
 
             {formError && (
-              <p role="alert" className="mt-4 rounded-[10px] bg-[#f3f3f3] px-3 py-2 text-[11px] text-[#444444]">
+              <p role="alert" className="mt-4 rounded-[10px] bg-[#fbefec] px-3 py-2 text-[11px] text-[#a54838]">
                 {formError}
               </p>
             )}
 
-            <div className="mt-6 flex justify-end gap-2 border-t border-[#171717]/[.08] pt-4">
+            <div className="mt-6 flex justify-end gap-2 border-t border-[#203c30]/[.08] pt-4">
               <button
                 type="button"
                 onClick={closeDialog}
                 disabled={saving}
-                className="h-10 rounded-[11px] px-4 text-[12px] font-semibold text-ink-2 transition hover:bg-[#f3f3f3] disabled:opacity-50"
+                className="h-10 rounded-[11px] px-4 text-[12px] font-semibold text-ink-2 transition hover:bg-[#edf2ee] disabled:opacity-50"
               >
                 Cancel
               </button>
               <button
                 type="submit"
                 disabled={saving}
-                className="inline-flex h-10 items-center gap-2 rounded-[11px] bg-[#171717] px-4 text-[12px] font-semibold text-white transition hover:bg-[#333333] disabled:cursor-wait disabled:opacity-60"
+                className="inline-flex h-10 items-center gap-2 rounded-[11px] bg-[#203c30] px-4 text-[12px] font-semibold text-white transition hover:bg-[#294d3d] disabled:cursor-wait disabled:opacity-60"
               >
                 {saving ? "Saving…" : dialog.mode === "add" ? "Start tracking" : "Save price"}
               </button>

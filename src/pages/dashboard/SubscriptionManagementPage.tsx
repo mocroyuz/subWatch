@@ -36,24 +36,24 @@ const emptyForm = (): FormState => ({
   status: "active",
 });
 
-const inputClass = "mt-1.5 h-11 w-full rounded-xl border border-[#171717]/10 bg-white px-3 text-sm text-[#171717] outline-none transition placeholder:text-[#777777] focus:border-[#555555] focus:ring-2 focus:ring-[#555555]/10";
+const inputClass = "mt-1.5 h-11 w-full rounded-xl border border-[#203c30]/10 bg-white px-3 text-sm text-[#17241d] outline-none transition placeholder:text-[#89948d] focus:border-[#527b62] focus:ring-2 focus:ring-[#527b62]/10";
 
 const SUBSCRIPTION_VIEW_STYLES = `
 .subscription-management {
-  --subscription-text:#171717;
-  --subscription-muted:#555555;
-  --subscription-faint:#777777;
+  --subscription-text:#17241d;
+  --subscription-muted:#526057;
+  --subscription-faint:#7b8980;
   --subscription-glass:rgba(255,255,255,.72);
   --subscription-glass-3:#ffffff;
   --subscription-line:rgba(32,60,48,.10);
   --subscription-line-2:rgba(32,60,48,.16);
-  --subscription-well:#f3f3f3;
+  --subscription-well:#edf2ee;
   --subscription-float:#ffffff;
-  --subscription-pill:#171717;
+  --subscription-pill:#203c30;
   --subscription-surface-2:rgba(255,255,255,.55);
   --subscription-shadow-lift:0 1px 2px rgba(20,32,42,.05),0 12px 30px -16px rgba(28,60,82,.24);
   --subscription-on-pill:#ffffff;
-  --subscription-primary-ink:#555555;
+  --subscription-primary-ink:#1d5578;
   color:var(--subscription-text);
   min-width:0;
 }
@@ -79,7 +79,7 @@ const SUBSCRIPTION_VIEW_STYLES = `
   font:inherit;
   outline:none;
 }
-.subscription-input:focus { border-color:#555555; box-shadow:0 0 0 3px rgba(82,123,98,.1); }
+.subscription-input:focus { border-color:#527b62; box-shadow:0 0 0 3px rgba(82,123,98,.1); }
 .subscription-btn {
   display:inline-flex;
   min-height:40px;
@@ -95,9 +95,9 @@ const SUBSCRIPTION_VIEW_STYLES = `
   font-weight:600;
   transition:background .18s ease,border-color .18s ease;
 }
-.subscription-btn:hover { background:#fafafa; border-color:rgba(32,60,48,.24); }
-.subscription-btn-ink { background:#171717; border-color:#171717; color:white; }
-.subscription-btn-ink:hover { background:#333333; border-color:#333333; }
+.subscription-btn:hover { background:#f7faf8; border-color:rgba(32,60,48,.24); }
+.subscription-btn-ink { background:#203c30; border-color:#203c30; color:white; }
+.subscription-btn-ink:hover { background:#294d3d; border-color:#294d3d; }
 .subscription-btn-sm { min-height:34px; padding:0 11px; font-size:12px; }
 .subscription-float {
   border:1px solid var(--subscription-line);
@@ -291,7 +291,7 @@ export function SubscriptionManagementPage() {
 
       {modalOpen && (
         <div
-          className="fixed inset-0 z-[100] flex items-center justify-center overflow-y-auto bg-[#111111]/45 p-4 backdrop-blur-sm"
+          className="fixed inset-0 z-[100] flex items-center justify-center overflow-y-auto bg-[#14231c]/45 p-4 backdrop-blur-sm"
           role="presentation"
           onMouseDown={(event) => { if (event.target === event.currentTarget) closeModal(); }}
         >
@@ -299,30 +299,30 @@ export function SubscriptionManagementPage() {
             role="dialog"
             aria-modal="true"
             aria-labelledby="subscription-form-title"
-            className="my-auto w-full max-w-[560px] overflow-hidden rounded-[24px] border border-white/80 bg-[#ffffff] shadow-[0_30px_90px_-28px_rgba(10,30,20,.45)]"
+            className="my-auto w-full max-w-[560px] overflow-hidden rounded-[24px] border border-white/80 bg-[#fbfdfb] shadow-[0_30px_90px_-28px_rgba(10,30,20,.45)]"
           >
-            <header className="flex items-start justify-between gap-4 border-b border-[#171717]/10 px-6 py-5">
+            <header className="flex items-start justify-between gap-4 border-b border-[#203c30]/10 px-6 py-5">
               <div>
-                <h2 id="subscription-form-title" className="text-xl font-semibold tracking-tight text-[#171717]">
+                <h2 id="subscription-form-title" className="text-xl font-semibold tracking-tight text-[#17241d]">
                   {editing ? "Edit subscription" : "Add a subscription"}
                 </h2>
-                <p className="mt-1 text-sm text-[#666666]">Keep the price and payment dates up to date.</p>
+                <p className="mt-1 text-sm text-[#637168]">Keep the price and payment dates up to date.</p>
               </div>
-              <button type="button" onClick={closeModal} disabled={saving} aria-label="Close" className="grid size-9 shrink-0 place-items-center rounded-full text-[#666666] transition hover:bg-[#f3f3f3] disabled:opacity-50">
+              <button type="button" onClick={closeModal} disabled={saving} aria-label="Close" className="grid size-9 shrink-0 place-items-center rounded-full text-[#637168] transition hover:bg-[#edf2ee] disabled:opacity-50">
                 <X size={18} />
               </button>
             </header>
             <form onSubmit={(event) => void handleSubmit(event)} className="space-y-4 p-6">
               <div className="grid gap-4 sm:grid-cols-2">
-                <label className="text-sm font-medium text-[#555555] sm:col-span-2">
+                <label className="text-sm font-medium text-[#526057] sm:col-span-2">
                   Service name
                   <input required maxLength={100} disabled={Boolean(editing)} value={form.name} onChange={(event) => updateForm("name", event.target.value)} placeholder="e.g. Netflix" className={inputClass} />
                 </label>
-                <label className="text-sm font-medium text-[#555555]">
+                <label className="text-sm font-medium text-[#526057]">
                   Price
                   <input required type="number" min="0.01" max="1000000" step="0.01" value={form.amount} onChange={(event) => updateForm("amount", event.target.value)} placeholder="9.99" className={inputClass} />
                 </label>
-                <label className="text-sm font-medium text-[#555555]">
+                <label className="text-sm font-medium text-[#526057]">
                   Currency
                   <select value={form.currency} onChange={(event) => updateForm("currency", event.target.value)} className={inputClass}>
                     <option value="EUR">EUR · €</option>
@@ -332,7 +332,7 @@ export function SubscriptionManagementPage() {
                     <option value="CAD">CAD · CA$</option>
                   </select>
                 </label>
-                <label className="text-sm font-medium text-[#555555]">
+                <label className="text-sm font-medium text-[#526057]">
                   Billing frequency
                   <select value={form.frequency} onChange={(event) => updateForm("frequency", event.target.value as BillingCycle)} className={inputClass}>
                     <option value="weekly">Every week</option>
@@ -342,7 +342,7 @@ export function SubscriptionManagementPage() {
                     <option value="one_time">One-time payment</option>
                   </select>
                 </label>
-                <label className="text-sm font-medium text-[#555555]">
+                <label className="text-sm font-medium text-[#526057]">
                   Status
                   <select value={form.status} onChange={(event) => updateForm("status", event.target.value as SubscriptionStatus)} className={inputClass}>
                     <option value="active">Active</option>
@@ -351,23 +351,23 @@ export function SubscriptionManagementPage() {
                     <option value="cancelled">Cancelled</option>
                   </select>
                 </label>
-                <label className="text-sm font-medium text-[#555555]">
+                <label className="text-sm font-medium text-[#526057]">
                   Last payment date
                   <input type="date" max={new Date().toISOString().slice(0, 10)} value={form.lastPaymentDate} onChange={(event) => updateForm("lastPaymentDate", event.target.value)} className={inputClass} />
                 </label>
-                <label className="text-sm font-medium text-[#555555]">
+                <label className="text-sm font-medium text-[#526057]">
                   Next payment date
                   <input type="date" value={form.nextRenewal} onChange={(event) => updateForm("nextRenewal", event.target.value)} className={inputClass} />
                 </label>
-                <label className="text-sm font-medium text-[#555555] sm:col-span-2">
+                <label className="text-sm font-medium text-[#526057] sm:col-span-2">
                   Note
-                  <textarea rows={2} maxLength={500} value={form.note} onChange={(event) => updateForm("note", event.target.value)} placeholder="Optional note" className="mt-1.5 w-full resize-y rounded-xl border border-[#171717]/10 bg-white px-3 py-3 text-sm text-[#171717] outline-none transition placeholder:text-[#777777] focus:border-[#555555] focus:ring-2 focus:ring-[#555555]/10" />
+                  <textarea rows={2} maxLength={500} value={form.note} onChange={(event) => updateForm("note", event.target.value)} placeholder="Optional note" className="mt-1.5 w-full resize-y rounded-xl border border-[#203c30]/10 bg-white px-3 py-3 text-sm text-[#17241d] outline-none transition placeholder:text-[#89948d] focus:border-[#527b62] focus:ring-2 focus:ring-[#527b62]/10" />
                 </label>
               </div>
               {formError && <p role="alert" className="rounded-xl bg-red-50 px-3 py-2 text-sm text-red-700">{formError}</p>}
-              <footer className="flex flex-col-reverse justify-end gap-2 border-t border-[#171717]/10 pt-4 sm:flex-row">
-                <button type="button" onClick={closeModal} disabled={saving} className="h-11 rounded-xl border border-[#171717]/15 px-5 text-sm font-semibold text-[#555555] transition hover:bg-[#f3f3f3] disabled:opacity-50">Cancel</button>
-                <button type="submit" disabled={saving} className="inline-flex h-11 items-center justify-center gap-2 rounded-xl bg-[#171717] px-5 text-sm font-semibold text-white transition hover:bg-[#333333] disabled:cursor-wait disabled:opacity-60">
+              <footer className="flex flex-col-reverse justify-end gap-2 border-t border-[#203c30]/10 pt-4 sm:flex-row">
+                <button type="button" onClick={closeModal} disabled={saving} className="h-11 rounded-xl border border-[#203c30]/15 px-5 text-sm font-semibold text-[#526057] transition hover:bg-[#edf2ee] disabled:opacity-50">Cancel</button>
+                <button type="submit" disabled={saving} className="inline-flex h-11 items-center justify-center gap-2 rounded-xl bg-[#203c30] px-5 text-sm font-semibold text-white transition hover:bg-[#294d3d] disabled:cursor-wait disabled:opacity-60">
                   <Check size={16} />
                   {saving ? "Saving…" : editing ? "Save changes" : "Add subscription"}
                 </button>
