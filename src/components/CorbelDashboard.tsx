@@ -1018,7 +1018,7 @@ function FeaturesSection({ i }: { i: number }) {
         {features.slice(0, 4).map((feature, index) => (
           <motion.article
             key={feature.title}
-            className="relative isolate flex min-h-[300px] min-w-0 flex-col justify-end overflow-hidden rounded-[19px] bg-black shadow-[0_14px_34px_-25px_rgba(0,0,0,.8)]"
+            className="relative isolate flex min-h-[300px] min-w-0 cursor-pointer flex-col justify-end overflow-hidden rounded-[19px] hover:cursor-pointer bg-black shadow-[0_14px_34px_-25px_rgba(0,0,0,.8)]"
             initial={{ opacity: 0, y: 18 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.65, ease: EXPO, delay: 0.12 + index * 0.08 }}
