@@ -208,3 +208,22 @@ export async function saveTrackedSubscription(
     replaced: Boolean(existing),
   };
 }
+
+
+export async function updateTrackedSubscriptionStatus(
+  id: string,
+  status: TrackedSubscription["status"],
+): Promise<TrackedSubscription> {
+  const user = await getSignedInUser();
+  const { data, error } = await supabase
+    .from("subscriptions")
+    .update({ status })
+    .eq("id", id)
+    .eq("user_id", user.id)
+    .select(SELECT_COLUMNS)
+    .single();
+
+  if (error) throw error;
+  if (!data) throw new Error("Le statut de l'abonnement n'a pas pu être mis à jour.");
+  return mapSubscription(data as SubscriptionRow);
+}
