@@ -18,9 +18,9 @@ export function Hero() {
             <Link to="/signup" className={buttonStyles('primary', 'lg')}>
               Get started
             </Link>
-            <a href="#features" className={buttonStyles('secondary', 'lg')}>
+            <Link to="/features" className={buttonStyles('secondary', 'lg')}>
               Explore features
-            </a>
+            </Link>
           </div>
         </div>
 
