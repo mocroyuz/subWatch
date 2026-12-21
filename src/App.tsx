@@ -1,6 +1,5 @@
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom'
 import { AppLayout } from './components/layout/AppLayout'
-import CorbelDashboard from './components/CorbelDashboard'
 import { GuestOnly, RequireAuth } from './components/layout/RouteGuards'
 import { SiteLayout } from './components/layout/SiteLayout'
 import { AuthProvider } from './context/AuthContext'
@@ -17,6 +16,7 @@ import { AnalyticsPage } from './pages/dashboard/AnalyticsPage'
 import { NotificationsPage } from './pages/dashboard/NotificationsPage'
 import { PriceTrackerPage } from './pages/dashboard/PriceTrackerPage'
 import { DashboardPage } from './pages/dashboard/DashboardPage'
+import { SubscriptionManagementPage } from './pages/dashboard/SubscriptionManagementPage'
 import { SettingsPage } from './pages/dashboard/SettingsPage'
 import { CancellationAssistantPage } from './pages/dashboard/CancellationAssistantPage'
 import { SavingsPage } from './pages/dashboard/SavingsPage'
@@ -74,8 +74,8 @@ export default function App() {
                 <Route path="cancellation-assistant" element={<CancellationAssistantPage />} />
                 <Route path="settings" element={<SettingsPage />} />
               </Route>
-              <Route path="subscriptions" element={<CorbelDashboard />} />
-              <Route path="calendar" element={<CorbelDashboard />} />
+              <Route path="subscriptions" element={<SubscriptionManagementPage />} />
+              <Route path="calendar" element={<SubscriptionManagementPage />} />
             </Route>
 
             <Route element={<SiteLayout />}>

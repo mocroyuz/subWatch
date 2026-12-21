@@ -68,7 +68,7 @@ export function AppLayout() {
         <div className="mx-auto w-full max-w-[1500px] px-4 py-6 sm:px-6 sm:py-8 xl:px-10 xl:py-10">
           <Outlet />
           <footer className="mt-10 flex flex-wrap items-center justify-between gap-2 border-t border-white/70 pt-5 text-[11px] text-ink-3">
-            <span>SubWatch · Your subscriptions, under control.</span>
+            <span>Banana Sub · Your subscriptions, under control.</span>
             <span>Private by design</span>
           </footer>
         </div>
