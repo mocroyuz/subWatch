@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
-import { ArrowLeft, ArrowUpRight, CheckCircle2, CircleAlert, ExternalLink, Flag, Search, ShieldCheck, X } from "lucide-react";
-import { Link, useNavigate, useSearchParams } from "react-router-dom";
+import { ArrowLeft, ArrowUpRight, CircleAlert, ExternalLink, Flag, Search, ShieldCheck } from "lucide-react";
+import { Link, useSearchParams } from "react-router-dom";
 import { SubscriptionLogo } from "../../components/dashboard/subscriptionLogos";
 import { PageHeader } from "../../components/ui/PageHeader";
 import { useAuth } from "../../context/AuthContext";
@@ -167,7 +167,6 @@ const safeOpen = (url: string) => window.open(url, "_blank", "noopener,noreferre
 
 export function CancellationAssistantPage() {
   const { user } = useAuth();
-  const navigate = useNavigate();
   const [params, setParams] = useSearchParams();
   const [subscriptions, setSubscriptions] = useState<TrackedSubscription[]>([]);
   const [loading, setLoading] = useState(true);
@@ -329,10 +328,11 @@ export function CancellationAssistantPage() {
       ) : (
         <>
           <PageHeader title="Cancellation Assistant" description="Find out exactly how to cancel your subscriptions." action={<div className="rounded-xl border border-line bg-white/70 px-3 py-2 text-right"><p className="text-xl font-semibold tracking-tight text-ink">{availableCount}</p><p className="text-[10px] text-ink-3">verified guides available</p></div>} />
-          <div className="flex flex-col gap-3 rounded-2xl border border-line bg-white/65 p-3 sm:flex-row sm:items-center">
+          <div className="flex flex-col gap-3 rounded-2xl border border-line bg-white/65 p-3 sm:flex-row sm:flex-wrap sm:items-center">
             <label className="relative min-w-0 flex-1"><Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-ink-3" /><input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search a subscription…" className="h-11 w-full rounded-xl border border-line bg-white pl-10 pr-3 text-[13px] text-ink outline-none focus:border-[#789b85]" /></label>
             <select value={category} onChange={(event) => setCategory(event.target.value)} className="h-11 rounded-xl border border-line bg-white px-3 text-[12px] text-ink"><option value="all">All categories</option><option value="Entertainment">Entertainment</option><option value="Other">Other</option></select>
             <select value={country} onChange={(event) => chooseCountry(event.target.value as Country)} className="h-11 rounded-xl border border-line bg-white px-3 text-[12px] text-ink">{COUNTRIES.map((item) => <option key={item.value} value={item.value}>{item.label}</option>)}</select>
+            <select value={channel} onChange={(event) => setChannel(event.target.value as Channel)} className="h-11 rounded-xl border border-line bg-white px-3 text-[12px] text-ink">{CHANNELS.map((item) => <option key={item.value} value={item.value}>{item.label}</option>)}</select>
           </div>
 
           {loading ? <div className="rounded-2xl border border-line bg-white/65 p-8 text-center text-[13px] text-ink-3">Loading your subscriptions…</div>
