@@ -15,6 +15,9 @@ import { NotFoundPage } from './pages/NotFoundPage'
 import { AlternativesPage } from './pages/dashboard/AlternativesPage'
 import { AnalyticsPage } from './pages/dashboard/AnalyticsPage'
 import { NotificationsPage } from './pages/dashboard/NotificationsPage'
+import { PriceTrackerPage } from './pages/dashboard/PriceTrackerPage'
+import { DashboardPage } from './pages/dashboard/DashboardPage'
+import { SettingsPage } from './pages/dashboard/SettingsPage'
 import { CancellationAssistantPage } from './pages/dashboard/CancellationAssistantPage'
 import { SavingsPage } from './pages/dashboard/SavingsPage'
 import { InfoPage } from './pages/info/InfoPage'
@@ -53,18 +56,18 @@ export default function App() {
             <Route path="setting" element={<Navigate to="/app/settings" replace />} />
 
             <Route path="app" element={<RequireAuth />}>
-              <Route index element={<CorbelDashboard />} />
-              <Route path="settings" element={<CorbelDashboard />} />
-              <Route path="price-tracker" element={<CorbelDashboard />} />
-              <Route path="subscriptions" element={<CorbelDashboard />} />
-              <Route path="calendar" element={<CorbelDashboard />} />
               <Route element={<AppLayout />}>
+                <Route index element={<DashboardPage />} />
+                <Route path="price-tracker" element={<PriceTrackerPage />} />
                 <Route path="alternatives" element={<AlternativesPage />} />
                 <Route path="savings" element={<SavingsPage />} />
                 <Route path="analytics" element={<AnalyticsPage />} />
                 <Route path="notifications" element={<NotificationsPage />} />
                 <Route path="cancellation-assistant" element={<CancellationAssistantPage />} />
+                <Route path="settings" element={<SettingsPage />} />
               </Route>
+              <Route path="subscriptions" element={<CorbelDashboard />} />
+              <Route path="calendar" element={<CorbelDashboard />} />
             </Route>
 
             <Route element={<SiteLayout />}>
