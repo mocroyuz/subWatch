@@ -6,6 +6,7 @@ import type { BillingFrequency, Category } from '../../types'
 import { Button } from '../ui/Button'
 import { InputField, SelectField } from '../ui/Field'
 import { Modal } from '../ui/Modal'
+import { Calendar } from '../ui/Calendar'
 
 const categories: Category[] = [
   'Entertainment',
@@ -227,15 +228,16 @@ export function AddSubscriptionModal({ open, onClose }: AddSubscriptionModalProp
               <p className="text-xs text-ink-3">When do you expect the next charge?</p>
             </div>
           </div>
-          <InputField
-            label="Next payment date"
-            type="date"
-            min={today}
-            value={form.nextRenewal}
-            onChange={(event) => update('nextRenewal', event.target.value)}
-            error={errors.nextRenewal}
-            className="!h-11 !rounded-xl"
-          />
+          <div>
+            <p className="mb-1.5 text-sm font-medium text-ink">Next payment date</p>
+            <Calendar
+              value={form.nextRenewal}
+              onChange={(value) => update('nextRenewal', value)}
+              minDate={today}
+              maxDate="2099-12-31"
+            />
+            {errors.nextRenewal && <p role="alert" className="mt-2 text-xs text-danger">{errors.nextRenewal}</p>}
+          </div>
         </section>
 
         <div className="flex flex-col-reverse gap-3 border-t border-line pt-5 sm:flex-row sm:items-center sm:justify-between">
