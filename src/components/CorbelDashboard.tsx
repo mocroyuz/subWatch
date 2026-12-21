@@ -41,7 +41,6 @@ import {
   useTransform,
 } from "motion/react";
 import {
-  ArrowDown,
   ArrowRight,
   ArrowUp,
   Bell,
@@ -999,190 +998,36 @@ function SubscriptionCostChart({ subscriptions, onAdd }: { subscriptions: Tracke
   );
 }
 
-/* ── Bento features ─────────────────────────────────────────────────────── */
-function FeatureArtwork({ index }: { index: number }) {
-  if (index === 0) {
-    return (
-      <div className="absolute inset-0 flex items-center justify-center px-4 pb-2 pt-5">
-        <div className="relative w-full max-w-[390px] -rotate-[2deg] rounded-[17px] border border-white/[.1] bg-[#171717]/95 p-3.5 shadow-[0_22px_60px_-28px_rgba(0,0,0,.9)] transition-transform duration-700 group-hover:rotate-0">
-          <div className="mb-3 flex items-center justify-between gap-2">
-            <div className="flex items-center gap-2">
-              <span className="grid size-7 place-items-center rounded-lg border border-white/10 bg-white/[.06] text-white/85"><Plug size={14} /></span>
-              <div>
-                <p className="text-[9px] font-semibold tracking-[.15em] text-white/45">SUBWATCH MCP</p>
-                <p className="mt-0.5 text-[11px] font-semibold text-white">AI connection</p>
-              </div>
-            </div>
-            <span className="rounded-full border border-white/15 bg-white/[.06] px-2 py-1 text-[8px] font-medium text-white/70">CONNECTED</span>
-          </div>
-          <div className="space-y-1.5 rounded-[10px] border border-white/[.08] bg-black/35 p-2.5 font-mono text-[9px]">
-            <div className="flex items-center justify-between gap-2"><span className="text-white/75">list_subscriptions()</span><span className="text-white/45">READY</span></div>
-            <div className="flex items-center justify-between gap-2"><span className="text-white/75">get_monthly_spend()</span><span className="text-white/45">READY</span></div>
-            <div className="flex items-center justify-between gap-2"><span className="text-white/75">price_history()</span><span className="text-white/45">READY</span></div>
-          </div>
-          <div className="mt-2.5 flex items-center justify-between">
-            <span className="text-[9px] text-white/45">Available to your AI assistant</span>
-            <span className="flex items-center gap-1.5 text-[9px] font-medium text-white/75"><span className="size-1.5 rounded-full bg-white/80" /> Secure link</span>
-          </div>
-        </div>
-        <span className="absolute right-4 top-5 grid size-8 place-items-center rounded-full border border-white/10 bg-[#eeeeee] text-[#111111] shadow-[0_8px_24px_rgba(0,0,0,.3)] transition-transform duration-500 group-hover:translate-y-1">
-          <Check size={15} strokeWidth={2.2} />
-        </span>
-      </div>
-    );
-  }
-
-  if (index === 1) {
-    return (
-      <div className="absolute inset-x-4 top-5 mx-auto max-w-[410px] rounded-[17px] border border-white/[.09] bg-[#171717]/95 p-3.5 shadow-[0_24px_65px_-30px_rgba(0,0,0,.9)] transition-transform duration-700 group-hover:-translate-y-1">
-        <div className="flex items-center justify-between gap-2">
-          <div>
-            <p className="text-[8px] font-semibold tracking-[.16em] text-white/40">SHARED WORKSPACE</p>
-            <p className="mt-1 text-[11px] font-semibold text-white">Your team</p>
-          </div>
-          <span className="flex -space-x-2">
-            {["A", "M", "S"].map((initial) => <span key={initial} className="grid size-7 place-items-center rounded-full border-2 border-[#171717] bg-[#e5e5e5] text-[9px] font-bold text-[#171717]">{initial}</span>)}
-          </span>
-        </div>
-        <div className="mt-3 space-y-1.5">
-          {[
-            { name: "Alex Morgan", role: "Workspace owner", tag: "OWNER" },
-            { name: "Mia Chen", role: "Can manage subscriptions", tag: "EDITOR" },
-            { name: "Sam Taylor", role: "Can view spending", tag: "VIEWER" },
-          ].map((member) => (
-            <div key={member.name} className="flex items-center justify-between gap-2 rounded-[9px] border border-white/[.06] bg-white/[.035] px-2.5 py-2">
-              <div className="min-w-0">
-                <p className="truncate text-[9px] font-semibold text-white/85">{member.name}</p>
-                <p className="mt-0.5 truncate text-[8px] text-white/40">{member.role}</p>
-              </div>
-              <span className="shrink-0 rounded-full bg-white/[.07] px-2 py-1 text-[7px] font-semibold tracking-[.08em] text-white/55">{member.tag}</span>
-            </div>
-          ))}
-        </div>
-      </div>
-    );
-  }
-
-  if (index === 2) {
-    return (
-      <div className="absolute inset-x-4 top-5 mx-auto max-w-[410px] rounded-[17px] border border-white/[.09] bg-[#171717]/95 p-3.5 shadow-[0_24px_65px_-30px_rgba(0,0,0,.9)] transition-transform duration-700 group-hover:scale-[1.015]">
-        <div className="flex items-start justify-between gap-2">
-          <div>
-            <p className="text-[8px] font-semibold tracking-[.16em] text-white/40">PRICE INTELLIGENCE</p>
-            <p className="mt-1 text-[11px] font-semibold text-white">Plan price history</p>
-          </div>
-          <span className="inline-flex items-center gap-1 rounded-full border border-white/10 bg-white/[.06] px-2 py-1 text-[9px] font-semibold text-white/75">
-            <ArrowDown size={11} /> Price drop
-          </span>
-        </div>
-        <div className="relative mt-3 h-[83px] overflow-hidden">
-          <div className="absolute inset-0 flex flex-col justify-between">
-            {[0, 1, 2, 3].map((line) => <span key={line} className="border-t border-dashed border-white/[.09]" />)}
-          </div>
-          <svg viewBox="0 0 360 90" preserveAspectRatio="none" className="absolute inset-0 h-full w-full overflow-visible" aria-hidden="true">
-            <defs>
-              <linearGradient id="subwatch-price-area" x1="0" x2="0" y1="0" y2="1">
-                <stop offset="0%" stopColor="#ffffff" stopOpacity=".18" />
-                <stop offset="100%" stopColor="#ffffff" stopOpacity="0" />
-              </linearGradient>
-            </defs>
-            <path d="M0 16 C34 20 48 15 78 30 S125 24 155 43 S202 38 235 55 S292 50 360 74 L360 90 L0 90 Z" fill="url(#subwatch-price-area)" />
-            <path d="M0 16 C34 20 48 15 78 30 S125 24 155 43 S202 38 235 55 S292 50 360 74" fill="none" stroke="#eeeeee" strokeWidth="2.5" strokeLinecap="round" />
-            <circle cx="360" cy="74" r="4" fill="#eeeeee" stroke="#171717" strokeWidth="2" />
-          </svg>
-        </div>
-        <div className="mt-2 flex items-center justify-between border-t border-white/[.08] pt-2">
-          <span className="text-[8px] text-white/40">Compare plans over time</span>
-          <span className="text-[9px] font-semibold text-white/80">Find a better price <ArrowRight className="ml-1 inline" size={10} /></span>
-        </div>
-      </div>
-    );
-  }
-
-  return (
-    <div className="absolute inset-x-4 top-5 mx-auto max-w-[410px] rounded-[17px] border border-white/[.09] bg-[#171717]/95 p-3.5 shadow-[0_24px_65px_-30px_rgba(0,0,0,.9)] transition-transform duration-700 group-hover:-translate-y-1">
-      <div className="mb-2.5 flex items-center justify-between gap-2">
-        <div>
-          <p className="text-[8px] font-semibold tracking-[.16em] text-white/40">UPCOMING RENEWALS</p>
-          <p className="mt-1 text-[11px] font-semibold text-white">Never miss a payment</p>
-        </div>
-        <span className="grid size-8 place-items-center rounded-full border border-white/10 bg-white/[.06] text-white/80"><Bell size={14} /></span>
-      </div>
-      <div className="space-y-1.5">
-        {[
-          { service: "Streaming plan", date: "Tomorrow", price: "€13.99" },
-          { service: "Music subscription", date: "In 3 days", price: "€10.99" },
-          { service: "Cloud storage", date: "In 6 days", price: "€2.99" },
-        ].map((item, index) => (
-          <div key={item.service} className="flex items-center justify-between gap-2 rounded-[9px] border border-white/[.07] bg-white/[.035] px-2.5 py-2">
-            <div className="flex min-w-0 items-center gap-2">
-              <span className="grid size-6 shrink-0 place-items-center rounded-[7px] border border-white/10 bg-white/[.05] text-[8px] text-white/75">{index + 1}</span>
-              <div className="min-w-0">
-                <p className="truncate text-[9px] font-semibold text-white/85">{item.service}</p>
-                <p className="mt-0.5 text-[8px] text-white/40">{item.date}</p>
-              </div>
-            </div>
-            <span className="shrink-0 text-[9px] font-semibold tabular-nums text-white/75">{item.price}</span>
-          </div>
-        ))}
-      </div>
-    </div>
-  );
-}
+/* ── Feature cards ──────────────────────────────────────────────────────── */
+const FEATURE_CARDS = [
+  { label: "Control", image: "/features/mcp.webp" },
+  { label: "Teamwork", image: "/features/team.webp" },
+  { label: "Price watch", image: "/features/prices.webp" },
+  { label: "Reminders", image: "/features/alerts.webp" },
+];
 
 function FeaturesSection({ i }: { i: number }) {
-  const labels = ["CONTROL", "PRICE WATCH", "OVERVIEW", "SAVINGS"];
-
   return (
     <Land i={i} className="mt-3" label="Features">
-      <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <h2 className="text-[17px] font-semibold tracking-[-.035em]">Features</h2>
-          <p className="cb-muted mt-1 text-[12px]">A clearer view of every recurring expense.</p>
-        </div>
-        <span className="rounded-full border border-[var(--cb-line)] px-3 py-1.5 text-[9px] font-semibold tracking-[.14em] text-[var(--cb-faint)]">SUBWATCH TOOLS</span>
+      <div className="mb-4">
+        <h2 className="text-[17px] font-semibold tracking-[-.035em]">Features</h2>
+        <p className="cb-muted mt-1 text-[12px]">A clearer view of every recurring expense.</p>
       </div>
 
-      <div className="grid grid-cols-1 min-[560px]:grid-cols-2 gap-3 lg:grid-cols-4">
+      <div className="grid grid-cols-1 gap-3 min-[720px]:grid-cols-2">
         {features.slice(0, 4).map((feature, index) => (
           <motion.article
             key={feature.title}
-            className="group relative isolate flex min-w-0 flex-col overflow-hidden rounded-[19px] border border-[var(--cb-line-2)] bg-[#0b0b0b] shadow-[0_14px_34px_-25px_rgba(0,0,0,.8),inset_0_1px_0_rgba(255,255,255,.06)]"
+            className="relative isolate flex min-h-[320px] min-w-0 flex-col justify-end overflow-hidden rounded-[19px] bg-black shadow-[0_14px_34px_-25px_rgba(0,0,0,.8)] min-[720px]:aspect-[20/13]"
             initial={{ opacity: 0, y: 18 }}
             animate={{ opacity: 1, y: 0 }}
-            whileHover={{ y: -4 }}
             transition={{ duration: 0.65, ease: EXPO, delay: 0.12 + index * 0.08 }}
           >
-            <div className="relative h-[158px] overflow-hidden bg-[radial-gradient(ellipse_at_50%_0%,rgba(255,255,255,.13),transparent_68%),linear-gradient(145deg,#242424,#090909_72%)] sm:h-[168px]">
-              <div className="pointer-events-none absolute inset-0 opacity-[.14]" style={{ backgroundImage: "linear-gradient(rgba(255,255,255,.12) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,.12) 1px, transparent 1px)", backgroundSize: "34px 34px", maskImage: "linear-gradient(to bottom, black, transparent 88%)" }} />
-              <div className="absolute inset-0">
-                <div
-                  aria-hidden="true"
-                  className="pointer-events-none absolute left-1/2 top-[48%] h-[66%] w-[78%] -translate-x-1/2 -translate-y-1/2 rounded-full blur-[48px] transition-all duration-700 group-hover:h-[76%] group-hover:w-[88%] group-hover:blur-[58px]"
-                  style={{
-                    background: [
-                      "radial-gradient(circle, rgba(91, 156, 255, .46) 0%, rgba(91, 156, 255, .18) 42%, transparent 76%)",
-                      "radial-gradient(circle, rgba(166, 112, 255, .43) 0%, rgba(166, 112, 255, .17) 44%, transparent 76%)",
-                      "radial-gradient(circle, rgba(63, 206, 173, .4) 0%, rgba(63, 206, 173, .16) 44%, transparent 76%)",
-                      "radial-gradient(circle, rgba(255, 164, 87, .42) 0%, rgba(255, 164, 87, .16) 44%, transparent 76%)",
-                    ][index],
-                  }}
-                />
-                <div className="absolute inset-0 scale-[.84] transform-gpu transition-transform duration-700 group-hover:scale-[.88]">
-                  <FeatureArtwork index={index} />
-                </div>
-              </div>
-              <div className="pointer-events-none absolute inset-x-0 bottom-0 h-12 bg-gradient-to-t from-[#111111] to-transparent" />
-            </div>
-            <div className="relative z-10 -mt-5 flex min-h-[126px] flex-col justify-end border-t border-white/[.1] bg-[#111111]/95 px-3.5 pb-4 pt-4 backdrop-blur-xl sm:px-4">
-              <div className="mb-2 flex items-center justify-between gap-3">
-                <span className="text-[8px] font-semibold tracking-[.17em] text-white/45">{labels[index]}</span>
-                <span className="grid size-6 place-items-center rounded-full border border-white/[.12] bg-white/[.05] text-white/80">
-                  <feature.icon size={14} strokeWidth={1.7} aria-hidden="true" />
-                </span>
-              </div>
-              <h3 className="text-[14px] font-semibold leading-tight tracking-[-.025em] text-white sm:text-[15px]">{feature.title}</h3>
-              <p className="mt-1.5 max-w-[540px] text-[10px] leading-[1.5] text-white/55">{feature.description}</p>
+            <img src={FEATURE_CARDS[index]!.image} alt="" width={1100} height={716} loading="lazy" decoding="async" className="absolute inset-0 -z-10 h-full w-full object-cover object-top" />
+            <div className="border-t border-white/10 bg-white/[.12] px-5 py-4 backdrop-blur-2xl backdrop-saturate-150 sm:px-7 sm:py-5">
+              <p className="text-[12px] text-white/80">{FEATURE_CARDS[index]!.label}</p>
+              <h3 className="mt-1.5 text-[17px] font-semibold leading-tight tracking-[-.02em] text-white sm:text-[19px]">{feature.title}</h3>
+              <p className="mt-1.5 text-[12.5px] leading-[1.55] text-white/75">{feature.description}</p>
             </div>
           </motion.article>
         ))}
