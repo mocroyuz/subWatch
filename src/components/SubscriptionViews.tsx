@@ -211,7 +211,7 @@ function RenewalInput({ sub, onSetRenewal }: { sub: TrackedSubscription; onSetRe
               setCalendarOpen(false);
             }}
             minDate="2000-01-01"
-            maxDate="2099-12-31"
+            maxDate="9999-12-31"
           />
         </div>,
         portalTarget,
