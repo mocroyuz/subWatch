@@ -41,6 +41,7 @@ import {
   useTransform,
 } from "motion/react";
 import {
+  ArrowDown,
   ArrowRight,
   ArrowUp,
   Bell,
