@@ -82,7 +82,7 @@ export function AnalyticsPage() {
       <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
         <p className="text-xs text-ink-3">Based on your account data · no sample figures</p>
         <button type="button" onClick={() => downloadCsv(subscriptions)} disabled={!subscriptions.length}
-          className="inline-flex h-10 items-center gap-2 rounded-full bg-[#203c30] px-4 text-sm font-semibold text-white transition hover:bg-[#2c5140] disabled:cursor-not-allowed disabled:opacity-40">
+          className="inline-flex h-10 items-center gap-2 rounded-full bg-[#171717] px-4 text-sm font-semibold text-white transition hover:bg-[#333333] disabled:cursor-not-allowed disabled:opacity-40">
           <Download className="size-4" /> Export CSV
         </button>
       </div>
@@ -117,7 +117,7 @@ export function AnalyticsPage() {
         </Panel>
         <Panel title="Your subscription report" description="A summary generated from the information you entered">
           <div className="flex items-start gap-3">
-            <span className="inline-flex size-9 shrink-0 items-center justify-center rounded-xl bg-[#e6f0e9] text-[#203c30]"><FileText className="size-4" /></span>
+            <span className="inline-flex size-9 shrink-0 items-center justify-center rounded-xl bg-[#f2f2f2] text-[#171717]"><FileText className="size-4" /></span>
             <p className="text-sm leading-6 text-ink-2">{loading ? 'Preparing your report…' : report}</p>
           </div>
           <div className="mt-5 border-t border-line pt-4">

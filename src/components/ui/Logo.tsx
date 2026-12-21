@@ -1,6 +1,6 @@
 import { Link } from 'react-router-dom'
 
-export function LogoMark({ className = 'h-8 w-auto object-contain' }: { className?: string }) {
+export function LogoMark({ className = 'h-6 w-auto object-contain' }: { className?: string }) {
   return <img src="/banana_logo.png" alt="" aria-hidden="true" className={className} />
 }
 

@@ -117,13 +117,13 @@ export function Calendar({
               })}
               aria-pressed={selected}
               aria-current={isToday ? "date" : undefined}
-              className={`relative mx-auto grid aspect-square w-full max-w-12 place-items-center rounded-[10px] text-[13px] font-medium tabular-nums transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1a7a58] disabled:pointer-events-none disabled:opacity-20 ${
+              className={`relative mx-auto grid aspect-square w-full max-w-12 place-items-center rounded-[10px] text-[13px] font-medium tabular-nums transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#333333] disabled:pointer-events-none disabled:opacity-20 ${
                 selected
-                  ? "bg-[#0f4a36] text-white shadow-[0_3px_8px_rgba(15,74,54,.22)] hover:bg-[#0b3a2a]"
+                  ? "bg-[#171717] text-white shadow-[0_3px_8px_rgba(15,74,54,.22)] hover:bg-[#171717]"
                   : outside
                     ? "text-[var(--cb-faint)]/45 hover:bg-[var(--cb-well)]"
                     : "text-[var(--cb-text)] hover:bg-[var(--cb-well)]"
-              } ${isToday && !selected ? "ring-1 ring-inset ring-[#1a7a58]/55" : ""}`}
+              } ${isToday && !selected ? "ring-1 ring-inset ring-[#333333]/55" : ""}`}
             >
               {date.getDate()}
             </button>

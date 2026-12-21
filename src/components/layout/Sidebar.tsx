@@ -19,17 +19,18 @@ export function Sidebar({ onNavigate }: SidebarProps) {
   }
 
   return (
-    <div className="flex h-full w-full flex-col overflow-hidden rounded-[25px] border border-white/80 bg-white/65 shadow-[0_20px_55px_-35px_rgba(27,54,43,.35),inset_0_1px_0_rgba(255,255,255,.9)] backdrop-blur-2xl">
-      <div className="flex h-[76px] shrink-0 items-center px-6">
+    <div className="flex h-full w-60 flex-col border-r border-line bg-white">
+      <div className="flex h-14 shrink-0 items-center border-b border-line px-5">
         <Logo to="/app" />
       </div>
 
-      <div className="mx-5 h-px bg-black/[.06]" />
       <nav aria-label="Main" className="flex-1 overflow-y-auto px-3 pb-4">
         {navSections.map((section) => (
-          <div key={section.title} className="mt-7 first:mt-6">
-            <p className="px-3 pb-2 text-[10px] font-bold uppercase tracking-[.16em] text-ink-3/80">{section.title}</p>
-            <ul className="list-none space-y-1">
+          <div key={section.title} className="mt-5 first:mt-2">
+            <p className="px-2 pb-1.5 text-[11px] font-medium uppercase tracking-wider text-ink-3">
+              {section.title}
+            </p>
+            <ul className="space-y-0.5">
               {section.items.map((item) => (
                 <li key={item.to}>
                   <NavLink
@@ -37,14 +38,14 @@ export function Sidebar({ onNavigate }: SidebarProps) {
                     end={item.end}
                     onClick={onNavigate}
                     className={({ isActive }) =>
-                      `group flex list-none items-center gap-3 rounded-[13px] px-3 py-[10px] text-[13px] transition-all duration-200 before:hidden after:hidden ${
+                      `flex items-center gap-2.5 rounded-md px-2 py-1.5 text-[13.5px] transition-colors ${
                         isActive
-                          ? 'bg-[#203c30] font-semibold text-white shadow-[0_7px_18px_-10px_rgba(32,60,48,.8)]'
-                          : 'text-ink-2 hover:bg-white/80 hover:text-ink'
+                          ? 'bg-sunken font-medium text-ink shadow-xs ring-1 ring-line'
+                          : 'text-ink-2 hover:bg-sunken hover:text-ink'
                       }`
                     }
                   >
-                    <item.icon className="size-[17px] shrink-0" strokeWidth={1.8} />
+                    <item.icon className="size-4 shrink-0" strokeWidth={1.75} />
                     {item.label}
                   </NavLink>
                 </li>
@@ -54,16 +55,25 @@ export function Sidebar({ onNavigate }: SidebarProps) {
         ))}
       </nav>
 
-      <div className="m-3 rounded-[17px] border border-white/80 bg-white/65 p-3 shadow-sm">
-        <div className="flex items-center gap-2.5">
-          <span aria-hidden="true" className="inline-flex size-9 shrink-0 items-center justify-center rounded-full bg-[#203c30] text-[11px] font-semibold text-white">
+      <div className="shrink-0 border-t border-line p-3">
+        <div className="flex items-center gap-2.5 px-1">
+          <span
+            aria-hidden="true"
+            className="inline-flex size-8 shrink-0 items-center justify-center rounded-full bg-ink text-[11px] font-semibold text-white"
+          >
             {initials(user?.name ?? 'U')}
           </span>
           <div className="min-w-0 flex-1">
-            <p className="truncate text-[12px] font-semibold text-ink">{user?.name}</p>
-            <p className="truncate text-[11px] text-ink-3">{user?.email}</p>
+            <p className="truncate text-[13px] font-medium text-ink">{user?.name}</p>
+            <p className="truncate text-xs text-ink-3">{user?.email}</p>
           </div>
-          <button type="button" onClick={handleLogout} aria-label="Log out" title="Log out" className="grid size-8 place-items-center rounded-full text-red-600 transition-colors duration-200 hover:bg-red-50 hover:text-red-700">
+          <button
+            type="button"
+            onClick={handleLogout}
+            aria-label="Log out"
+            title="Log out"
+            className="rounded-md p-1.5 text-ink-3 hover:bg-sunken hover:text-red-700"
+          >
             <LogOut className="size-4" />
           </button>
         </div>

@@ -5,8 +5,8 @@
   "start_url": "/app",
   "scope": "/",
   "display": "standalone",
-  "background_color": "#e8eeeb",
-  "theme_color": "#203c30",
+  "background_color": "#ffffff",
+  "theme_color": "#171717",
   "icons": [
     {
       "src": "/banana_logo.png",
