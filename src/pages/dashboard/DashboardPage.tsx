@@ -1,7 +1,10 @@
 import { useEffect, useMemo, useState } from 'react'
 import { ArrowRight, Bell, CalendarClock, CircleDollarSign, CreditCard, TrendingUp } from 'lucide-react'
 import { Link } from 'react-router-dom'
+import { AddSubscriptionButton } from '../../components/dashboard/AddSubscriptionButton'
+import { FeatureCardArtwork } from '../../components/dashboard/FeatureCardArtwork'
 import { SubscriptionLogo } from '../../components/dashboard/subscriptionLogos'
+import { features } from '../../components/landing/Features'
 import { useAuth } from '../../context/AuthContext'
 import { listTrackedSubscriptions } from '../../services/subscriptionService'
 import type { TrackedSubscription } from '../../types'
@@ -14,17 +17,24 @@ const monthlyFactor: Record<TrackedSubscription['frequency'], number> = {
   one_time: 0,
 }
 
+const featureLabels = ['AI INTEGRATION', 'TEAM WORKSPACE', 'PRICE MONITORING', 'RENEWAL ALERTS']
+
 function money(amount: number, currency: string) {
   try {
-    return new Intl.NumberFormat('fr-FR', { style: 'currency', currency }).format(amount)
+    return new Intl.NumberFormat('en-GB', { style: 'currency', currency }).format(amount)
   } catch {
     return amount.toFixed(2) + ' ' + currency
   }
 }
 
 function dateLabel(value: string) {
-  return new Intl.DateTimeFormat('fr-FR', { weekday: 'short', day: 'numeric', month: 'short' })
-    .format(new Date(value + 'T12:00:00'))
+  const date = new Date(value + 'T12:00:00')
+  if (Number.isNaN(date.getTime())) return value
+  return new Intl.DateTimeFormat('en-GB', { weekday: 'short', day: 'numeric', month: 'short' }).format(date)
+}
+
+function localIsoDate(date: Date) {
+  return date.getFullYear() + '-' + String(date.getMonth() + 1).padStart(2, '0') + '-' + String(date.getDate()).padStart(2, '0')
 }
 
 export function DashboardPage() {
@@ -36,6 +46,7 @@ export function DashboardPage() {
   useEffect(() => {
     let active = true
     setLoading(true)
+    setError('')
     listTrackedSubscriptions()
       .then((items) => { if (active) setSubscriptions(items) })
       .catch((cause: unknown) => {
@@ -49,6 +60,7 @@ export function DashboardPage() {
     () => subscriptions.filter((item) => item.status === 'active' || item.status === 'trial'),
     [subscriptions],
   )
+
   const totals = useMemo(() => {
     const byCurrency = new Map<string, number>()
     for (const item of active) {
@@ -56,143 +68,275 @@ export function DashboardPage() {
     }
     return [...byCurrency.entries()].sort((a, b) => b[1] - a[1])
   }, [active])
+
   const monthlyTotal = totals.map(([currency, amount]) => money(amount, currency)).join(' + ') || '—'
   const yearlyTotal = totals.map(([currency, amount]) => money(amount * 12, currency)).join(' + ') || '—'
+
   const upcoming = useMemo(() => {
-    const today = new Date().toISOString().slice(0, 10)
+    const today = localIsoDate(new Date())
     return active
       .filter((item) => item.nextRenewal && item.nextRenewal >= today)
       .sort((a, b) => (a.nextRenewal ?? '').localeCompare(b.nextRenewal ?? ''))
       .slice(0, 5)
   }, [active])
+
+  const upcomingThisWeek = useMemo(() => {
+    const today = new Date()
+    today.setHours(0, 0, 0, 0)
+    const limit = new Date(today)
+    limit.setDate(limit.getDate() + 7)
+    const from = localIsoDate(today)
+    const to = localIsoDate(limit)
+    return active.filter((item) => item.nextRenewal && item.nextRenewal >= from && item.nextRenewal <= to)
+  }, [active])
+
+  const forecastGroups = useMemo(() => {
+    const grouped = new Map<string, { name: string; monthlyAmount: number }[]>()
+    for (const item of active) {
+      const monthlyAmount = item.amount * monthlyFactor[item.frequency]
+      if (monthlyAmount <= 0) continue
+      grouped.set(item.currency, [
+        ...(grouped.get(item.currency) ?? []),
+        { name: item.name, monthlyAmount },
+      ])
+    }
+    return [...grouped.entries()]
+      .map(([currency, entries]) => ({
+        currency,
+        entries: entries.sort((a, b) => b.monthlyAmount - a.monthlyAmount).slice(0, 5),
+        max: Math.max(...entries.map((entry) => entry.monthlyAmount), 1),
+      }))
+      .sort((a, b) => b.entries.reduce((sum, entry) => sum + entry.monthlyAmount, 0) - a.entries.reduce((sum, entry) => sum + entry.monthlyAmount, 0))
+  }, [active])
+
   const firstName = user?.firstName || user?.name.split(' ')[0] || ''
-  const greetingHour = new Date().getHours()
-  const greeting = greetingHour < 18 ? 'Good morning' : 'Good evening'
+  const hour = new Date().getHours()
+  const greeting = hour < 12 ? 'Good morning' : hour < 18 ? 'Good afternoon' : 'Good evening'
+  const date = new Intl.DateTimeFormat('en-GB', {
+    weekday: 'long',
+    day: 'numeric',
+    month: 'long',
+  }).format(new Date())
 
   return (
-    <div className="space-y-7">
-      <header className="flex flex-col gap-5 sm:flex-row sm:items-end sm:justify-between">
+    <div className="space-y-6">
+      <header className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <p className="mb-2 text-xs font-semibold uppercase tracking-[.16em] text-ink-3">
-            {new Intl.DateTimeFormat('en-GB', { weekday: 'long', day: 'numeric', month: 'long' }).format(new Date())}
-          </p>
-          <h1 className="text-[30px] font-semibold tracking-[-.045em] text-ink sm:text-[38px]">
+          <p className="mb-1.5 text-[11px] font-semibold uppercase tracking-[.16em] text-ink-3">{date}</p>
+          <h1 className="text-[28px] font-semibold tracking-[-.045em] text-ink sm:text-[34px]">
             {firstName ? greeting + ', ' + firstName : 'Your overview'}
           </h1>
-          <p className="mt-2 max-w-xl text-sm text-ink-2 sm:text-[15px]">
-            Your subscriptions, recurring costs and upcoming payments — using your saved account data.
-          </p>
+          <p className="mt-1.5 text-sm text-ink-2">Your subscriptions, recurring costs and upcoming payments.</p>
         </div>
-        <Link to="/app/notifications" aria-label="Notifications" className="relative grid size-11 place-items-center self-start rounded-full border border-white/80 bg-white/65 text-ink-2 shadow-sm backdrop-blur-xl transition hover:bg-white">
-          <Bell size={18} />
-        </Link>
+        <div className="flex items-center gap-2">
+          <Link
+            to="/app/notifications"
+            aria-label="Notifications"
+            className="grid size-10 place-items-center rounded-md border border-line bg-white text-ink-2 shadow-xs transition-colors hover:bg-sunken"
+          >
+            <Bell size={17} />
+          </Link>
+          <AddSubscriptionButton />
+        </div>
       </header>
 
-      {error && <p role="alert" className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">{error}</p>}
+      {error && (
+        <p role="alert" className="rounded-md border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
+          {error}
+        </p>
+      )}
 
-      <section className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+      <section className="grid grid-cols-2 gap-3 xl:grid-cols-4" aria-label="Subscription overview">
         <article className="dashboard-stat dashboard-stat-dark">
-          <div className="flex items-center justify-between">
-            <span className="text-sm text-white/70">Monthly spending</span>
-            <span className="grid size-9 place-items-center rounded-full bg-white/10"><CircleDollarSign size={17} /></span>
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-[12px] font-medium text-white/65">Monthly spending</span>
+            <span className="grid size-8 place-items-center rounded-full border border-white/15 bg-white/[.06]"><CircleDollarSign size={16} /></span>
           </div>
-          <p className="mt-5 text-[26px] font-semibold tracking-[-.04em]">{loading ? '…' : monthlyTotal}</p>
-          <p className="mt-1 text-xs text-white/65">Across {loading ? '…' : active.length} active subscriptions</p>
+          <p className="mt-4 text-[23px] font-semibold tracking-[-.04em] tabular-nums">{loading ? '…' : monthlyTotal}</p>
+          <p className="mt-1 text-[11px] text-white/55">Across {loading ? '…' : active.length} active subscriptions</p>
         </article>
+
         <article className="dashboard-stat">
-          <div className="flex items-center justify-between">
-            <span className="text-sm text-ink-3">Yearly projection</span>
-            <span className="grid size-9 place-items-center rounded-full bg-[#e7eee8] text-[#2f6b4f]"><TrendingUp size={17} /></span>
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-[12px] font-medium text-ink-3">Active subscriptions</span>
+            <span className="grid size-8 place-items-center rounded-full border border-line bg-sunken text-ink-2"><CreditCard size={16} /></span>
           </div>
-          <p className="mt-5 text-[24px] font-semibold tracking-[-.04em] text-ink">{loading ? '…' : yearlyTotal}</p>
-          <p className="mt-1 text-xs text-ink-3">Based on saved billing cycles</p>
+          <p className="mt-4 text-[25px] font-semibold tracking-[-.04em] tabular-nums text-ink">{loading ? '…' : active.length}</p>
+          <Link to="/app/subscriptions" className="mt-1 inline-flex items-center gap-1 text-[11px] font-medium text-ink-2 hover:text-ink">
+            Manage subscriptions <ArrowRight size={12} />
+          </Link>
         </article>
+
         <article className="dashboard-stat">
-          <div className="flex items-center justify-between">
-            <span className="text-sm text-ink-3">Active subscriptions</span>
-            <span className="grid size-9 place-items-center rounded-full bg-[#e8edf2] text-[#42627a]"><CreditCard size={17} /></span>
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-[12px] font-medium text-ink-3">Upcoming payments</span>
+            <span className="grid size-8 place-items-center rounded-full border border-line bg-sunken text-ink-2"><CalendarClock size={16} /></span>
           </div>
-          <p className="mt-5 text-[30px] font-semibold tracking-[-.04em] text-ink">{loading ? '…' : active.length}</p>
-          <Link to="/app/subscriptions" className="mt-5 inline-flex items-center gap-1.5 text-xs font-semibold text-ink-2 hover:text-ink">Manage subscriptions <ArrowRight size={13} /></Link>
+          <p className="mt-4 text-[25px] font-semibold tracking-[-.04em] tabular-nums text-ink">{loading ? '…' : upcomingThisWeek.length}</p>
+          <p className="mt-1 text-[11px] text-ink-3">Due in the next 7 days</p>
         </article>
+
         <article className="dashboard-stat dashboard-stat-sage">
-          <div className="flex items-center justify-between">
-            <span className="text-sm text-[#315b46]/75">Next renewal</span>
-            <span className="grid size-9 place-items-center rounded-full bg-white/55 text-[#2f6b4f]"><CalendarClock size={17} /></span>
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-[12px] font-medium text-ink-2">Yearly projection</span>
+            <span className="grid size-8 place-items-center rounded-full border border-line bg-white text-ink-2"><TrendingUp size={16} /></span>
           </div>
-          <p className="mt-5 text-[22px] font-semibold tracking-[-.04em] text-[#234a3a]">{loading ? '…' : upcoming[0]?.nextRenewal ? dateLabel(upcoming[0].nextRenewal) : 'None scheduled'}</p>
-          <p className="mt-1 text-xs text-[#315b46]/75">{upcoming[0]?.name ?? 'Add a renewal date to receive reminders'}</p>
+          <p className="mt-4 text-[23px] font-semibold tracking-[-.04em] tabular-nums text-ink">{loading ? '…' : yearlyTotal}</p>
+          <p className="mt-1 text-[11px] text-ink-3">Based on current billing cycles</p>
         </article>
       </section>
 
-      <section className="grid gap-4 xl:grid-cols-[1.2fr_.8fr]">
-        <article className="dashboard-panel overflow-hidden">
-          <div className="flex items-center justify-between px-5 py-5 sm:px-6">
-            <div>
-              <p className="text-sm font-semibold text-ink">Your subscriptions</p>
-              <p className="mt-1 text-xs text-ink-3">Current prices saved to your account</p>
+      <section className="grid gap-4 xl:grid-cols-[minmax(0,3fr)_minmax(0,7fr)]">
+        <article className="dashboard-panel flex min-w-0 flex-col overflow-hidden">
+          <div className="flex items-center justify-between gap-3 border-b border-line px-4 py-4 sm:px-5">
+            <div className="min-w-0">
+              <h2 className="text-[14px] font-semibold tracking-tight text-ink">Active subscriptions</h2>
+              <p className="mt-0.5 text-[11px] text-ink-3">{loading ? 'Loading…' : active.length + ' active'}</p>
             </div>
-            <Link to="/app/subscriptions" className="text-xs font-semibold text-ink-2 hover:text-ink">View all <ArrowRight size={13} className="ml-1 inline" /></Link>
+            <Link to="/app/subscriptions" aria-label="View all subscriptions" className="grid size-8 place-items-center rounded-full border border-line text-ink-2 transition-colors hover:bg-sunken hover:text-ink">
+              <ArrowRight size={14} />
+            </Link>
           </div>
-          {loading ? <p className="px-5 pb-6 text-sm text-ink-3">Loading your subscriptions…</p> : active.length === 0 ? (
-            <div className="px-5 pb-8 text-sm text-ink-3">No subscriptions yet. Add one to start tracking your recurring costs.</div>
+          {loading ? (
+            <p className="px-4 py-6 text-[12px] text-ink-3 sm:px-5">Loading your subscriptions…</p>
+          ) : active.length === 0 ? (
+            <div className="flex flex-1 flex-col items-start justify-center px-4 py-7 sm:px-5">
+              <p className="text-[12px] font-semibold text-ink">No active subscriptions</p>
+              <p className="mt-1 text-[11px] text-ink-3">Add a service to start tracking recurring costs.</p>
+            </div>
           ) : (
-            <ul className="divide-y divide-black/[.06]">
-              {active.slice(0, 6).map((item) => (
-                <li key={item.id} className="flex items-center gap-3 px-5 py-3 sm:px-6">
-                  <SubscriptionLogo name={item.name} className="!h-9 !w-9 !rounded-[11px]" />
-                  <div className="min-w-0 flex-1">
-                    <p className="truncate text-sm font-medium text-ink">{item.name}</p>
-                    <p className="text-xs text-ink-3">{item.frequency.replace('_', ' ')}</p>
-                  </div>
-                  <p className="shrink-0 text-sm font-semibold tabular-nums text-ink">{money(item.amount, item.currency)}</p>
+            <ul className="divide-y divide-line">
+              {active.slice(0, 5).map((item) => (
+                <li key={item.id} className="flex min-w-0 items-center gap-2.5 px-4 py-3 sm:px-5">
+                  <SubscriptionLogo name={item.name} className="!h-8 !w-8 !rounded-md" />
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate text-[12px] font-semibold text-ink">{item.name}</span>
+                    <span className="mt-0.5 block truncate text-[10px] capitalize text-ink-3">{item.frequency.replace('_', ' ')}</span>
+                  </span>
+                  <span className="shrink-0 text-[11px] font-semibold tabular-nums text-ink">{money(item.amount, item.currency)}</span>
                 </li>
               ))}
             </ul>
           )}
+          <div className="mt-auto border-t border-line px-4 py-3 sm:px-5">
+            <Link to="/app/subscriptions" className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-ink-2 hover:text-ink">
+              View all subscriptions <ArrowRight size={12} />
+            </Link>
+          </div>
         </article>
 
-        <article className="dashboard-panel overflow-hidden">
-          <div className="flex items-center justify-between px-5 py-5 sm:px-6">
+        <article className="dashboard-panel min-w-0 overflow-hidden">
+          <div className="flex items-center justify-between gap-3 border-b border-line px-4 py-4 sm:px-5">
             <div>
-              <p className="text-sm font-semibold text-ink">Upcoming payments</p>
-              <p className="mt-1 text-xs text-ink-3">Next scheduled renewals</p>
+              <h2 className="text-[14px] font-semibold tracking-tight text-ink">Spending forecast</h2>
+              <p className="mt-0.5 text-[11px] text-ink-3">Monthly equivalent based on saved billing cycles</p>
             </div>
-            <span className="grid size-9 place-items-center rounded-full bg-[#e7eee8] text-[#2f6b4f]"><CalendarClock size={17} /></span>
+            <span className="grid size-8 place-items-center rounded-full border border-line bg-sunken text-ink-2"><TrendingUp size={15} /></span>
           </div>
-          {loading ? <p className="px-5 pb-6 text-sm text-ink-3">Loading renewals…</p> : upcoming.length === 0 ? (
-            <p className="px-5 pb-8 text-sm text-ink-3">No upcoming payments recorded. Add renewal dates to your subscriptions.</p>
+          {loading ? (
+            <p className="px-4 py-6 text-[12px] text-ink-3 sm:px-5">Calculating your recurring spend…</p>
+          ) : forecastGroups.length === 0 ? (
+            <p className="px-4 py-7 text-[12px] text-ink-3 sm:px-5">Add a subscription with a price and billing cycle to see your forecast.</p>
           ) : (
-            <ul className="divide-y divide-black/[.06]">
-              {upcoming.map((item) => (
-                <li key={item.id} className="flex items-center gap-3 px-5 py-3 sm:px-6">
-                  <SubscriptionLogo name={item.name} className="!h-9 !w-9 !rounded-[11px]" />
-                  <div className="min-w-0 flex-1">
-                    <p className="truncate text-sm font-medium text-ink">{item.name}</p>
-                    <p className="text-xs text-ink-3">{dateLabel(item.nextRenewal!)}</p>
+            <div className="space-y-5 px-4 py-4 sm:px-5">
+              {forecastGroups.map((group) => (
+                <div key={group.currency}>
+                  <div className="mb-3 flex items-center justify-between">
+                    <p className="text-[10px] font-semibold uppercase tracking-[.12em] text-ink-3">{group.currency}</p>
+                    <p className="text-[10px] text-ink-3">Monthly equivalent</p>
                   </div>
-                  <p className="shrink-0 text-sm font-semibold tabular-nums text-ink">{money(item.amount, item.currency)}</p>
-                </li>
+                  <div className="space-y-3">
+                    {group.entries.map((entry) => (
+                      <div key={entry.name}>
+                        <div className="mb-1 flex items-center justify-between gap-3">
+                          <span className="min-w-0 truncate text-[11px] font-medium text-ink-2">{entry.name}</span>
+                          <span className="shrink-0 text-[11px] font-semibold tabular-nums text-ink">{money(entry.monthlyAmount, group.currency)}</span>
+                        </div>
+                        <div className="h-1.5 overflow-hidden rounded-full bg-[#ededed]">
+                          <div className="h-full rounded-full bg-[#171717]" style={{ width: Math.max(3, (entry.monthlyAmount / group.max) * 100) + '%' }} />
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
               ))}
-            </ul>
+            </div>
           )}
-          <div className="border-t border-black/[.06] px-5 py-3 sm:px-6">
-            <Link to="/app/calendar" className="text-xs font-semibold text-ink-2 hover:text-ink">Open calendar <ArrowRight size={13} className="ml-1 inline" /></Link>
+          <div className="border-t border-line px-4 py-3 sm:px-5">
+            <p className="text-[10px] text-ink-3">Different currencies are shown separately and are not converted.</p>
           </div>
         </article>
       </section>
 
-      <section className="grid gap-4 sm:grid-cols-2">
-        <Link to="/app/price-tracker" className="dashboard-panel flex items-center gap-4 p-5 transition hover:-translate-y-0.5">
-          <span className="grid size-11 place-items-center rounded-2xl bg-[#e7eee8] text-[#2f6b4f]"><TrendingUp size={20} /></span>
-          <span className="min-w-0 flex-1"><span className="block text-sm font-semibold text-ink">Price Tracker</span><span className="mt-1 block text-xs text-ink-3">Review payments from the previous month and track price changes.</span></span>
-          <ArrowRight size={16} className="text-ink-3" />
-        </Link>
-        <Link to="/app/cancellation-assistant" className="dashboard-panel flex items-center gap-4 p-5 transition hover:-translate-y-0.5">
-          <span className="grid size-11 place-items-center rounded-2xl bg-[#e7eee8] text-[#2f6b4f]"><ArrowRight size={20} /></span>
-          <span className="min-w-0 flex-1"><span className="block text-sm font-semibold text-ink">Cancellation Assistant</span><span className="mt-1 block text-xs text-ink-3">Find the official cancellation instructions for your services.</span></span>
-          <ArrowRight size={16} className="text-ink-3" />
-        </Link>
+      <section className="dashboard-panel overflow-hidden">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line px-4 py-4 sm:px-5">
+          <div>
+            <h2 className="text-[14px] font-semibold tracking-tight text-ink">Upcoming payments</h2>
+            <p className="mt-0.5 text-[11px] text-ink-3">Your next scheduled renewals</p>
+          </div>
+          <Link to="/app/calendar" className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-ink-2 hover:text-ink">
+            Open calendar <ArrowRight size={12} />
+          </Link>
+        </div>
+        {loading ? (
+          <p className="px-4 py-6 text-[12px] text-ink-3 sm:px-5">Loading renewals…</p>
+        ) : upcoming.length === 0 ? (
+          <p className="px-4 py-6 text-[12px] text-ink-3 sm:px-5">No upcoming payments recorded. Add renewal dates to your subscriptions.</p>
+        ) : (
+          <ul className="grid gap-0 sm:grid-cols-2 xl:grid-cols-5">
+            {upcoming.map((item) => (
+              <li key={item.id} className="flex min-w-0 items-center gap-2.5 border-b border-line px-4 py-3 last:border-b-0 sm:border-r sm:last:border-r-0 xl:border-b-0 xl:border-r sm:px-5">
+                <SubscriptionLogo name={item.name} className="!h-8 !w-8 !rounded-md" />
+                <span className="min-w-0 flex-1">
+                  <span className="block truncate text-[11px] font-semibold text-ink">{item.name}</span>
+                  <span className="mt-0.5 block text-[10px] text-ink-3">{dateLabel(item.nextRenewal!)}</span>
+                </span>
+                <span className="shrink-0 text-[10px] font-semibold tabular-nums text-ink">{money(item.amount, item.currency)}</span>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
+
+      <section aria-labelledby="dashboard-features-title">
+        <div className="mb-3 flex flex-wrap items-end justify-between gap-3">
+          <div>
+            <h2 id="dashboard-features-title" className="text-[17px] font-semibold tracking-[-.035em] text-ink">Features</h2>
+            <p className="mt-1 text-[11px] text-ink-3">A clearer view of every recurring expense.</p>
+          </div>
+          <Link to="/features" className="inline-flex items-center gap-1.5 text-[10px] font-semibold text-ink-2 transition-colors hover:text-ink">
+            Explore all features <ArrowRight size={12} />
+          </Link>
+        </div>
+
+        <div className="grid grid-cols-1 gap-3 min-[560px]:grid-cols-2 lg:grid-cols-4">
+          {features.slice(0, 4).map((feature, index) => (
+            <Link
+              key={feature.title}
+              to="/features"
+              aria-label={`Explore ${feature.title}`}
+              className="group relative isolate flex min-w-0 flex-col overflow-hidden rounded-[17px] border border-[#2b2b2b] bg-[#0b0b0b] shadow-[0_14px_34px_-25px_rgba(0,0,0,.8),inset_0_1px_0_rgba(255,255,255,.06)] transition-transform duration-300 hover:-translate-y-1"
+            >
+              <div className="relative h-[158px] overflow-hidden bg-[radial-gradient(ellipse_at_50%_0%,rgba(255,255,255,.13),transparent_68%),linear-gradient(145deg,#242424,#090909_72%)]">
+                <div aria-hidden="true" className="pointer-events-none absolute inset-0 opacity-[.13]" style={{ backgroundImage: 'linear-gradient(rgba(255,255,255,.12) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,.12) 1px, transparent 1px)', backgroundSize: '34px 34px', maskImage: 'linear-gradient(to bottom, black, transparent 88%)' }} />
+                <div className="absolute inset-0 scale-[.84] grayscale transition-transform duration-700 group-hover:scale-[.88]">
+                  <FeatureCardArtwork index={index} />
+                </div>
+                <div className="pointer-events-none absolute inset-x-0 bottom-0 h-12 bg-gradient-to-t from-[#111111] to-transparent" />
+              </div>
+              <div className="relative z-10 -mt-5 flex min-h-[126px] flex-col justify-end border-t border-white/[.1] bg-[#111111]/95 px-3.5 pb-4 pt-4 backdrop-blur-xl sm:px-4">
+                <div className="mb-2 flex items-center justify-between gap-3">
+                  <span className="text-[8px] font-semibold tracking-[.17em] text-white/45">{featureLabels[index]}</span>
+                  <span className="grid size-6 place-items-center rounded-full border border-white/[.12] bg-white/[.05] text-white/80">
+                    <feature.icon size={14} strokeWidth={1.7} aria-hidden="true" />
+                  </span>
+                </div>
+                <h3 className="text-[14px] font-semibold leading-tight tracking-[-.025em] text-white sm:text-[15px]">{feature.title}</h3>
+                <p className="mt-1.5 text-[10px] leading-[1.5] text-white/55">{feature.description}</p>
+              </div>
+            </Link>
+          ))}
+        </div>
       </section>
     </div>
   )
