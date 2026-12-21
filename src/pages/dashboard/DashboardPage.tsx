@@ -106,12 +106,17 @@ export function DashboardPage() {
       ])
     }
     return [...grouped.entries()]
-      .map(([currency, entries]) => ({
-        currency,
-        entries: entries.sort((a, b) => b.monthlyAmount - a.monthlyAmount).slice(0, 5),
-        max: Math.max(...entries.map((entry) => entry.monthlyAmount), 1),
-      }))
-      .sort((a, b) => b.entries.reduce((sum, entry) => sum + entry.monthlyAmount, 0) - a.entries.reduce((sum, entry) => sum + entry.monthlyAmount, 0))
+      .map(([currency, entries]) => {
+        const monthlyTotal = entries.reduce((sum, entry) => sum + entry.monthlyAmount, 0)
+        return {
+          currency,
+          entries: entries.sort((a, b) => b.monthlyAmount - a.monthlyAmount).slice(0, 5),
+          max: Math.max(...entries.map((entry) => entry.monthlyAmount), 1),
+          monthlyTotal,
+          projection: Array.from({ length: 12 }, (_, index) => monthlyTotal * (index + 1)),
+        }
+      })
+      .sort((a, b) => b.monthlyTotal - a.monthlyTotal)
   }, [active])
 
   const firstName = user?.firstName || user?.name.split(' ')[0] || ''
@@ -147,6 +152,20 @@ export function DashboardPage() {
           <AddSubscriptionButton />
         </div>
       </header>
+
+      <nav aria-label="Main pages" className="flex items-center gap-1 overflow-x-auto border-y border-[#e7e7e7] py-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+        {[
+          { label: 'Price Tracker', to: '/app/price-tracker' },
+          { label: 'Subscriptions', to: '/app/subscriptions' },
+          { label: 'Price History', to: '/app/price-history' },
+          { label: 'Analytics', to: '/app/analytics' },
+          { label: 'Notifications', to: '/app/notifications' },
+        ].map((item) => (
+          <Link key={item.to} to={item.to} className="whitespace-nowrap rounded-full px-3.5 py-2 text-[12px] font-medium text-ink-2 transition-colors hover:bg-[#ededed] hover:text-ink">
+            {item.label}
+          </Link>
+        ))}
+      </nav>
 
       {error && (
         <p role="alert" className="rounded-md border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
@@ -246,28 +265,48 @@ export function DashboardPage() {
           ) : forecastGroups.length === 0 ? (
             <p className="px-4 py-7 text-[12px] text-ink-3 sm:px-5">Add a subscription with a price and billing cycle to see your forecast.</p>
           ) : (
-            <div className="space-y-5 px-4 py-4 sm:px-5">
-              {forecastGroups.map((group) => (
-                <div key={group.currency}>
-                  <div className="mb-3 flex items-center justify-between">
-                    <p className="text-[10px] font-semibold uppercase tracking-[.12em] text-ink-3">{group.currency}</p>
-                    <p className="text-[10px] text-ink-3">Monthly equivalent</p>
-                  </div>
-                  <div className="space-y-3">
-                    {group.entries.map((entry) => (
-                      <div key={entry.name}>
-                        <div className="mb-1 flex items-center justify-between gap-3">
-                          <span className="min-w-0 truncate text-[11px] font-medium text-ink-2">{entry.name}</span>
-                          <span className="shrink-0 text-[11px] font-semibold tabular-nums text-ink">{money(entry.monthlyAmount, group.currency)}</span>
-                        </div>
-                        <div className="h-1.5 overflow-hidden rounded-full bg-[#ededed]">
-                          <div className="h-full rounded-full bg-[#171717]" style={{ width: Math.max(3, (entry.monthlyAmount / group.max) * 100) + '%' }} />
-                        </div>
+            <div className="space-y-6 px-4 py-4 sm:px-5">
+              {forecastGroups.map((group) => {
+                const maxValue = Math.max(...group.projection, 1)
+                const x = (index: number) => 42 + (index / 11) * 630
+                const y = (value: number) => 190 - (value / maxValue) * 158
+                const line = group.projection.map((value, index) => `${index === 0 ? 'M' : 'L'} ${x(index)} ${y(value)}`).join(' ')
+                const area = `${line} L ${x(11)} 190 L ${x(0)} 190 Z`
+                const axisLabels = Array.from({ length: 4 }, (_, index) => maxValue * (index / 3))
+                return (
+                  <div key={group.currency}>
+                    <div className="mb-2 flex items-end justify-between gap-3">
+                      <div>
+                        <p className="text-[10px] font-semibold uppercase tracking-[.12em] text-ink-3">{group.currency}</p>
+                        <p className="mt-1 text-[23px] font-semibold tracking-[-.04em] tabular-nums text-ink">{money(group.monthlyTotal * 12, group.currency)}</p>
+                        <p className="text-[10px] text-ink-3">Projected over 12 months</p>
                       </div>
-                    ))}
+                      <p className="shrink-0 text-right text-[11px] text-ink-3">{money(group.monthlyTotal, group.currency)}<span className="block">per month</span></p>
+                    </div>
+                    <div className="w-full">
+                      <svg viewBox="0 0 700 224" role="img" aria-label={`12-month cumulative spending forecast in ${group.currency}`} className="block h-auto w-full overflow-visible">
+                        {axisLabels.map((value, index) => {
+                          const gridY = 190 - (index / 3) * 158
+                          return (
+                            <g key={index}>
+                              <line x1="42" x2="672" y1={gridY} y2={gridY} stroke="#e8e8e8" strokeDasharray="3 5" />
+                              <text x="34" y={gridY + 3} textAnchor="end" fill="#969696" fontSize="9">{Math.round(value).toLocaleString('en-GB')}</text>
+                            </g>
+                          )
+                        })}
+                        <path d={area} fill="#171717" fillOpacity=".08" />
+                        <path d={line} fill="none" stroke="#171717" strokeWidth="2.8" strokeLinecap="round" strokeLinejoin="round" />
+                        {group.projection.map((value, index) => (
+                          <g key={index}>
+                            <circle cx={x(index)} cy={y(value)} r={index === 11 ? 5 : 3.2} fill="#171717" />
+                            <text x={x(index)} y="211" textAnchor="middle" fill="#969696" fontSize="9">{new Date(new Date().getFullYear(), new Date().getMonth() + index, 1).toLocaleDateString('en-GB', { month: 'short' })}</text>
+                          </g>
+                        ))}
+                      </svg>
+                    </div>
                   </div>
-                </div>
-              ))}
+                )
+              })}
             </div>
           )}
           <div className="border-t border-line px-4 py-3 sm:px-5">
