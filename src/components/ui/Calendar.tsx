@@ -60,7 +60,7 @@ export function Calendar({
 
   return (
     <div
-      className="mx-auto mt-5 w-full max-w-[336px] rounded-[16px] border border-[var(--cb-line)] bg-[var(--cb-well)]/35 p-3.5"
+      className="mt-5 w-full max-w-none rounded-[16px] border border-[var(--cb-line)] bg-[var(--cb-well)]/35 p-3.5 sm:p-4"
       aria-label="Calendrier de sélection de date"
     >
       <div className="mb-3 flex items-center justify-between gap-3">
@@ -85,7 +85,7 @@ export function Calendar({
         </button>
       </div>
 
-      <div className="grid grid-cols-7 gap-y-1" role="grid" aria-label={monthLabel}>
+      <div className="grid w-full grid-cols-7 gap-x-1 gap-y-1 sm:gap-x-2" role="grid" aria-label={monthLabel}>
         {["lun.", "mar.", "mer.", "jeu.", "ven.", "sam.", "dim."].map((day) => (
           <span
             key={day}
@@ -117,7 +117,7 @@ export function Calendar({
               })}
               aria-pressed={selected}
               aria-current={isToday ? "date" : undefined}
-              className={`relative mx-auto grid size-9 place-items-center rounded-[10px] text-[13px] font-medium tabular-nums transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1a7a58] disabled:pointer-events-none disabled:opacity-20 ${
+              className={`relative mx-auto grid aspect-square w-full max-w-12 place-items-center rounded-[10px] text-[13px] font-medium tabular-nums transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1a7a58] disabled:pointer-events-none disabled:opacity-20 ${
                 selected
                   ? "bg-[#0f4a36] text-white shadow-[0_3px_8px_rgba(15,74,54,.22)] hover:bg-[#0b3a2a]"
                   : outside
@@ -129,21 +129,6 @@ export function Calendar({
             </button>
           );
         })}
-      </div>
-
-      <div className="mt-3 flex items-center justify-between border-t border-[var(--cb-line)] pt-3">
-        <span className="text-[11px] text-[var(--cb-faint)]">Sélectionne le dernier paiement</span>
-        <button
-          type="button"
-          onClick={() => {
-            onChange(today);
-            setVisibleMonth(monthStart(new Date()));
-          }}
-          disabled={today < minDate || today > maxDate}
-          className="rounded-full px-2.5 py-1 text-[11px] font-semibold text-[#1a7a58] transition-colors hover:bg-[#1a7a58]/10 disabled:opacity-40"
-        >
-          Aujourd’hui
-        </button>
       </div>
     </div>
   );
