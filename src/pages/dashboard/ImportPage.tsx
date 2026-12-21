@@ -3,6 +3,7 @@ import { AlertCircle, Check, LoaderCircle, RefreshCw } from "lucide-react";
 import { PageHeader } from "../../components/ui/PageHeader";
 import { Panel } from "../../components/ui/Panel";
 import { listTrackedSubscriptions, saveTrackedSubscription } from "../../services/subscriptionService";
+import type { TrackedSubscription } from "../../types";
 import {
   listImportedTransactions,
   saveImportedTransactions,
@@ -41,7 +42,8 @@ function normalizeMerchant(value: string) {
 
 function parseCsv(text: string): string[][] {
   const firstLine = text.split(/\r?\n/, 1)[0] ?? "";
-  const delimiter = ([";", ",", "\t"] as const).sort((a, b) => firstLine.split(b).length - firstLine.split(a).length)[0];
+  const delimiters: string[] = [";", ",", "\t"];
+  const delimiter = delimiters.sort((a, b) => firstLine.split(b).length - firstLine.split(a).length)[0] ?? ",";
   const rows: string[][] = [];
   let row: string[] = [];
   let cell = "";
