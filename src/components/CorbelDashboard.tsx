@@ -200,7 +200,7 @@ const subtotal = (o: Order) => o.lines.reduce((s, l) => s + l.qty * l.price, 0);
 const shippingOf = (o: Order) => (o.channel === "store" || subtotal(o) > 75 ? 0 : 6.5);
 const orderTotal = (o: Order) => subtotal(o) + shippingOf(o);
 const itemsOf = (o: Order) => o.lines.reduce((s, l) => s + l.qty, 0);
-const isOpen = (o: Order) => o.status === "pending" || o.status === "paid" || o.status === "packed";
+;
 
 /* ── notifications ──────────────────────────────────────────────────────── */
 function notificationIcon(type: AppNotification["alert_type"]): LucideIcon {
