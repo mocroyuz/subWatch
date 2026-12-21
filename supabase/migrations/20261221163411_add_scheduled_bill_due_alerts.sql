@@ -1,5 +1,3 @@
-drop policy if exists "Household members: owner can update membership" on public.household_members;
-
 create or replace function private.generate_bill_due_alerts()
 returns void
 language plpgsql
@@ -25,7 +23,7 @@ begin
     'bill:' || b.id::text || ':' || b.due_date::text
   from public.bills b
   where b.status = 'active'
-    and b.due_date between pg_catalog.current_date and pg_catalog.current_date + 3
+    and b.due_date between current_date and current_date + 3
   on conflict (dedupe_key) where dedupe_key is not null do nothing;
 end;
 $function$;
