@@ -1,47 +1,50 @@
-# SubWatch
+# Banana Sub
 
-Subscription management and price monitoring. This repository contains the initial frontend: marketing site, authentication screens and dashboard, all running on mock data.
+Subscription management and price monitoring.
 
 ## Stack
 
-React 19, Vite, TypeScript, Tailwind CSS 4, React Router, Lucide React.
+React 19, Vite, TypeScript, Tailwind CSS 4, React Router, Supabase and Lucide React.
 
 ## Getting started
 
 ```bash
 npm install
-npm run dev      # development server
-npm run build    # type-check and production build
+npm run dev
+npm run build
 npm run lint
 ```
 
-In demo mode any valid email and a non-empty password sign you in.
+## Environment
+
+Configure these Vite environment variables before running the app:
+
+- `VITE_SUPABASE_URL`
+- `VITE_SUPABASE_PUBLISHABLE_KEY` (or `VITE_SUPABASE_ANON_KEY`)
+
+The app uses Supabase authentication and account-scoped subscription records. Sample data in `src/data/mock.ts` is intentionally retained for visual previews and demo sections; it is not a substitute for a user's persisted subscription data.
 
 ## Structure
 
 ```
 src/
   components/
-    ui/          Button, fields, modal, panel, stat card, badges (design system)
-    layout/      AppLayout, Sidebar, SiteLayout, AuthLayout, route guards
-    landing/     Navbar, hero, dashboard preview, features, pricing, footer
-    dashboard/   Subscription table, lists, add-subscription modal
-  context/       AuthContext, SubscriptionsContext
-  services/      authService (interface + mock implementation)
-  data/          Mock data and static content
-  lib/           Formatting, validation, savings helpers
-  pages/         Landing, login, sign up, info pages, dashboard/*
+    ui/          Shared buttons, fields, modal, panels and badges
+    layout/      App shell, sidebar, public site layout and route guards
+    landing/     Marketing site sections
+    dashboard/   Reusable subscription UI and logos
+  context/       Authentication and retained demo subscription context
+  services/      Supabase-backed subscription, notification and finance services
+  data/          Sample data, legal details and static content
+  lib/           Formatting, validation, Supabase client and savings helpers
+  pages/         Public pages and authenticated dashboard pages
   types/         Shared TypeScript types
 ```
 
-## Connecting real authentication
-
-Components only depend on the `AuthService` interface in `src/services/authService.ts`. Implement it against a real backend and pass it to `<AuthProvider service={...} />`.
-
 ## Legal pages
 
-The Terms of Service (`/terms`), Privacy Policy (`/privacy`) and Help & Support (`/help`) pages read the facts they state (publisher, contact email, host, payment provider, consumer mediator) from `src/data/legal.ts`. Fill in every field marked REQUIRED there before going live: `npm run dev` logs the missing ones. Update `lastUpdated` whenever the Terms or the Privacy Policy change, and revise the Privacy Policy whenever a new provider, a new kind of data or a new browser-storage item is added.
+The Terms of Service (`/terms`), Privacy Policy (`/privacy`) and Help & Support (`/help`) read publication facts from `src/data/legal.ts`. Complete every field marked REQUIRED with accurate information before making paid plans public. Update the privacy policy when data types, providers or browser storage change.
 
 ## Design tokens
 
-Colors, radii and shadows are defined once in `src/index.css` under `@theme`.
+Colors, radii and shadows are defined in `src/index.css` under `@theme`.

@@ -2,13 +2,13 @@
  * Single source of truth for every fact that appears in the Terms of Service,
  * the Privacy Policy and the Help & Support page.
  *
- * These pages are legal documents: what they say about who runs SubWatch, how to
+ * These pages are legal documents: what they say about who runs Banana Sub, how to
  * reach us and who hosts the data must be true. Fill in every field marked
  * REQUIRED before the site goes live. Empty optional fields are simply left out
  * of the pages.
  */
 export const legal = {
-  productName: 'SubWatch',
+  productName: 'Banana Sub',
 
   /** Date of the last substantive change to the Terms and the Privacy Policy. Update it whenever either text changes. */
   lastUpdated: '21 December 2026',
