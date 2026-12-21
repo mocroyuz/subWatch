@@ -7,7 +7,6 @@
 import { useLocation, useNavigate } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
 import { CorbelAddSubscriptionModal } from "./dashboard/CorbelAddSubscriptionModal";
-import { PriceTrackerPage } from "../pages/dashboard/PriceTrackerPage";
 import { SubscriptionLogo } from "./dashboard/subscriptionLogos";
 import { features } from "./landing/Features";
 import {
@@ -3013,7 +3012,7 @@ export default function CorbelDashboard({
 
             <AnimatePresence mode="wait" initial={false}>
               <motion.div key={onPriceTrackerPath ? "price-tracker" : view} className={locked || view === "settings" ? "flex flex-col lg:flex-1" : undefined} exit={{ opacity: 0, y: -8, transition: { duration: 0.2 } }}>
-                {onPriceTrackerPath ? <PriceTrackerPage /> : view === "dashboard" && <DashboardView storeName={storeName} onGo={go} toast={toast} onAddSubscription={() => setAddOpen(true)} subscriptions={subscriptions} />}
+                {onPriceTrackerPath ? <OrdersView orders={orders} onOpen={setOpenOrder} /> : view === "dashboard" && <DashboardView storeName={storeName} onGo={go} toast={toast} onAddSubscription={() => setAddOpen(true)} subscriptions={subscriptions} />}
                 {view === "orders" && <OrdersView orders={orders} onOpen={setOpenOrder} />}
                 {view === "settings" && (
                   <SettingsView
