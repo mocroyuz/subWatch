@@ -3,11 +3,11 @@ import { Logo } from '../ui/Logo'
 
 const hashLinks = [
   { label: 'Product', href: '/#product' },
-  { label: 'Features', href: '/#features' },
   { label: 'Pricing', href: '/#pricing' },
 ]
 
 const pageLinks = [
+  { label: 'Features', to: '/features' },
   { label: 'About', to: '/about' },
   { label: 'Privacy Policy', to: '/privacy' },
   { label: 'Terms of Service', to: '/terms' },
