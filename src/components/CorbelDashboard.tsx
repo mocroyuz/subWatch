@@ -410,9 +410,13 @@ const STYLE = `
    ========================================================================= */
 function Logo({ className = "" }: { className?: string }) {
   return (
-    <svg viewBox="0 0 24 24" className={className} aria-hidden="true">
-      <path d="M4.5 3.5h15v4.2h-4.6v4.4h-4.4v4.4H6.6v4h-2.1z" fill="currentColor" />
-    </svg>
+    <img
+      src="/banana_logo.png"
+      alt=""
+      aria-hidden="true"
+      draggable={false}
+      className={`block object-cover object-center ${className}`}
+    />
   );
 }
 
@@ -3032,7 +3036,7 @@ export default function CorbelDashboard({
             transition={{ duration: 0.7, ease: EXPO }}
           >
             <button type="button" onClick={() => go("dashboard")} className="inline-flex min-w-0 items-center gap-2.5 rounded-[14px] text-left" aria-label={`${storeName}: dashboard`}>
-              <span className="grid h-10 w-10 flex-none place-items-center rounded-[13px] bg-[var(--cb-pill)] text-[var(--cb-on-pill)]"><Logo className="h-5 w-5" /></span>
+              <span className="flex h-10 w-[72px] flex-none items-center justify-center overflow-hidden rounded-[13px] bg-[var(--cb-pill)]"><Logo className="h-full w-full" /></span>
               <span className="grid min-w-0 leading-[1.2]">
                 <b className="truncate text-[17px] font-bold tracking-[-0.02em] max-md:text-[15px]">{storeName}</b>
               </span>
