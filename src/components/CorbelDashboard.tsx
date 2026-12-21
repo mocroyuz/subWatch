@@ -1155,7 +1155,23 @@ function FeaturesSection({ i }: { i: number }) {
           >
             <div className="relative h-[158px] overflow-hidden bg-[radial-gradient(ellipse_at_50%_0%,rgba(255,255,255,.13),transparent_68%),linear-gradient(145deg,#242424,#090909_72%)] sm:h-[168px]">
               <div className="pointer-events-none absolute inset-0 opacity-[.14]" style={{ backgroundImage: "linear-gradient(rgba(255,255,255,.12) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,.12) 1px, transparent 1px)", backgroundSize: "34px 34px", maskImage: "linear-gradient(to bottom, black, transparent 88%)" }} />
-              <div className="absolute inset-0 scale-[.84] grayscale transform-gpu transition-transform duration-700 group-hover:scale-[.88]"><FeatureArtwork index={index} /></div>
+              <div className="absolute inset-0">
+                <div
+                  aria-hidden="true"
+                  className="pointer-events-none absolute left-1/2 top-[48%] h-[66%] w-[78%] -translate-x-1/2 -translate-y-1/2 rounded-full blur-[48px] transition-all duration-700 group-hover:h-[76%] group-hover:w-[88%] group-hover:blur-[58px]"
+                  style={{
+                    background: [
+                      "radial-gradient(circle, rgba(91, 156, 255, .46) 0%, rgba(91, 156, 255, .18) 42%, transparent 76%)",
+                      "radial-gradient(circle, rgba(166, 112, 255, .43) 0%, rgba(166, 112, 255, .17) 44%, transparent 76%)",
+                      "radial-gradient(circle, rgba(63, 206, 173, .4) 0%, rgba(63, 206, 173, .16) 44%, transparent 76%)",
+                      "radial-gradient(circle, rgba(255, 164, 87, .42) 0%, rgba(255, 164, 87, .16) 44%, transparent 76%)",
+                    ][index],
+                  }}
+                />
+                <div className="absolute inset-0 scale-[.84] transform-gpu transition-transform duration-700 group-hover:scale-[.88]">
+                  <FeatureArtwork index={index} />
+                </div>
+              </div>
               <div className="pointer-events-none absolute inset-x-0 bottom-0 h-12 bg-gradient-to-t from-[#111111] to-transparent" />
             </div>
             <div className="relative z-10 -mt-5 flex min-h-[126px] flex-col justify-end border-t border-white/[.1] bg-[#111111]/95 px-3.5 pb-4 pt-4 backdrop-blur-xl sm:px-4">
