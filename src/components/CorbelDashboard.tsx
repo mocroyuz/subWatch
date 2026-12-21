@@ -1024,6 +1024,7 @@ const FEATURE_CARDS = [
 ];
 
 function FeaturesSection({ i }: { i: number }) {
+  const navigate = useNavigate();
   return (
     <Land i={i} className="mt-3" label="Features">
       <div className="mb-4">
@@ -1033,9 +1034,12 @@ function FeaturesSection({ i }: { i: number }) {
 
       <div className="grid grid-cols-1 gap-3 min-[560px]:grid-cols-2 lg:grid-cols-4">
         {features.slice(0, 4).map((feature, index) => (
-          <motion.article
+          <motion.button
             key={feature.title}
-            className="relative isolate flex min-h-[300px] min-w-0 cursor-pointer flex-col justify-end overflow-hidden rounded-[19px] hover:cursor-pointer bg-black shadow-[0_14px_34px_-25px_rgba(0,0,0,.8)]"
+            type="button"
+            onClick={() => navigate("/features")}
+            aria-label={`Explore ${feature.title}`}
+            className="relative isolate flex min-h-[300px] min-w-0 cursor-pointer flex-col justify-end overflow-hidden rounded-[19px] border-0 bg-black p-0 text-left shadow-[0_14px_34px_-25px_rgba(0,0,0,.8)] hover:cursor-pointer"
             initial={{ opacity: 0, y: 18 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.65, ease: EXPO, delay: 0.12 + index * 0.08 }}
@@ -1046,7 +1050,7 @@ function FeaturesSection({ i }: { i: number }) {
               <h3 className="mt-1 text-[14px] font-semibold leading-tight tracking-[-.02em] text-white">{feature.title}</h3>
               <p className="mt-1.5 text-[11px] leading-[1.5] text-white/75">{feature.description}</p>
             </div>
-          </motion.article>
+          </motion.button>
         ))}
       </div>
     </Land>
