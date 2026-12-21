@@ -13,10 +13,8 @@ import { ResetPasswordPage } from './pages/ResetPasswordPage'
 import { NotFoundPage } from './pages/NotFoundPage'
 import { AlternativesPage } from './pages/dashboard/AlternativesPage'
 import { AnalyticsPage } from './pages/dashboard/AnalyticsPage'
-import { CalendarPage } from './pages/dashboard/CalendarPage'
 import { NotificationsPage } from './pages/dashboard/NotificationsPage'
 import { SavingsPage } from './pages/dashboard/SavingsPage'
-import { SubscriptionsPage } from './pages/dashboard/SubscriptionsPage'
 import { InfoPage } from './pages/info/InfoPage'
 
 export default function App() {
@@ -46,9 +44,9 @@ export default function App() {
               <Route index element={<CorbelDashboard />} />
               <Route path="settings" element={<CorbelDashboard />} />
               <Route path="price-tracker" element={<CorbelDashboard />} />
+              <Route path="subscriptions" element={<CorbelDashboard />} />
+              <Route path="calendar" element={<CorbelDashboard />} />
               <Route element={<AppLayout />}>
-                <Route path="subscriptions" element={<SubscriptionsPage />} />
-                <Route path="calendar" element={<CalendarPage />} />
                 <Route path="alternatives" element={<AlternativesPage />} />
                 <Route path="savings" element={<SavingsPage />} />
                 <Route path="analytics" element={<AnalyticsPage />} />

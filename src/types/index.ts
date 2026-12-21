@@ -32,6 +32,8 @@ export interface TrackedSubscription {
   currency: string
   note: string
   frequency: TrackedSubscriptionCycle
+  /** ISO date (YYYY-MM-DD) of a charge, or null when the user has not set one */
+  nextRenewal?: string | null
   status: 'active' | 'paused' | 'cancelled' | 'trial'
 }
 

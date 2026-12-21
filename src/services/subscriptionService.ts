@@ -18,9 +18,10 @@ type SubscriptionRow = {
   billing_cycle: TrackedSubscriptionCycle;
   notes: string | null;
   status: TrackedSubscription["status"];
+  next_renewal: string | null;
 };
 
-const SELECT_COLUMNS = "id,user_id,service_name,amount,currency,billing_cycle,notes,status";
+const SELECT_COLUMNS = "id,user_id,service_name,amount,currency,billing_cycle,notes,status,next_renewal";
 
 function normalizeName(value: string) {
   return value.normalize("NFD").replace(/[\u0300-\u036f]/g, "").trim().toLocaleLowerCase();
@@ -35,6 +36,7 @@ function mapSubscription(row: SubscriptionRow): TrackedSubscription {
     note: row.notes ?? "",
     frequency: row.billing_cycle,
     status: row.status,
+    nextRenewal: row.next_renewal,
   };
 }
 
@@ -76,6 +78,23 @@ export async function updateTrackedSubscriptionAmount(
 
   if (error) throw error;
   if (!data) throw new Error("Le prix n'a pas pu être mis à jour.");
+  return mapSubscription(data as SubscriptionRow);
+}
+
+export async function updateTrackedSubscriptionRenewal(
+  id: string,
+  nextRenewal: string | null,
+): Promise<TrackedSubscription> {
+  const user = await getSignedInUser();
+  const { data, error } = await supabase
+    .from("subscriptions")
+    .update({ next_renewal: nextRenewal })
+    .eq("id", id)
+    .eq("user_id", user.id)
+    .select(SELECT_COLUMNS)
+    .single();
+
+  if (error) throw error;
   return mapSubscription(data as SubscriptionRow);
 }
 

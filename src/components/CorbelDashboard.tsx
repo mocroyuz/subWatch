@@ -5,6 +5,7 @@
  */
 
 import { useLocation, useNavigate } from "react-router-dom";
+import { CalendarView, SubscriptionsView } from "./SubscriptionViews";
 import { useAuth } from "../context/AuthContext";
 import { CorbelAddSubscriptionModal } from "./dashboard/CorbelAddSubscriptionModal";
 import { SubscriptionLogo } from "./dashboard/subscriptionLogos";
@@ -12,6 +13,7 @@ import { features } from "./landing/Features";
 import {
   deleteTrackedSubscription,
   listTrackedSubscriptions,
+  updateTrackedSubscriptionRenewal,
   saveTrackedSubscription,
   type NewTrackedSubscriptionInput,
 } from "../services/subscriptionService";
@@ -2610,6 +2612,11 @@ export default function CorbelDashboard({
   const location = useLocation();
   const onSettingsPath = /\/app\/settings\/?$/.test(location.pathname);
   const onPriceTrackerPath = /\/app\/price-tracker\/?$/.test(location.pathname);
+  /* Subscriptions and Calendar are tabs with their own address. */
+  const onSubscriptionsPath = /\/app\/subscriptions\/?$/.test(location.pathname);
+  const onCalendarPath = /\/app\/calendar\/?$/.test(location.pathname);
+  const activeTab: TabId = onPriceTrackerPath ? "price-tracker" : onSubscriptionsPath ? "subscriptions" : onCalendarPath ? "calendar" : "overview";
+  const openTab = (id: TabId) => navigate(id === "overview" ? "/app" : `/app/${id}`);
   const { user, logout, updateAvatar, updateProfile } = useAuth();
   const rootRef = useRef<HTMLDivElement>(null);
   const mainRef = useRef<HTMLElement>(null);
@@ -2654,7 +2661,7 @@ export default function CorbelDashboard({
   const [confirmText, setConfirmText] = useState("");
   const [hoverSub, setHoverSub] = useState<{ sub: TrackedSubscription; top: number; left: number; placement: "side" | "above" } | null>(null);
   const [editTarget, setEditTarget] = useState<TrackedSubscription | null>(null);
-  const [tab, setTab] = useState<TabId>("overview");
+  const [loadingSubs, setLoadingSubs] = useState(true);
   const sheetBtnRef = useRef<HTMLButtonElement | null>(null);
   const addBtnRef = useRef<HTMLButtonElement | null>(null);
   const closeSheet = useCallback(() => setMoreSheet(false), []);
@@ -2695,10 +2702,21 @@ export default function CorbelDashboard({
         if (!active) return;
         setSubscriptions([]);
         toast(error instanceof Error ? `Could not load subscriptions: ${error.message}` : "Could not load subscriptions.");
-      });
+      })
+      .finally(() => { if (active) setLoadingSubs(false); });
 
     return () => { active = false; };
   }, [user?.id, toast]);
+
+  const handleSetRenewal = useCallback(async (id: string, date: string | null) => {
+    try {
+      const saved = await updateTrackedSubscriptionRenewal(id, date);
+      setSubscriptions((current) => current.map((item) => item.id === id ? saved : item));
+      toast(date ? `Renewal date saved for ${saved.name}` : `Renewal date removed for ${saved.name}`);
+    } catch (error) {
+      toast(error instanceof Error ? `Could not save the date: ${error.message}` : "Could not save the date.");
+    }
+  }, [toast]);
 
   const handleSaveSubscription = useCallback(async (entry: NewTrackedSubscriptionInput) => {
     const result = await saveTrackedSubscription(entry);
@@ -2729,14 +2747,14 @@ export default function CorbelDashboard({
   const go = useCallback((v: View) => {
     setView(v);
     if (v === "settings") navigate("/app/settings");
-    else if (onSettingsPath || onPriceTrackerPath) navigate("/app");
+    else if (onSettingsPath || activeTab !== "overview") navigate("/app");
     setBell(false);
     mainRef.current?.scrollTo({ top: 0 });
     if (typeof window !== "undefined" && window.matchMedia("(max-width: 1023.98px)").matches) {
       const top = rootRef.current?.getBoundingClientRect().top ?? 0;
       if (top < 0) window.scrollBy({ top, behavior: reduce ? "auto" : "smooth" });
     }
-  }, [reduce, navigate, onSettingsPath, onPriceTrackerPath]);
+  }, [reduce, navigate, onSettingsPath, activeTab]);
 
   const toggleTheme = (btn: HTMLElement | null) => setThemeTo(theme === "dark" ? "light" : "dark", btn);
   const setThemeTo = (next: CorbelTheme, btn?: HTMLElement | null) => {
@@ -2820,7 +2838,7 @@ export default function CorbelDashboard({
   /* phones: the pages that are not on the dock live behind More */
   const inSheet = isFull(view) || view === "settings";
   const dockBtns: { id: string; label: string; icon: LucideIcon; onClick: (el: HTMLButtonElement) => void; current?: boolean; expanded?: boolean; count?: number; bell?: boolean; locked?: boolean; className?: string }[] = [
-    { id: "home", label: "Home", icon: House, onClick: () => go("dashboard"), current: view === "dashboard" && !onPriceTrackerPath },
+    { id: "home", label: "Home", icon: House, onClick: () => go("dashboard"), current: view === "dashboard" && activeTab === "overview" },
     { id: "settings", label: "Settings", icon: Settings, onClick: () => go("settings"), current: view === "settings" },
     { id: "help", label: "Help center", icon: CircleHelp, onClick: () => go("help"), current: view === "help", locked: true },
     { id: "bell", label: "Notifications", icon: Bell, onClick: () => setBell((b) => !b), expanded: bell, bell: true },
@@ -3019,8 +3037,8 @@ export default function CorbelDashboard({
               <PillTabs<TabId>
                 variant="ink"
                 label="Primary"
-                value={onPriceTrackerPath ? "price-tracker" : view === "dashboard" ? tab : null}
-                onSelect={(id) => { if (id === "price-tracker") { navigate("/app/price-tracker"); return; } setTab(id); go("dashboard"); }}
+                value={view === "dashboard" ? activeTab : null}
+                onSelect={openTab}
                 items={TABS}
               />
             </div>
@@ -3035,9 +3053,18 @@ export default function CorbelDashboard({
               </div>
             )}
 
+            {view === "dashboard" && (
+              <div className="mb-4 flex justify-center lg:hidden">
+                <PillTabs<TabId> variant="ink" label="Sections" value={activeTab} onSelect={openTab} items={TABS} />
+              </div>
+            )}
+
             <AnimatePresence mode="wait" initial={false}>
-              <motion.div key={onPriceTrackerPath ? "price-tracker" : view} className={locked || view === "settings" ? "flex flex-col lg:flex-1" : undefined} exit={{ opacity: 0, y: -8, transition: { duration: 0.2 } }}>
-                {onPriceTrackerPath ? <OrdersView orders={orders} onOpen={setOpenOrder} /> : view === "dashboard" && <DashboardView storeName={storeName} onGo={go} toast={toast} onAddSubscription={() => setAddOpen(true)} subscriptions={subscriptions} />}
+              <motion.div key={view === "dashboard" ? activeTab : view} className={locked || view === "settings" ? "flex flex-col lg:flex-1" : undefined} exit={{ opacity: 0, y: -8, transition: { duration: 0.2 } }}>
+                {onPriceTrackerPath && <OrdersView orders={orders} onOpen={setOpenOrder} />}
+                {view === "dashboard" && activeTab === "overview" && <DashboardView storeName={storeName} onGo={go} toast={toast} onAddSubscription={() => setAddOpen(true)} subscriptions={subscriptions} />}
+                {view === "dashboard" && onSubscriptionsPath && <SubscriptionsView subscriptions={subscriptions} loading={loadingSubs} onAdd={() => setAddOpen(true)} onSetRenewal={handleSetRenewal} onEdit={setEditTarget} onDelete={(sub) => { setConfirmText(""); setDeleteTarget(sub); }} />}
+                {view === "dashboard" && onCalendarPath && <CalendarView subscriptions={subscriptions} loading={loadingSubs} onAdd={() => setAddOpen(true)} onSetRenewal={handleSetRenewal} />}
                 {view === "orders" && <OrdersView orders={orders} onOpen={setOpenOrder} />}
                 {view === "settings" && (
                   <SettingsView
