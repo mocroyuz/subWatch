@@ -1108,7 +1108,6 @@ function DashboardView({ storeName, onGo, toast, onAddSubscription, subscription
         </div>
         <p className="cb-faint flex items-center gap-1.5 text-[12.5px] max-md:hidden"><Clock size={15} aria-hidden="true" />{new Date().toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric", year: "numeric" })}</p>
         <div className="flex gap-2 max-sm:w-full">
-          <button type="button" className="cb-btn max-sm:flex-1" onClick={() => onGo("orders")}><ShoppingCart size={16} aria-hidden="true" />Open orders</button>
           <button type="button" className="cb-btn cb-btn-ink max-sm:flex-1" onClick={doExport}>
             <motion.span key={String(exported)} initial={{ scale: 0.72 }} animate={{ scale: 1 }} transition={{ duration: 0.55, ease: BACK }} className="inline-flex">
               {exported ? <Check size={16} aria-hidden="true" /> : <Download size={16} aria-hidden="true" />}
