@@ -10,6 +10,7 @@ import {
 } from "motion/react";
 import { ArrowLeft, Check, Lock, Plus, Search, X } from "lucide-react";
 import { SubscriptionLogo } from "./subscriptionLogos";
+import { Calendar } from "../ui/Calendar";
 
 type IntroMode = "auto" | "always" | "never";
 
@@ -848,35 +849,21 @@ export function CorbelAddSubscriptionModal({
                         Il sert à placer les paiements dans le calendrier. Tu peux passer cette question.
                       </motion.p>
                       <motion.div variants={rise}>
-                        <label htmlFor="subwatch-last-payment" className="sr-only">Date du dernier paiement</label>
-                        <input
-                          id="subwatch-last-payment"
-                          type="date"
-                          min="2000-01-01"
-                          max={isoDay()}
+                        <Calendar
                           value={lastPayment}
-                          onChange={(event) => setLastPayment(event.target.value)}
-                          onKeyDown={(event) => {
-                            if (event.key === "Enter" && canContinue) {
-                              event.preventDefault();
-                              next();
-                            }
-                          }}
-                          aria-invalid={invalidDate ? true : undefined}
-                          className="mt-5 h-12 w-full rounded-[14px] border-2 border-transparent bg-[var(--cb-well)]/60 px-4 text-[15px] outline-none transition-colors focus:border-[#1a7a58] focus:bg-transparent"
+                          onChange={setLastPayment}
+                          minDate="2000-01-01"
+                          maxDate={isoDay()}
                         />
-                        <div className="mt-3 flex gap-2">
-                          {[{ label: "Aujourd’hui", offset: 0 }, { label: "Hier", offset: -1 }].map((day) => (
-                            <button
-                              key={day.label}
-                              type="button"
-                              aria-pressed={lastPayment === isoDay(day.offset)}
-                              onClick={() => setLastPayment(isoDay(day.offset))}
-                              className={`h-9 rounded-full border border-[var(--cb-line-2)] px-3.5 text-[13px] font-medium aria-pressed:border-[#1a7a58] aria-pressed:bg-[#1a7a58]/10 ${focusRing}`}
-                            >
-                              {day.label}
-                            </button>
-                          ))}
+                        <div className="mt-3 flex justify-center">
+                          <button
+                            type="button"
+                            aria-pressed={lastPayment === isoDay(-1)}
+                            onClick={() => setLastPayment(isoDay(-1))}
+                            className={`h-9 rounded-full border border-[var(--cb-line-2)] px-3.5 text-[13px] font-medium aria-pressed:border-[#1a7a58] aria-pressed:bg-[#1a7a58]/10 ${focusRing}`}
+                          >
+                            Hier
+                          </button>
                         </div>
                         {invalidDate && <p role="alert" className="mt-3 text-[13px] font-medium text-[var(--cb-down)]">Choisis une date passée ou celle d’aujourd’hui.</p>}
                       </motion.div>
