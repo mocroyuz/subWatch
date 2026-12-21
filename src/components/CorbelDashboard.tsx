@@ -1087,6 +1087,73 @@ function DashboardView({ storeName, onGo, toast, onAddSubscription, subscription
 }
 
 /* =========================================================================
+   Price Tracker — only real subscriptions with a recorded payment date.
+   ========================================================================= */
+function PriceTrackerView({ subscriptions, loading }: { subscriptions: TrackedSubscription[]; loading: boolean }) {
+  const now = new Date();
+  const periodStart = new Date(now);
+  periodStart.setDate(periodStart.getDate() - 30);
+  const paidSubscriptions = subscriptions
+    .filter((subscription) => {
+      if (!subscription.lastPaymentDate) return false;
+      const paidAt = new Date(subscription.lastPaymentDate);
+      return !Number.isNaN(paidAt.getTime()) && paidAt >= periodStart && paidAt <= now;
+    })
+    .sort((a, b) => new Date(b.lastPaymentDate!).getTime() - new Date(a.lastPaymentDate!).getTime());
+
+  const formatPaymentDate = (value: string) => new Intl.DateTimeFormat(undefined, {
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+  }).format(new Date(value));
+
+  return (
+    <div className="flex flex-col gap-4">
+      <section className="cb-pane flex flex-wrap items-end justify-between gap-3 rounded-[22px] px-5 py-[18px] max-sm:p-4">
+        <div className="grid gap-1">
+          <p className="cb-muted text-[12.5px] font-semibold">Payments recorded</p>
+          <p className="text-[26px] font-semibold leading-[1.1] tracking-[-0.025em]">{loading ? "—" : paidSubscriptions.length}</p>
+          <p className="cb-faint text-[12.5px]">Subscriptions paid in the last 30 days</p>
+        </div>
+        <span className="cb-muted text-[12.5px] font-medium">Previous 30 days</span>
+      </section>
+
+      <section className="cb-pane overflow-hidden rounded-[22px]" aria-label="Subscriptions paid in the previous 30 days">
+        {loading ? (
+          <div className="cb-muted px-5 py-10 text-center text-[13px]">Loading your payment history…</div>
+        ) : paidSubscriptions.length === 0 ? (
+          <div className="grid justify-items-center gap-2 px-5 py-12 text-center">
+            <div className="cb-muted grid h-11 w-11 place-items-center rounded-full bg-[var(--cb-well)]"><Clock size={19} aria-hidden="true" /></div>
+            <p className="text-[14px] font-semibold">No payments in this period</p>
+            <p className="cb-muted max-w-[360px] text-[12.5px]">Only subscriptions with a recorded last-payment date in the previous 30 days appear here. No sample data is displayed.</p>
+          </div>
+        ) : (
+          <div className="divide-y divide-[var(--cb-line)]">
+            {paidSubscriptions.map((subscription) => (
+              <article key={subscription.id} className="flex flex-wrap items-center justify-between gap-3 px-5 py-4 max-sm:px-4">
+                <div className="flex min-w-0 items-center gap-3">
+                  <div className="grid h-10 w-10 flex-none place-items-center rounded-[13px] bg-[var(--cb-well)] text-[var(--cb-text)]">
+                    <Package size={17} aria-hidden="true" />
+                  </div>
+                  <div className="min-w-0">
+                    <p className="truncate text-[13.5px] font-semibold">{subscription.name}</p>
+                    <p className="cb-muted text-[12px]">Paid on {formatPaymentDate(subscription.lastPaymentDate!)}</p>
+                  </div>
+                </div>
+                <div className="text-right">
+                  <p className="text-[14px] font-semibold tabular-nums">{new Intl.NumberFormat(undefined, { style: "currency", currency: subscription.currency }).format(subscription.amount)}</p>
+                  <p className="cb-muted text-[12px]">{subscription.frequency === "yearly" ? "Yearly" : subscription.frequency === "weekly" ? "Weekly" : "Monthly"}</p>
+                </div>
+              </article>
+            ))}
+          </div>
+        )}
+      </section>
+    </div>
+  );
+}
+
+/* =========================================================================
    Orders
    ========================================================================= */
 type OrderTab = "all" | OrderStatus;
@@ -3046,7 +3113,7 @@ export default function CorbelDashboard({
 
             <AnimatePresence mode="wait" initial={false}>
               <motion.div key={view === "dashboard" ? activeTab : view} className={locked || view === "settings" ? "flex flex-col lg:flex-1" : undefined} exit={{ opacity: 0, y: -8, transition: { duration: 0.2 } }}>
-                {onPriceTrackerPath && <OrdersView orders={orders} onOpen={setOpenOrder} />}
+                {onPriceTrackerPath && <PriceTrackerView subscriptions={subscriptions} loading={loadingSubs} />}
                 {view === "dashboard" && activeTab === "overview" && <DashboardView storeName={storeName} onGo={go} toast={toast} onAddSubscription={() => setAddOpen(true)} subscriptions={subscriptions} />}
                 {view === "dashboard" && onSubscriptionsPath && <SubscriptionsView subscriptions={subscriptions} loading={loadingSubs} onAdd={() => setAddOpen(true)} onSetRenewal={handleSetRenewal} onEdit={setEditTarget} onDelete={(sub) => { setConfirmText(""); setDeleteTarget(sub); }} />}
                 {view === "dashboard" && onCalendarPath && <CalendarView subscriptions={subscriptions} loading={loadingSubs} onAdd={() => setAddOpen(true)} onSetRenewal={handleSetRenewal} />}
