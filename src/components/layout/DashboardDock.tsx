@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Bell, ChartNoAxesCombined, CreditCard, House, LogOut, Settings } from 'lucide-react'
+import { Bell, ChartNoAxesCombined, CreditCard, LogOut, Settings } from 'lucide-react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { SubscriptionLogo } from '../dashboard/subscriptionLogos'
 import { LogoMark } from '../ui/Logo'
