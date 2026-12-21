@@ -1,6 +1,8 @@
 import { useMemo, useState, type ReactNode } from "react";
 import { ChevronLeft, ChevronRight, Pencil, Plus, Search, Trash2 } from "lucide-react";
 import { SubscriptionLogo } from "./dashboard/subscriptionLogos";
+import { Calendar } from "./ui/Calendar";
+import { CalendarDays } from "lucide-react";
 import type { TrackedSubscription } from "../types";
 
 interface ViewProps {
@@ -108,24 +110,44 @@ function Figure({ label, value, meta }: { label: string; value: ReactNode; meta:
 }
 
 function RenewalInput({ sub, onSetRenewal }: { sub: TrackedSubscription; onSetRenewal: ViewProps["onSetRenewal"] }) {
+  const [calendarOpen, setCalendarOpen] = useState(false);
   const next = nextCharge(sub);
   const shown = next ? iso(next) : sub.nextRenewal ?? "";
+  const label = shown
+    ? parseISO(shown).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" })
+    : "Choose date";
+
   return (
-    <input
-      // Re-mounts when the date changes.
-      key={shown || "none"}
-      type="date"
-      aria-label={`Next renewal date for ${sub.name}`}
-      defaultValue={shown}
-      // Saved on leaving the field: typing a year digit by digit must not save "0002".
-      onBlur={(e) => {
-        const value = e.target.value;
-        if (value === shown || (value && value < "2000-01-01")) return;
-        onSetRenewal(sub.id, value || null);
-      }}
-      onKeyDown={(e) => { if (e.key === "Enter") e.currentTarget.blur(); }}
-      className="cb-input !h-9 !w-[150px] !rounded-[12px] !px-3 text-[12.5px]"
-    />
+    <div className="relative">
+      <button
+        type="button"
+        aria-label={`Choose next renewal date for ${sub.name}`}
+        aria-expanded={calendarOpen}
+        aria-haspopup="dialog"
+        onClick={() => setCalendarOpen((open) => !open)}
+        className="cb-input inline-flex !h-9 !w-[168px] items-center justify-between gap-2 !rounded-[12px] !px-3 text-left text-[12.5px]"
+      >
+        <span className="truncate">{label}</span>
+        <CalendarDays size={14} className="shrink-0 cb-faint" aria-hidden="true" />
+      </button>
+      {calendarOpen && (
+        <div
+          role="dialog"
+          aria-label={`Next renewal date for ${sub.name}`}
+          className="absolute right-0 top-[calc(100%+8px)] z-[100] w-[min(360px,calc(100vw-40px))] rounded-[18px] bg-[var(--cb-float)] p-2 shadow-[var(--cb-shadow-pop)]"
+        >
+          <Calendar
+            value={shown}
+            onChange={(date) => {
+              onSetRenewal(sub.id, date);
+              setCalendarOpen(false);
+            }}
+            minDate="2000-01-01"
+            maxDate="2099-12-31"
+          />
+        </div>
+      )}
+    </div>
   );
 }
 
