@@ -25,10 +25,6 @@ type Guide = {
   outcome: Record<Channel, string>;
 };
 
-const APPLE_GUIDE = "https://support.apple.com/fr-fr/118428";
-const APPLE_MANAGE = "https://account.apple.com/account/manage/section/subscriptions";
-const GOOGLE_GUIDE = "https://support.google.com/googleplay/answer/7018481?hl=fr";
-const GOOGLE_MANAGE = "https://play.google.com/store/account/subscriptions";
 type GuideData = Pick<Guide, "aliases" | "steps" | "links" | "notes" | "outcome">;
 type GuideRow = {
   provider_id: string;
@@ -53,7 +49,6 @@ const COUNTRIES: { value: Country; label: string }[] = [
   { value: "CA", label: "Canada" }, { value: "US", label: "United States" },
 ];
 const normalize = (value: string) => value.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim();
-const getGuide = (name: string) => GUIDES.find((guide) => guide.aliases.some((alias) => normalize(name).includes(alias)));
 const money = (amount: number, currency: string) => new Intl.NumberFormat("fr-FR", { style: "currency", currency, maximumFractionDigits: 2 }).format(amount);
 const cycleLabel = (frequency: TrackedSubscription["frequency"]) => ({ weekly: " / week", monthly: " / month", quarterly: " / quarter", yearly: " / year", one_time: " one-time" })[frequency];
 const displayDate = (date?: string | null) => date ? new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", year: "numeric" }).format(new Date(date + "T12:00:00")) : "Not set";
