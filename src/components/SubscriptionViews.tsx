@@ -1,8 +1,8 @@
-import { useMemo, useState, type ReactNode } from "react";
-import { ChevronLeft, ChevronRight, Pencil, Plus, Search, Trash2 } from "lucide-react";
+import { useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { createPortal } from "react-dom";
+import { ChevronLeft, ChevronRight, CalendarDays, Pencil, Plus, Search, Trash2 } from "lucide-react";
 import { SubscriptionLogo } from "./dashboard/subscriptionLogos";
 import { Calendar } from "./ui/Calendar";
-import { CalendarDays } from "lucide-react";
 import type { TrackedSubscription } from "../types";
 
 interface ViewProps {
@@ -111,18 +111,79 @@ function Figure({ label, value, meta }: { label: string; value: ReactNode; meta:
 
 function RenewalInput({ sub, onSetRenewal }: { sub: TrackedSubscription; onSetRenewal: ViewProps["onSetRenewal"] }) {
   const [calendarOpen, setCalendarOpen] = useState(false);
+  const [position, setPosition] = useState<{ top: number; left: number; maxHeight: number } | null>(null);
+  const buttonRef = useRef<HTMLButtonElement>(null);
+  const popupRef = useRef<HTMLDivElement>(null);
   const next = nextCharge(sub);
   const shown = next ? iso(next) : sub.nextRenewal ?? "";
   const label = shown
     ? parseISO(shown).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" })
     : "Choose date";
+  const popupId = `renewal-calendar-${sub.id}`;
+
+  useLayoutEffect(() => {
+    if (!calendarOpen) return;
+
+    const updatePosition = () => {
+      const anchor = buttonRef.current;
+      if (!anchor) return;
+      const rect = anchor.getBoundingClientRect();
+      const width = Math.min(380, window.innerWidth - 24);
+      const estimatedHeight = 420;
+      const spaceBelow = window.innerHeight - rect.bottom - 12;
+      const spaceAbove = rect.top - 12;
+      const maxHeight = Math.max(220, window.innerHeight - 24);
+      let top: number;
+
+      if (spaceBelow >= estimatedHeight || spaceBelow >= spaceAbove) {
+        top = Math.min(rect.bottom + 8, window.innerHeight - Math.min(estimatedHeight, maxHeight) - 12);
+      } else {
+        top = Math.max(12, rect.top - Math.min(estimatedHeight, maxHeight) - 8);
+      }
+
+      const left = Math.max(12, Math.min(rect.right - width, window.innerWidth - width - 12));
+      setPosition({ top, left, maxHeight });
+    };
+
+    updatePosition();
+    window.addEventListener("resize", updatePosition);
+    document.addEventListener("scroll", updatePosition, true);
+    return () => {
+      window.removeEventListener("resize", updatePosition);
+      document.removeEventListener("scroll", updatePosition, true);
+    };
+  }, [calendarOpen]);
+
+  useLayoutEffect(() => {
+    if (!calendarOpen) return;
+    const onPointerDown = (event: PointerEvent) => {
+      const target = event.target as Node;
+      if (buttonRef.current?.contains(target) || popupRef.current?.contains(target)) return;
+      setCalendarOpen(false);
+    };
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setCalendarOpen(false);
+    };
+    document.addEventListener("pointerdown", onPointerDown);
+    document.addEventListener("keydown", onKeyDown);
+    return () => {
+      document.removeEventListener("pointerdown", onPointerDown);
+      document.removeEventListener("keydown", onKeyDown);
+    };
+  }, [calendarOpen]);
+
+  const portalTarget = typeof document !== "undefined"
+    ? document.querySelector(".cb") ?? document.body
+    : null;
 
   return (
     <div className="relative">
       <button
+        ref={buttonRef}
         type="button"
         aria-label={`Choose next renewal date for ${sub.name}`}
         aria-expanded={calendarOpen}
+        aria-controls={popupId}
         aria-haspopup="dialog"
         onClick={() => setCalendarOpen((open) => !open)}
         className="cb-input inline-flex !h-9 !w-[168px] items-center justify-between gap-2 !rounded-[12px] !px-3 text-left text-[12.5px]"
@@ -130,11 +191,18 @@ function RenewalInput({ sub, onSetRenewal }: { sub: TrackedSubscription; onSetRe
         <span className="truncate">{label}</span>
         <CalendarDays size={14} className="shrink-0 cb-faint" aria-hidden="true" />
       </button>
-      {calendarOpen && (
+      {calendarOpen && position && portalTarget && createPortal(
         <div
+          ref={popupRef}
+          id={popupId}
           role="dialog"
           aria-label={`Next renewal date for ${sub.name}`}
-          className="absolute right-0 top-[calc(100%+8px)] z-[100] w-[min(360px,calc(100vw-40px))] rounded-[18px] bg-[var(--cb-float)] p-2 shadow-[var(--cb-shadow-pop)]"
+          className="cb-float fixed z-[9999] w-[min(380px,calc(100vw-24px))] overflow-y-auto rounded-[18px] p-2"
+          style={{
+            top: position.top,
+            left: position.left,
+            maxHeight: position.maxHeight,
+          }}
         >
           <Calendar
             value={shown}
@@ -145,7 +213,8 @@ function RenewalInput({ sub, onSetRenewal }: { sub: TrackedSubscription; onSetRe
             minDate="2000-01-01"
             maxDate="2099-12-31"
           />
-        </div>
+        </div>,
+        portalTarget,
       )}
     </div>
   );
