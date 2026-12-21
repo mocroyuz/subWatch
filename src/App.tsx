@@ -1,36 +1,57 @@
+import { lazy, Suspense } from 'react'
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom'
 import { AppLayout } from './components/layout/AppLayout'
-import CorbelDashboard from './components/CorbelDashboard'
 import { GuestOnly, RequireAuth } from './components/layout/RouteGuards'
 import { SiteLayout } from './components/layout/SiteLayout'
 import { AuthProvider } from './context/AuthContext'
-import { SubscriptionsProvider } from './context/SubscriptionsContext'
 import { aboutContent } from './data/content'
-import { LandingPage } from './pages/LandingPage'
-import { FeaturesPage } from './pages/FeaturesPage'
-import { AuthPage } from './pages/AuthPage'
-import { ForgotPasswordPage } from './pages/ForgotPasswordPage'
-import { ResetPasswordPage } from './pages/ResetPasswordPage'
-import { NotFoundPage } from './pages/NotFoundPage'
-import { AlternativesPage } from './pages/dashboard/AlternativesPage'
-import { AnalyticsPage } from './pages/dashboard/AnalyticsPage'
-import { NotificationsPage } from './pages/dashboard/NotificationsPage'
-import { CancellationAssistantPage } from './pages/dashboard/CancellationAssistantPage'
-import { SavingsPage } from './pages/dashboard/SavingsPage'
-import { ImportPage } from './pages/dashboard/ImportPage'
-import { BillsPage } from './pages/dashboard/BillsPage'
-import { FamilyPage } from './pages/dashboard/FamilyPage'
-import { PriceHistoryPage } from './pages/dashboard/PriceHistoryPage'
-import { InfoPage } from './pages/info/InfoPage'
-import { HelpPage } from './pages/help/HelpPage'
-import { PrivacyPage } from './pages/legal/PrivacyPage'
-import { TermsPage } from './pages/legal/TermsPage'
+
+const CorbelDashboard = lazy(() => import('./components/CorbelDashboard'))
+
+const LandingPage = lazy(() => import('./pages/LandingPage').then((module) => ({ default: module.LandingPage })))
+const FeaturesPage = lazy(() => import('./pages/FeaturesPage').then((module) => ({ default: module.FeaturesPage })))
+const AuthPage = lazy(() => import('./pages/AuthPage').then((module) => ({ default: module.AuthPage })))
+const ForgotPasswordPage = lazy(() => import('./pages/ForgotPasswordPage').then((module) => ({ default: module.ForgotPasswordPage })))
+const ResetPasswordPage = lazy(() => import('./pages/ResetPasswordPage').then((module) => ({ default: module.ResetPasswordPage })))
+const NotFoundPage = lazy(() => import('./pages/NotFoundPage').then((module) => ({ default: module.NotFoundPage })))
+const AlternativesPage = lazy(() => import('./pages/dashboard/AlternativesPage').then((module) => ({ default: module.AlternativesPage })))
+const AnalyticsPage = lazy(() => import('./pages/dashboard/AnalyticsPage').then((module) => ({ default: module.AnalyticsPage })))
+const NotificationsPage = lazy(() => import('./pages/dashboard/NotificationsPage').then((module) => ({ default: module.NotificationsPage })))
+const CancellationAssistantPage = lazy(() => import('./pages/dashboard/CancellationAssistantPage').then((module) => ({ default: module.CancellationAssistantPage })))
+const SavingsPage = lazy(() => import('./pages/dashboard/SavingsPage').then((module) => ({ default: module.SavingsPage })))
+const ImportPage = lazy(() => import('./pages/dashboard/ImportPage').then((module) => ({ default: module.ImportPage })))
+const BillsPage = lazy(() => import('./pages/dashboard/BillsPage').then((module) => ({ default: module.BillsPage })))
+const FamilyPage = lazy(() => import('./pages/dashboard/FamilyPage').then((module) => ({ default: module.FamilyPage })))
+const PriceHistoryPage = lazy(() => import('./pages/dashboard/PriceHistoryPage').then((module) => ({ default: module.PriceHistoryPage })))
+const InfoPage = lazy(() => import('./pages/info/InfoPage').then((module) => ({ default: module.InfoPage })))
+const HelpPage = lazy(() => import('./pages/help/HelpPage').then((module) => ({ default: module.HelpPage })))
+const PrivacyPage = lazy(() => import('./pages/legal/PrivacyPage').then((module) => ({ default: module.PrivacyPage })))
+const TermsPage = lazy(() => import('./pages/legal/TermsPage').then((module) => ({ default: module.TermsPage })))
+
+function RouteLoading() {
+  return (
+    <div className="grid min-h-[45vh] place-items-center px-5 py-12" role="status" aria-live="polite">
+      <div className="flex items-center gap-3 rounded-full border border-line bg-white px-4 py-3 text-sm text-ink-2 shadow-xs">
+        <span className="size-4 animate-spin rounded-full border-2 border-[#dedede] border-t-[#171717]" aria-hidden="true" />
+        Loading page…
+      </div>
+    </div>
+  )
+}
+
+function CorbelPage() {
+  return (
+    <Suspense fallback={<RouteLoading />}>
+      <CorbelDashboard />
+    </Suspense>
+  )
+}
 
 export default function App() {
   return (
     <BrowserRouter>
       <AuthProvider>
-        <SubscriptionsProvider>
+        <Suspense fallback={<RouteLoading />}>
           <Routes>
             <Route element={<GuestOnly />}>
               <Route element={<SiteLayout />}>
@@ -58,11 +79,11 @@ export default function App() {
 
             <Route path="app" element={<RequireAuth />}>
               {/* One Corbel shell owns the Overview, Price Tracker, subscriptions and calendar tabs. */}
-              <Route index element={<CorbelDashboard />} />
-              <Route path="settings" element={<CorbelDashboard />} />
-              <Route path="price-tracker" element={<CorbelDashboard />} />
-              <Route path="subscriptions" element={<CorbelDashboard />} />
-              <Route path="calendar" element={<CorbelDashboard />} />
+              <Route index element={<CorbelPage />} />
+              <Route path="settings" element={<CorbelPage />} />
+              <Route path="price-tracker" element={<CorbelPage />} />
+              <Route path="subscriptions" element={<CorbelPage />} />
+              <Route path="calendar" element={<CorbelPage />} />
               {/* Other product pages keep their existing app layout. */}
               <Route element={<AppLayout />}>
                 <Route path="alternatives" element={<AlternativesPage />} />
@@ -81,7 +102,7 @@ export default function App() {
               <Route path="*" element={<NotFoundPage />} />
             </Route>
           </Routes>
-        </SubscriptionsProvider>
+        </Suspense>
       </AuthProvider>
     </BrowserRouter>
   )
