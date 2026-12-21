@@ -136,10 +136,19 @@ export function FamilyPage() {
         </Panel>
       ) : (
         <>
-          <div className="mb-5 grid gap-3 sm:grid-cols-3">
-            <div className="rounded-xl border border-line bg-white/70 p-4"><p className="text-xs text-ink-3">Household</p><p className="mt-1 truncate text-lg font-semibold text-ink">{household.name}</p></div>
-            <div className="rounded-xl border border-line bg-white/70 p-4"><p className="text-xs text-ink-3">Visible members</p><p className="mt-1 text-2xl font-semibold text-ink">{isOwner ? members.length : 1}</p></div>
-            <div className="rounded-xl border border-line bg-white/70 p-4"><p className="text-xs text-ink-3">Shared subscriptions</p><p className="mt-1 text-2xl font-semibold text-ink">{shares.length}</p></div>
+          <div className="mb-6 grid gap-3 sm:grid-cols-3">
+            <div className="flex min-h-[108px] flex-col justify-between rounded-[17px] border border-[#e6e6e6] bg-white px-4 py-4 shadow-[0_8px_26px_-24px_rgba(0,0,0,.4)] sm:px-5">
+              <p className="text-[11px] font-medium text-ink-3">Household</p>
+              <p className="truncate text-[18px] font-semibold tracking-[-.03em] text-ink">{household.name}</p>
+            </div>
+            <div className="flex min-h-[108px] flex-col justify-between rounded-[17px] border border-[#e6e6e6] bg-white px-4 py-4 shadow-[0_8px_26px_-24px_rgba(0,0,0,.4)] sm:px-5">
+              <p className="text-[11px] font-medium text-ink-3">Visible members</p>
+              <p className="text-[26px] font-semibold leading-tight tracking-[-.04em] tabular-nums text-ink">{isOwner ? members.length : 1}</p>
+            </div>
+            <div className="flex min-h-[108px] flex-col justify-between rounded-[17px] border border-[#e6e6e6] bg-white px-4 py-4 shadow-[0_8px_26px_-24px_rgba(0,0,0,.4)] sm:px-5">
+              <p className="text-[11px] font-medium text-ink-3">Shared subscriptions</p>
+              <p className="text-[26px] font-semibold leading-tight tracking-[-.04em] tabular-nums text-ink">{shares.length}</p>
+            </div>
           </div>
           <div className="grid items-start gap-5 xl:grid-cols-[minmax(0,1.08fr)_minmax(0,.92fr)]">
             <div className="space-y-5">
