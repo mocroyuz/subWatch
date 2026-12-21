@@ -1,4 +1,5 @@
-import { BellRing, Bot, TrendingDown, Users, type LucideIcon } from 'lucide-react'
+import { ArrowUpRight, BellRing, Bot, TrendingDown, Users, type LucideIcon } from 'lucide-react'
+import { Link } from 'react-router-dom'
 
 export interface Feature {
   icon: LucideIcon
@@ -50,6 +51,15 @@ export function Features() {
               <p className="mt-1.5 text-[11px] leading-5 text-ink-2 sm:text-xs">{feature.description}</p>
             </div>
           ))}
+        </div>
+
+        <div className="mt-8 flex justify-center">
+          <Link
+            to="/features"
+            className="inline-flex items-center gap-2 rounded-full border border-line bg-surface px-4 py-2.5 text-xs font-semibold text-ink transition-colors hover:border-line-strong hover:bg-white"
+          >
+            Explore all upcoming features <ArrowUpRight className="size-3.5" />
+          </Link>
         </div>
       </div>
     </section>
