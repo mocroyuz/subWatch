@@ -29,6 +29,29 @@ type SubscriptionRow = {
 
 const SELECT_COLUMNS = "id,user_id,service_name,amount,currency,billing_cycle,notes,status,next_renewal,last_payment_date";
 
+const SUBSCRIPTION_CACHE_TTL_MS = 20_000;
+
+type SubscriptionCache = {
+  userId: string;
+  fetchedAt: number;
+  data: TrackedSubscription[];
+};
+
+let subscriptionCache: SubscriptionCache | null = null;
+let subscriptionCacheVersion = 0;
+const subscriptionRequests = new Map<string, Promise<TrackedSubscription[]>>();
+
+/** Call after a subscription write so other pages do not reuse an old snapshot. */
+export function invalidateTrackedSubscriptionsCache(userId?: string) {
+  subscriptionCacheVersion += 1;
+  if (!userId || subscriptionCache?.userId === userId) subscriptionCache = null;
+  subscriptionRequests.clear();
+}
+
+function copySubscriptions(items: TrackedSubscription[]) {
+  return items.map((item) => ({ ...item }));
+}
+
 function normalizeName(value: string) {
   return value.normalize("NFD").replace(/[\u0300-\u036f]/g, "").trim().toLocaleLowerCase();
 }
@@ -56,14 +79,43 @@ async function getSignedInUser() {
 
 export async function listTrackedSubscriptions(): Promise<TrackedSubscription[]> {
   const user = await getSignedInUser();
-  const { data, error } = await supabase
-    .from("subscriptions")
-    .select(SELECT_COLUMNS)
-    .eq("user_id", user.id)
-    .order("created_at", { ascending: true });
+  const now = Date.now();
 
-  if (error) throw error;
-  return ((data ?? []) as SubscriptionRow[]).map(mapSubscription);
+  if (
+    subscriptionCache?.userId === user.id &&
+    now - subscriptionCache.fetchedAt < SUBSCRIPTION_CACHE_TTL_MS
+  ) {
+    return copySubscriptions(subscriptionCache.data);
+  }
+
+  const version = subscriptionCacheVersion;
+  const requestKey = `${user.id}:${version}`;
+  const existingRequest = subscriptionRequests.get(requestKey);
+  if (existingRequest) return copySubscriptions(await existingRequest);
+
+  const request = (async () => {
+    const { data, error } = await supabase
+      .from("subscriptions")
+      .select(SELECT_COLUMNS)
+      .eq("user_id", user.id)
+      .order("created_at", { ascending: true });
+
+    if (error) throw error;
+
+    const mapped = ((data ?? []) as SubscriptionRow[]).map(mapSubscription);
+    // A write may have happened while the SELECT was in flight. Never cache that stale response.
+    if (version === subscriptionCacheVersion) {
+      subscriptionCache = { userId: user.id, fetchedAt: Date.now(), data: mapped };
+    }
+    return mapped;
+  })();
+
+  subscriptionRequests.set(requestKey, request);
+  try {
+    return copySubscriptions(await request);
+  } finally {
+    if (subscriptionRequests.get(requestKey) === request) subscriptionRequests.delete(requestKey);
+  }
 }
 
 export async function updateTrackedSubscriptionAmount(
@@ -92,6 +144,7 @@ export async function updateTrackedSubscriptionAmount(
 
   if (error) throw error;
   if (!data) throw new Error("Le prix n'a pas pu être mis à jour.");
+  invalidateTrackedSubscriptionsCache(user.id);
   await recordPriceChangeNotification({
     subscriptionId: id,
     name: before.service_name,
@@ -116,6 +169,7 @@ export async function updateTrackedSubscriptionRenewal(
     .single();
 
   if (error) throw error;
+  invalidateTrackedSubscriptionsCache(user.id);
   return mapSubscription(data as SubscriptionRow);
 }
 
@@ -132,6 +186,7 @@ export async function deleteTrackedSubscription(id: string): Promise<void> {
   if (!data || data.length === 0) {
     throw new Error("L'abonnement n'a pas pu être supprimé.");
   }
+  invalidateTrackedSubscriptionsCache(user.id);
 }
 
 export async function saveTrackedSubscription(
@@ -195,6 +250,7 @@ export async function saveTrackedSubscription(
   }
 
   if (!savedRow) throw new Error("L'abonnement n'a pas pu être enregistré.");
+  invalidateTrackedSubscriptionsCache(user.id);
 
   if (existing && Number(existing.amount) !== Number(savedRow.amount)) {
     await recordPriceChangeNotification({
@@ -228,5 +284,6 @@ export async function updateTrackedSubscriptionStatus(
 
   if (error) throw error;
   if (!data) throw new Error("Le statut de l'abonnement n'a pas pu être mis à jour.");
+  invalidateTrackedSubscriptionsCache(user.id);
   return mapSubscription(data as SubscriptionRow);
 }
