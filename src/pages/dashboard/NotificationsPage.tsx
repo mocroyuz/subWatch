@@ -93,19 +93,19 @@ export function NotificationsPage() {
             {items.map((item) => {
               const Icon = alertIcon(item.alert_type)
               return (
-                <li key={item.id} className={`flex gap-3 px-4 py-4 sm:px-5 ${item.read_at ? '' : 'bg-[#f3f8f4]'}`}>
+                <li key={item.id} className={`flex gap-3 px-4 py-4 sm:px-5 ${item.read_at ? '' : 'bg-[#f5f5f5]'}`}>
                   <span className="mt-0.5 inline-flex size-9 shrink-0 items-center justify-center rounded-xl border border-line bg-white text-ink-2">
                     <Icon className="size-4" />
                   </span>
                   <div className="min-w-0 flex-1">
                     <div className="flex flex-wrap items-center gap-2">
                       <p className="text-sm font-semibold text-ink">{item.title}</p>
-                      {!item.read_at && <span className="size-1.5 rounded-full bg-[#27835c]" aria-label="Unread" />}
+                      {!item.read_at && <span className="size-1.5 rounded-full bg-[#555555]" aria-label="Unread" />}
                     </div>
                     {item.message && <p className="mt-1 text-[13px] leading-5 text-ink-2">{item.message}</p>}
                     <p className="mt-1.5 text-[11px] text-ink-3">{relativeDate(item.created_at)}</p>
                   </div>
-                  {!item.read_at && <button type="button" onClick={() => void markRead(item)} disabled={busy} className="self-center text-xs font-semibold text-[#286347] hover:underline disabled:opacity-40">Mark read</button>}
+                  {!item.read_at && <button type="button" onClick={() => void markRead(item)} disabled={busy} className="self-center text-xs font-semibold text-[#333333] hover:underline disabled:opacity-40">Mark read</button>}
                 </li>
               )
             })}

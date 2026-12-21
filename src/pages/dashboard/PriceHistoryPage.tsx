@@ -59,11 +59,11 @@ export function PriceHistoryPage() {
             const increased = delta !== null && delta > 0;
             const decreased = delta !== null && delta < 0;
             return <li key={item.id} className="flex items-center gap-3 px-4 py-4 sm:px-5">
-              <span className={"inline-grid size-9 shrink-0 place-items-center rounded-xl " + (increased ? "bg-[#fbefed] text-[#ae5140]" : decreased ? "bg-[#eaf5ee] text-[#28704b]" : "bg-[#edf2ee] text-ink-2")}>
+              <span className={"inline-grid size-9 shrink-0 place-items-center rounded-xl " + (increased ? "bg-[#f3f3f3] text-[#555555]" : decreased ? "bg-[#f1f1f1] text-[#444444]" : "bg-[#f3f3f3] text-ink-2")}>
                 {increased ? <ArrowUpRight className="size-4" /> : decreased ? <ArrowDownRight className="size-4" /> : <Clock3 className="size-4" />}
               </span>
               <div className="min-w-0 flex-1"><p className="truncate text-sm font-semibold text-ink">{item.serviceName}</p><p className="mt-0.5 text-xs text-ink-3">{new Date(item.recorded_at).toLocaleString("en-GB")} · {item.source}</p>{item.note && <p className="mt-1 text-xs text-ink-3">{item.note}</p>}</div>
-              <div className="text-right"><p className="text-sm font-semibold tabular-nums text-ink">{money(item.amount, item.currency)}</p>{delta !== null && <p className={"text-[11px] font-medium tabular-nums " + (increased ? "text-[#ae5140]" : decreased ? "text-[#28704b]" : "text-ink-3")}>{delta > 0 ? "+" : ""}{money(delta, item.currency)}</p>}</div>
+              <div className="text-right"><p className="text-sm font-semibold tabular-nums text-ink">{money(item.amount, item.currency)}</p>{delta !== null && <p className={"text-[11px] font-medium tabular-nums " + (increased ? "text-[#555555]" : decreased ? "text-[#444444]" : "text-ink-3")}>{delta > 0 ? "+" : ""}{money(delta, item.currency)}</p>}</div>
             </li>;
           })}</ul>
         )}
