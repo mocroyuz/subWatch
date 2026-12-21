@@ -5,7 +5,7 @@ export function LogoMark({ className = 'size-6' }: { className?: string }) {
     <svg viewBox="0 0 32 32" className={className} aria-hidden="true">
       <rect width="32" height="32" rx="7" fill="#1f2328" />
       <circle cx="16" cy="16" r="7" fill="none" stroke="#fff" strokeWidth="2.4" />
-      <circle cx="16" cy="16" r="2.4" fill="#4ade80" />
+      <circle cx="16" cy="16" r="2.4" fill="#ffffff" />
     </svg>
   )
 }
