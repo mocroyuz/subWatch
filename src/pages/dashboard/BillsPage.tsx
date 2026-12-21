@@ -129,10 +129,19 @@ export function BillsPage() {
     <>
       <PageHeader title="Bills & household expenses" description="Keep recurring household costs such as rent, utilities, insurance and memberships alongside your subscriptions."
         action={<button type="button" onClick={openCreate} className="inline-flex h-10 items-center gap-2 rounded-full bg-[#171717] px-4 text-sm font-semibold text-white"><Plus className="size-4" /> Add a bill</button>} />
-      <div className="mb-5 grid gap-3 sm:grid-cols-3">
-        <div className="rounded-xl border border-line bg-white/70 p-4"><p className="text-xs text-ink-3">Active bills</p><p className="mt-1 text-2xl font-semibold text-ink">{loading ? "…" : bills.filter((bill) => bill.status === "active").length}</p></div>
-        <div className="rounded-xl border border-line bg-white/70 p-4"><p className="text-xs text-ink-3">Estimated monthly total</p><p className="mt-1 text-xl font-semibold text-ink">{loading ? "…" : recurringTotals}</p></div>
-        <div className="rounded-xl border border-line bg-white/70 p-4"><p className="text-xs text-ink-3">Next due date saved</p><p className="mt-1 text-2xl font-semibold text-ink">{loading ? "…" : bills.filter((bill) => bill.status === "active" && bill.due_date).length}</p></div>
+      <div className="mb-6 grid gap-3 sm:grid-cols-3">
+        <div className="flex min-h-[112px] flex-col justify-between rounded-[17px] border border-[#e6e6e6] bg-white px-4 py-4 shadow-[0_8px_26px_-24px_rgba(0,0,0,.4)] sm:px-5">
+          <p className="text-[11px] font-medium text-ink-3">Active bills</p>
+          <p className="text-[26px] font-semibold leading-tight tracking-[-.04em] tabular-nums text-ink">{loading ? "…" : bills.filter((bill) => bill.status === "active").length}</p>
+        </div>
+        <div className="flex min-h-[112px] min-w-0 flex-col justify-between rounded-[17px] border border-[#e6e6e6] bg-white px-4 py-4 shadow-[0_8px_26px_-24px_rgba(0,0,0,.4)] sm:px-5">
+          <p className="text-[11px] font-medium text-ink-3">Estimated monthly total</p>
+          <p className="break-words text-[19px] font-semibold leading-tight tracking-[-.03em] tabular-nums text-ink">{loading ? "…" : recurringTotals}</p>
+        </div>
+        <div className="flex min-h-[112px] flex-col justify-between rounded-[17px] border border-[#e6e6e6] bg-white px-4 py-4 shadow-[0_8px_26px_-24px_rgba(0,0,0,.4)] sm:px-5">
+          <p className="text-[11px] font-medium text-ink-3">Due dates saved</p>
+          <p className="text-[26px] font-semibold leading-tight tracking-[-.04em] tabular-nums text-ink">{loading ? "…" : bills.filter((bill) => bill.status === "active" && bill.due_date).length}</p>
+        </div>
       </div>
       {error && <p role="alert" className="mb-4 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">{error}</p>}
       {formOpen && (
