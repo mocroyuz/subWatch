@@ -1,64 +1,128 @@
+import { useEffect, useMemo, useState } from 'react'
+import { Download, FileText, TrendingUp } from 'lucide-react'
 import { PageHeader } from '../../components/ui/PageHeader'
 import { Panel } from '../../components/ui/Panel'
-import { useSubscriptions } from '../../context/SubscriptionsContext'
-import { monthlySpending } from '../../data/mock'
-import { formatCurrency, toMonthly } from '../../lib/format'
+import { StatCard } from '../../components/ui/StatCard'
+import { listTrackedSubscriptions } from '../../services/subscriptionService'
+import type { TrackedSubscription } from '../../types'
+
+const monthlyFactor: Record<TrackedSubscription['frequency'], number> = {
+  weekly: 52 / 12,
+  monthly: 1,
+  quarterly: 1 / 3,
+  yearly: 1 / 12,
+  one_time: 0,
+}
+
+const formatMoney = (amount: number, currency: string) =>
+  new Intl.NumberFormat('en-GB', { style: 'currency', currency }).format(amount)
+
+function downloadCsv(subscriptions: TrackedSubscription[]) {
+  const columns = ['Service', 'Amount', 'Currency', 'Billing frequency', 'Status', 'Last payment', 'Next renewal', 'Notes']
+  const rows = subscriptions.map((sub) => [
+    sub.name,
+    String(sub.amount),
+    sub.currency,
+    sub.frequency,
+    sub.status,
+    sub.lastPaymentDate ?? '',
+    sub.nextRenewal ?? '',
+    sub.note,
+  ])
+  const escape = (value: string) => '"' + value.replace(/"/g, '""') + '"'
+  const csv = [columns, ...rows].map((row) => row.map((value) => escape(String(value))).join(',')).join('\r\n')
+  const blob = new Blob(['\uFEFF' + csv], { type: 'text/csv;charset=utf-8;' })
+  const url = URL.createObjectURL(blob)
+  const anchor = document.createElement('a')
+  anchor.href = url
+  anchor.download = 'banana-sub-subscriptions.csv'
+  document.body.appendChild(anchor)
+  anchor.click()
+  anchor.remove()
+  URL.revokeObjectURL(url)
+}
 
 export function AnalyticsPage() {
-  const { subscriptions, monthlyTotal } = useSubscriptions()
+  const [subscriptions, setSubscriptions] = useState<TrackedSubscription[]>([])
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState('')
 
-  const byCategory = Object.entries(
-    subscriptions
-      .filter((s) => s.status !== 'cancelled')
-      .reduce<Record<string, number>>((acc, s) => {
-        acc[s.category] = (acc[s.category] ?? 0) + toMonthly(s.price, s.frequency)
-        return acc
-      }, {}),
-  ).sort((a, b) => b[1] - a[1])
+  useEffect(() => {
+    let alive = true
+    listTrackedSubscriptions()
+      .then((items) => { if (alive) setSubscriptions(items) })
+      .catch((cause) => { if (alive) setError(cause instanceof Error ? cause.message : 'Unable to load your subscriptions.') })
+      .finally(() => { if (alive) setLoading(false) })
+    return () => { alive = false }
+  }, [])
 
-  const peak = Math.max(...monthlySpending.map((m) => m.amount))
+  const active = useMemo(() => subscriptions.filter((sub) => sub.status === 'active' || sub.status === 'trial'), [subscriptions])
+  const totalsByCurrency = useMemo(() => {
+    const totals = new Map<string, number>()
+    for (const sub of active) totals.set(sub.currency, (totals.get(sub.currency) ?? 0) + sub.amount * monthlyFactor[sub.frequency])
+    return [...totals.entries()].sort((a, b) => b[1] - a[1])
+  }, [active])
+  const trials = active.filter((sub) => sub.status === 'trial')
+  const upcoming = active.filter((sub) => sub.nextRenewal).sort((a, b) => (a.nextRenewal ?? '').localeCompare(b.nextRenewal ?? ''))
+  const monthlyEstimate = totalsByCurrency.map(([currency, amount]) => formatMoney(amount, currency)).join(' + ') || '—'
+
+  const report = useMemo(() => {
+    if (!active.length) return 'Add your first subscription to generate a spending report from your own data.'
+    const highest = [...active].sort((a, b) => b.amount * monthlyFactor[b.frequency] - a.amount * monthlyFactor[a.frequency])[0]
+    const trialText = trials.length ? ` You also have ${trials.length} trial subscription${trials.length === 1 ? '' : 's'} to review before they convert.` : ''
+    return `You currently track ${active.length} active subscription${active.length === 1 ? '' : 's'}. Your estimated recurring monthly spend is ${monthlyEstimate}. ${highest ? `${highest.name} is your largest monthly-equivalent subscription at ${formatMoney(highest.amount * monthlyFactor[highest.frequency], highest.currency)}.` : ''}${trialText}`
+  }, [active, monthlyEstimate, trials.length])
 
   return (
     <>
       <PageHeader
         title="Analytics"
-        description="Understand where your subscription spending goes and how it changes over time."
+        description="A clear view of your recurring costs, calculated from your saved subscriptions."
       />
-
-      <div className="grid gap-6 lg:grid-cols-2">
-        <Panel title="Spending by category" description="Monthly equivalent">
-          <ul className="space-y-4">
-            {byCategory.map(([category, amount]) => (
-              <li key={category}>
-                <div className="mb-1.5 flex items-baseline justify-between text-[13px]">
-                  <span className="text-ink">{category}</span>
-                  <span className="tabular-nums text-ink-2">
-                    {formatCurrency(amount)} · {Math.round((amount / monthlyTotal) * 100)}%
-                  </span>
-                </div>
-                <div className="h-1.5 rounded-full bg-sunken">
-                  <div className="h-full rounded-full bg-ink" style={{ width: `${(amount / monthlyTotal) * 100}%` }} />
-                </div>
-              </li>
-            ))}
-          </ul>
+      <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
+        <p className="text-xs text-ink-3">Based on your account data · no sample figures</p>
+        <button type="button" onClick={() => downloadCsv(subscriptions)} disabled={!subscriptions.length}
+          className="inline-flex h-10 items-center gap-2 rounded-full bg-[#203c30] px-4 text-sm font-semibold text-white transition hover:bg-[#2c5140] disabled:cursor-not-allowed disabled:opacity-40">
+          <Download className="size-4" /> Export CSV
+        </button>
+      </div>
+      {error && <p role="alert" className="mb-4 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">{error}</p>}
+      <div className="grid gap-3 sm:grid-cols-3">
+        <StatCard label="Active subscriptions" value={loading ? '…' : String(active.length)} />
+        <StatCard label="Monthly estimate" value={loading ? '…' : monthlyEstimate} />
+        <StatCard label="Free trials" value={loading ? '…' : String(trials.length)} />
+      </div>
+      <div className="mt-6 grid gap-6 lg:grid-cols-2">
+        <Panel title="Spending by subscription" description="Monthly equivalent, grouped by currency">
+          {loading ? <p className="text-sm text-ink-3">Loading your subscriptions…</p> : active.length === 0 ? (
+            <p className="text-sm text-ink-3">No active subscriptions yet. Your report will appear here when you add one.</p>
+          ) : (
+            <ul className="space-y-4">
+              {active.map((sub) => {
+                const amount = sub.amount * monthlyFactor[sub.frequency]
+                const currencyTotal = totalsByCurrency.find(([currency]) => currency === sub.currency)?.[1] ?? amount
+                const share = currencyTotal > 0 ? amount / currencyTotal * 100 : 0
+                return <li key={sub.id}>
+                  <div className="mb-1.5 flex items-baseline justify-between gap-3 text-[13px]">
+                    <span className="truncate text-ink">{sub.name}</span>
+                    <span className="shrink-0 tabular-nums text-ink-2">{formatMoney(amount, sub.currency)}</span>
+                  </div>
+                  <div className="h-1.5 overflow-hidden rounded-full bg-sunken">
+                    <div className="h-full rounded-full bg-ink" style={{ width: `${share}%` }} />
+                  </div>
+                </li>
+              })}
+            </ul>
+          )}
         </Panel>
-
-        <Panel title="Monthly spending" description="Last 6 months">
-          <div className="flex h-44 items-end gap-3" role="img" aria-label="Bar chart of monthly subscription spending">
-            {monthlySpending.map((month) => (
-              <div key={month.label} className="flex h-full flex-1 flex-col justify-end text-center">
-                <span className="mb-1 text-[11px] tabular-nums text-ink-3">{Math.round(month.amount)}</span>
-                <div className="rounded-t-sm bg-ink" style={{ height: `${(month.amount / peak) * 80}%` }} />
-              </div>
-            ))}
+        <Panel title="Your subscription report" description="A summary generated from the information you entered">
+          <div className="flex items-start gap-3">
+            <span className="inline-flex size-9 shrink-0 items-center justify-center rounded-xl bg-[#e6f0e9] text-[#203c30]"><FileText className="size-4" /></span>
+            <p className="text-sm leading-6 text-ink-2">{loading ? 'Preparing your report…' : report}</p>
           </div>
-          <div className="mt-2 flex gap-3 border-t border-line pt-2">
-            {monthlySpending.map((month) => (
-              <span key={month.label} className="flex-1 text-center text-xs text-ink-3">
-                {month.label}
-              </span>
-            ))}
+          <div className="mt-5 border-t border-line pt-4">
+            <div className="mb-2 flex items-center gap-2 text-xs font-semibold uppercase tracking-wide text-ink-3"><TrendingUp className="size-3.5" /> Next renewals entered</div>
+            {upcoming.length ? <ul className="space-y-2">{upcoming.slice(0, 5).map((sub) => <li key={sub.id} className="flex justify-between gap-3 text-sm"><span className="truncate text-ink">{sub.name}</span><span className="shrink-0 text-ink-3">{sub.nextRenewal}</span></li>)}</ul> : <p className="text-sm text-ink-3">No renewal dates recorded yet.</p>}
           </div>
         </Panel>
       </div>
