@@ -709,24 +709,6 @@ function MiniRing({ share, delay }: { share: number; delay: number }) {
   );
 }
 
-function Equaliser({ values, delay }: { values: number[]; delay: number }) {
-  return (
-    <span className="flex h-[42px] items-stretch gap-[3px]">
-      {values.map((v, i) => (
-        <span key={i} className="cb-well relative w-[5px] overflow-hidden rounded-[3px]">
-          <motion.span
-            className="absolute inset-0 rounded-[3px]"
-            style={{ background: i === values.length - 1 ? "var(--cb-primary)" : "var(--cb-c2)" }}
-            initial={{ y: "100%" }}
-            animate={{ y: `${fillY(v, 1)}%` }}
-            transition={{ duration: 0.9, ease: EXPO, delay: delay + i * 0.04 }}
-          />
-        </span>
-      ))}
-    </span>
-  );
-}
-
 /* ── Spending forecast: what the active subscriptions add up to over the next 12 months ─ */
 const MONTHLY_FACTOR: Record<TrackedSubscription["frequency"], number | null> = {
   weekly: 52 / 12, monthly: 1, quarterly: 1 / 3, yearly: 1 / 12, one_time: null,
