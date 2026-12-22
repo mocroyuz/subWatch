@@ -343,18 +343,47 @@ const GROUPS: { id: Group; title: string }[] = [
   { id: "ending", title: "Ending" }, { id: "running", title: "Running" }, { id: "stopped", title: "Stopped" },
 ];
 
+/** Next renewal calculated from the last payment and the selected billing cycle. */
+function nextBillingDate(sub: TrackedSubscription): Date | null {
+  if (!sub.lastPaymentDate || sub.frequency === "one_time") return null;
+  const lastPayment = parseISO(sub.lastPaymentDate);
+  if (sub.frequency === "weekly") {
+    return new Date(lastPayment.getFullYear(), lastPayment.getMonth(), lastPayment.getDate() + 7);
+  }
+  return addMonths(lastPayment, STEP_MONTHS[sub.frequency]);
+}
+
 function lifecycle(sub: TrackedSubscription, today: Date) {
   const first = sub.startDate || sub.lastPaymentDate;
   if (!first) return null;
+
   const start = parseISO(first);
-  const end = sub.endDate ? parseISO(sub.endDate) : null;
-  const halted = !end && !isBilled(sub);
-  const group: Group = halted || (end && end < today) ? "stopped" : end ? "ending" : "running";
-  const known = halted ? parseISO(sub.lastPaymentDate ?? first) : null;
-  const until = known ?? end ?? today;
+  // An explicitly entered end date always wins. Otherwise, show the end of the
+  // period that was actually paid for, calculated from the most recent payment.
+  const explicitEnd = sub.endDate ? parseISO(sub.endDate) : null;
+  const calculatedEnd = explicitEnd ? null : nextBillingDate(sub);
+  const end = explicitEnd ?? calculatedEnd;
+  const halted = !isBilled(sub);
+  const group: Group = end
+    ? end < today ? "stopped" : (explicitEnd || halted) ? "ending" : "running"
+    : halted ? "stopped" : "running";
+  const known = !end && halted ? parseISO(sub.lastPaymentDate ?? first) : null;
+  const until = known ?? (halted || explicitEnd ? end : today) ?? today;
   const length = start > today ? "Not started" : until > start ? duration(start, until) : "Unknown";
-  const qualifier = halted || (!sub.startDate && !end) ? "at least" : end ? "in total" : "so far";
-  return { sub, start, end, known, group, length, qualifier, exactStart: Boolean(sub.startDate) };
+  const qualifier = halted || explicitEnd || (!sub.startDate && !end) ? "at least" : end ? "paid period" : "so far";
+
+  return {
+    sub,
+    start,
+    end,
+    known,
+    group,
+    length,
+    qualifier,
+    exactStart: Boolean(sub.startDate),
+    explicitEnd: Boolean(explicitEnd),
+    calculatedEnd: Boolean(calculatedEnd),
+  };
 }
 type Item = NonNullable<ReturnType<typeof lifecycle>>;
 
@@ -451,10 +480,15 @@ export function CalendarView({ subscriptions, loading, onAdd, onEdit }: ViewProp
   const renderRow = (item: Item) => {
     const { sub, start, end, group, length, qualifier, exactStart } = item;
     const open = openId === sub.id;
-    const next = isBilled(sub) && group !== "stopped" ? nextCharge(sub) : null;
-    const left = end && group === "ending" ? daysBetween(today, end) : null;
+    const upcomingCharge = isBilled(sub) && group !== "stopped" ? nextCharge(sub) : null;
+    const next = upcomingCharge && (!end || upcomingCharge <= end) ? upcomingCharge : null;
+    const left = end && end >= today ? daysBetween(today, end) : null;
     const endText = end
-      ? (end < today ? "Ended " : "Ends ") + shortDate(end)
+      ? item.explicitEnd
+        ? (end < today ? "Ended " : "Ends ") + shortDate(end)
+        : !isBilled(sub)
+          ? (end < today ? "Access ended " : "Access until ") + shortDate(end)
+          : (end < today ? "Paid through " : "Renews on ") + shortDate(end)
       : group === "stopped" ? sub.status[0]!.toUpperCase() + sub.status.slice(1) + ", no end date" : "No end date";
     return (
       <li key={sub.id} className={"border-t " + HAIR}>
@@ -511,7 +545,7 @@ export function CalendarView({ subscriptions, loading, onAdd, onEdit }: ViewProp
     <div className="mx-auto flex w-full max-w-[1080px] min-w-0 flex-col gap-4">
       <Heading title="Calendar" onAdd={onAdd} />
       <p className="subscription-muted text-[13.5px]">
-        {loading ? "Loading…" : running + " running with no end date, " + ending.length + " ending."}
+        {loading ? "Loading…" : running + " running, " + ending.length + " ending."}
         {nextEnd && " " + nextEnd.sub.name + " ends first, on " + shortDate(nextEnd.end! ) + "."}
       </p>
 
