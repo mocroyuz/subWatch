@@ -1,4 +1,5 @@
 import { legal } from '../../data/legal'
+import { PAYMENTS_ENABLED } from '../../lib/pro'
 import {
   ContactEmail,
   LegalDocument,
@@ -53,8 +54,8 @@ const sections: LegalSectionDef[] = [
             do not access your emails, contacts or files.
           </li>
           <li>
-            <strong className="font-medium text-ink">Profile photo (optional).</strong> Do not upload a photo you would not
-            want others to see.
+            <strong className="font-medium text-ink">Profile photo (optional).</strong> Photos are stored in a private
+            storage bucket and displayed through a signed link that expires after 24 hours.
           </li>
           <li>
             <strong className="font-medium text-ink">Subscription data you enter.</strong> For each subscription: the
@@ -66,11 +67,13 @@ const sections: LegalSectionDef[] = [
             <strong className="font-medium text-ink">Alerts.</strong> Reminders and price-change notices generated from
             your subscriptions, with their read status.
           </li>
-          <li>
-            <strong className="font-medium text-ink">Billing data (paid plans).</strong> Payments are handled by{' '}
-            {legal.paymentProvider}. We receive your plan, its status and invoice references. We never see or store your
-            full card number.
-          </li>
+          {PAYMENTS_ENABLED && (
+            <li>
+              <strong className="font-medium text-ink">Billing data (paid plans).</strong> Payments are handled by{' '}
+              {legal.paymentProvider}. We receive your plan, its status and invoice references. We never see or store your
+              full card number.
+            </li>
+          )}
           <li>
             <strong className="font-medium text-ink">Optional tools.</strong> Imported bank statement lines, cancellation
             records, visit counts per service (only if you record them or send them from our extension), the names and
@@ -115,11 +118,11 @@ const sections: LegalSectionDef[] = [
               'Name, email address',
               'Performance of our contract with you (6(1)(b))',
             ],
-            [
+            ...(PAYMENTS_ENABLED ? [[
               'Manage paid plans and payments',
               'Billing data',
               'Contract (6(1)(b)); legal obligation for accounting records (6(1)(c))',
-            ],
+            ]] : []),
             
             [
               'Keep the service secure, prevent abuse and fix errors',
@@ -160,10 +163,12 @@ const sections: LegalSectionDef[] = [
           <li>
             <strong className="font-medium text-ink">Google</strong>: sign-in, if you use “Continue with Google”.
           </li>
-          <li>
-            <strong className="font-medium text-ink">{legal.paymentProvider}</strong>: payment processing for paid
-            plans.
-          </li>
+          {PAYMENTS_ENABLED && (
+            <li>
+              <strong className="font-medium text-ink">{legal.paymentProvider}</strong>: payment processing for paid
+              plans.
+            </li>
+          )}
           
         </LegalList>
         <p>
@@ -177,10 +182,10 @@ const sections: LegalSectionDef[] = [
     title: 'Transfers outside the EEA',
     body: (
       <p>
-        Some of our providers, such as Google and {legal.paymentProvider}, may process data outside the European Economic
-        Area. Where that happens, the transfer relies on an adequacy decision of the European Commission (for example
-        the EU–US Data Privacy Framework) or on the Commission’s Standard Contractual Clauses. Our database is stored in
-        the region selected for our Supabase project.
+        Our website is hosted by Render in the United States, and Google may process sign-in data outside the European
+        Economic Area. Where an international transfer takes place, it must rely on an applicable adequacy decision or
+        appropriate safeguards such as the European Commission’s Standard Contractual Clauses. Our Supabase project
+        stores its database in the Paris (eu-west-3) region. {PAYMENTS_ENABLED ? `The payment provider ${legal.paymentProvider} may also process billing data outside the EEA.` : ''}
       </p>
     ),
   },
