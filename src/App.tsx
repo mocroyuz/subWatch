@@ -10,6 +10,7 @@ import { aboutContent } from './data/content'
 const CorbelDashboard = lazy(() => import('./components/CorbelDashboard'))
 
 const LandingPage = lazy(() => import('./pages/LandingPage').then((module) => ({ default: module.LandingPage })))
+const PricingPage = lazy(() => import('./pages/PricingPage').then((module) => ({ default: module.PricingPage })))
 const FeaturesPage = lazy(() => import('./pages/FeaturesPage').then((module) => ({ default: module.FeaturesPage })))
 const AuthPage = lazy(() => import('./pages/AuthPage').then((module) => ({ default: module.AuthPage })))
 const ForgotPasswordPage = lazy(() => import('./pages/ForgotPasswordPage').then((module) => ({ default: module.ForgotPasswordPage })))
@@ -160,6 +161,9 @@ export default function App() {
 
             {/* Public pages stay reachable when signed in: users must always be able to read the legal texts. */}
             <Route element={<SiteLayout />}>
+              <Route element={<RequireAuth />}>
+                <Route path="pricing" element={<PricingPage />} />
+              </Route>
               <Route path="features" element={<FeaturesPage />} />
               <Route path="about" element={<InfoPage {...aboutContent} />} />
               <Route path="terms" element={<TermsPage />} />
