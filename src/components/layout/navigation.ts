@@ -11,7 +11,6 @@ import {
   PiggyBank,
   Repeat,
   Settings,
-  Database,
   Gauge,
   HandCoins,
   RefreshCw,
@@ -68,7 +67,6 @@ export const navSections: NavSection[] = [
     items: [
       { label: 'Notifications', to: '/app/notifications', icon: Bell },
       { label: 'Settings', to: '/app/settings', icon: Settings },
-      { label: 'Your data', to: '/app/data-privacy', icon: Database },
     ],
   },
 ]
