@@ -57,16 +57,31 @@ export function PricingPage() {
     }
   }
 
-  const visiblePlans = useMemo(() => plans.filter((plan) => plan.id === "free" || plan.id === "pro"), []);
-  const vitraPlans: VitraPlan[] = visiblePlans.map((plan) => ({
-    id: plan.id,
-    name: plan.name,
-    monthly: plan.price,
-    // No annual discount is configured in SubWatch's current pricing data.
-    yearly: plan.price,
-    features: plan.features,
-    popular: Boolean(plan.highlighted),
-  }));
+  const visiblePlans = useMemo(() => plans.filter((plan) => plan.id === "pro" || plan.id === "premium"), []);
+  const vitraPlans: VitraPlan[] = [
+    ...visiblePlans.map((plan) => ({
+      id: plan.id,
+      name: plan.name,
+      monthly: plan.price,
+      // No annual discount is configured in SubWatch's current pricing data.
+      yearly: plan.price,
+      features: plan.features,
+      popular: Boolean(plan.highlighted),
+    })),
+    {
+      id: "custom",
+      name: "Custom",
+      monthly: 6.99,
+      yearly: 6.99,
+      startingAt: true,
+      features: [
+        "A plan tailored to your needs",
+        "Choose the features you need",
+        "Flexible configuration",
+        "Personalised pricing",
+      ],
+    },
+  ];
 
   return (
     <main className="min-h-screen overflow-hidden bg-[#060606] text-white">
