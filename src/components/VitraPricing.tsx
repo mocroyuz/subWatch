@@ -1,5 +1,4 @@
-import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent } from "react";
-import { motion, useMotionValue, useReducedMotion, useSpring } from "motion/react";
+import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState, type CSSProperties } from "react";
 import { ArrowRight, Check } from "lucide-react";
 
 export type VitraPlan = {
@@ -55,39 +54,18 @@ type CardProps = {
   selected: boolean;
   currency: string;
   ctaLabel: string;
-  reduce: boolean;
   filter?: string;
   disabled: boolean;
   onSelect: (plan: VitraPlan) => void;
 };
 
-function PlanCard({ plan, index, live, selected, currency, ctaLabel, reduce, filter, disabled, onSelect }: CardProps) {
-  const rx = useSpring(0, { stiffness: 140, damping: 20 });
-  const ry = useSpring(0, { stiffness: 140, damping: 20 });
+function PlanCard({ plan, index, live, selected, currency, ctaLabel, filter, disabled, onSelect }: CardProps) {
   const price = `${currency}${plan.monthly.toFixed(2)} per month`;
 
-  const move = (e: ReactPointerEvent<HTMLElement>) => {
-    if (e.pointerType !== "mouse" || reduce) return;
-    const r = e.currentTarget.getBoundingClientRect();
-    const x = e.clientX - r.left;
-    const y = e.clientY - r.top;
-    ry.set((x / r.width - 0.5) * 5);
-    rx.set((0.5 - y / r.height) * 4);
-    e.currentTarget.style.setProperty("--x", `${x}px`);
-    e.currentTarget.style.setProperty("--y", `${y}px`);
-  };
-
-  const leave = () => {
-    rx.set(0);
-    ry.set(0);
-  };
-
   return (
-    <article className={`vt-slot${plan.popular ? " is-popular" : ""}${selected ? " is-selected" : ""}`} onPointerMove={move} onPointerLeave={leave}>
+    <article className={`vt-slot${plan.popular ? " is-popular" : ""}${selected ? " is-selected" : ""}`}>
       <div className="vt-lift" style={delay(0.15 + index * 0.12)}>
-        <motion.div className="vt-card" style={{ rotateX: rx, rotateY: ry, transformPerspective: 1100, backdropFilter: filter }}>
-          <div className="vt-rim" aria-hidden="true"><i /></div>
-          <div className="vt-glare" aria-hidden="true" />
+        <div className="vt-card" style={{ backdropFilter: filter }}>
 
           <header className="vt-head">
             <div className="vt-top">
@@ -116,21 +94,18 @@ function PlanCard({ plan, index, live, selected, currency, ctaLabel, reduce, fil
             {!disabled && <ArrowRight size={15} aria-hidden="true" />}
             <span className="vt-sr"> ({plan.name})</span>
           </button>
-        </motion.div>
+        </div>
       </div>
     </article>
   );
 }
 
 export default function VitraPricing({ plans, image, currency = "€", ctaLabel = "Get Started", onSelect, className = "", water = true, disabled = false }: Props) {
-  const reduce = useReducedMotion() ?? false;
   const [live, setLive] = useState(false);
   const [selected, setSelected] = useState(plans.find((p) => p.popular)?.id ?? plans[0]?.id ?? "");
   const [message, setMessage] = useState("");
   const grid = useRef<HTMLDivElement>(null);
   const filterId = "vt-water-" + useId().replace(/[^a-zA-Z0-9]/g, "");
-  const x = useSpring(useMotionValue(0), { stiffness: 40, damping: 18 });
-  const y = useSpring(useMotionValue(0), { stiffness: 40, damping: 18 });
 
   // Sur mobile, centre la carte populaire au chargement.
   useLayoutEffect(() => {
@@ -141,16 +116,10 @@ export default function VitraPricing({ plans, image, currency = "€", ctaLabel 
   }, [plans.length]);
 
   useEffect(() => {
-    const timeout = window.setTimeout(() => setLive(true), reduce ? 0 : 500);
+    const timeout = window.setTimeout(() => setLive(true), 350);
     return () => window.clearTimeout(timeout);
   }, [reduce]);
 
-  const lean = (e: ReactPointerEvent<HTMLElement>) => {
-    if (e.pointerType !== "mouse" || reduce) return;
-    const r = e.currentTarget.getBoundingClientRect();
-    x.set(((e.clientX - r.left) / r.width - 0.5) * -30);
-    y.set(((e.clientY - r.top) / r.height - 0.5) * -18);
-  };
 
   const choose = useCallback((plan: VitraPlan) => {
     setSelected(plan.id);
@@ -159,9 +128,9 @@ export default function VitraPricing({ plans, image, currency = "€", ctaLabel 
   }, [onSelect]);
 
   return (
-    <section className={`vt-stage${reduce ? " vt-still" : ""} ${className}`} aria-label="Pricing" onPointerMove={lean}>
+    <section className={`vt-stage ${className}`} aria-label="Pricing">
       <style>{css}</style>
-      <motion.img className="vt-photo" src={image} alt="" aria-hidden="true" draggable={false} style={{ x, y }} />
+      <img className="vt-photo" src={image} alt="" aria-hidden="true" draggable={false} />
       <div className="vt-shade" aria-hidden="true" />
       {water && (
         <svg width="0" height="0" style={{ position: "absolute" }} aria-hidden="true">
@@ -175,7 +144,7 @@ export default function VitraPricing({ plans, image, currency = "€", ctaLabel 
       )}
       <div ref={grid} className="vt-grid">
         {plans.map((plan, i) => (
-          <PlanCard key={plan.id} plan={plan} index={i} live={live} selected={selected === plan.id} currency={currency} ctaLabel={ctaLabel} reduce={reduce} filter={water ? `url(#${filterId}) brightness(1.04)` : undefined} disabled={disabled} onSelect={choose} />
+          <PlanCard key={plan.id} plan={plan} index={i} live={live} selected={selected === plan.id} currency={currency} ctaLabel={ctaLabel} filter={water ? `url(#${filterId}) brightness(1.04)` : undefined} disabled={disabled} onSelect={choose} />
         ))}
       </div>
       <p className="vt-sr" aria-live="polite">{message}</p>
@@ -193,21 +162,9 @@ const css = `
 .vt-grid{position:relative;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px;max-width:1080px;margin:0 auto}
 .vt-slot{position:relative;display:flex;min-width:0}
 .vt-slot.is-popular{margin-block:-14px;z-index:1}
-.vt-lift{display:flex;flex:1;transition:scale .7s var(--ease),translate .7s var(--ease);animation:vt-in 1.1s var(--ease) var(--vt-d) backwards}
-.vt-slot:hover{z-index:2}
-.vt-card:after{content:'';position:absolute;inset:0;pointer-events:none;background:#000;opacity:0;transition:opacity .5s var(--ease)}
-@media(hover:hover) and (min-width:721px){
-.vt-slot:hover .vt-lift{scale:1.05;translate:0 -6px}
-.vt-grid:has(.vt-slot:hover) .vt-slot:not(:hover) .vt-lift{scale:.97}
-.vt-grid:has(.vt-slot:hover) .vt-slot:not(:hover) .vt-card:after{opacity:.3}}
-.vt-card{position:relative;overflow:hidden;flex:1;display:flex;flex-direction:column;padding:30px 28px 14px;border-radius:26px;border:1px solid rgba(255,255,255,.16);background:linear-gradient(160deg,rgba(255,255,255,.13),rgba(255,255,255,.03) 45%,rgba(255,255,255,.07)),rgba(10,12,16,.5);backdrop-filter:blur(14px) saturate(150%);box-shadow:inset 0 1px 0 rgba(255,255,255,.3),0 30px 70px -30px #000;transition:border-color .4s,box-shadow .4s}
-.vt-slot:hover .vt-card{border-color:rgba(255,255,255,.34);box-shadow:inset 0 1px 0 rgba(255,255,255,.45),0 44px 80px -30px #000}
+.vt-lift{display:flex;flex:1;animation:vt-in .85s cubic-bezier(.22,.61,.36,1) var(--vt-d) both}
+.vt-card{position:relative;overflow:hidden;flex:1;display:flex;flex-direction:column;padding:30px 28px 14px;border-radius:26px;border:1px solid rgba(255,255,255,.16);background:linear-gradient(160deg,rgba(255,255,255,.13),rgba(255,255,255,.03) 45%,rgba(255,255,255,.07)),rgba(10,12,16,.5);backdrop-filter:blur(14px) saturate(150%);box-shadow:inset 0 1px 0 rgba(255,255,255,.3),0 30px 70px -30px #000}
 .is-popular .vt-card{padding-block:44px 28px;border-color:rgba(255,255,255,.4)}
-.vt-rim{position:absolute;inset:0;border-radius:inherit;padding:1.5px;overflow:hidden;pointer-events:none;opacity:0;transition:opacity .5s;-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0)}
-.vt-rim i{position:absolute;inset:-60%;animation:vt-spin 7s linear infinite;background:conic-gradient(transparent 0 12%,#ffbe73 18%,transparent 26% 60%,#7fd6ff 68%,transparent 76%)}
-.vt-slot:hover .vt-rim,.is-popular .vt-rim{opacity:1}
-.vt-glare{position:absolute;inset:0;pointer-events:none;opacity:0;transition:opacity .4s;background:radial-gradient(260px circle at var(--x,50%) var(--y,0),rgba(255,255,255,.15),transparent 70%)}
-@media(hover:hover){.vt-slot:hover .vt-glare{opacity:1}}
 .vt-head,.vt-feats,.vt-cta{position:relative}
 .vt-top{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px}
 .vt-name{margin:0;font-size:26px;font-weight:600;letter-spacing:-.03em;line-height:1.2}
@@ -221,21 +178,14 @@ const css = `
 .vt-odo-col>span{height:1.1em;line-height:1.1;text-align:center}
 .vt-per{margin-left:6px;font-size:13px;font-weight:400;letter-spacing:0;color:rgba(246,245,242,.6)}
 .vt-feats{list-style:none;display:grid;gap:8px;margin:18px -8px 28px;padding:0}
-.vt-feat{display:flex;align-items:center;gap:12px;padding:8px;border-radius:12px;font-size:13px;line-height:1.4;transition:background .25s,translate .3s var(--ease);animation:vt-in .8s var(--ease) var(--vt-d) backwards}
-.vt-feat:hover{background:rgba(255,255,255,.08);translate:4px 0}
-.vt-check{flex:none;display:grid;place-items:center;width:22px;height:22px;border-radius:50%;background:rgba(255,255,255,.1);transition:background .25s,color .25s,scale .25s}
-.vt-feat:hover .vt-check,.is-popular .vt-check{background:var(--cream);color:var(--ink)}
-.vt-feat:hover .vt-check{scale:1.12}
-.vt-cta{display:flex;align-items:center;justify-content:center;gap:8px;width:calc(100% + 28px);min-height:52px;margin:auto -14px 0;border:1px solid rgba(255,255,255,.24);border-radius:999px;background:rgba(0,0,0,.4);color:var(--cream);font-family:inherit;font-size:13px;font-weight:600;cursor:pointer;transition:background .3s,color .3s,scale .2s}
-.vt-cta svg{transition:translate .3s var(--ease)}
-.is-selected .vt-cta,.vt-cta:hover:not(:disabled){background:var(--cream);color:var(--ink)}
-.vt-cta:hover:not(:disabled) svg{translate:5px 0}
-.vt-cta:active:not(:disabled){scale:.97}
+.vt-feat{display:flex;align-items:center;gap:12px;padding:8px;border-radius:12px;font-size:13px;line-height:1.4;animation:vt-in .85s cubic-bezier(.22,.61,.36,1) var(--vt-d) both}
+.vt-check{flex:none;display:grid;place-items:center;width:22px;height:22px;border-radius:50%;background:rgba(255,255,255,.1)}
+.is-popular .vt-check{background:var(--cream);color:var(--ink)}
+.vt-cta{display:flex;align-items:center;justify-content:center;gap:8px;width:calc(100% + 28px);min-height:52px;margin:auto -14px 0;border:1px solid rgba(255,255,255,.24);border-radius:999px;background:rgba(0,0,0,.4);color:var(--cream);font-family:inherit;font-size:13px;font-weight:600;cursor:pointer}
+.is-selected .vt-cta{background:var(--cream);color:var(--ink)}
 .vt-cta:focus-visible{outline:2px solid var(--cream);outline-offset:3px}
 .vt-cta:disabled{cursor:not-allowed;opacity:.7}
 @keyframes vt-in{from{opacity:0;transform:translateY(28px)}}
-@keyframes vt-spin{to{transform:rotate(1turn)}}
 @media(max-width:1000px){.vt-grid{grid-template-columns:repeat(2,minmax(0,1fr));max-width:720px}.vt-slot:last-child{grid-column:1/-1;width:min(350px,100%);justify-self:center}.vt-slot.is-popular{margin-block:0}}
 @media(max-width:720px){.vt-stage{padding-block:20px}.vt-grid{grid-template-columns:none;grid-auto-flow:column;grid-auto-columns:min(82vw,330px);gap:14px;margin-inline:-16px;padding:16px 9vw;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none}.vt-slot{scroll-snap-align:center}.vt-slot:last-child{grid-column:auto;width:auto;justify-self:stretch}}
-.vt-still *{animation:none!important;transition:none!important}
 `;
