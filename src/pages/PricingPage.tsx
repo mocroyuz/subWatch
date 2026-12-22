@@ -63,11 +63,10 @@ export function PricingPage() {
   return (
     <div className="relative isolate min-h-screen overflow-hidden bg-[#050505] text-white">
       <div aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden">
-        <div className="absolute left-1/2 top-[43%] h-[560px] w-[min(900px,110vw)] -translate-x-1/2 -translate-y-1/2 rounded-full bg-[#f5d247]/[0.075] blur-[110px]" />
         <img
           src="/banana-pricing.png"
           alt=""
-          className="absolute left-1/2 top-[43%] z-0 h-[min(72vw,650px)] w-[min(92vw,1050px)] -translate-x-1/2 -translate-y-1/2 object-contain opacity-[0.2] blur-[1px]"
+          className="absolute left-1/2 top-[43%] z-0 h-[min(88vw,780px)] w-[min(112vw,1250px)] -translate-x-1/2 -translate-y-1/2 object-contain opacity-[0.52]"
         />
       </div>
 
@@ -106,12 +105,12 @@ export function PricingPage() {
               key={plan.id}
               className={`relative flex min-w-0 flex-col overflow-hidden rounded-[26px] border p-6 shadow-[0_24px_90px_rgba(0,0,0,0.28)] backdrop-blur-2xl sm:p-8 ${
                 plan.highlighted
-                  ? "border-[#f5d247]/45 bg-[#f5d247]/[0.105]"
+                  ? "border-white/[0.18] bg-white/[0.075]"
                   : "border-white/[0.13] bg-white/[0.055]"
               }`}
             >
               {plan.highlighted && (
-                <span className="absolute right-6 top-6 rounded-full border border-[#f5d247]/30 bg-[#f5d247]/10 px-3 py-1 text-[9px] font-bold uppercase tracking-[0.16em] text-[#f5d247]">
+                <span className="absolute right-6 top-6 rounded-full border border-white/15 bg-white/10 px-3 py-1 text-[9px] font-bold uppercase tracking-[0.16em] text-[#f5d247]">
                   Recommended
                 </span>
               )}
