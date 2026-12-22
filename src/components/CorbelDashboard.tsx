@@ -2505,7 +2505,7 @@ export default function CorbelDashboard({
       return;
     }
 
-    const key = `subwatch.guided-tour.v1:${user.id}`;
+    const key = `subwatch.guided-tour.v2:${user.id}`;
     try {
       if (window.localStorage.getItem(key) === "completed") {
         setTourStep(null);
@@ -2521,7 +2521,7 @@ export default function CorbelDashboard({
 
   const completeProductTour = () => {
     if (user?.id) {
-      try { window.localStorage.setItem(`subwatch.guided-tour.v1:${user.id}`, "completed"); }
+      try { window.localStorage.setItem(`subwatch.guided-tour.v2:${user.id}`, "completed"); }
       catch { /* the guide can still be dismissed when storage is unavailable */ }
     }
     setTourStep(null);
