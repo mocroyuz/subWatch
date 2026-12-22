@@ -415,7 +415,7 @@ function Logo({ className = "" }: { className?: string }) {
       alt=""
       aria-hidden="true"
       draggable={false}
-      className={`block object-cover object-center ${className}`}
+      className={`block object-contain object-center ${className}`}
     />
   );
 }
@@ -3035,8 +3035,9 @@ export default function CorbelDashboard({
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.7, ease: EXPO }}
           >
-            <button type="button" onClick={() => go("dashboard")} className="inline-flex min-w-0 items-center gap-2.5 rounded-[14px] text-left" aria-label={`${storeName}: dashboard`}>
-              <span className="flex h-10 w-[72px] flex-none items-center justify-center overflow-hidden rounded-[13px] bg-transparent"><Logo className="h-full w-full" /></span>
+            <button type="button" onClick={() => go("dashboard")} className="inline-flex min-w-0 items-center gap-3 rounded-[14px] text-left self-center" aria-label={`${storeName}: dashboard`}>
+              <span className="text-[22px] font-extrabold leading-none tracking-[-0.045em] text-[var(--cb-text)] sm:text-[24px]">Banana</span>
+              <span className="flex h-12 w-[88px] flex-none items-center justify-center overflow-hidden bg-transparent"><Logo className="h-full w-full" /></span>
             </button>
             <div className={`relative min-w-0 justify-self-center ${view === "settings" ? "hidden" : "hidden lg:block"}`}>
               <PillTabs<TabId>
