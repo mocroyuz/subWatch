@@ -10,13 +10,13 @@ const SERVICE_ROLE_KEY =
       return "";
     }
   })();
-const STRIPE_SECRET_KEY = Deno.env.get("STRIPE_LIVE_SECRET_KEY") ?? "";
-const STRIPE_WEBHOOK_SECRET = Deno.env.get("STRIPE_LIVE_WEBHOOK_SECRET") ?? "";
+const STRIPE_TEST_SECRET_KEY = Deno.env.get("STRIPE_SECRET_KEY") ?? "";
+const STRIPE_TEST_WEBHOOK_SECRET = Deno.env.get("STRIPE_WEBHOOK_SECRET") ?? "";
 
 const PRICE_TO_PLAN: Record<string, { planKey: "pro" | "premium" | "custom"; productId: string }> = {
-  price_1Upbir2KEyk4abX8hBxiwGfm: { planKey: "pro", productId: "prod_VrKNWD7ytzdXeL" },
-  price_1Upbit2KEyk4abX8bXnrJ9eY: { planKey: "premium", productId: "prod_VrKNmsknMZ49Sz" },
-  price_1Upbiu2KEyk4abX8Z9hZ434G: { planKey: "custom", productId: "prod_VrKNy8aYKNTOZQ" },
+  price_1UpcPk2OkPSJs9IwT5NhdYSg: { planKey: "pro", productId: "prod_VrL5W9NzNTk4x1" },
+  price_1UpcPn2OkPSJs9IwgnrKPjS9: { planKey: "premium", productId: "prod_VrL5Lpi36nqGrJ" },
+  price_1UpcPo2OkPSJs9Iwd7SSGNFH: { planKey: "custom", productId: "prod_VrL5JVh0kW88tC" },
 };
 
 function json(body: unknown, status = 200) {
@@ -44,7 +44,7 @@ async function verifyStripeSignature(payload: string, signatureHeader: string) {
 
   const key = await crypto.subtle.importKey(
     "raw",
-    new TextEncoder().encode(STRIPE_WEBHOOK_SECRET),
+    new TextEncoder().encode(STRIPE_TEST_WEBHOOK_SECRET),
     { name: "HMAC", hash: "SHA-256" },
     false,
     ["sign"],
@@ -58,9 +58,9 @@ async function verifyStripeSignature(payload: string, signatureHeader: string) {
 }
 
 async function stripeGet(path: string) {
-  if (!STRIPE_SECRET_KEY) throw new Error("STRIPE_LIVE_SECRET_KEY is not configured.");
+  if (!STRIPE_TEST_SECRET_KEY) throw new Error("STRIPE_SECRET_KEY (Sandbox test key) is not configured.");
   const result = await fetch("https://api.stripe.com/v1/" + path, {
-    headers: { Authorization: "Bearer " + STRIPE_SECRET_KEY },
+    headers: { Authorization: "Bearer " + STRIPE_TEST_SECRET_KEY },
   });
   const data = await result.json().catch(() => ({}));
   if (!result.ok) throw new Error(data?.error?.message || "Unable to retrieve the latest Stripe resource.");
@@ -79,8 +79,8 @@ function subscriptionIdFromInvoice(invoice: any): string | null {
 
 Deno.serve(async (req: Request) => {
   if (req.method !== "POST") return json({ error: "Method not allowed." }, 405);
-  if (!SUPABASE_URL || !SERVICE_ROLE_KEY || !STRIPE_SECRET_KEY || !STRIPE_WEBHOOK_SECRET) {
-    return json({ error: "Production webhook secrets STRIPE_LIVE_SECRET_KEY / STRIPE_LIVE_WEBHOOK_SECRET are not configured." }, 503);
+  if (!SUPABASE_URL || !SERVICE_ROLE_KEY || !STRIPE_TEST_SECRET_KEY || !STRIPE_TEST_WEBHOOK_SECRET) {
+    return json({ error: "Sandbox webhook secrets STRIPE_SECRET_KEY / STRIPE_WEBHOOK_SECRET are not configured." }, 503);
   }
 
   const rawBody = await req.text();
@@ -104,7 +104,7 @@ Deno.serve(async (req: Request) => {
 
   try {
     const { data: alreadyProcessed, error: lookupError } = await admin
-      .from("billing_stripe_events")
+      .from("billing_test_stripe_events")
       .select("stripe_event_id")
       .eq("stripe_event_id", event.id)
       .maybeSingle();
@@ -123,7 +123,7 @@ Deno.serve(async (req: Request) => {
       fallbackUserId = object.client_reference_id ?? object.metadata?.subwatch_user_id ?? null;
     } else if (event.type === "checkout.session.expired") {
       await admin
-        .from("billing_checkout_operations")
+        .from("billing_test_checkout_operations")
         .update({ status: "expired", updated_at: new Date().toISOString() })
         .eq("stripe_checkout_session_id", object.id);
     } else if (
@@ -150,7 +150,7 @@ Deno.serve(async (req: Request) => {
         subscription?.metadata?.subwatch_user_id ??
         fallbackUserId ??
         (await admin
-          .from("billing_subscriptions")
+          .from("billing_test_subscriptions")
           .select("user_id")
           .eq("stripe_subscription_id", subscriptionId)
           .maybeSingle()).data?.user_id;
@@ -167,7 +167,7 @@ Deno.serve(async (req: Request) => {
         const periodEnd = subscription.current_period_end ?? item?.current_period_end ?? null;
 
         const { error: saveError } = await admin
-          .from("billing_subscriptions")
+          .from("billing_test_subscriptions")
           .upsert({
             user_id: userId,
             stripe_customer_id: typeof subscription.customer === "string" ? subscription.customer : subscription.customer?.id ?? null,
@@ -188,7 +188,7 @@ Deno.serve(async (req: Request) => {
 
       if (checkoutSessionId) {
         const { error: operationError } = await admin
-          .from("billing_checkout_operations")
+          .from("billing_test_checkout_operations")
           .update({ status: "completed", updated_at: new Date().toISOString() })
           .eq("stripe_checkout_session_id", checkoutSessionId);
         if (operationError) throw operationError;
@@ -196,13 +196,13 @@ Deno.serve(async (req: Request) => {
     }
 
     const { error: eventInsertError } = await admin
-      .from("billing_stripe_events")
+      .from("billing_test_stripe_events")
       .insert({ stripe_event_id: event.id, event_type: event.type });
     if (eventInsertError && eventInsertError.code !== "23505") throw eventInsertError;
 
     return json({ received: true });
   } catch (error) {
-    console.error("SubWatch webhook processing error:", error instanceof Error ? error.message : "unknown");
+    console.error("SubWatch test webhook processing error:", error instanceof Error ? error.message : "unknown");
     return json({ error: "Webhook processing failed. Stripe can retry this event." }, 500);
   }
 });
