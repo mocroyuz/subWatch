@@ -37,15 +37,13 @@ function readPendingSubscription(userId?: string): PendingSubscription | null {
 
 const delay = (ms: number) => ({ "--d": `${ms}ms` }) as CSSProperties;
 
-function getBillingErrorMessage(cause: unknown, testMode: boolean) {
+function getBillingErrorMessage(cause: unknown) {
   const message = cause instanceof Error ? cause.message : "Unable to start checkout.";
   if (/No such price/i.test(message)) {
-    return testMode
-      ? "The configured Sandbox price was not found. Check that STRIPE_SECRET_KEY belongs to the SubWatch Sandbox account and that its test Price IDs match the Sandbox products."
-      : "Stripe Live cannot find this SubWatch price with the current API key. In Supabase > Edge Function Secrets, set STRIPE_LIVE_SECRET_KEY to the LIVE API key from the SubWatch production Stripe account. Keep the Sandbox key in STRIPE_SECRET_KEY. No payment was created.";
+    return "Stripe Sandbox ne reconnaît pas ce prix. Vérifie que STRIPE_SECRET_KEY appartient bien au Sandbox SubWatch et que les prix de test sont présents.";
   }
   if (/Stripe is not configured.*STRIPE_SECRET_KEY/i.test(message)) {
-    return "Sandbox is not configured yet. Add the Sandbox API key as STRIPE_SECRET_KEY in Supabase > Edge Function Secrets. Keep your production key separate as STRIPE_LIVE_SECRET_KEY.";
+    return "Stripe Sandbox n'est pas configuré. Ajoute uniquement STRIPE_SECRET_KEY et STRIPE_WEBHOOK_SECRET dans les secrets Supabase.";
   }
   return message;
 }
@@ -76,7 +74,7 @@ export function PricingPage() {
   const { user, logout } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
-  const testMode = new URLSearchParams(location.search).get("mode") === "test";
+  const testMode = true;
   const [pending, setPending] = useState<PendingSubscription | null>(() => readPendingSubscription(user?.id));
   const [signingOut, setSigningOut] = useState(false);
   const [error, setError] = useState("");
@@ -133,7 +131,7 @@ export function PricingPage() {
       if (!data?.url) throw new Error("Stripe did not return a billing portal link.");
       window.location.assign(data.url);
     } catch (cause) {
-      setBillingMessage(getBillingErrorMessage(cause, testMode));
+      setBillingMessage(getBillingErrorMessage(cause));
       setBillingBusy(false);
     }
   }
@@ -158,7 +156,7 @@ export function PricingPage() {
       if (!data?.url) throw new Error("Stripe did not return a Checkout link.");
       window.location.assign(data.url);
     } catch (cause) {
-      setBillingMessage(getBillingErrorMessage(cause, testMode));
+      setBillingMessage(getBillingErrorMessage(cause));
       setBillingBusy(false);
     }
   }
@@ -296,14 +294,6 @@ export function PricingPage() {
           <p role="status" className="max-w-2xl rounded-xl border border-white/15 bg-white/[0.07] px-4 py-3 text-center text-xs text-white/75">
             {billingMessage}
           </p>
-        )}
-        {user && !testMode && (
-          <a
-            href="/pricing?mode=test"
-            className="rounded-full border border-amber-300/25 bg-amber-300/[0.07] px-4 py-2 text-[11px] font-medium text-amber-100/80 transition-colors hover:bg-amber-300/[0.12] hover:text-amber-50"
-          >
-            Open safe Sandbox test mode · no real payment
-          </a>
         )}
         {error && (
           <p role="alert" className="sw-shake rounded-xl border border-red-400/20 bg-red-400/10 px-4 py-3 text-sm text-red-200">
