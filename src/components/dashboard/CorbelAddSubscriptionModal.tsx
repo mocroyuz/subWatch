@@ -532,15 +532,16 @@ export function CorbelAddSubscriptionModal({
       lastPaymentDate: editMode
         ? lastPayment === (editing?.lastPaymentDate ?? "") ? undefined : lastPayment || null
         : lastPayment || undefined,
+      // Les dates de période et la couleur se règlent depuis le formulaire de modification.
       startDate: editMode
         ? startDate === (editing?.startDate ?? "") ? undefined : startDate || null
-        : startDate || null,
+        : undefined,
       endDate: editMode
         ? endDate === (editing?.endDate ?? "") ? undefined : endDate || null
-        : endDate || null,
+        : undefined,
       calendarColor: editMode
         ? calendarColor === (editing?.calendarColor ?? calendarColorFor(editing?.name ?? serviceName)) ? undefined : calendarColor
-        : calendarColor,
+        : undefined,
     };
 
     setSaving(true);
@@ -912,33 +913,35 @@ export function CorbelAddSubscriptionModal({
                         <span className="truncate text-[14px] font-medium">{serviceName}</span>
                         <span className="shrink-0 text-[14px] tabular-nums text-[var(--cb-muted)]">{priceSummary}</span>
                       </motion.div>
-                      <motion.section variants={rise} className="mt-5 rounded-[14px] bg-[var(--cb-well)]/55 p-3.5 text-left">
-                        <div className="flex items-center justify-between gap-3">
-                          <h3 className="text-[13px] font-semibold">Période de l’abonnement</h3>
-                          <span className="text-[11px] text-[var(--cb-muted)]">Fin facultative</span>
-                        </div>
-                        <div className="mt-3 grid grid-cols-2 gap-2.5">
-                          <label className="min-w-0 text-[11px] font-medium text-[var(--cb-muted)]">
-                            Début
-                            <input type="date" value={startDate} onChange={(event) => setStartDate(event.target.value)} className="mt-1 h-10 w-full min-w-0 rounded-[9px] border border-[var(--cb-line-2)] bg-[var(--cb-float)] px-2 text-[12px] text-[var(--cb-text)]" />
-                          </label>
-                          <label className="min-w-0 text-[11px] font-medium text-[var(--cb-muted)]">
-                            Fin
-                            <input type="date" min={startDate || undefined} value={endDate} onChange={(event) => setEndDate(event.target.value)} className="mt-1 h-10 w-full min-w-0 rounded-[9px] border border-[var(--cb-line-2)] bg-[var(--cb-float)] px-2 text-[12px] text-[var(--cb-text)]" />
-                          </label>
-                        </div>
-                        {invalidPeriod && <p role="alert" className="mt-2 text-[11px] font-medium text-[var(--cb-down)]">La date de fin doit être après la date de début.</p>}
-                        <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
-                          <span className="text-[11px] font-medium text-[var(--cb-muted)]">Couleur dans le calendrier</span>
-                          <div className="flex items-center gap-1.5">
-                            {CALENDAR_COLORS.map((color) => (
-                              <button key={color} type="button" aria-label={`Choisir la couleur ${color}`} aria-pressed={calendarColor === color} onClick={() => setCalendarColor(color)} className={`grid size-6 place-items-center rounded-full border-2 transition ${calendarColor === color ? "border-[var(--cb-text)] scale-110" : "border-transparent"}`} style={{ backgroundColor: color }}>
-                                {calendarColor === color && <Check size={11} className="text-white drop-shadow" strokeWidth={3} />}
-                              </button>
-                            ))}
+                      {editMode && (
+                        <motion.section variants={rise} className="mt-5 rounded-[14px] bg-[var(--cb-well)]/55 p-3.5 text-left">
+                          <div className="flex items-center justify-between gap-3">
+                            <h3 className="text-[13px] font-semibold">Période de l’abonnement</h3>
+                            <span className="text-[11px] text-[var(--cb-muted)]">Fin facultative</span>
                           </div>
-                        </div>
-                      </motion.section>
+                          <div className="mt-3 grid grid-cols-2 gap-2.5">
+                            <label className="min-w-0 text-[11px] font-medium text-[var(--cb-muted)]">
+                              Début
+                              <input type="date" value={startDate} onChange={(event) => setStartDate(event.target.value)} className="mt-1 h-10 w-full min-w-0 rounded-[9px] border border-[var(--cb-line-2)] bg-[var(--cb-float)] px-2 text-[12px] text-[var(--cb-text)]" />
+                            </label>
+                            <label className="min-w-0 text-[11px] font-medium text-[var(--cb-muted)]">
+                              Fin
+                              <input type="date" min={startDate || undefined} value={endDate} onChange={(event) => setEndDate(event.target.value)} className="mt-1 h-10 w-full min-w-0 rounded-[9px] border border-[var(--cb-line-2)] bg-[var(--cb-float)] px-2 text-[12px] text-[var(--cb-text)]" />
+                            </label>
+                          </div>
+                          {invalidPeriod && <p role="alert" className="mt-2 text-[11px] font-medium text-[var(--cb-down)]">La date de fin doit être après la date de début.</p>}
+                          <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
+                            <span className="text-[11px] font-medium text-[var(--cb-muted)]">Couleur dans le calendrier</span>
+                            <div className="flex items-center gap-1.5">
+                              {CALENDAR_COLORS.map((color) => (
+                                <button key={color} type="button" aria-label={`Choisir la couleur ${color}`} aria-pressed={calendarColor === color} onClick={() => setCalendarColor(color)} className={`grid size-6 place-items-center rounded-full border-2 transition ${calendarColor === color ? "border-[var(--cb-text)] scale-110" : "border-transparent"}`} style={{ backgroundColor: color }}>
+                                  {calendarColor === color && <Check size={11} className="text-white drop-shadow" strokeWidth={3} />}
+                                </button>
+                              ))}
+                            </div>
+                          </div>
+                        </motion.section>
+                      )}
                       <motion.h2 variants={rise} className={`${titleClass} mt-5`}>
                         Un détail à retenir ?
                       </motion.h2>
