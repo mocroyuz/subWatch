@@ -1,45 +1,82 @@
 import { useState } from "react";
 
-// Official Simple Icons brand marks and brand-published media assets; no hand-drawn substitutes.
+// Official brand assets. Plan labels (Pro/Plus) resolve to the same original brand mark.
 const LOGO_SOURCES: Record<string, string[]> = {
-  Netflix: ["/logos/netflix.svg"],
-  Spotify: ["/logos/spotify.svg"],
-  Deezer: ["/logos/deezer.svg"],
-  "YouTube Premium": ["/logos/youtube.svg"],
-  "Disney+": ["https://cdn.simpleicons.org/disneyplus/113CCF"],
-  "Amazon Prime": ["https://cdn.simpleicons.org/amazonprime/00A8E1"],
-  "iCloud+": ["/logos/icloud.svg"],
-  "Google One": ["https://cdn.simpleicons.org/googleone/4285F4"],
-  Dropbox: ["/logos/dropbox.svg"],
-  "ChatGPT Plus": ["https://cdn.simpleicons.org/chatgpt/74AA9C"],
-  "Claude Pro": ["/logos/anthropic.svg"],
-  "Gemini Advanced": ["/logos/googlegemini.svg"],
-  "Adobe Creative Cloud": ["https://cdn.simpleicons.org/adobecreativecloud/EB1000"],
-  "Canva Pro": ["https://cdn.simpleicons.org/canva/00C4CC"],
-  "Xbox Game Pass": ["https://cdn.simpleicons.org/xbox/107C10"],
-  "PlayStation Plus": ["/logos/playstation.svg"],
-  Notion: ["/logos/notion.svg"],
-  Obsidian: ["https://cdn.simpleicons.org/obsidian/7C3AED"],
-  Audible: ["/logos/audible.svg"],
-  Storytel: ["https://s3-eu-west-1.amazonaws.com/cwsassets/sto-5bebd82ea1e8e/2022/12/13/63989ab76c6b0.png"],
-  "Fitness Park": ["https://upload.wikimedia.org/wikipedia/commons/e/e4/Logo_Fitness_Park.svg"],
-  "Basic-Fit": ["https://images.ctfassets.net/n2vcrsstbkc9/5N6jpBXxO3wAI944LKn6Yb/124236def0e45aa538d2f8ce107a2a6e/BF_Toolkit_Logo-Orange.png?w=600&fit=pad&fm=png"],
-  Keepcool: ["https://cdn.prod.website-files.com/6a0452e9ac44e77c78355af8/6a0ccca7a40338bd13b40872_timer%202.svg"],
-  Crunchyroll: ["/logos/crunchyroll.svg"],
+  netflix: ["/logos/netflix.svg"],
+  spotify: ["/logos/spotify.svg"],
+  deezer: ["/logos/deezer.svg"],
+  youtubepremium: ["/logos/youtube.svg"],
+  disney: ["https://upload.wikimedia.org/wikipedia/commons/3/3e/Disney%2B_logo.svg"],
+  amazonprime: [
+    "https://assets.aboutamazon.com/4b/7f/4a4a80724a5e9a6b4a1931e8bf99/prime-logo-rgb-prime-blue-master.png",
+    "https://upload.wikimedia.org/wikipedia/commons/e/e3/Amazon_Prime_Logo.svg",
+  ],
+  icloud: ["/logos/icloud.svg"],
+  googleone: [
+    "https://ssl.gstatic.com/subscriptions/management/home/logo_one_48dp_1147f17d6d2f67ab3a9ce3c55600631b.svg",
+    "https://cdn.jsdelivr.net/npm/simple-icons@v16/icons/googleone.svg",
+  ],
+  dropbox: ["/logos/dropbox.svg"],
+  chatgpt: [
+    "https://images.ctfassets.net/j22is2dtoxu1/intercom-img-fe08dc02edf9f564800bb7e2/32ef3f99095ebacc759568f0398d26cb/openai-logo_2B-282-29.png?fm=webp&q=80&w=960",
+    "https://cdn.jsdelivr.net/npm/simple-icons@v16/icons/chatgpt.svg",
+  ],
+  claude: ["/logos/anthropic.svg"],
+  geminiadvanced: ["/logos/googlegemini.svg"],
+  adobecreativecloud: [
+    "https://upload.wikimedia.org/wikipedia/commons/1/18/Adobe_Creative_Cloud_mark.svg",
+    "https://cdn.jsdelivr.net/npm/simple-icons@v16/icons/adobecreativecloud.svg",
+  ],
+  canva: [
+    "https://cdn.jsdelivr.net/npm/simple-icons@v16/icons/canva.svg",
+    "https://cdn.simpleicons.org/canva/00C4CC",
+  ],
+  xboxgamepass: [
+    "https://upload.wikimedia.org/wikipedia/commons/3/31/Xbox_Game_Pass_new_logo_-_colored_version.svg",
+    "https://cdn.jsdelivr.net/npm/simple-icons@v16/icons/xbox.svg",
+  ],
+  playstation: ["/logos/playstation.svg"],
+  notion: ["/logos/notion.svg"],
+  obsidian: ["https://cdn.jsdelivr.net/npm/simple-icons@v16/icons/obsidian.svg"],
+  audible: ["/logos/audible.svg"],
+  storytel: ["https://s3-eu-west-1.amazonaws.com/cwsassets/sto-5bebd82ea1e8e/2022/12/13/63989ab76c6b0.png"],
+  fitnesspark: ["https://upload.wikimedia.org/wikipedia/commons/e/e4/Logo_Fitness_Park.svg"],
+  basicfit: ["https://images.ctfassets.net/n2vcrsstbkc9/5N6jpBXxO3wAI944LKn6Yb/124236def0e45aa538d2f8ce107a2a6e/BF_Toolkit_Logo-Orange.png?w=600&fit=pad&fm=png"],
+  keepcool: ["https://cdn.prod.website-files.com/6a0452e9ac44e77c78355af8/6a0ccca7a40338bd13b40872_timer%202.svg"],
+  crunchyroll: ["/logos/crunchyroll.svg"],
 };
 
+function normalizeLogoName(name: string) {
+  return name
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase()
+    .replace(/[^a-z0-9]/g, "")
+    .replace(/(?:pro|plus)$/, "");
+}
+
 export function SubscriptionLogo({ name, className = "" }: { name: string; className?: string }) {
-  // Key the loading state by service name so changing services never reuses another logo's error state.
+  // Resolve by brand rather than plan name: ChatGPT+, ChatGPT Plus and ChatGPT Pro share one logo.
   const [imageState, setImageState] = useState({ name, sourceIndex: 0 });
   const sourceIndex = imageState.name === name ? imageState.sourceIndex : 0;
-  const sources = LOGO_SOURCES[name] ?? [];
+  const logoKey = normalizeLogoName(name);
+  const sources = LOGO_SOURCES[logoKey] ?? [];
   const source = sources[sourceIndex];
-  const imageClass = name === "Fitness Park"
-    ? "relative z-10 h-[22%] w-[92%] object-contain"
-    : name === "Basic-Fit"
-      ? "relative z-10 h-[72%] w-[92%] object-contain"
-      : "relative z-10 h-[68%] w-[68%] object-contain";
-  const tileClass = name === "Fitness Park" ? "bg-[#3D4147]" : "bg-white";
+
+  const imageClass =
+    logoKey === "fitnesspark"
+      ? "relative z-10 h-[22%] w-[92%] object-contain"
+      : logoKey === "basicfit"
+        ? "relative z-10 h-[72%] w-[92%] object-contain"
+        : logoKey === "amazonprime" || logoKey === "disney"
+          ? "relative z-10 h-[58%] w-[92%] object-contain"
+          : logoKey === "xboxgamepass"
+            ? "relative z-10 h-[86%] w-[86%] object-contain"
+            : logoKey === "adobecreativecloud"
+              ? "relative z-10 h-[74%] w-[74%] object-contain"
+              : "relative z-10 h-[68%] w-[68%] object-contain";
+
+  const tileClass = logoKey === "fitnesspark" ? "bg-[#3D4147]" : "bg-white";
 
   return (
     <span
