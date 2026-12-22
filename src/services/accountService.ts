@@ -45,10 +45,12 @@ export async function exportMyData() {
 
 export async function deleteMyAccount() {
   const user = await currentUser()
-  // Delete the account first so a failure removes nothing. The session token still allows the photo cleanup,
-  // which database cascades do not cover.
+  // Supabase Auth refuses to delete a user who still owns Storage objects.
+  // Remove the user's private avatar while their authenticated session is still valid.
+  const { error: avatarError } = await supabase.storage.from('avatars').remove([`${user.id}/profile`])
+  if (avatarError) throw avatarError
+
   const { error } = await supabase.rpc('delete_my_account')
   if (error) throw error
-  await supabase.storage.from('avatars').remove([`${user.id}/profile`])
   await supabase.auth.signOut({ scope: 'local' })
 }
