@@ -7,7 +7,7 @@
 import { useLocation, useNavigate } from "react-router-dom";
 import { CalendarView, SubscriptionsView } from "./SubscriptionViews";
 import { useAuth } from "../context/AuthContext";
-import { CorbelAddSubscriptionModal } from "./dashboard/CorbelAddSubscriptionModal";
+import { CorbelAddSubscriptionModal, type SavedSubscription } from "./dashboard/CorbelAddSubscriptionModal";
 import { GuidedProductTour } from "./dashboard/GuidedProductTour";
 import { SubscriptionLogo } from "./dashboard/subscriptionLogos";
 import { features } from "./landing/Features";
@@ -2520,11 +2520,26 @@ export default function CorbelDashboard({
   };
 
   const openAddSubscription = () => {
+    const fromGuidedTour = tourStep === 3;
     setBell(false);
     setProfileMenu(false);
+    setOnboardingAddFlow(fromGuidedTour);
     if (tourStep !== null) completeProductTour();
     setAddOpen(true);
   };
+
+  const handleOnboardingSubmit = useCallback(async (subscription: SavedSubscription) => {
+    if (!user?.id) throw new Error("Reconnecte-toi pour continuer.");
+    const pending = { ...subscription, createdAt: new Date().toISOString() };
+    try {
+      window.sessionStorage.setItem(`subwatch.pending-subscription:${user.id}`, JSON.stringify(pending));
+    } catch {
+      throw new Error("Impossible de conserver ton abonnement avant le choix du forfait. Autorise le stockage de session puis réessaie.");
+    }
+    setAddOpen(false);
+    setOnboardingAddFlow(false);
+    navigate("/pricing", { state: { fromOnboarding: true } });
+  }, [user?.id, navigate]);
 
   const advanceProductTour = () => {
     if (tourStep === 0) {
@@ -2536,8 +2551,7 @@ export default function CorbelDashboard({
     } else if (tourStep === 2) {
       setTourStep(3);
     } else if (tourStep === 3) {
-      completeProductTour();
-      setAddOpen(true);
+      openAddSubscription();
     }
   };
   const [storeName, setStoreName] = useState(storeProp);
@@ -2565,6 +2579,7 @@ export default function CorbelDashboard({
   const [toasts, setToasts] = useState<{ id: number; text: string }[]>([]);
   const [moreSheet, setMoreSheet] = useState(false);
   const [addOpen, setAddOpen] = useState(false);
+  const [onboardingAddFlow, setOnboardingAddFlow] = useState(false);
   const [deleteTarget, setDeleteTarget] = useState<TrackedSubscription | null>(null);
   const [deleting, setDeleting] = useState(false);
   const [confirmText, setConfirmText] = useState("");
@@ -2575,7 +2590,7 @@ export default function CorbelDashboard({
   const sheetBtnRef = useRef<HTMLButtonElement | null>(null);
   const addBtnRef = useRef<HTMLButtonElement | null>(null);
   const closeSheet = useCallback(() => setMoreSheet(false), []);
-  const closeAdd = useCallback(() => { setAddOpen(false); setEditTarget(null); }, []);
+  const closeAdd = useCallback(() => { setAddOpen(false); setEditTarget(null); setOnboardingAddFlow(false); }, []);
   const closeManage = useCallback(() => { setDeleteTarget(null); setConfirmText(""); }, []);
   const openSubMenu = useCallback((sub: TrackedSubscription, el: HTMLElement) => {
     const r = el.getBoundingClientRect();
@@ -3071,7 +3086,7 @@ export default function CorbelDashboard({
 
         <OrderSheet order={orders.find((o) => o.id === openOrder) ?? null} onClose={() => setOpenOrder(null)} onAdvance={advance} />
 
-        <CorbelAddSubscriptionModal open={addOpen || editTarget !== null} onClose={closeAdd} triggerRef={addBtnRef} onSave={handleSaveSubscription} intro="never" editing={editTarget} />
+        <CorbelAddSubscriptionModal open={addOpen || editTarget !== null} onClose={closeAdd} triggerRef={addBtnRef} onSave={handleSaveSubscription} onOnboardingSubmit={onboardingAddFlow ? handleOnboardingSubmit : undefined} intro="never" editing={editTarget} />
 
         {tourStep !== null && <GuidedProductTour step={tourStep} onNext={advanceProductTour} onSkip={completeProductTour} />}
 
