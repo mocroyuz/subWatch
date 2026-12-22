@@ -8,6 +8,7 @@ import { useLocation, useNavigate } from "react-router-dom";
 import { CalendarView, SubscriptionsView } from "./SubscriptionViews";
 import { useAuth } from "../context/AuthContext";
 import { CorbelAddSubscriptionModal } from "./dashboard/CorbelAddSubscriptionModal";
+import { GuidedProductTour } from "./dashboard/GuidedProductTour";
 import { SubscriptionLogo } from "./dashboard/subscriptionLogos";
 import { features } from "./landing/Features";
 import {
@@ -2496,6 +2497,49 @@ export default function CorbelDashboard({
   useEffect(() => {
     setOwnerName(user?.name?.trim() || ownerProp || "SubWatch user");
   }, [user?.name, ownerProp]);
+
+  useEffect(() => {
+    if (!user?.id) {
+      setTourStep(null);
+      return;
+    }
+    const key = `subwatch.guided-tour.v1:${user.id}`;
+    try {
+      if (window.localStorage.getItem(key) !== "completed") setTourStep(0);
+    } catch {
+      setTourStep(0);
+    }
+  }, [user?.id]);
+
+  const completeProductTour = () => {
+    if (user?.id) {
+      try { window.localStorage.setItem(`subwatch.guided-tour.v1:${user.id}`, "completed"); }
+      catch { /* the guide can still be dismissed when storage is unavailable */ }
+    }
+    setTourStep(null);
+  };
+
+  const openAddSubscription = () => {
+    setBell(false);
+    setProfileMenu(false);
+    if (tourStep !== null) completeProductTour();
+    setAddOpen(true);
+  };
+
+  const advanceProductTour = () => {
+    if (tourStep === 0) {
+      openTab("subscriptions");
+      setTourStep(1);
+    } else if (tourStep === 1) {
+      openTab("calendar");
+      setTourStep(2);
+    } else if (tourStep === 2) {
+      setTourStep(3);
+    } else if (tourStep === 3) {
+      completeProductTour();
+      setAddOpen(true);
+    }
+  };
   const [storeName, setStoreName] = useState(storeProp);
   useEffect(() => { setStoreName(storeProp); }, [storeProp]);
   const [view, setView] = useState<View>(onSettingsPath ? "settings" : "dashboard");
@@ -2526,6 +2570,7 @@ export default function CorbelDashboard({
   const [confirmText, setConfirmText] = useState("");
   const [hoverSub, setHoverSub] = useState<{ sub: TrackedSubscription; top: number; left: number; placement: "side" | "above" } | null>(null);
   const [editTarget, setEditTarget] = useState<TrackedSubscription | null>(null);
+  const [tourStep, setTourStep] = useState<0 | 1 | 2 | 3 | null>(null);
   const [loadingSubs, setLoadingSubs] = useState(true);
   const sheetBtnRef = useRef<HTMLButtonElement | null>(null);
   const addBtnRef = useRef<HTMLButtonElement | null>(null);
@@ -2783,8 +2828,9 @@ export default function CorbelDashboard({
             <motion.button
               ref={addBtnRef}
               type="button"
-              onClick={() => { setBell(false); setProfileMenu(false); setAddOpen(true); }}
+              onClick={openAddSubscription}
               aria-label="Add subscription"
+              data-onboarding-target="add-subscription"
               aria-haspopup="dialog"
               aria-expanded={addOpen}
               className="cb-add absolute left-1/2 bottom-[calc(100%+12px)] grid -translate-x-1/2"
@@ -2999,9 +3045,9 @@ export default function CorbelDashboard({
 
             <AnimatePresence mode="wait" initial={false}>
               <motion.div key={view === "dashboard" ? activeTab : view} className={locked || view === "settings" ? "flex flex-col lg:flex-1" : undefined} exit={{ opacity: 0, y: -8, transition: { duration: 0.2 } }}>
-                {view === "dashboard" && activeTab === "overview" && <DashboardView onAddSubscription={() => setAddOpen(true)} subscriptions={subscriptions} />}
-                {view === "dashboard" && onSubscriptionsPath && <SubscriptionsView subscriptions={subscriptions} loading={loadingSubs} onAdd={() => setAddOpen(true)} onSetRenewal={handleSetRenewal} onEdit={setEditTarget} onDelete={(sub) => { setConfirmText(""); setDeleteTarget(sub); }} />}
-                {view === "dashboard" && onCalendarPath && <CalendarView subscriptions={subscriptions} loading={loadingSubs} onAdd={() => setAddOpen(true)} onSetRenewal={handleSetRenewal} onEdit={setEditTarget} />}
+                {view === "dashboard" && activeTab === "overview" && <DashboardView onAddSubscription={openAddSubscription} subscriptions={subscriptions} />}
+                {view === "dashboard" && onSubscriptionsPath && <SubscriptionsView subscriptions={subscriptions} loading={loadingSubs} onAdd={openAddSubscription} onSetRenewal={handleSetRenewal} onEdit={setEditTarget} onDelete={(sub) => { setConfirmText(""); setDeleteTarget(sub); }} />}
+                {view === "dashboard" && onCalendarPath && <CalendarView subscriptions={subscriptions} loading={loadingSubs} onAdd={openAddSubscription} onSetRenewal={handleSetRenewal} onEdit={setEditTarget} />}
                 {view === "orders" && <OrdersView orders={orders} onOpen={setOpenOrder} />}
                 {view === "settings" && (
                   <SettingsView
@@ -3026,6 +3072,8 @@ export default function CorbelDashboard({
         <OrderSheet order={orders.find((o) => o.id === openOrder) ?? null} onClose={() => setOpenOrder(null)} onAdvance={advance} />
 
         <CorbelAddSubscriptionModal open={addOpen || editTarget !== null} onClose={closeAdd} triggerRef={addBtnRef} onSave={handleSaveSubscription} intro="never" editing={editTarget} />
+
+        {tourStep !== null && <GuidedProductTour step={tourStep} onNext={advanceProductTour} onSkip={completeProductTour} />}
 
         {/* "…" menu next to a subscription icon: edit or delete */}
         <AnimatePresence>
