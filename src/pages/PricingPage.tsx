@@ -61,20 +61,20 @@ export function PricingPage() {
   const visiblePlans = plans.filter((plan) => plan.id === "free" || plan.id === "pro");
 
   return (
-    <div className="relative isolate min-h-screen overflow-hidden bg-[#050505] text-white">
+    <div className="relative isolate min-h-screen overflow-hidden bg-[#08090b] text-white">
       <div aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden">
         <img
           src="/banana-pricing.png"
           alt=""
-          className="absolute left-1/2 top-[43%] z-0 h-[min(88vw,780px)] w-[min(112vw,1250px)] -translate-x-1/2 -translate-y-1/2 object-contain opacity-[0.52]"
+          className="absolute left-1/2 top-[43%] z-0 h-[min(82vw,720px)] w-[min(108vw,1180px)] -translate-x-1/2 -translate-y-1/2 object-contain opacity-[0.34]"
         />
       </div>
 
       <section className="relative z-10 mx-auto flex min-h-[calc(100vh-1px)] w-full max-w-6xl flex-col justify-center px-4 py-16 sm:px-6 lg:py-20">
-        <header className="mx-auto mb-12 max-w-2xl text-center">
-          <p className="mb-4 text-[10px] font-semibold uppercase tracking-[0.28em] text-[#f5d247]">SUBWATCH MEMBERSHIP</p>
-          <h1 className="text-4xl font-semibold tracking-[-0.055em] sm:text-5xl">Choose your plan.</h1>
-          <p className="mx-auto mt-4 max-w-lg text-sm leading-6 text-white/55 sm:text-[15px]">
+        <header className="mx-auto mb-10 max-w-2xl text-center">
+          <p className="mb-4 text-[10px] font-semibold uppercase tracking-[0.22em] text-white/55">SUBWATCH MEMBERSHIP</p>
+          <h1 className="text-4xl font-semibold tracking-[-0.045em] sm:text-5xl">Choose your plan.</h1>
+          <p className="mx-auto mt-4 max-w-lg text-sm leading-6 text-white/50 sm:text-[15px]">
             Everything you need to stay on top of your subscriptions.
           </p>
           {user && (
@@ -94,8 +94,8 @@ export function PricingPage() {
         </header>
 
         {pending && (
-          <div className="mx-auto mb-7 w-full max-w-4xl rounded-2xl border border-[#f5d247]/20 bg-[#f5d247]/[0.07] p-4 text-sm text-white/80 backdrop-blur-xl">
-            <span className="font-semibold text-[#f5d247]">Your first subscription:</span> {pending.name} · {new Intl.NumberFormat("fr-FR", { style: "currency", currency: pending.currency }).format(pending.amount)}
+          <div className="mx-auto mb-7 w-full max-w-4xl rounded-2xl border border-white/12 bg-[#17191d]/70 p-4 text-sm text-white/80 backdrop-blur-xl">
+            <span className="font-semibold text-white/75">Your first subscription:</span> {pending.name} · {new Intl.NumberFormat("fr-FR", { style: "currency", currency: pending.currency }).format(pending.amount)}
           </div>
         )}
 
@@ -103,21 +103,21 @@ export function PricingPage() {
           {visiblePlans.map((plan) => (
             <article
               key={plan.id}
-              className={`relative flex min-w-0 flex-col overflow-hidden rounded-[26px] border p-6 shadow-[0_24px_90px_rgba(0,0,0,0.28)] backdrop-blur-2xl sm:p-8 ${
+              className={`relative flex min-w-0 flex-col overflow-hidden rounded-2xl border p-6 shadow-[0_18px_60px_rgba(0,0,0,0.24)] backdrop-blur-2xl sm:p-8 ${
                 plan.highlighted
-                  ? "border-white/[0.18] bg-white/[0.075]"
-                  : "border-white/[0.13] bg-white/[0.055]"
+                  ? "border-white/[0.17] bg-[#17191d]/65"
+                  : "border-white/[0.11] bg-[#121418]/55"
               }`}
             >
               {plan.highlighted && (
-                <span className="absolute right-6 top-6 rounded-full border border-white/15 bg-white/10 px-3 py-1 text-[9px] font-bold uppercase tracking-[0.16em] text-[#f5d247]">
+                <span className="absolute right-6 top-6 rounded-md border border-white/15 bg-white/[0.06] px-3 py-1 text-[9px] font-semibold uppercase tracking-[0.13em] text-white/70">
                   Recommended
                 </span>
               )}
               <div className="text-xs font-medium text-white/55">{plan.id === "free" ? "A simple start" : "More control, less waste"}</div>
-              <h2 className="mt-3 text-2xl font-semibold tracking-tight">{plan.name}</h2>
+              <h2 className="mt-3 text-[23px] font-semibold tracking-tight">{plan.name}</h2>
               <p className="mt-6 flex items-baseline gap-1.5">
-                <span className="text-4xl font-semibold tracking-[-0.055em] tabular-nums">{formatCurrency(plan.price).replace(/\.00$/, "")}</span>
+                <span className="text-[38px] font-semibold tracking-[-0.045em] tabular-nums">{formatCurrency(plan.price).replace(/\.00$/, "")}</span>
                 <span className="text-xs text-white/45">/ month</span>
               </p>
               <p className="mt-3 min-h-10 text-[13px] leading-6 text-white/55">{plan.description}</p>
@@ -127,7 +127,7 @@ export function PricingPage() {
                 disabled={!PAYMENTS_ENABLED}
                 className={`mt-7 inline-flex h-12 w-full items-center justify-center gap-2 rounded-xl px-4 text-xs font-semibold transition-all duration-300 disabled:cursor-not-allowed disabled:opacity-45 ${
                   plan.highlighted
-                    ? "bg-[#f5d247] text-[#111] hover:bg-[#ffe16b]"
+                    ? "bg-white text-[#101114] hover:bg-white/85"
                     : "border border-white/15 bg-white/[0.07] text-white hover:bg-white/[0.12]"
                 }`}
                 title={!PAYMENTS_ENABLED ? "Stripe checkout has not been connected yet." : `Choose ${plan.name}`}
@@ -142,7 +142,7 @@ export function PricingPage() {
                 {plan.features.map((feature) => (
                   <li key={feature} className="flex items-start gap-3 text-[12px] leading-5 text-white/75">
                     <span className={`mt-0.5 grid size-[17px] shrink-0 place-items-center rounded-full ${
-                      plan.highlighted ? "bg-[#f5d247]/15 text-[#f5d247]" : "bg-white/10 text-white/75"
+                      plan.highlighted ? "bg-white/12 text-white" : "bg-white/10 text-white/70"
                     }`}>
                       <Check size={11} strokeWidth={2.5} aria-hidden="true" />
                     </span>
