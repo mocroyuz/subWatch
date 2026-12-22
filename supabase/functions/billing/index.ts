@@ -168,6 +168,7 @@ Deno.serve(async (req: Request) => {
       params.set("client_reference_id", user.id);
       if (user.email) params.set("customer_email", user.email);
       params.set("allow_promotion_codes", "true");
+      params.set("managed_payments[enabled]", "false");
       params.set("success_url", appOrigin + "/pricing?billing=success&session_id={CHECKOUT_SESSION_ID}");
       params.set("cancel_url", appOrigin + "/pricing?billing=cancelled");
       params.set("metadata[subwatch_user_id]", user.id);
