@@ -87,7 +87,7 @@ export function PricingPage() {
       .order("created_at", { ascending: false })
       .limit(1)
       .maybeSingle()
-      .then(({ data, error: queryError }) => {
+      .then(({ data, error: queryError }: { data: BillingSubscription | null; error: { message: string } | null }) => {
         if (!active) return;
         if (queryError) {
           setBillingMessage(queryError.message);
