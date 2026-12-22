@@ -94,14 +94,14 @@
   background: #080808;
   opacity: 1;
   pointer-events: all;
-  transition: opacity 220ms ease, visibility 0s linear;
+  transition: opacity 300ms ease, visibility 0s linear;
 }
 
 .boot-screen--leaving {
   opacity: 0;
   visibility: hidden;
   pointer-events: none;
-  transition: opacity 220ms ease, visibility 0s linear 220ms;
+  transition: opacity 300ms ease, visibility 0s linear 300ms;
 }
 
 .boot-screen__logo-stage {
@@ -128,7 +128,7 @@
 
 .boot-screen__logo--color {
   clip-path: inset(0 100% 0 0);
-  animation: subwatch-logo-fill 1600ms cubic-bezier(0.68, 0, 0.2, 1) both;
+  animation: subwatch-logo-fill 1800ms cubic-bezier(0.68, 0, 0.2, 1) both;
 }
 
 @keyframes subwatch-logo-fill {

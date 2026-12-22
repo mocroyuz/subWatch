@@ -51,8 +51,9 @@ function CorbelPage() {
   )
 }
 
-const BOOT_ANIMATION_DURATION = 1600
-const BOOT_FADE_DURATION = 220
+const BOOT_ANIMATION_DURATION = 1800
+const BOOT_HOLD_AFTER_FILL = 200
+const BOOT_FADE_DURATION = 300
 
 function isAuthPath(pathname: string) {
   return ['/login', '/signup', '/forgot-password', '/reset-password'].includes(pathname)
@@ -76,7 +77,7 @@ function BootController() {
     if (isLoading) return
 
     const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches
-    const minimumDuration = reducedMotion ? 0 : BOOT_ANIMATION_DURATION
+    const minimumDuration = reducedMotion ? 0 : BOOT_ANIMATION_DURATION + BOOT_HOLD_AFTER_FILL
     const remaining = Math.max(0, minimumDuration - (Date.now() - startedAt.current))
     let removeTimer: number | undefined
 
@@ -123,7 +124,7 @@ function BootController() {
     if (isLoading || !visible) return
 
     const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches
-    const minimumDuration = reducedMotion ? 0 : BOOT_ANIMATION_DURATION
+    const minimumDuration = reducedMotion ? 0 : BOOT_ANIMATION_DURATION + BOOT_HOLD_AFTER_FILL
     const remaining = Math.max(0, minimumDuration - (Date.now() - startedAt.current))
     let fadeTimer: number | undefined
 
