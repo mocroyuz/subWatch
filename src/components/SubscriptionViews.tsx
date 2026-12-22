@@ -345,7 +345,7 @@ export function SubscriptionsView({ subscriptions, loading, onAdd, onSetRenewal,
         </button>
       </header>
 
-      <section className="grid min-w-0 grid-cols-1 gap-3 sm:grid-cols-2 2xl:grid-cols-4" aria-label="Subscription summary">
+      <section data-onboarding-target="subscriptions-summary" className="grid min-w-0 grid-cols-1 gap-3 sm:grid-cols-2 2xl:grid-cols-4" aria-label="Subscription summary">
         {stats.map((stat) => {
           const Icon = stat.icon;
           return (
@@ -364,7 +364,7 @@ export function SubscriptionsView({ subscriptions, loading, onAdd, onSetRenewal,
       </section>
 
       <div className="grid min-w-0 gap-4 xl:grid-cols-[minmax(0,1.12fr)_minmax(320px,.88fr)]">
-        <section className="cb-pane min-w-0 p-4 sm:p-5" aria-labelledby="subscription-spend-title">
+        <section data-onboarding-target="subscriptions-cost-breakdown" className="cb-pane min-w-0 p-4 sm:p-5" aria-labelledby="subscription-spend-title">
           <div className="flex flex-wrap items-start justify-between gap-2">
             <div>
               <h2 id="subscription-spend-title" className="text-[15px] font-semibold tracking-[-0.02em]">Monthly cost by service</h2>
@@ -412,7 +412,7 @@ export function SubscriptionsView({ subscriptions, loading, onAdd, onSetRenewal,
           </p>
         </section>
 
-        <section className="cb-pane min-w-0 p-4 sm:p-5" aria-labelledby="upcoming-payments-title">
+        <section data-onboarding-target="subscriptions-upcoming" className="cb-pane min-w-0 p-4 sm:p-5" aria-labelledby="upcoming-payments-title">
           <div className="flex items-start justify-between gap-2">
             <div>
               <h2 id="upcoming-payments-title" className="text-[15px] font-semibold tracking-[-0.02em]">Upcoming payments</h2>
@@ -629,8 +629,8 @@ function useTodayISO() {
 
 const inDays = (n: number) => (n === 0 ? "today" : n === 1 ? "tomorrow" : `in ${n} days`);
 
-function SubscriptionGrid({ sub, todayISO, onEdit }: {
-  sub: TrackedSubscription; todayISO: string; onEdit: (sub: TrackedSubscription) => void;
+function SubscriptionGrid({ sub, todayISO, onEdit, onboardingTarget }: {
+  sub: TrackedSubscription; todayISO: string; onEdit: (sub: TrackedSubscription) => void; onboardingTarget?: string;
 }) {
   const [picked, setPicked] = useState<number | null>(null);
   const gridRef = useRef<HTMLDivElement>(null);
@@ -705,7 +705,7 @@ function SubscriptionGrid({ sub, todayISO, onEdit }: {
   const share = halted ? 100 : start > today ? 0 : passedShare;
 
   return (
-    <article className="subscription-pane min-w-0 p-4 sm:p-6">
+    <article data-onboarding-target={onboardingTarget} className="subscription-pane min-w-0 p-4 sm:p-6">
       <header className="flex items-center gap-3">
         <SubscriptionLogo name={sub.name} className="!size-11 shrink-0 !rounded-[13px]" />
         <div className="min-w-0 flex-1">
@@ -832,28 +832,28 @@ export function CalendarView({ subscriptions, loading, onEdit }: ViewProps & {
 
   return (
     <div className="mx-auto flex w-full max-w-[900px] min-w-0 flex-col gap-4">
-      <h1 className="text-[28px] font-semibold leading-none tracking-[-0.025em]">Calendar</h1>
+      <h1 data-onboarding-target="calendar-title" className="text-[28px] font-semibold leading-none tracking-[-0.025em]">Calendar</h1>
+
+      <dl data-onboarding-target="calendar-summary" className="subscription-pane m-0 grid divide-[var(--subscription-line)] max-sm:divide-y sm:grid-cols-3 sm:divide-x">
+        {[
+          { label: "Per month", value: totals(active.map((s) => ({ amount: s.amount * PER_MONTH[s.frequency], currency: s.currency }))), meta: `${active.length} active` },
+          { label: "Next charge", value: first ? capital(inDays(daysBetween(today, first.date))) : "—", meta: first ? `${first.sub.name}, ${money(first.sub.amount, first.sub.currency)}` : "No payment date yet" },
+          { label: "Active subscriptions", value: String(active.length), meta: "Currently active" },
+        ].map((f) => (
+          <div key={f.label} className="min-w-0 px-5 py-4">
+            <dt className="subscription-muted text-[12px] font-semibold">{f.label}</dt>
+            <dd className="m-0 mt-1 truncate text-[24px] font-semibold tracking-[-0.03em]">{f.value}</dd>
+            <dd className="subscription-faint m-0 truncate text-[12.5px]">{f.meta}</dd>
+          </div>
+        ))}
+      </dl>
 
       {subscriptions.length === 0 ? (
-        <p className="subscription-muted py-12 text-center text-[13px]">
+        <p data-onboarding-target="calendar-content" className="subscription-muted py-12 text-center text-[13px]">
           {loading ? "Loading…" : "No subscriptions yet. Add one from Subscriptions to see its days."}
         </p>
       ) : (
         <>
-          <dl className="subscription-pane m-0 grid divide-[var(--subscription-line)] max-sm:divide-y sm:grid-cols-3 sm:divide-x">
-            {[
-              { label: "Per month", value: totals(active.map((s) => ({ amount: s.amount * PER_MONTH[s.frequency], currency: s.currency }))), meta: `${active.length} active` },
-              { label: "Next charge", value: first ? capital(inDays(daysBetween(today, first.date))) : "—", meta: first ? `${first.sub.name}, ${money(first.sub.amount, first.sub.currency)}` : "No payment date yet" },
-              { label: "Active subscriptions", value: String(active.length), meta: "Currently active" },
-            ].map((f) => (
-              <div key={f.label} className="min-w-0 px-5 py-4">
-                <dt className="subscription-muted text-[12px] font-semibold">{f.label}</dt>
-                <dd className="m-0 mt-1 truncate text-[24px] font-semibold tracking-[-0.03em]">{f.value}</dd>
-                <dd className="subscription-faint m-0 truncate text-[12.5px]">{f.meta}</dd>
-              </div>
-            ))}
-          </dl>
-
           <div className="mt-1 flex flex-wrap items-center justify-between gap-3">
             <div className="subscription-well inline-flex rounded-full p-[3px]" role="group" aria-label="Filter by status">
               {VIEWS.map(([id, label]) => (
@@ -865,7 +865,15 @@ export function CalendarView({ subscriptions, loading, onEdit }: ViewProps & {
             </div>
           </div>
 
-          {shown.map((s) => <SubscriptionGrid key={s.id} sub={s} todayISO={todayISO} onEdit={onEdit} />)}
+          {shown.map((s, index) => (
+            <SubscriptionGrid
+              key={s.id}
+              sub={s}
+              todayISO={todayISO}
+              onEdit={onEdit}
+              onboardingTarget={index === 0 ? "calendar-content" : undefined}
+            />
+          ))}
           {shown.length === 0 && <p className="subscription-muted py-8 text-center text-[13px]">Nothing to show here.</p>}
         </>
       )}
@@ -882,4 +890,3 @@ export function CalendarView({ subscriptions, loading, onEdit }: ViewProps & {
       )}
     </div>
   );
-}
