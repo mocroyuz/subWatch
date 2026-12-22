@@ -14,7 +14,7 @@ const easeInOut = (value: number) =>
 
 /** Brand-first loading screen with a frame-by-frame horizontal color reveal. */
 export function BootScreen({ leaving = false }: BootScreenProps) {
-  const colorLayerRef = useRef<HTMLImageElement>(null)
+  const colorLayerRef = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
     const colorLayer = colorLayerRef.current
@@ -60,12 +60,9 @@ export function BootScreen({ leaving = false }: BootScreenProps) {
           alt=""
           draggable={false}
         />
-        <img
+        <div
           ref={colorLayerRef}
           className="boot-screen__logo boot-screen__logo--color"
-          src="/banana_logo.png"
-          alt=""
-          draggable={false}
         />
       </div>
     </div>

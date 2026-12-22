@@ -78,6 +78,16 @@
         opacity: 0.52;
       }
       #initial-boot .boot-screen__logo--color {
+        background-color: #FFD84D;
+        -webkit-mask-image: url("/banana_logo.png");
+        mask-image: url("/banana_logo.png");
+        -webkit-mask-repeat: no-repeat;
+        mask-repeat: no-repeat;
+        -webkit-mask-position: center;
+        mask-position: center;
+        -webkit-mask-size: contain;
+        mask-size: contain;
+        mask-mode: alpha;
         clip-path: inset(0 100% 0 0);
       }
     </style>
@@ -86,7 +96,7 @@
     <div id="initial-boot" class="boot-screen" role="status" aria-label="Chargement de SubWatch">
       <div class="boot-screen__logo-stage" aria-hidden="true">
         <img class="boot-screen__logo boot-screen__logo--muted" src="/banana_logo.png" alt="" fetchpriority="high" />
-        <img class="boot-screen__logo boot-screen__logo--color" src="/banana_logo.png" alt="" fetchpriority="high" />
+        <div class="boot-screen__logo boot-screen__logo--color" aria-hidden="true"></div>
       </div>
     </div>
     <script>

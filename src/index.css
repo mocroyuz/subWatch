@@ -139,6 +139,16 @@
 }
 
 .boot-screen__logo--color {
+  background-color: #FFD84D;
+  -webkit-mask-image: url("/banana_logo.png");
+  mask-image: url("/banana_logo.png");
+  -webkit-mask-repeat: no-repeat;
+  mask-repeat: no-repeat;
+  -webkit-mask-position: center;
+  mask-position: center;
+  -webkit-mask-size: contain;
+  mask-size: contain;
+  mask-mode: alpha;
   clip-path: inset(0 100% 0 0);
 }
 
