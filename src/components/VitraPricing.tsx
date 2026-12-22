@@ -7,7 +7,6 @@ export type VitraPlan = {
   name: string;
   description?: string;
   monthly: number;
-  yearly: number;
   features: string[];
   popular?: boolean;
   startingAt?: boolean;
@@ -231,6 +230,7 @@ function PlanCard({ plan, index, live, selected, currency, ctaLabel, reduce, fin
               <span className="vt-sr">{spoken}</span>
             </h3>
             <p className="vt-name vt-in-up" style={delay(0.85 + index * 0.06)}>{plan.name}</p>
+            {plan.description && <p className="vt-description">{plan.description}</p>}
             <p className="vt-meta vt-in-up" style={delay(0.91 + index * 0.06)}><span key={meta}>{meta}</span></p>
           </header>
           <hr className="vt-rule" style={delay(0.85 + index * 0.12)} />
