@@ -278,7 +278,7 @@ const STYLE = `
   --cb-up:#7a5d00;--cb-up-soft:#fdefad;--cb-accent:#f7d11e;--cb-accent-soft:rgba(247,209,30,.28);
 }
 .cb[data-palette="mono"][data-theme="dark"]{
-  --cb-bg:#020202;--cb-mesh-a:rgba(255,255,255,.018);--cb-mesh-b:rgba(255,255,255,.012);--cb-mesh-c:rgba(255,255,255,.01);
+  --cb-bg:#000000;--cb-mesh-a:rgba(255,255,255,.018);--cb-mesh-b:rgba(255,255,255,.012);--cb-mesh-c:rgba(255,255,255,.01);
   --cb-glass:rgba(255,255,255,.018);--cb-glass-2:rgba(255,255,255,.03);--cb-glass-3:#101010;--cb-rim:rgba(255,255,255,.045);
   --cb-float:#080808;--cb-surface:#050505;
   --cb-well:rgba(255,255,255,.065);--cb-line:rgba(255,255,255,.085);--cb-line-2:rgba(255,255,255,.16);
@@ -2568,6 +2568,11 @@ export default function CorbelDashboard({
       return themeProp;
     }
   });
+  useEffect(() => {
+    document.documentElement.dataset.theme = theme;
+    document.documentElement.style.colorScheme = theme;
+    document.body.dataset.theme = theme;
+  }, [theme]);
   /* The authenticated Supabase user is the source of truth for the account name. */
   const [ownerName, setOwnerName] = useState(user?.name?.trim() || ownerProp || "SubWatch user");
   useEffect(() => {
@@ -2749,6 +2754,9 @@ export default function CorbelDashboard({
     if (next === theme) return;
     const flip = () => {
       if (rootRef.current) rootRef.current.dataset.theme = next;
+      document.documentElement.dataset.theme = next;
+      document.documentElement.style.colorScheme = next;
+      document.body.dataset.theme = next;
       setTheme(next);
       try { window.localStorage.setItem("subwatch-theme", next); } catch { /* storage may be unavailable */ }
     };
