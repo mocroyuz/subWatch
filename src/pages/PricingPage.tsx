@@ -53,14 +53,16 @@ const pageStyles = `
 .sw-rise { animation: sw-rise .7s cubic-bezier(.2,.8,.2,1) var(--d, 0ms) backwards; }
 .sw-line { display: block; overflow: hidden; padding: 0 .1em .08em; }
 .sw-line > span { display: block; animation: sw-line .9s cubic-bezier(.16,1,.3,1) var(--d, 0ms) backwards; }
+.sw-line > span.sw-shine { color: transparent; -webkit-background-clip: text; background-clip: text; background-image: linear-gradient(100deg, rgba(255,255,255,.5) 40%, #fff 50%, rgba(255,255,255,.5) 60%); background-size: 300% 100%; animation: sw-line .9s cubic-bezier(.16,1,.3,1) var(--d, 0ms) backwards, sw-shine 1.8s ease-in-out 1.1s backwards; }
+@keyframes sw-shine { from { background-position: 100% 0; } to { background-position: 0 0; } }
 .sw-shake { animation: sw-shake .4s ease; }
-.sw-link { background: linear-gradient(currentColor, currentColor) left bottom / 0 1px no-repeat; transition: background-size .3s ease, color .2s ease; }
-.sw-link:hover, .sw-link:focus-visible { background-size: 100% 1px; }
+.sw-link { border-radius: 999px; transition: background-color .3s ease, color .2s ease, transform .3s ease; }
+.sw-link:hover, .sw-link:focus-visible { background-color: rgba(255,255,255,.1); transform: translateY(-2px); }
 @keyframes sw-rise { from { opacity: 0; transform: translateY(16px); filter: blur(6px); } }
 @keyframes sw-line { from { transform: translateY(115%); } }
 @keyframes sw-shake { 25% { transform: translateX(-6px); } 50% { transform: translateX(5px); } 75% { transform: translateX(-2px); } }
 @media (prefers-reduced-motion: reduce) {
-  .sw-rise, .sw-line > span, .sw-shake { animation: none; }
+  .sw-rise, .sw-line > span, .sw-line > span.sw-shine, .sw-shake { animation: none; }
   .sw-link { transition: none; }
 }
 `;
@@ -121,12 +123,12 @@ export function PricingPage() {
 
       <div className="relative z-10 mx-auto w-full max-w-6xl px-4 pb-2 pt-10 sm:px-6 sm:pt-14">
         <header className="relative mx-auto flex max-w-3xl flex-col items-center text-center">
-          <h1 className="text-4xl font-semibold leading-[1.05] tracking-[-0.06em] sm:text-5xl md:text-[58px]">
+          <h1 className="text-4xl font-semibold leading-[1.05] tracking-[-0.06em] sm:text-5xl md:text-[72px]">
             <span className="sw-line">
               <span style={delay(100)}>Every subscription.</span>
             </span>
-            <span className="sw-line text-white/55">
-              <span style={delay(220)}>Under control.</span>
+            <span className="sw-line">
+              <span className="sw-shine" style={delay(220)}>Under control.</span>
             </span>
           </h1>
           <p style={delay(360)} className="sw-rise mt-5 max-w-xl text-sm leading-7 text-white/55 sm:text-[15px]">
@@ -185,9 +187,9 @@ export function PricingPage() {
           </p>
         )}
         <footer className="flex flex-wrap justify-center gap-x-6 gap-y-2 border-t border-white/10 pt-6 text-[10px] text-white/40">
-          <a className="sw-link py-1 hover:text-white/90" href="/sales-terms">Terms of Sale</a>
-          <a className="sw-link py-1 hover:text-white/90" href="/cancel-subscription">Cancel your contract</a>
-          <a className="sw-link py-1 hover:text-white/90" href="/withdraw">Withdraw from contract</a>
+          <a className="sw-link px-3 py-1.5 hover:text-white/90" href="/sales-terms">Terms of Sale</a>
+          <a className="sw-link px-3 py-1.5 hover:text-white/90" href="/cancel-subscription">Cancel your contract</a>
+          <a className="sw-link px-3 py-1.5 hover:text-white/90" href="/withdraw">Withdraw from contract</a>
         </footer>
       </div>
     </main>
