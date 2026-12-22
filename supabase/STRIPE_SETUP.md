@@ -13,7 +13,7 @@ Configure exactly these two secrets:
 - `STRIPE_SECRET_KEY`: secret API key from the **SubWatch Stripe Sandbox** account (test mode).
 - `STRIPE_WEBHOOK_SECRET`: signing secret (`whsec_`) from the **Sandbox webhook endpoint**.
 
-There are no `STRIPE_TEST_*` or `STRIPE_LIVE_*` secrets. All SubWatch billing functions read only the two variable names above. Do not use a LIVE Stripe key here.
+All SubWatch billing functions read only these two variable names. Do not add any other Stripe secrets or use a LIVE Stripe key here.
 
 ## Sandbox webhook
 
