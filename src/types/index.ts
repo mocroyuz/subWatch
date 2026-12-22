@@ -36,6 +36,12 @@ export interface TrackedSubscription {
   nextRenewal?: string | null
   /** ISO date of the last payment the user reported when saving the subscription */
   lastPaymentDate?: string | null
+  /** ISO date marking the subscription period start. */
+  startDate?: string | null
+  /** ISO date marking the subscription period end; null means ongoing. */
+  endDate?: string | null
+  /** User-selected calendar color in #RRGGBB format. */
+  calendarColor?: string | null
   status: 'active' | 'paused' | 'cancelled' | 'trial'
 }
 
