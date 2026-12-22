@@ -1,5 +1,5 @@
-/** Payments are not connected yet, so Pro tools stay open to every account. */
-export const PAYMENTS_ENABLED = false
+/** Stripe Checkout is wired through the Supabase billing Edge Function. */
+export const PAYMENTS_ENABLED = true
 
 export const today = () => {
   const d = new Date()
