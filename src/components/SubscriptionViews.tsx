@@ -830,6 +830,3 @@ export function CalendarView({ subscriptions, loading, onAdd, onEdit }: ViewProp
   );
 }
 
-function periodStart(sub: TrackedSubscription) {
-  return sub.startDate || sub.lastPaymentDate || null;
-}
