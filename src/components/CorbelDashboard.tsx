@@ -2869,9 +2869,9 @@ export default function CorbelDashboard({
                         aria-haspopup="menu"
                         aria-expanded={hoverSub?.sub.id === subscription.id}
                         onClick={(e) => openSubMenu(subscription, e.currentTarget.parentElement ?? e.currentTarget)}
-                        className="absolute inset-0 grid place-items-center rounded-xl bg-black/60 text-white opacity-0 transition-opacity group-hover:opacity-100 focus-visible:opacity-100 aria-expanded:opacity-100"
+                        className="absolute -right-1 -top-1 z-10 grid size-[19px] scale-90 place-items-center rounded-full border border-white/80 bg-[#171717] text-white opacity-0 shadow-md transition-all duration-200 group-hover:scale-100 group-hover:opacity-100 focus-visible:scale-100 focus-visible:opacity-100 aria-expanded:scale-100 aria-expanded:opacity-100 max-lg:scale-100 max-lg:opacity-100"
                       >
-                        <MoreHorizontal size={17} aria-hidden="true" />
+                        <MoreHorizontal size={12} strokeWidth={2.8} aria-hidden="true" />
                       </button>
                     </div>
                   ))}
