@@ -19,7 +19,7 @@ export const legal = {
   /** The publisher of the site and controller of personal data (GDPR art. 4(7)). */
   editor: {
     /** REQUIRED. Legal name of the person or company. A trading handle is not enough once paid plans are sold. */
-    name: 'yosen&hm7',
+    name: '',
     /** REQUIRED for paid plans. e.g. "Sole proprietor (entrepreneur individuel)", "SAS with a share capital of €1,000". */
     status: '',
     /** REQUIRED. Country where the editor is established; it also sets the governing law and the supervisory authority below. */
@@ -37,9 +37,10 @@ export const legal = {
 
   /** REQUIRED. Company that hosts the website (name, address, website). */
   hosting: {
-    name: '',
-    address: '',
-    url: '',
+    name: 'Render Services, Inc.',
+    // Provider legal address as stated in Render's Data Processing Addendum.
+    address: '525 Brannan St, San Francisco, CA 94131, United States',
+    url: 'https://render.com',
   },
 
   /** Authority where users can lodge a complaint (GDPR art. 77). Adjust if the editor is established elsewhere. */
