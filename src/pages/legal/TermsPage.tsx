@@ -1,4 +1,5 @@
 import { legal } from '../../data/legal'
+import { PAYMENTS_ENABLED } from '../../lib/pro'
 import {
   ContactEmail,
   LegalDocument,
@@ -10,10 +11,10 @@ import {
 
 const { editor, productName } = legal
 
-const editorLine = [editor.name, editor.status, editor.country].filter(Boolean).join(', ')
+const editorLine = editor.name ? [editor.name, editor.status, editor.country].filter(Boolean).join(', ') : ''
 
 const notice: [string, string | null][] = [
-  ['Publisher', editorLine],
+  ['Publisher', editorLine || 'Legal identity to be completed before public launch'],
   ['Address', editor.address || null],
   ['Registration', editor.registration || null],
   ['Director of publication', editor.publicationDirector || editor.name],
@@ -87,10 +88,17 @@ const sections: LegalSectionDef[] = [
           plan are shown in the Pricing section of our website. Features announced on our roadmap are not part of a plan
           until they are released.
         </p>
-        <p>
-          <strong className="font-medium text-ink">Billing.</strong> Paid plans are billed monthly in advance through{' '}
-          {legal.paymentProvider} and renew automatically until you cancel. Applicable taxes are shown before you pay.
-        </p>
+        {PAYMENTS_ENABLED ? (
+          <p>
+            <strong className="font-medium text-ink">Billing.</strong> Paid plans are billed monthly in advance through{' '}
+            {legal.paymentProvider} and renew automatically until you cancel. Applicable taxes are shown before you pay.
+          </p>
+        ) : (
+          <p>
+            <strong className="font-medium text-ink">Paid plans are not currently available for purchase.</strong>{' '}
+            Complete sales terms, payment details and the cancellation process will be published before paid plans are enabled.
+          </p>
+        )}
         <p>
           <strong className="font-medium text-ink">Cancelling.</strong> You can cancel a paid plan at any time with the{' '}
           <LegalLink to="/cancel-subscription">online cancellation form</LegalLink>. Access continues until the end of the period already paid.
