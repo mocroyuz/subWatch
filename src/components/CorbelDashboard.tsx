@@ -3035,7 +3035,7 @@ export default function CorbelDashboard({
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.7, ease: EXPO }}
           >
-            <button type="button" onClick={() => go("dashboard")} className="inline-flex min-w-0 flex-col items-center justify-center gap-1 rounded-[14px] text-center leading-none self-center" aria-label={`${storeName}: dashboard`}>
+            <button type="button" onClick={() => go("dashboard")} className="inline-flex min-w-0 flex-col items-center justify-center gap-0 rounded-[14px] text-center leading-none self-center" aria-label={`${storeName}: dashboard`}>
               <span className="text-[22px] font-extrabold leading-none tracking-[-0.045em] text-[var(--cb-text)] sm:text-[24px]">Banana</span>
               <span className="flex h-[82px] w-[132px] flex-none items-center justify-center overflow-hidden bg-transparent"><Logo className="h-full w-full" /></span>
             </button>
