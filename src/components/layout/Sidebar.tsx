@@ -27,7 +27,7 @@ export function Sidebar({ onNavigate }: SidebarProps) {
   }
 
   return (
-    <div className="flex h-full w-full flex-col border-r border-line bg-white">
+    <div className="app-sidebar flex h-full w-full flex-col border-r border-line bg-white">
       <div className="flex h-[62px] shrink-0 items-center border-b border-line px-5">
         <Logo to="/app" />
       </div>

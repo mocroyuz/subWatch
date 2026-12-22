@@ -377,6 +377,17 @@ const STYLE = `
 .cb-dock-btn{position:relative;display:grid;place-items:center;width:44px;height:44px;border-radius:50%;opacity:.74;transition:opacity .2s,background-color .2s}
 .cb-dock-btn:hover,.cb-dock-btn:focus-visible,.cb-dock-btn[aria-current="page"],.cb-dock-btn[aria-expanded="true"]{opacity:1;background:rgba(255,255,255,.13)}
 .cb-dock-btn:focus-visible{outline-color:var(--cb-on-dock)}
+/* Sidebar hover consistency: every nav control uses the same smooth easing. */
+.cb-sidebar :where(a,button,[role="button"],[role="menuitem"]),
+.cb-sidebar-motion :where(a,button,[role="button"],[role="menuitem"]){
+  transition-property:color,background-color,border-color,box-shadow,opacity,transform,filter;
+  transition-duration:.28s;
+  transition-timing-function:cubic-bezier(.22,1,.36,1);
+}
+.cb-sidebar :where(a,button,[role="button"],[role="menuitem"]) svg,
+.cb-sidebar-motion :where(a,button,[role="button"],[role="menuitem"]) svg{
+  transition:color .28s cubic-bezier(.22,1,.36,1),opacity .28s cubic-bezier(.22,1,.36,1);
+}
 .cb-tipr{position:absolute;left:calc(100% + 14px);top:50%;translate:0 -50%;padding:6px 10px;border-radius:10px;background:var(--cb-float);color:var(--cb-text);box-shadow:var(--cb-shadow-pop);font-size:12.5px;font-weight:600;white-space:nowrap;pointer-events:none;opacity:0;transition:opacity .18s}
 .cb-dock-btn:hover .cb-tipr,.cb-dock-btn:focus-visible .cb-tipr,.cb-add:hover .cb-tipr,.cb-add:focus-visible .cb-tipr{opacity:1}
 .cb-add{place-items:center;width:44px;height:44px;justify-self:center;border-radius:50%;background:var(--cb-pill);color:var(--cb-on-pill);box-shadow:var(--cb-shadow-lift);transition:transform .45s cubic-bezier(.22,1,.36,1),box-shadow .45s cubic-bezier(.22,1,.36,1),background-color .45s ease}
@@ -2401,7 +2412,7 @@ function MoreSheet({ view, onGo, onClose, triggerRef }: { view: View; onGo: (v: 
         role="dialog"
         aria-modal="true"
         aria-label="More pages"
-        className="cb-float cb-scroll fixed inset-x-3 bottom-[calc(max(12px,env(safe-area-inset-bottom))+68px)] z-[45] mx-auto max-h-[calc(100dvh-110px)] max-w-[380px] overflow-y-auto rounded-[24px] p-2 text-[var(--cb-text)] lg:hidden"
+        className="cb-sidebar-motion cb-float cb-scroll fixed inset-x-3 bottom-[calc(max(12px,env(safe-area-inset-bottom))+68px)] z-[45] mx-auto max-h-[calc(100dvh-110px)] max-w-[380px] overflow-y-auto rounded-[24px] p-2 text-[var(--cb-text)] lg:hidden"
         initial={{ opacity: 0, y: 16, scale: 0.97 }}
         animate={{ opacity: 1, y: 0, scale: 1 }}
         exit={{ opacity: 0, y: 10, scale: 0.98, transition: { duration: 0.16 } }}
@@ -2766,7 +2777,7 @@ export default function CorbelDashboard({
 
         <div className="relative mx-auto flex w-full max-w-[100rem] flex-col lg:h-full">
           {/* the dock: a dark pill at the left edge (lg+), a bar at the bottom below */}
-          <div className="fixed inset-x-0 bottom-[max(12px,env(safe-area-inset-bottom))] z-40 flex justify-center px-3 lg:absolute lg:inset-x-auto lg:bottom-0 lg:left-5 lg:top-0 lg:items-center lg:px-0">
+          <div className="cb-sidebar fixed inset-x-0 bottom-[max(12px,env(safe-area-inset-bottom))] z-40 flex justify-center px-3 lg:absolute lg:inset-x-auto lg:bottom-0 lg:left-5 lg:top-0 lg:items-center lg:px-0">
             <div className="relative">
             {/* add a subscription: a button as wide as the dock, right above it (lg+), black in light theme, white in dark */}
             <motion.button
@@ -3019,7 +3030,7 @@ export default function CorbelDashboard({
         {/* "…" menu next to a subscription icon: edit or delete */}
         <AnimatePresence>
           {hoverSub && (
-            <div key="sub-menu-layer">
+            <div key="sub-menu-layer" className="cb-sidebar-motion">
               <div className="fixed inset-0 z-[69]" onClick={() => setHoverSub(null)} aria-hidden="true" />
               <motion.div
                 role="menu"
