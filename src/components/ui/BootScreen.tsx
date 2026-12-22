@@ -4,7 +4,7 @@ interface BootScreenProps {
   leaving?: boolean
 }
 
-const FILL_DURATION = 1800
+const FILL_DURATION = 2200
 const REDUCED_FILL_DURATION = 1500
 
 const easeInOut = (value: number) =>

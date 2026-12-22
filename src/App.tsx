@@ -51,7 +51,7 @@ function CorbelPage() {
   )
 }
 
-const BOOT_ANIMATION_DURATION = 1800
+const BOOT_ANIMATION_DURATION = 2200
 const BOOT_HOLD_AFTER_FILL = 200
 const BOOT_FADE_DURATION = 300
 
