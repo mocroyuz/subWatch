@@ -1,35 +1,64 @@
-import { useLayoutEffect, useState } from "react";
+import { useId, useLayoutEffect, useState } from "react";
 import { ArrowRight, X } from "lucide-react";
 
 type TourStep = 0 | 1 | 2 | 3;
 
 const STEPS: Array<{
-  tab?: "overview" | "subscriptions" | "calendar";
   title: string;
+  targets: string[];
   tips: string[];
   action: string;
 }> = [
   {
-    tab: "overview",
     title: "Overview",
-    tips: ["Dépenses mensuelles : repère le coût global de tes services.", "Abonnements actifs : vois rapidement ce qui est encore en cours.", "Prochains paiements : anticipe les échéances à venir."],
+    targets: [
+      '[data-onboarding-target="overview-spending"]',
+      '[data-onboarding-target="overview-active"]',
+      '[data-onboarding-target="overview-upcoming"]',
+    ],
+    tips: [
+      "Dépenses mensuelles : visualise le coût de tes abonnements.",
+      "Abonnements actifs : retrouve en un coup d’œil les services en cours.",
+      "Prochains paiements : repère les prélèvements prévus dans les prochains jours.",
+    ],
     action: "Suivant",
   },
   {
-    tab: "subscriptions",
     title: "Subscriptions",
-    tips: ["Prix et fréquence : compare le coût de chaque service.", "Statut : distingue les abonnements actifs, en pause ou annulés.", "Prochaine échéance : vérifie ou modifie la date du prélèvement."],
+    targets: [
+      '[data-onboarding-target="subscriptions-summary"]',
+      '[data-onboarding-target="subscriptions-cost-breakdown"]',
+      '[data-onboarding-target="subscriptions-upcoming"]',
+    ],
+    tips: [
+      "Résumé : consulte tes dépenses mensuelles, annuelles et le prochain paiement.",
+      "Coût par service : identifie les abonnements qui pèsent le plus dans ton budget.",
+      "Paiements à venir : anticipe les prélèvements des 30 prochains jours.",
+    ],
     action: "Suivant",
   },
   {
-    tab: "calendar",
     title: "Calendar",
-    tips: ["Vue par dates : repère les jours où plusieurs paiements arrivent.", "Sélection d’un jour : affiche les abonnements concernés.", "Progression : suis la période de chaque abonnement."],
+    targets: [
+      '[data-onboarding-target="calendar-title"]',
+      '[data-onboarding-target="calendar-summary"]',
+      '[data-onboarding-target="calendar-content"]',
+    ],
+    tips: [
+      "Calendar : retrouve ici la vue de tes paiements et de leurs périodes.",
+      "Résumé : vérifie le total mensuel, le prochain prélèvement et tes abonnements actifs.",
+      "Contenu du calendrier : consulte la période de chaque abonnement ou ajoute une date de paiement manquante.",
+    ],
     action: "Suivant",
   },
   {
     title: "Ajoute ton premier abonnement",
-    tips: ["Service : choisis une marque ou saisis un nom personnalisé.", "Prix : indique le montant et la fréquence de facturation.", "Date et note : ajoute ton dernier paiement ; la note reste facultative."],
+    targets: ['[data-onboarding-target="add-subscription"]'],
+    tips: [
+      "Service : choisis une marque ou saisis un nom personnalisé.",
+      "Prix : indique le montant et la fréquence de facturation.",
+      "Date et note : ajoute la date de ton dernier paiement ; la note reste facultative.",
+    ],
     action: "Ouvrir le formulaire",
   },
 ];
@@ -40,51 +69,53 @@ export function GuidedProductTour({
   step,
   onNext,
   onSkip,
+  locationKey,
 }: {
   step: TourStep;
   onNext: () => void;
   onSkip: () => void;
+  locationKey: string;
 }) {
-  const [rect, setRect] = useState<Rect | null>(null);
+  const [rects, setRects] = useState<Rect[]>([]);
   const current = STEPS[step];
+  const maskId = `guided-tour-mask-${useId().replace(/:/g, "")}`;
 
   useLayoutEffect(() => {
-    const selector = current.tab
-      ? `[data-tab="${current.tab}"]`
-      : '[data-onboarding-target="add-subscription"]';
-
     let observer: ResizeObserver | null = null;
-    let target: HTMLElement | null = null;
 
     const update = () => {
-      const candidates = Array.from(document.querySelectorAll<HTMLElement>(selector));
-      target = candidates.find((element) => {
+      const nextRects = current.targets.flatMap((selector) => {
+        const element = document.querySelector<HTMLElement>(selector);
+        if (!element) return [];
+
         const bounds = element.getBoundingClientRect();
-        return bounds.width > 0 && bounds.height > 0 && window.getComputedStyle(element).visibility !== "hidden";
-      }) ?? null;
+        const visible =
+          bounds.width > 0 &&
+          bounds.height > 0 &&
+          window.getComputedStyle(element).visibility !== "hidden" &&
+          bounds.bottom > 0 &&
+          bounds.top < window.innerHeight;
 
-      if (!target) {
-        setRect(null);
-        return;
-      }
-
-      const bounds = target.getBoundingClientRect();
-      setRect({
-        top: bounds.top,
-        left: bounds.left,
-        width: bounds.width,
-        height: bounds.height,
+        if (!visible) return [];
+        observer?.observe(element);
+        return [{
+          top: bounds.top,
+          left: bounds.left,
+          width: bounds.width,
+          height: bounds.height,
+        }];
       });
+
+      setRects(nextRects);
     };
 
+    if (typeof ResizeObserver !== "undefined") observer = new ResizeObserver(update);
     const frame = window.requestAnimationFrame(update);
     window.addEventListener("resize", update);
     window.addEventListener("scroll", update, true);
-    if (typeof ResizeObserver !== "undefined") {
-      observer = new ResizeObserver(update);
-      const root = document.querySelector(".cb");
-      if (root) observer.observe(root);
-    }
+
+    const root = document.querySelector(".cb");
+    if (root) observer?.observe(root);
 
     return () => {
       window.cancelAnimationFrame(frame);
@@ -92,39 +123,81 @@ export function GuidedProductTour({
       window.removeEventListener("scroll", update, true);
       observer?.disconnect();
     };
-  }, [current.tab, step]);
+  }, [current.targets, locationKey, step]);
 
+  const bounds = rects.length
+    ? {
+        top: Math.min(...rects.map((rect) => rect.top)),
+        left: Math.min(...rects.map((rect) => rect.left)),
+        right: Math.max(...rects.map((rect) => rect.left + rect.width)),
+        bottom: Math.max(...rects.map((rect) => rect.top + rect.height)),
+      }
+    : null;
   const tooltipWidth = Math.min(344, Math.max(260, window.innerWidth - 32));
-  const tooltipLeft = rect
-    ? Math.max(16, Math.min(rect.left + rect.width / 2 - tooltipWidth / 2, window.innerWidth - tooltipWidth - 16))
+  const tooltipLeft = bounds
+    ? Math.max(16, Math.min((bounds.left + bounds.right) / 2 - tooltipWidth / 2, window.innerWidth - tooltipWidth - 16))
     : Math.max(16, (window.innerWidth - tooltipWidth) / 2);
-  const roomBelow = rect ? window.innerHeight - (rect.top + rect.height) : 0;
-  const tooltipTop = rect
-    ? roomBelow > 230
-      ? Math.min(window.innerHeight - 190, rect.top + rect.height + 16)
-      : Math.max(16, rect.top - 188)
+  const roomBelow = bounds ? window.innerHeight - bounds.bottom : 0;
+  const tooltipTop = bounds
+    ? roomBelow > 250
+      ? Math.min(window.innerHeight - 230, bounds.bottom + 16)
+      : Math.max(16, bounds.top - 230)
     : Math.max(24, window.innerHeight / 2 - 100);
 
   return (
     <div className="pointer-events-none fixed inset-0 z-[130]" aria-label="Guide de démarrage">
-      {rect && (
-        <div
+      {rects.length > 0 && (
+        <svg
           aria-hidden="true"
-          className="pointer-events-none fixed rounded-[14px] border-2 border-[#f7d11e] shadow-[0_0_0_9999px_rgba(0,0,0,.68)]"
-          style={{
-            top: rect.top - 7,
-            left: rect.left - 7,
-            width: rect.width + 14,
-            height: rect.height + 14,
-          }}
-        />
+          className="pointer-events-none fixed inset-0 h-full w-full"
+          viewBox={`0 0 ${window.innerWidth} ${window.innerHeight}`}
+          preserveAspectRatio="none"
+        >
+          <defs>
+            <mask id={maskId} x="0" y="0" width="100%" height="100%" maskUnits="userSpaceOnUse" maskContentUnits="userSpaceOnUse">
+              <rect x="0" y="0" width={window.innerWidth} height={window.innerHeight} fill="white" />
+              {rects.map((rect, index) => (
+                <rect
+                  key={index}
+                  x={rect.left - 8}
+                  y={rect.top - 8}
+                  width={rect.width + 16}
+                  height={rect.height + 16}
+                  rx="14"
+                  fill="black"
+                />
+              ))}
+            </mask>
+          </defs>
+          <rect
+            x="0"
+            y="0"
+            width={window.innerWidth}
+            height={window.innerHeight}
+            fill="rgba(0,0,0,.68)"
+            mask={`url(#${maskId})`}
+          />
+          {rects.map((rect, index) => (
+            <rect
+              key={index}
+              x={rect.left - 8}
+              y={rect.top - 8}
+              width={rect.width + 16}
+              height={rect.height + 16}
+              rx="14"
+              fill="none"
+              stroke="#f7d11e"
+              strokeWidth="2"
+            />
+          ))}
+        </svg>
       )}
 
       <section
         role="dialog"
         aria-modal="false"
         aria-labelledby="guided-tour-title"
-        className="pointer-events-auto fixed w-[min(344px,calc(100vw-32px))] rounded-[20px] border border-[var(--cb-line-2)] bg-[var(--cb-float)] p-4 text-[var(--cb-text)] shadow-[0_24px_70px_rgba(0,0,0,.28)]"
+        className="pointer-events-auto fixed w-[min(344px,calc(100vw-32px))] rounded-[20px] border border-[var(--cb-line-2)] bg-[var(--cb-float)] p-4 text-[var(--cb-text)] shadow-[0_24px_70px_rgba(0,0,.28)]"
         style={{ top: tooltipTop, left: tooltipLeft, width: tooltipWidth }}
       >
         <div className="flex items-start justify-between gap-3">
