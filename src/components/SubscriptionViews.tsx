@@ -890,3 +890,4 @@ export function CalendarView({ subscriptions, loading, onEdit }: ViewProps & {
       )}
     </div>
   );
+}
