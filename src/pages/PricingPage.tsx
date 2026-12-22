@@ -64,8 +64,6 @@ export function PricingPage() {
       name: plan.name,
       description: plan.description,
       monthly: plan.price,
-      // No annual discount is configured in SubWatch's current pricing data.
-      yearly: plan.price,
       features: plan.features,
       popular: Boolean(plan.highlighted),
     })),
@@ -74,7 +72,6 @@ export function PricingPage() {
       name: "Custom",
       description: "A tailored setup with flexible features and pricing.",
       monthly: 6.99,
-      yearly: 6.99,
       startingAt: true,
       features: [
         "A plan tailored to your needs",
