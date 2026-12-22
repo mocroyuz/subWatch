@@ -1,34 +1,27 @@
-# SubWatch Stripe billing setup
+# SubWatch Stripe billing — Sandbox only
 
-## Environment separation
+SubWatch uses **Stripe Sandbox only** for checkout, customer portal, and webhook processing. No Stripe LIVE key is required or read by the application.
 
-Supabase Edge Function Secrets use two pairs of keys:
-
-**Sandbox / test mode**
-- `STRIPE_SECRET_KEY`: Stripe Sandbox secret API key (test key, usually starts with `sk_test_` or `rk_test_`).
-- `STRIPE_WEBHOOK_SECRET`: signing secret (`whsec_`) from the Sandbox webhook endpoint.
-
-**Production / live mode**
-- `STRIPE_LIVE_SECRET_KEY`: production secret API key (live key, usually starts with `sk_live_` or `rk_live_`).
-- `STRIPE_LIVE_WEBHOOK_SECRET`: signing secret (`whsec_`) from the production webhook endpoint.
-
-The function assignments are intentional:
-- `billing-test` and `stripe-webhook-test` read only `STRIPE_SECRET_KEY` and `STRIPE_WEBHOOK_SECRET`.
-- `billing` and `stripe-webhook` read only `STRIPE_LIVE_SECRET_KEY` and `STRIPE_LIVE_WEBHOOK_SECRET`.
-
-Do not put a live key in the Sandbox variables. Never commit secrets or place them in frontend environment variables.
+## The only two Supabase Function Secrets
 
 Open **Supabase Dashboard → Project Settings → Edge Functions → Secrets**:
+
 https://supabase.com/dashboard/project/szigqusfimcieovbgsaq/functions/secrets
 
-Before replacing the standard variables with Sandbox keys, copy the existing production API key and production webhook signing secret into the two `STRIPE_LIVE_*` variables. Retrieve missing values from the corresponding Stripe account / webhook settings; never paste credentials into chat.
+Configure exactly these two secrets:
 
-## Production Stripe webhook
+- `STRIPE_SECRET_KEY`: secret API key from the **SubWatch Stripe Sandbox** account (test mode).
+- `STRIPE_WEBHOOK_SECRET`: signing secret (`whsec_`) from the **Sandbox webhook endpoint**.
+
+There are no `STRIPE_TEST_*` or `STRIPE_LIVE_*` secrets. All SubWatch billing functions read only the two variable names above. Do not use a LIVE Stripe key here.
+
+## Sandbox webhook
 
 Endpoint:
-`https://szigqusfimcieovbgsaq.supabase.co/functions/v1/stripe-webhook`
 
-Events:
+`https://szigqusfimcieovbgsaq.supabase.co/functions/v1/stripe-webhook-test`
+
+The Sandbox Stripe webhook should send these events:
 - `checkout.session.completed`
 - `checkout.session.expired`
 - `invoice.paid`
@@ -37,23 +30,21 @@ Events:
 - `customer.subscription.updated`
 - `customer.subscription.deleted`
 
-## Live catalog
+## Sandbox catalog
 
-- Pro — €4.99 / month — `price_1Upbir2KEyk4abX8hBxiwGfm`
-- Premium — €8.99 / month — `price_1Upbit2KEyk4abX8bXnrJ9eY`
-- Custom — €6.99 / month — `price_1Upbiu2KEyk4abX8Z9hZ434G`
+All prices are monthly and created in Stripe test mode:
 
-## Stripe Sandbox catalog
+- Pro — €4.99 — `prod_VrL5W9NzNTk4x1` / `price_1UpcPk2OkPSJs9IwT5NhdYSg`
+- Premium — €8.99 — `prod_VrL5Lpi36nqGrJ` / `price_1UpcPn2OkPSJs9IwgnrKPjS9`
+- Custom — €6.99 — `prod_VrL5JVh0kW88tC` / `price_1UpcPo2OkPSJs9Iwd7SSGNFH`
 
-- Pro — €4.99 / month — `price_1UpcPk2OkPSJs9IwT5NhdYSg`
-- Premium — €8.99 / month — `price_1UpcPn2OkPSJs9IwgnrKPjS9`
-- Custom — €6.99 / month — `price_1UpcPo2OkPSJs9Iwd7SSGNFH`
+## Functions and data isolation
 
-Sandbox functions:
-- Checkout and portal: `billing-test`
-- Webhook: `stripe-webhook-test`
-- Webhook URL: `https://szigqusfimcieovbgsaq.supabase.co/functions/v1/stripe-webhook-test`
+- Checkout and customer portal: `billing-test` (Sandbox only)
+- Webhook receiver: `stripe-webhook-test` (Sandbox only)
+- Compatibility endpoints `billing` and `stripe-webhook` are also configured for Sandbox only; they do not use LIVE credentials.
+- Subscription records, checkout operations, and processed events are stored in the separate `billing_test_*` tables.
 
-Open Sandbox testing at `/pricing?mode=test`. The page displays a Sandbox banner and keeps test subscription data in separate `billing_test_*` tables. No real payment should be collected in this mode.
+The Pricing page always displays the Sandbox notice and routes subscription actions to the Sandbox function. Stripe test cards and Sandbox transactions only; no real payment is collected.
 
-Stripe Tax / automatic tax is disabled in this integration. Confirm applicable tax obligations separately before accepting customer payments.
+Stripe Tax / automatic tax is disabled in this integration. Confirm applicable tax obligations separately before accepting customer payments in any future LIVE setup.
