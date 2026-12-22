@@ -2,8 +2,6 @@ import { useEffect, useMemo, useState } from "react";
 import {
   ArrowDownRight,
   ArrowUpRight,
-  CheckCircle2,
-  Clock3,
   ExternalLink,
   Globe2,
   Info,
@@ -142,8 +140,8 @@ function parseAmount(value: unknown): number | null {
 
 function normalizePeriod(value: unknown): BillingPeriod | null {
   const period = textValue(value).toLowerCase().replace(/[_-]/g, " ");
-  if (/\b(year|yearly|annual|annually|12 months?|per year|/year|yr)\b/.test(period)) return "year";
-  if (/\b(month|monthly|per month|/month|mo)\b/.test(period)) return "month";
+  if (/\b(year|yearly|annual|annually|12 months?|per year|\/year|yr)\b/.test(period)) return "year";
+  if (/\b(month|monthly|per month|\/month|mo)\b/.test(period)) return "month";
   return null;
 }
 
@@ -270,7 +268,9 @@ function collectPriceRows(payload: unknown): InternationalPrice[] {
       if (!child || typeof child !== "object") continue;
       const next = { ...merged };
       if (["plans", "offers", "tiers", "subscriptions"].includes(key.toLowerCase())) {
-        const name = textValue(firstValue(child as RawRecord, ["plan", "plan_name", "name", "title", "label"]));
+        const name = child && typeof child === "object" && !Array.isArray(child)
+          ? textValue(firstValue(child as RawRecord, ["plan", "plan_name", "name", "title", "label"]))
+          : "";
         if (name) next.plan = name;
       }
       if (/^[A-Z]{2}$/.test(key)) next.country_code = key;
