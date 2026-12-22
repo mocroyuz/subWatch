@@ -319,8 +319,7 @@ function subscriptionColor(sub: TrackedSubscription) {
   return BRAND[sub.name] ?? FALLBACK[hash % FALLBACK.length]!;
 }
 
-const CELL = 12;
-const STEP = 15; // cell + 3px gap
+const GAP = 3;
 const PAST = "rgba(128,128,128,.22)";
 
 const daysBetween = (a: Date, b: Date) => Math.round((b.getTime() - a.getTime()) / 86_400_000);
@@ -354,11 +353,14 @@ function useTodayISO() {
   return today;
 }
 
+const inDays = (n: number) => (n === 0 ? "today" : n === 1 ? "tomorrow" : `in ${n} days`);
+
 function SubscriptionGrid({ sub, todayISO, onEdit }: {
   sub: TrackedSubscription; todayISO: string; onEdit: (sub: TrackedSubscription) => void;
 }) {
   const [picked, setPicked] = useState<number | null>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
+  const [selected, setSelected] = useState<string | null>(null);
 
   const today = parseISO(todayISO);
   const start = parseISO((sub.startDate || sub.lastPaymentDate)!);
@@ -395,11 +397,22 @@ function SubscriptionGrid({ sub, todayISO, onEdit }: {
   const color = subscriptionColor(sub);
   const todayCol = Math.floor((offset + Math.max(0, daysBetween(from, today))) / 7);
 
-  // On a narrow screen, open the grid around today.
+  // Cells grow to use the card width; on narrow screens the grid scrolls instead.
+  const [width, setWidth] = useState(0);
   useEffect(() => {
     const el = scrollRef.current;
-    if (el) el.scrollLeft = todayCol * STEP - el.clientWidth / 2;
-  }, [page, todayCol]);
+    if (!el) return;
+    const observer = new ResizeObserver(([entry]) => setWidth(entry!.contentRect.width));
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, []);
+  const step = Math.min(22, Math.max(15, Math.floor(width / columns)));
+  const cell = step - GAP;
+
+  useEffect(() => {
+    const el = scrollRef.current;
+    if (el) el.scrollLeft = todayCol * step - el.clientWidth / 2;
+  }, [page, todayCol, step]);
 
   let headline = duration(start, today);
   let caption = sub.startDate ? "so far" : "at least";
@@ -415,44 +428,64 @@ function SubscriptionGrid({ sub, todayISO, onEdit }: {
     caption = left > 0 ? `${left} ${left === 1 ? "day" : "days"} left` : "ended";
   }
 
-  const arrow = "subscription-well grid size-7 place-items-center rounded-full disabled:opacity-30";
+  const passedShare = Math.round((days.filter((d) => d < today).length / days.length) * 100);
+  const scope = end && lastPage === 0 ? "of the subscription" : "of this year";
+  const upcoming = start <= today && isBilled(sub) ? nextCharge(sub) : null;
+  const next = upcoming && (!end || upcoming <= end) ? upcoming : null;
+  const picking = selected && selected >= iso(from) && selected <= iso(to) ? selected : null;
+
+  const arrow = "grid size-7 shrink-0 place-items-center rounded-full transition hover:bg-[var(--subscription-well)] disabled:opacity-30";
+  const capital = (text: string) => text[0]!.toUpperCase() + text.slice(1);
+  const facts = [
+    { label: sub.startDate ? "Start" : "First payment", value: shortDate(start), detail: "" },
+    { label: "End", value: end ? shortDate(end) : "Not set", detail: "" },
+    { label: "Next charge", value: next ? capital(inDays(daysBetween(today, next))) : "None", detail: next ? shortDate(next) : "" },
+  ];
+  const share = halted ? 100 : start > today ? 0 : passedShare;
 
   return (
-    <article className="subscription-pane min-w-0 p-4 sm:p-5">
+    <article className="subscription-pane min-w-0 p-4 sm:p-6">
       <header className="flex items-center gap-3">
-        <SubscriptionLogo name={sub.name} className="!size-10 shrink-0 !rounded-[11px]" />
+        <SubscriptionLogo name={sub.name} className="!size-11 shrink-0 !rounded-[13px]" />
         <div className="min-w-0 flex-1">
-          <h2 className="truncate text-[15px] font-semibold">{sub.name}</h2>
-          <p className="subscription-faint text-[12px]">{money(sub.amount, sub.currency)}, {CYCLE_LABEL[sub.frequency].toLowerCase()}</p>
+          <h2 className="truncate text-[16px] font-semibold tracking-[-0.015em]">{sub.name}</h2>
+          <p className="subscription-muted truncate text-[12.5px]">{money(sub.amount, sub.currency)}, {CYCLE_LABEL[sub.frequency].toLowerCase()}</p>
         </div>
         <div className="text-right">
-          <p className="text-[18px] font-semibold tracking-[-0.02em]">{headline}</p>
-          <p className="subscription-faint text-[12px]">{caption}</p>
+          <p className="text-[24px] font-semibold leading-none tracking-[-0.035em] max-sm:text-[18px]">{headline}</p>
+          <p className="subscription-faint mt-1 text-[12px]">{caption}</p>
         </div>
-        <button type="button" onClick={() => onEdit(sub)} aria-label={`Edit ${sub.name}`} className={arrow}>
+        <button type="button" onClick={() => onEdit(sub)} aria-label={`Edit ${sub.name}`} className={`${arrow} subscription-muted self-start`}>
           <Pencil size={13} aria-hidden="true" />
         </button>
       </header>
 
-      <div className="subscription-muted mt-3 flex flex-wrap justify-between gap-2 text-[12.5px]">
-        <span>{sub.startDate ? "Start" : "First known payment"}: <b>{shortDate(start)}</b></span>
-        <span>End: <b>{end ? shortDate(end) : "not set"}</b></span>
-      </div>
+      <div className="mt-4 h-[3px] rounded-full" style={{ background: `linear-gradient(90deg, ${PAST} ${share}%, ${color} ${share}%)` }} />
 
-      <div className="mt-3 flex gap-2">
-        <div className="subscription-faint grid shrink-0 pt-5 text-[10px]" style={{ gridTemplateRows: `repeat(7, ${CELL}px)`, rowGap: STEP - CELL }} aria-hidden="true">
-          {["Mon", "", "Wed", "", "Fri", "", ""].map((d, i) => <span key={i} className="leading-[12px]">{d}</span>)}
+      <dl className="m-0 mt-3 grid grid-cols-3 gap-3">
+        {facts.map((f) => (
+          <div key={f.label} className="min-w-0">
+            <dt className="subscription-faint text-[11px] font-semibold">{f.label}</dt>
+            <dd className="m-0 mt-0.5 text-[13.5px] font-semibold">{f.value}</dd>
+            {f.detail && <dd className="subscription-faint m-0 text-[11.5px]">{f.detail}</dd>}
+          </div>
+        ))}
+      </dl>
+
+      <div className="mt-4 flex gap-2 rounded-[16px] p-3 sm:p-4" style={{ background: `${color}0F` }}>
+        <div className="subscription-faint grid shrink-0 pt-[22px] text-[10px]" style={{ gridTemplateRows: `repeat(7, ${cell}px)`, rowGap: GAP }} aria-hidden="true">
+          {["Mon", "", "Wed", "", "Fri", "", ""].map((d, i) => <span key={i} style={{ lineHeight: `${cell}px` }}>{d}</span>)}
         </div>
         <div ref={scrollRef} className="min-w-0 flex-1 overflow-x-auto p-0.5">
-          <div style={{ width: columns * STEP }}>
-            <div className="subscription-faint relative h-[18px] text-[11px]" aria-hidden="true">
-              {labels.map((l) => <span key={l.col} className="absolute" style={{ left: l.col * STEP }}>{l.text}</span>)}
+          <div style={{ width: columns * step }}>
+            <div className="subscription-muted relative h-5 text-[11px] font-medium" aria-hidden="true">
+              {labels.map((l) => <span key={l.col} className="absolute" style={{ left: l.col * step }}>{l.text}</span>)}
             </div>
             <div
               role="img"
               aria-label={`${sub.name}: ${days.filter((d) => !halted && d >= today).length} days remaining in this view`}
               className="grid grid-flow-col"
-              style={{ gridTemplateRows: `repeat(7, ${CELL}px)`, gridAutoColumns: CELL, gap: STEP - CELL }}
+              style={{ gridTemplateRows: `repeat(7, ${cell}px)`, gridAutoColumns: cell, gap: GAP }}
             >
               {Array.from({ length: offset }, (_, i) => <span key={`pad-${i}`} />)}
               {days.map((d) => {
@@ -463,8 +496,15 @@ function SubscriptionGrid({ sub, todayISO, onEdit }: {
                   <span
                     key={key}
                     title={`${shortDate(d)}${charge ? `, charge ${money(sub.amount, sub.currency)}` : ""}`}
-                    className="grid place-items-center rounded-[3px]"
-                    style={{ background: passed ? PAST : color, boxShadow: key === todayISO ? "0 0 0 2px currentColor" : undefined }}
+                    onClick={() => setSelected(selected === key ? null : key)}
+                    className="grid cursor-pointer place-items-center transition-transform hover:scale-125"
+                    style={{
+                      borderRadius: Math.round(cell / 3.5),
+                      background: passed ? PAST : color,
+                      boxShadow: key === todayISO ? "0 0 0 2px var(--subscription-text, #171717)" : undefined,
+                      outline: key === picking ? `2px solid ${color}` : undefined,
+                      outlineOffset: 2,
+                    }}
                   >
                     {charge && <i className="size-1 rounded-full" style={{ background: passed ? color : "#fff" }} />}
                   </span>
@@ -475,17 +515,21 @@ function SubscriptionGrid({ sub, todayISO, onEdit }: {
         </div>
       </div>
 
-      <footer className="subscription-faint mt-3 flex flex-wrap items-center justify-between gap-2 text-[11.5px]">
-        <span className="flex items-center gap-3">
-          <span className="flex items-center gap-1.5"><i className="size-2.5 rounded-[3px]" style={{ background: PAST }} />Passed</span>
-          <span className="flex items-center gap-1.5"><i className="size-2.5 rounded-[3px]" style={{ background: color }} />Remaining</span>
-          <span className="flex items-center gap-1.5"><i className="size-1.5 rounded-full bg-current" />Charge day</span>
-        </span>
+      <footer className="mt-3 flex min-h-7 flex-wrap items-center justify-between gap-2 text-[12px]">
+        <p className="subscription-muted" aria-live="polite">
+          {picking ? (
+            <>
+              <b>{shortDate(parseISO(picking))}</b>: day {daysBetween(start, parseISO(picking)) + 1},{" "}
+              {halted || picking < todayISO ? "passed" : picking === todayISO ? "today" : "remaining"}
+              {charges.has(picking) && `, charge of ${money(sub.amount, sub.currency)}`}
+            </>
+          ) : halted ? "Stopped" : start > today ? "Not started yet" : `${passedShare}% ${scope} passed`}
+        </p>
         {lastPage > 0 && (
-          <span className="flex items-center gap-2">
-            <button type="button" className={arrow} disabled={page === 0} aria-label="Previous year" onClick={() => setPicked(page - 1)}><ChevronLeft size={13} /></button>
+          <span className="subscription-faint flex items-center gap-1">
+            <button type="button" className={arrow} disabled={page === 0} aria-label="Previous year" onClick={() => setPicked(page - 1)}><ChevronLeft size={14} /></button>
             {shortDate(from)} to {shortDate(to)}
-            <button type="button" className={arrow} disabled={page === lastPage} aria-label="Next year" onClick={() => setPicked(page + 1)}><ChevronRight size={13} /></button>
+            <button type="button" className={arrow} disabled={page === lastPage} aria-label="Next year" onClick={() => setPicked(page + 1)}><ChevronRight size={14} /></button>
           </span>
         )}
       </footer>
@@ -493,35 +537,85 @@ function SubscriptionGrid({ sub, todayISO, onEdit }: {
   );
 }
 
+const VIEWS = [["all", "All"], ["active", "Active"], ["stopped", "Stopped"]] as const;
+
 export function CalendarView({ subscriptions, loading, onAdd, onEdit }: ViewProps & {
   onEdit: (sub: TrackedSubscription) => void;
 }) {
   const todayISO = useTodayISO();
-  const rank = (s: TrackedSubscription) =>
-    (s.endDate && s.endDate < todayISO) || !isBilled(s) ? 2 : s.endDate ? 0 : 1;
-  const dated = subscriptions
-    .filter((s) => s.startDate || s.lastPaymentDate)
-    .sort((a, b) => rank(a) - rank(b) || a.name.localeCompare(b.name));
+  const today = parseISO(todayISO);
+  const [view, setView] = useState<(typeof VIEWS)[number][0]>("all");
+  const isStopped = (s: TrackedSubscription) => !isBilled(s) || Boolean(s.endDate && s.endDate < todayISO);
+  const active = subscriptions.filter((s) => !isStopped(s));
+
+  const charges = active
+    .flatMap((s) => {
+      const date = nextCharge(s);
+      return date && (!s.endDate || iso(date) <= s.endDate) ? [{ sub: s, date }] : [];
+    })
+    .sort((a, b) => a.date.getTime() - b.date.getTime());
+  const soonest = new Map(charges.map((c) => [c.sub.id, c.date.getTime()]));
+  const ending = active.filter((s) => s.endDate).sort((a, b) => a.endDate!.localeCompare(b.endDate!))[0];
+  const first = charges[0];
+
+  // Soonest charge first, then the others by name.
+  const shown = subscriptions
+    .filter((s) => (s.startDate || s.lastPaymentDate) && (view === "all" || (view === "stopped") === isStopped(s)))
+    .sort((a, b) => (soonest.get(a.id) ?? Infinity) - (soonest.get(b.id) ?? Infinity) || a.name.localeCompare(b.name));
   const undated = subscriptions.filter((s) => !s.startDate && !s.lastPaymentDate);
+  const capital = (text: string) => text[0]!.toUpperCase() + text.slice(1);
 
   return (
     <div className="mx-auto flex w-full max-w-[900px] min-w-0 flex-col gap-4">
       <Heading title="Calendar" onAdd={onAdd} />
 
-      {subscriptions.length === 0 && (
+      {subscriptions.length === 0 ? (
         <p className="subscription-muted py-12 text-center text-[13px]">
           {loading ? "Loading…" : "No subscriptions yet. Add one to see its days."}
         </p>
-      )}
+      ) : (
+        <>
+          <dl className="subscription-pane m-0 grid divide-[var(--subscription-line)] max-sm:divide-y sm:grid-cols-3 sm:divide-x">
+            {[
+              { label: "Per month", value: totals(active.map((s) => ({ amount: s.amount * PER_MONTH[s.frequency], currency: s.currency }))), meta: `${active.length} active` },
+              { label: "Next charge", value: first ? capital(inDays(daysBetween(today, first.date))) : "—", meta: first ? `${first.sub.name}, ${money(first.sub.amount, first.sub.currency)}` : "No payment date yet" },
+              { label: "Next to end", value: ending ? capital(inDays(daysBetween(today, parseISO(ending.endDate!)))) : "—", meta: ending ? `${ending.name}, ${shortDate(parseISO(ending.endDate!))}` : "No end date set" },
+            ].map((f) => (
+              <div key={f.label} className="min-w-0 px-5 py-4">
+                <dt className="subscription-muted text-[12px] font-semibold">{f.label}</dt>
+                <dd className="m-0 mt-1 truncate text-[24px] font-semibold tracking-[-0.03em]">{f.value}</dd>
+                <dd className="subscription-faint m-0 truncate text-[12.5px]">{f.meta}</dd>
+              </div>
+            ))}
+          </dl>
 
-      {dated.map((sub) => <SubscriptionGrid key={sub.id} sub={sub} todayISO={todayISO} onEdit={onEdit} />)}
+          <div className="mt-1 flex flex-wrap items-center justify-between gap-3">
+            <div className="subscription-well inline-flex rounded-full p-[3px]" role="group" aria-label="Filter by status">
+              {VIEWS.map(([id, label]) => (
+                <button key={id} type="button" aria-pressed={view === id} onClick={() => setView(id)}
+                  className={`h-8 rounded-full px-4 text-[12.5px] font-semibold transition ${view === id ? "bg-[var(--subscription-glass-3)] shadow-sm" : "subscription-muted"}`}>
+                  {label}
+                </button>
+              ))}
+            </div>
+            <div className="subscription-faint flex items-center gap-4 text-[11.5px]">
+              <span className="flex items-center gap-1.5"><i className="size-2.5 rounded-[3px]" style={{ background: PAST }} />Passed</span>
+              <span className="flex items-center gap-1.5"><i className="size-2.5 rounded-[3px]" style={{ background: "linear-gradient(135deg, #8B5CF6, #14B8A6)" }} />Remaining</span>
+              <span className="flex items-center gap-1.5"><i className="size-1.5 rounded-full bg-current" />Charge day</span>
+            </div>
+          </div>
+
+          {shown.map((s) => <SubscriptionGrid key={s.id} sub={s} todayISO={todayISO} onEdit={onEdit} />)}
+          {shown.length === 0 && <p className="subscription-muted py-8 text-center text-[13px]">Nothing to show here.</p>}
+        </>
+      )}
 
       {undated.length > 0 && (
         <div className="flex flex-wrap items-center gap-2">
           <span className="subscription-muted text-[12.5px]">Add a start date to see:</span>
-          {undated.map((sub) => (
-            <button key={sub.id} type="button" onClick={() => onEdit(sub)} className="subscription-well inline-flex h-8 items-center gap-1.5 rounded-full px-3 text-[12px] font-semibold">
-              {sub.name}<Pencil size={11} aria-hidden="true" />
+          {undated.map((s) => (
+            <button key={s.id} type="button" onClick={() => onEdit(s)} className="subscription-well inline-flex h-8 items-center gap-1.5 rounded-full px-3 text-[12px] font-semibold">
+              {s.name}<Pencil size={11} aria-hidden="true" />
             </button>
           ))}
         </div>
