@@ -24,7 +24,7 @@ type Props = {
 };
 
 const digits = ["0", "1", "2", "3", "4", "5", "6", "7", "8", "9"];
-const delay = (seconds: number) => ({ "--vt-d": \`\${seconds}s\` }) as CSSProperties;
+const delay = (seconds: number) => ({ "--vt-d": `${seconds}s` }) as CSSProperties;
 
 function Odometer({ value, live, currency }: { value: number; live: boolean; currency: string }) {
   if (value === 0) return <span className="vt-price">Free</span>;
@@ -37,7 +37,7 @@ function Odometer({ value, live, currency }: { value: number; live: boolean; cur
           <span key={i}>.</span>
         ) : (
           <span key={i} className="vt-odo">
-            <span className="vt-odo-col" style={{ transform: \`translateY(\${live ? -Number(char) * 10 : 0}%)\`, transitionDelay: \`\${i * 0.06}s\` }}>
+            <span className="vt-odo-col" style={{ transform: `translateY(${live ? -Number(char) * 10 : 0}%)`, transitionDelay: `${i * 0.06}s` }}>
               {digits.map((d) => <span key={d}>{d}</span>)}
             </span>
           </span>
@@ -64,7 +64,7 @@ type CardProps = {
 function PlanCard({ plan, index, live, selected, currency, ctaLabel, reduce, filter, disabled, onSelect }: CardProps) {
   const rx = useSpring(0, { stiffness: 140, damping: 20 });
   const ry = useSpring(0, { stiffness: 140, damping: 20 });
-  const price = \`\${currency}\${plan.monthly.toFixed(2)} per month\`;
+  const price = `${currency}${plan.monthly.toFixed(2)} per month`;
 
   const move = (e: ReactPointerEvent<HTMLElement>) => {
     if (e.pointerType !== "mouse" || reduce) return;
@@ -73,8 +73,8 @@ function PlanCard({ plan, index, live, selected, currency, ctaLabel, reduce, fil
     const y = e.clientY - r.top;
     ry.set((x / r.width - 0.5) * 8);
     rx.set((0.5 - y / r.height) * 6);
-    e.currentTarget.style.setProperty("--x", \`\${x}px\`);
-    e.currentTarget.style.setProperty("--y", \`\${y}px\`);
+    e.currentTarget.style.setProperty("--x", `${x}px`);
+    e.currentTarget.style.setProperty("--y", `${y}px`);
   };
 
   const leave = () => {
@@ -83,7 +83,7 @@ function PlanCard({ plan, index, live, selected, currency, ctaLabel, reduce, fil
   };
 
   return (
-    <article className={\`vt-slot\${plan.popular ? " is-popular" : ""}\${selected ? " is-selected" : ""}\`} onPointerMove={move} onPointerLeave={leave}>
+    <article className={`vt-slot${plan.popular ? " is-popular" : ""}${selected ? " is-selected" : ""}`} onPointerMove={move} onPointerLeave={leave}>
       <div className="vt-lift" style={delay(0.15 + index * 0.12)}>
         <motion.div className="vt-card" style={{ rotateX: rx, rotateY: ry, transformPerspective: 1100, backdropFilter: filter }}>
           <div className="vt-rim" aria-hidden="true"><i /></div>
@@ -154,12 +154,12 @@ export default function VitraPricing({ plans, image, currency = "€", ctaLabel 
 
   const choose = useCallback((plan: VitraPlan) => {
     setSelected(plan.id);
-    setMessage(\`\${plan.name} selected.\`);
+    setMessage(`${plan.name} selected.`);
     onSelect?.(plan, "monthly");
   }, [onSelect]);
 
   return (
-    <section className={\`vt-stage\${reduce ? " vt-still" : ""} \${className}\`} aria-label="Pricing" onPointerMove={lean}>
+    <section className={`vt-stage${reduce ? " vt-still" : ""} ${className}`} aria-label="Pricing" onPointerMove={lean}>
       <style>{css}</style>
       <motion.img className="vt-photo" src={image} alt="" aria-hidden="true" draggable={false} style={{ x, y }} />
       <div className="vt-shade" aria-hidden="true" />
@@ -175,7 +175,7 @@ export default function VitraPricing({ plans, image, currency = "€", ctaLabel 
       )}
       <div ref={grid} className="vt-grid">
         {plans.map((plan, i) => (
-          <PlanCard key={plan.id} plan={plan} index={i} live={live} selected={selected === plan.id} currency={currency} ctaLabel={ctaLabel} reduce={reduce} filter={water ? \`url(#\${filterId}) brightness(1.04)\` : undefined} disabled={disabled} onSelect={choose} />
+          <PlanCard key={plan.id} plan={plan} index={i} live={live} selected={selected === plan.id} currency={currency} ctaLabel={ctaLabel} reduce={reduce} filter={water ? `url(#${filterId}) brightness(1.04)` : undefined} disabled={disabled} onSelect={choose} />
         ))}
       </div>
       <p className="vt-sr" aria-live="polite">{message}</p>
@@ -183,7 +183,7 @@ export default function VitraPricing({ plans, image, currency = "€", ctaLabel 
   );
 }
 
-const css = \`
+const css = `
 .vt-stage{--ink:#0d0d0d;--cream:#f6f5f2;--ease:cubic-bezier(.16,1,.3,1);position:relative;isolation:isolate;overflow:hidden;padding:56px 16px;background:#060606;color:var(--cream);font-family:Inter,ui-sans-serif,system-ui,sans-serif}
 .vt-stage *{box-sizing:border-box}
 .vt-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
@@ -233,4 +233,4 @@ const css = \`
 @media(max-width:1000px){.vt-grid{grid-template-columns:repeat(2,minmax(0,1fr));max-width:720px}.vt-slot:last-child{grid-column:1/-1;width:min(350px,100%);justify-self:center}.vt-slot.is-popular{margin-block:0}}
 @media(max-width:720px){.vt-stage{padding-block:20px}.vt-grid{grid-template-columns:none;grid-auto-flow:column;grid-auto-columns:min(82vw,330px);gap:14px;margin-inline:-16px;padding:16px 9vw;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none}.vt-slot{scroll-snap-align:center}.vt-slot:last-child{grid-column:auto;width:auto;justify-self:stretch}}
 .vt-still *{animation:none!important;transition:none!important}
-\`;
+`;
