@@ -3043,7 +3043,7 @@ export default function CorbelDashboard({
             transition={{ duration: 0.7, ease: EXPO }}
           >
             <button type="button" onClick={() => go("dashboard")} className="inline-flex min-w-0 items-center justify-center rounded-[14px] text-left self-center" aria-label={`${storeName}: dashboard`}>
-              <span className="flex h-[76px] w-[124px] flex-none items-center justify-center overflow-hidden bg-transparent"><Logo className="h-full w-full" /></span>
+              <span className="flex h-[96px] w-[156px] flex-none items-center justify-center overflow-hidden bg-transparent"><Logo className="h-full w-full" /></span>
             </button>
             <div className={`relative min-w-0 justify-self-center ${view === "settings" ? "hidden" : "hidden lg:block"}`}>
               <PillTabs<TabId>
