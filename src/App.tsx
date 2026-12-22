@@ -51,7 +51,7 @@ function CorbelPage() {
   )
 }
 
-const BOOT_ANIMATION_DURATION = 1120
+const BOOT_ANIMATION_DURATION = 1600
 const BOOT_FADE_DURATION = 220
 
 function isAuthPath(pathname: string) {
