@@ -4,7 +4,7 @@
  * Full Corbel app, every page: https://codeandchill.store/templates/corbel?utm_source=21st&utm_medium=code
  */
 
-import { Link, useLocation, useNavigate } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router-dom";
 import { CalendarView, SubscriptionsView } from "./SubscriptionViews";
 import { useAuth } from "../context/AuthContext";
 import { CorbelAddSubscriptionModal } from "./dashboard/CorbelAddSubscriptionModal";
