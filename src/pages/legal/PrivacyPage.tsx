@@ -12,7 +12,7 @@ import {
 
 const { editor, productName } = legal
 
-const editorLine = [editor.name, editor.status, editor.country].filter(Boolean).join(', ')
+const editorLine = editor.name ? [editor.name, editor.status, editor.country].filter(Boolean).join(', ') : ''
 
 const sections: LegalSectionDef[] = [
   {
@@ -20,11 +20,18 @@ const sections: LegalSectionDef[] = [
     title: 'Who is responsible for your data',
     body: (
       <>
-        <p>
-          {productName} is operated by {editorLine}
-          {editor.address ? `, ${editor.address}` : ''}. We are the controller of the personal data described in this
-          policy, which means we decide why and how it is used.
-        </p>
+        {editorLine ? (
+          <p>
+            {productName} is operated by {editorLine}
+            {editor.address ? `, ${editor.address}` : ''}. We are the controller of the personal data described in this
+            policy, which means we decide why and how it is used.
+          </p>
+        ) : (
+          <p>
+            The legal identity and contact details of the publisher responsible for {productName} have not yet been
+            completed. This draft must be completed and checked before public launch.
+          </p>
+        )}
         <p>
           For any question about your data, or to exercise your rights, contact us at{' '}
           <ContactEmail
