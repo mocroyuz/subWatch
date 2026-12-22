@@ -19,6 +19,7 @@ interface CorbelAddSubscriptionModalProps {
   onClose: () => void;
   triggerRef: RefObject<HTMLElement | null>;
   onSave: (subscription: SavedSubscription) => Promise<{ replaced: boolean }>;
+  onOnboardingSubmit?: (subscription: SavedSubscription) => Promise<void>;
   /**
    * "auto"   : l'intro ne s'affiche qu'à la première ouverture (défaut)
    * "always" : l'intro s'affiche à chaque ouverture
@@ -53,7 +54,7 @@ const FREQUENCIES = [
 
 const TAGS = ["Partagé", "Essai gratuit", "Engagement"];
 type Frequency = typeof FREQUENCIES[number]["value"];
-type SavedSubscription = {
+export type SavedSubscription = {
   name: string;
   amount: number;
   currency: string;
@@ -331,6 +332,7 @@ export function CorbelAddSubscriptionModal({
   onClose,
   triggerRef,
   onSave,
+  onOnboardingSubmit,
   intro = "auto",
   editing = null,
 }: CorbelAddSubscriptionModalProps) {
@@ -506,6 +508,11 @@ export function CorbelAddSubscriptionModal({
     setSaving(true);
     setSaveError(null);
     try {
+      if (onOnboardingSubmit) {
+        await onOnboardingSubmit(entry);
+        onClose();
+        return;
+      }
       const { replaced } = await onSave(entry);
       setResult({ entry, replaced });
       setDirection(1);
