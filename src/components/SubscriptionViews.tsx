@@ -336,7 +336,6 @@ export function SubscriptionsView({ subscriptions, loading, onAdd, onSetRenewal,
     <div className="flex min-w-0 flex-col gap-5 pb-2">
       <header className="flex flex-wrap items-end justify-between gap-4">
         <div className="min-w-0">
-          <p className="cb-faint mb-1 text-[10px] font-bold uppercase tracking-[0.18em]">Your recurring payments</p>
           <h1 className="text-[30px] font-semibold leading-tight tracking-[-0.045em] max-sm:text-[25px]">Subscriptions</h1>
           <p className="cb-muted mt-1 text-[13px]">See what you pay, what is coming next, and where your money goes.</p>
         </div>
