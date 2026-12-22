@@ -18,6 +18,15 @@
         place-items: center;
         overflow: hidden;
         background: #080808;
+        opacity: 1;
+        pointer-events: all;
+        transition: opacity 220ms ease, visibility 0s linear;
+      }
+      #initial-boot.boot-screen--leaving {
+        opacity: 0;
+        visibility: hidden;
+        pointer-events: none;
+        transition: opacity 220ms ease, visibility 0s linear 220ms;
       }
       #initial-boot .boot-screen__logo-stage {
         position: relative;
@@ -53,7 +62,7 @@
     </style>
   </head>
   <body>
-    <div id="initial-boot" role="status" aria-label="Chargement de SubWatch">
+    <div id="initial-boot" class="boot-screen" role="status" aria-label="Chargement de SubWatch">
       <div class="boot-screen__logo-stage" aria-hidden="true">
         <img class="boot-screen__logo boot-screen__logo--muted" src="/banana_logo.png" alt="" fetchpriority="high" />
         <img class="boot-screen__logo boot-screen__logo--color" src="/banana_logo.png" alt="" fetchpriority="high" />

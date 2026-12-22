@@ -66,19 +66,47 @@ function isAppPath(pathname: string) {
 function BootController() {
   const { pathname } = useLocation()
   const { isLoading } = useAuth()
-  const [visible, setVisible] = useState(true)
+  const [visible, setVisible] = useState(false)
   const [leaving, setLeaving] = useState(false)
   const startedAt = useRef(Date.now())
   const previousPath = useRef(pathname)
+  const initialBootFinished = useRef(false)
 
   useEffect(() => {
-    // The static HTML splash bridges the time before React mounts.
-    document.getElementById('initial-boot')?.remove()
-  }, [])
+    if (isLoading) return
+
+    const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    const minimumDuration = reducedMotion ? 0 : BOOT_ANIMATION_DURATION
+    const remaining = Math.max(0, minimumDuration - (Date.now() - startedAt.current))
+    let removeTimer: number | undefined
+
+    // Keep the HTML splash running from the very first paint; do not restart its animation
+    // when React mounts. Reveal the application only after auth has restored its session.
+    const finishInitialBoot = window.setTimeout(() => {
+      const initialScreen = document.getElementById('initial-boot')
+      if (initialScreen) {
+        initialScreen.classList.add('boot-screen--leaving')
+        removeTimer = window.setTimeout(() => {
+          initialScreen.remove()
+          initialBootFinished.current = true
+        }, reducedMotion ? 0 : BOOT_FADE_DURATION)
+      } else {
+        initialBootFinished.current = true
+      }
+    }, remaining)
+
+    return () => {
+      window.clearTimeout(finishInitialBoot)
+      if (removeTimer !== undefined) window.clearTimeout(removeTimer)
+    }
+  }, [isLoading])
 
   useEffect(() => {
     const previous = previousPath.current
     previousPath.current = pathname
+
+    // The initial HTML splash already covers redirects while the first session is restored.
+    if (!initialBootFinished.current) return
 
     const crossedAuthBoundary =
       (isAuthPath(previous) && isAppPath(pathname)) ||
