@@ -1000,12 +1000,13 @@ function DashboardView({ onAddSubscription, subscriptions }: { onAddSubscription
         <div className="grid grid-cols-12 gap-4 max-sm:gap-3">
           <section aria-label="Subscription overview" className="col-span-12 grid grid-cols-2 gap-4 max-sm:gap-2.5 @[760px]:grid-cols-3">
             {[
-              { label: "Monthly spending", tip: "Total cost of your active subscriptions per month.", value: 124.9, format: (n: number) => `€${n.toFixed(2)}`, meta: "€1,498.80 / year", tone: "sky" as const, chart: <MiniBars values={[92, 108, 124.9]} delay={0.45} /> },
-              { label: "Active subscriptions", tip: "Subscriptions that are currently active.", value: 12, format: num, meta: "Currently active", tone: "mint" as const, chart: <MiniRing share={0.75} delay={0.45} /> },
-              { label: "Upcoming payments", tip: "Payments scheduled over the next seven days.", value: 48.9, format: (n: number) => `€${n.toFixed(2)}`, meta: "Next 7 days", tone: "lemon" as const, chart: <Spark scope={scope} delay={0.45} /> },
+              { label: "Monthly spending", target: "overview-spending", tip: "Total cost of your active subscriptions per month.", value: 124.9, format: (n: number) => `€${n.toFixed(2)}`, meta: "€1,498.80 / year", tone: "sky" as const, chart: <MiniBars values={[92, 108, 124.9]} delay={0.45} /> },
+              { label: "Active subscriptions", target: "overview-active", tip: "Subscriptions that are currently active.", value: 12, format: num, meta: "Currently active", tone: "mint" as const, chart: <MiniRing share={0.75} delay={0.45} /> },
+              { label: "Upcoming payments", target: "overview-upcoming", tip: "Payments scheduled over the next seven days.", value: 48.9, format: (n: number) => `€${n.toFixed(2)}`, meta: "Next 7 days", tone: "lemon" as const, chart: <Spark scope={scope} delay={0.45} /> },
             ].map((item, i) => (
               <motion.article
                 key={item.label}
+                data-onboarding-target={item.target}
                 className={`cb-tile cb-${item.tone} grid min-w-0 gap-3 px-5 pb-4 pt-[18px] max-sm:gap-2 max-sm:p-3.5`}
                 initial={{ opacity: 0, y: 14 }}
                 animate={{ opacity: 1, y: 0 }}
@@ -2503,13 +2504,20 @@ export default function CorbelDashboard({
       setTourStep(null);
       return;
     }
+
     const key = `subwatch.guided-tour.v1:${user.id}`;
     try {
-      if (window.localStorage.getItem(key) !== "completed") setTourStep(0);
+      if (window.localStorage.getItem(key) === "completed") {
+        setTourStep(null);
+        return;
+      }
     } catch {
-      setTourStep(0);
+      // Continue with the guide when browser storage is unavailable.
     }
-  }, [user?.id]);
+
+    if (window.location.pathname !== "/app") navigate("/app", { replace: true });
+    setTourStep(0);
+  }, [user?.id, navigate]);
 
   const completeProductTour = () => {
     if (user?.id) {
@@ -3089,7 +3097,7 @@ export default function CorbelDashboard({
 
         <CorbelAddSubscriptionModal open={addOpen || editTarget !== null} onClose={closeAdd} triggerRef={addBtnRef} onSave={handleSaveSubscription} onOnboardingSubmit={onboardingAddFlow ? handleOnboardingSubmit : undefined} intro="never" editing={editTarget} />
 
-        {tourStep !== null && <GuidedProductTour step={tourStep} onNext={advanceProductTour} onSkip={completeProductTour} />}
+        {tourStep !== null && <GuidedProductTour step={tourStep} onNext={advanceProductTour} onSkip={completeProductTour} locationKey={location.pathname} />}
 
         {/* "…" menu next to a subscription icon: edit or delete */}
         <AnimatePresence>
