@@ -1668,12 +1668,6 @@ function SettingsView({ theme, onTheme, user, toast, onAvatarChange, onProfileSa
               />
             </section>
 
-            <nav aria-label="Account and Pro tools" className="flex flex-wrap gap-2 border-t border-[var(--cb-line)] pt-5 text-[13px] font-semibold">
-              <Link to="/app/cancellation-check" className="rounded-lg bg-[#f7d11e] px-4 py-2.5 text-[#171717] shadow-sm">Pro tools</Link>
-              <Link to="/app/data-privacy" className="rounded-lg border border-[var(--cb-line-2)] px-4 py-2.5">Export or delete my data</Link>
-              <Link to="/cancel-subscription" className="rounded-lg border border-[var(--cb-line-2)] px-4 py-2.5">Cancel your contract</Link>
-            </nav>
-
             <footer className="flex flex-wrap items-center justify-between gap-3 border-t border-[var(--cb-line)] pt-5">
               {dirty && (
                 <p className="cb-faint text-[11.5px]">
