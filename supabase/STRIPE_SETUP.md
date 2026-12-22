@@ -1,27 +1,32 @@
 # SubWatch Stripe billing setup
 
-Stripe products, recurring prices, the Supabase billing tables, and both Edge Functions are created.
+## Environment separation
 
-## Required Supabase Function Secrets
+Supabase Edge Function Secrets use two pairs of keys:
 
-Open **Supabase Dashboard → Project Settings / Edge Functions → Secrets**:
+**Sandbox / test mode**
+- `STRIPE_SECRET_KEY`: Stripe Sandbox secret API key (test key, usually starts with `sk_test_` or `rk_test_`).
+- `STRIPE_WEBHOOK_SECRET`: signing secret (`whsec_`) from the Sandbox webhook endpoint.
 
+**Production / live mode**
+- `STRIPE_LIVE_SECRET_KEY`: production secret API key (live key, usually starts with `sk_live_` or `rk_live_`).
+- `STRIPE_LIVE_WEBHOOK_SECRET`: signing secret (`whsec_`) from the production webhook endpoint.
+
+The function assignments are intentional:
+- `billing-test` and `stripe-webhook-test` read only `STRIPE_SECRET_KEY` and `STRIPE_WEBHOOK_SECRET`.
+- `billing` and `stripe-webhook` read only `STRIPE_LIVE_SECRET_KEY` and `STRIPE_LIVE_WEBHOOK_SECRET`.
+
+Do not put a live key in the Sandbox variables. Never commit secrets or place them in frontend environment variables.
+
+Open **Supabase Dashboard → Project Settings → Edge Functions → Secrets**:
 https://supabase.com/dashboard/project/szigqusfimcieovbgsaq/functions/secrets
 
-Add these two secrets. Do not commit them to Git or put them in frontend environment variables.
+Before replacing the standard variables with Sandbox keys, copy the existing production API key and production webhook signing secret into the two `STRIPE_LIVE_*` variables. Retrieve missing values from the corresponding Stripe account / webhook settings; never paste credentials into chat.
 
-- `STRIPE_SECRET_KEY`: the live secret API key for the Subwatch Stripe account (starts with `sk_live_`).
-- `STRIPE_WEBHOOK_SECRET`: the signing secret for the Stripe webhook endpoint listed below (starts with `whsec_`).
-
-The Edge Functions already receive the Supabase URL and server-side service key from Supabase's runtime environment. `APP_URL` is optional; when omitted, the function uses the authenticated request's origin.
-
-## Stripe webhook
+## Production Stripe webhook
 
 Endpoint:
-
 `https://szigqusfimcieovbgsaq.supabase.co/functions/v1/stripe-webhook`
-
-Description: **SubWatch production subscription lifecycle webhook**
 
 Events:
 - `checkout.session.completed`
@@ -32,34 +37,23 @@ Events:
 - `customer.subscription.updated`
 - `customer.subscription.deleted`
 
-Open Stripe Workbench → Webhooks, select the endpoint above, reveal its signing secret, and save it as `STRIPE_WEBHOOK_SECRET` in Supabase Function Secrets.
+## Live catalog
 
-## Stripe catalog
+- Pro — €4.99 / month — `price_1Upbir2KEyk4abX8hBxiwGfm`
+- Premium — €8.99 / month — `price_1Upbit2KEyk4abX8bXnrJ9eY`
+- Custom — €6.99 / month — `price_1Upbiu2KEyk4abX8Z9hZ434G`
 
-All prices are monthly and currently created in live mode:
+## Stripe Sandbox catalog
 
-- Pro — 4.99 EUR / month
-- Premium — 8.99 EUR / month
-- Custom — 6.99 EUR / month (fixed starting price; custom quotes are not automated)
-
-Stripe Tax / automatic tax is not enabled. SubWatch reported that it does not currently collect VAT / sales tax; confirm tax obligations separately before accepting customer payments.
-
-## Separate Stripe Sandbox checkout
-
-The Sandbox uses isolated Stripe resources and isolated Supabase tables/functions. It does not write into the production billing tables.
-
-Sandbox products and recurring EUR monthly prices:
-- Pro: €4.99 — `prod_VrL5W9NzNTk4x1` / `price_1UpcPk2OkPSJs9IwT5NhdYSg`
-- Premium: €8.99 — `prod_VrL5Lpi36nqGrJ` / `price_1UpcPn2OkPSJs9IwgnrKPjS9`
-- Custom: €6.99 — `prod_VrL5JVh0kW88tC` / `price_1UpcPo2OkPSJs9Iwd7SSGNFH`
+- Pro — €4.99 / month — `price_1UpcPk2OkPSJs9IwT5NhdYSg`
+- Premium — €8.99 / month — `price_1UpcPn2OkPSJs9IwgnrKPjS9`
+- Custom — €6.99 / month — `price_1UpcPo2OkPSJs9Iwd7SSGNFH`
 
 Sandbox functions:
-- Checkout and customer portal: `billing-test`
-- Webhook receiver: `stripe-webhook-test`
+- Checkout and portal: `billing-test`
+- Webhook: `stripe-webhook-test`
 - Webhook URL: `https://szigqusfimcieovbgsaq.supabase.co/functions/v1/stripe-webhook-test`
 
-Add these values in Supabase **Project Settings → Edge Functions → Secrets**. Keep the values private and do not commit them:
-- `STRIPE_TEST_SECRET_KEY`: the secret API key created in the Stripe Sandbox.
-- `STRIPE_TEST_WEBHOOK_SECRET`: the signing secret beginning with `whsec_` for the Sandbox webhook endpoint.
+Open Sandbox testing at `/pricing?mode=test`. The page displays a Sandbox banner and keeps test subscription data in separate `billing_test_*` tables. No real payment should be collected in this mode.
 
-The normal `STRIPE_SECRET_KEY` and `STRIPE_WEBHOOK_SECRET` remain production-only. Test checkout is opened from the pricing page with `?mode=test`; the banner confirms Sandbox mode. The Sandbox portal returns to `/pricing?mode=test`.
+Stripe Tax / automatic tax is disabled in this integration. Confirm applicable tax obligations separately before accepting customer payments.
