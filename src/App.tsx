@@ -1,9 +1,10 @@
-import { lazy, Suspense } from 'react'
-import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom'
+import { lazy, Suspense, useEffect, useRef, useState } from 'react'
+import { BrowserRouter, Navigate, Route, Routes, useLocation } from 'react-router-dom'
 import { AppLayout } from './components/layout/AppLayout'
+import { BootScreen } from './components/ui/BootScreen'
 import { GuestOnly, RequireAuth } from './components/layout/RouteGuards'
 import { SiteLayout } from './components/layout/SiteLayout'
-import { AuthProvider } from './context/AuthContext'
+import { AuthProvider, useAuth } from './context/AuthContext'
 import { aboutContent } from './data/content'
 
 const CorbelDashboard = lazy(() => import('./components/CorbelDashboard'))
@@ -39,14 +40,7 @@ const SalesTermsPage = lazy(() => import('./pages/legal/SalesTermsPage').then((m
 const PlanRequestPage = lazy(() => import('./pages/legal/PlanRequestPage').then((module) => ({ default: module.PlanRequestPage })))
 
 function RouteLoading() {
-  return (
-    <div className="grid min-h-[45vh] place-items-center px-5 py-12" role="status" aria-live="polite">
-      <div className="flex items-center gap-3 rounded-full border border-line bg-white px-4 py-3 text-sm text-ink-2 shadow-xs">
-        <span className="size-4 animate-spin rounded-full border-2 border-[#dedede] border-t-[#171717]" aria-hidden="true" />
-        Loading page…
-      </div>
-    </div>
-  )
+  return <BootScreen />
 }
 
 function CorbelPage() {
@@ -55,6 +49,71 @@ function CorbelPage() {
       <CorbelDashboard />
     </Suspense>
   )
+}
+
+const BOOT_ANIMATION_DURATION = 1120
+const BOOT_FADE_DURATION = 220
+
+function isAuthPath(pathname: string) {
+  return ['/login', '/signup', '/forgot-password', '/reset-password'].includes(pathname)
+}
+
+function isAppPath(pathname: string) {
+  return pathname === '/app' || pathname.startsWith('/app/')
+}
+
+/** One boot layer covers full reloads and authentication-to-app handoffs. */
+function BootController() {
+  const { pathname } = useLocation()
+  const { isLoading } = useAuth()
+  const [visible, setVisible] = useState(true)
+  const [leaving, setLeaving] = useState(false)
+  const startedAt = useRef(Date.now())
+  const previousPath = useRef(pathname)
+
+  useEffect(() => {
+    // The static HTML splash bridges the time before React mounts.
+    document.getElementById('initial-boot')?.remove()
+  }, [])
+
+  useEffect(() => {
+    const previous = previousPath.current
+    previousPath.current = pathname
+
+    const crossedAuthBoundary =
+      (isAuthPath(previous) && isAppPath(pathname)) ||
+      (isAppPath(previous) && isAuthPath(pathname))
+
+    if (!crossedAuthBoundary) return
+
+    startedAt.current = Date.now()
+    setVisible(true)
+    setLeaving(false)
+  }, [pathname])
+
+  useEffect(() => {
+    if (isLoading || !visible) return
+
+    const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    const minimumDuration = reducedMotion ? 0 : BOOT_ANIMATION_DURATION
+    const remaining = Math.max(0, minimumDuration - (Date.now() - startedAt.current))
+    let fadeTimer: number | undefined
+
+    const finishTimer = window.setTimeout(() => {
+      setLeaving(true)
+      fadeTimer = window.setTimeout(
+        () => setVisible(false),
+        reducedMotion ? 0 : BOOT_FADE_DURATION,
+      )
+    }, remaining)
+
+    return () => {
+      window.clearTimeout(finishTimer)
+      if (fadeTimer !== undefined) window.clearTimeout(fadeTimer)
+    }
+  }, [isLoading, pathname, visible])
+
+  return visible ? <BootScreen leaving={leaving} /> : null
 }
 
 export default function App() {
@@ -124,6 +183,7 @@ export default function App() {
             </Route>
           </Routes>
         </Suspense>
+        <BootController />
       </AuthProvider>
     </BrowserRouter>
   )

@@ -81,3 +81,68 @@
     }
   }
 }
+
+
+/* Full-screen SubWatch boot experience */
+.boot-screen {
+  position: fixed;
+  inset: 0;
+  z-index: 99999;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  background: #080808;
+  opacity: 1;
+  pointer-events: all;
+  transition: opacity 220ms ease, visibility 0s linear;
+}
+
+.boot-screen--leaving {
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transition: opacity 220ms ease, visibility 0s linear 220ms;
+}
+
+.boot-screen__logo-stage {
+  position: relative;
+  width: min(300px, 72vw);
+  height: min(160px, 42vw);
+  min-height: 112px;
+}
+
+.boot-screen__logo {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  user-select: none;
+  pointer-events: none;
+}
+
+.boot-screen__logo--muted {
+  filter: grayscale(1) brightness(1.45) contrast(0.9);
+  opacity: 0.52;
+}
+
+.boot-screen__logo--color {
+  clip-path: inset(0 100% 0 0);
+  animation: subwatch-logo-fill 1120ms cubic-bezier(0.68, 0, 0.2, 1) both;
+}
+
+@keyframes subwatch-logo-fill {
+  from { clip-path: inset(0 100% 0 0); }
+  to { clip-path: inset(0 0 0 0); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .boot-screen__logo--color {
+    animation: none;
+    clip-path: none;
+  }
+  .boot-screen,
+  .boot-screen--leaving {
+    transition: none;
+  }
+}

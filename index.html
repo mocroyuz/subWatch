@@ -1,16 +1,64 @@
 <!doctype html>
-<html lang="en">
+<html lang="fr">
   <head>
     <meta charset="UTF-8" />
     <link rel="icon" href="/favicon.ico" sizes="48x48" />
     <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <link rel="manifest" href="/manifest.webmanifest" />
-    <meta name="theme-color" content="#171717" />
+    <meta name="theme-color" content="#080808" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>subwatch</title>
+    <title>SubWatch</title>
+    <style>
+      #initial-boot {
+        position: fixed;
+        inset: 0;
+        z-index: 2147483647;
+        display: grid;
+        place-items: center;
+        overflow: hidden;
+        background: #080808;
+      }
+      #initial-boot .boot-screen__logo-stage {
+        position: relative;
+        width: min(300px, 72vw);
+        height: min(160px, 42vw);
+        min-height: 112px;
+      }
+      #initial-boot .boot-screen__logo {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        object-fit: contain;
+      }
+      #initial-boot .boot-screen__logo--muted {
+        filter: grayscale(1) brightness(1.45) contrast(0.9);
+        opacity: 0.52;
+      }
+      #initial-boot .boot-screen__logo--color {
+        clip-path: inset(0 100% 0 0);
+        animation: subwatch-logo-fill 1120ms cubic-bezier(0.68, 0, 0.2, 1) both;
+      }
+      @keyframes subwatch-logo-fill {
+        from { clip-path: inset(0 100% 0 0); }
+        to { clip-path: inset(0 0 0 0); }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        #initial-boot .boot-screen__logo--color {
+          animation: none;
+          clip-path: none;
+        }
+      }
+    </style>
   </head>
   <body>
+    <div id="initial-boot" role="status" aria-label="Chargement de SubWatch">
+      <div class="boot-screen__logo-stage" aria-hidden="true">
+        <img class="boot-screen__logo boot-screen__logo--muted" src="/banana_logo.png" alt="" fetchpriority="high" />
+        <img class="boot-screen__logo boot-screen__logo--color" src="/banana_logo.png" alt="" fetchpriority="high" />
+      </div>
+    </div>
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>

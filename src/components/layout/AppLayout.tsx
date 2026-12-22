@@ -2,6 +2,7 @@ import { Suspense, useEffect, useState } from 'react'
 import { Outlet, useLocation } from 'react-router-dom'
 import { Menu, X } from 'lucide-react'
 import { Logo } from '../ui/Logo'
+import { BootScreen } from '../ui/BootScreen'
 import { Sidebar } from './Sidebar'
 
 export function AppLayout() {
@@ -74,7 +75,7 @@ export function AppLayout() {
           </div>
         )}
         <div className="mx-auto w-full max-w-[1440px] px-4 py-6 sm:px-7 sm:py-8 xl:px-10 xl:py-9">
-          <Suspense fallback={<div className="grid min-h-[45vh] place-items-center text-sm text-ink-3" role="status">Loading page…</div>}>
+          <Suspense fallback={<BootScreen />}>
             <Outlet />
           </Suspense>
           <footer className="mt-10 flex flex-wrap items-center justify-between gap-2 border-t border-line pt-4 text-[11px] text-ink-3">
