@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
-import { ChevronLeft, ChevronRight, CalendarDays, CheckCircle2, Clock3, Pencil, Plus, Search, Trash2, X } from "lucide-react";
+import { ChevronLeft, ChevronRight, CalendarDays, Pencil, Plus, Search, Trash2, X } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
 import { SubscriptionLogo } from "./dashboard/subscriptionLogos";
 import { Calendar } from "./ui/Calendar";
@@ -306,527 +306,270 @@ export function SubscriptionsView({ subscriptions, loading, onAdd, onSetRenewal,
 }
 
 /* ── Calendar ───────────────────────────────────────────────────────────── */
-const WEEKDAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
-const EASE = [0.22, 1, 0.36, 1] as const;
-const TILE = "bg-[var(--subscription-well,var(--cb-well,#f3f3f3))]";
-const PANEL = "bg-[var(--subscription-float,var(--cb-float,#fff))]";
-const LINE = "border-[var(--subscription-line,var(--cb-line,rgba(0,0,0,.1)))]";
-const DOT = { paid: "#00d2d3", due: "#ff4757" };
-type PaymentFilter = "all" | "due" | "paid";
-type CalendarPayment = { date: string; sub: TrackedSubscription };
+const BRAND: Record<string, string> = {
+  Netflix: "#E50914", Spotify: "#1DB954", Deezer: "#7C3AED", "YouTube Premium": "#FF0033",
+  "Disney+": "#113CCF", "Amazon Prime": "#00A8E0", "iCloud+": "#5C9AE8", "Google One": "#4285F4",
+  Dropbox: "#0061FF", "ChatGPT Plus": "#10A37F", "Claude Pro": "#D97757",
+  "Gemini Advanced": "#4285F4", "Adobe Creative Cloud": "#EB1000", "Canva Pro": "#7D2AE8",
+  "Xbox Game Pass": "#107C10", "PlayStation Plus": "#003791", Notion: "#777777",
+};
+const FALLBACK = ["#D9A900", "#8B5CF6", "#EC4899", "#14B8A6", "#64748B", "#FF6D00"];
+function subscriptionColor(sub: TrackedSubscription) {
+  if (sub.calendarColor && /^#[0-9a-f]{6}$/i.test(sub.calendarColor)) return sub.calendarColor;
+  const hash = [...sub.name].reduce((v, c) => v + c.charCodeAt(0), 0);
+  return BRAND[sub.name] ?? FALLBACK[hash % FALLBACK.length]!;
+}
 
-const PAYMENT_FILTERS: { id: PaymentFilter; label: string }[] = [
-  { id: "all", label: "All" },
-  { id: "due", label: "To pay" },
-  { id: "paid", label: "Paid" },
+const daysBetween = (a: Date, b: Date) => Math.round((b.getTime() - a.getTime()) / 86_400_000);
+function addMonths(d: Date, n: number) {
+  const last = new Date(d.getFullYear(), d.getMonth() + n + 1, 0).getDate();
+  return new Date(d.getFullYear(), d.getMonth() + n, Math.min(d.getDate(), last));
+}
+const monthsApart = (a: Date, b: Date) => (b.getFullYear() - a.getFullYear()) * 12 + b.getMonth() - a.getMonth();
+
+/** Real calendar duration: "1 yr 3 mo", "2 mo 5 d", "12 days". */
+function duration(from: Date, to: Date) {
+  let months = monthsApart(from, to);
+  if (addMonths(from, months) > to) months--;
+  const days = daysBetween(addMonths(from, months), to);
+  const y = Math.floor(months / 12), m = months % 12;
+  if (y) return m ? y + " yr " + m + " mo" : y + " yr";
+  if (m) return days ? m + " mo " + days + " d" : m + " mo";
+  return days === 1 ? "1 day" : days + " days";
+}
+
+type Group = "ending" | "running" | "stopped";
+const GROUPS: { id: Group; title: string }[] = [
+  { id: "ending", title: "Ending" }, { id: "running", title: "Running" }, { id: "stopped", title: "Stopped" },
 ];
+
+function lifecycle(sub: TrackedSubscription, today: Date) {
+  const first = sub.startDate || sub.lastPaymentDate;
+  if (!first) return null;
+  const start = parseISO(first);
+  const end = sub.endDate ? parseISO(sub.endDate) : null;
+  const halted = !end && !isBilled(sub);
+  const group: Group = halted || (end && end < today) ? "stopped" : end ? "ending" : "running";
+  const known = halted ? parseISO(sub.lastPaymentDate ?? first) : null;
+  const until = known ?? end ?? today;
+  const length = start > today ? "Not started" : until > start ? duration(start, until) : "Unknown";
+  const qualifier = halted || (!sub.startDate && !end) ? "at least" : end ? "in total" : "so far";
+  return { sub, start, end, known, group, length, qualifier, exactStart: Boolean(sub.startDate) };
+}
+type Item = NonNullable<ReturnType<typeof lifecycle>>;
+
+type Zoom = "6m" | "1y" | "all";
+const ZOOMS: { id: Zoom; label: string }[] = [
+  { id: "6m", label: "6 months" }, { id: "1y", label: "1 year" }, { id: "all", label: "All time" },
+];
+const COLS = "grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-2 sm:grid-cols-[180px_minmax(0,1fr)_104px]";
+const HAIR = "border-[var(--subscription-line,var(--cb-line,rgba(0,0,0,.1)))]";
+const INK = "var(--subscription-text,var(--cb-text,#171717))";
 
 export function CalendarView({ subscriptions, loading, onAdd, onEdit }: ViewProps & {
   onEdit: (sub: TrackedSubscription) => void;
 }) {
   const today = startOfToday();
   const todayISO = iso(today);
-  const [month, setMonth] = useState(() => new Date(today.getFullYear(), today.getMonth(), 1));
-  const [openDay, setOpenDay] = useState<string | null>(null);
-  const [paymentFilter, setPaymentFilter] = useState<PaymentFilter>("all");
-  const [query, setQuery] = useState("");
-  const [showAllPayments, setShowAllPayments] = useState(false);
+  const [zoom, setZoom] = useState<Zoom>("1y");
+  const [page, setPage] = useState(0);
+  const [openId, setOpenId] = useState<string | null>(null);
 
-  const year = month.getFullYear();
-  const monthIndex = month.getMonth();
-  const offset = (month.getDay() + 6) % 7;
-  const length = new Date(year, monthIndex + 1, 0).getDate();
-  const monthStart = new Date(year, monthIndex, 1);
-  const monthEnd = new Date(year, monthIndex, length);
-  const monthLabel = month.toLocaleDateString("en-GB", { month: "long", year: "numeric" });
-  const normalizedQuery = query.trim().toLowerCase();
-
-  /* Every known charge in the selected month, grouped by date. */
-  const byDay = useMemo(() => {
-    const map = new Map<string, TrackedSubscription[]>();
-    for (const sub of subscriptions) {
-      for (const date of chargesBetween(sub, monthStart, monthEnd)) {
-        const key = iso(date);
-        if (sub.endDate && key > sub.endDate) continue;
-        // Paused/cancelled subscriptions retain paid history, but have no future charge.
-        if (!isBilled(sub) && !isPaid(sub, key)) continue;
-        map.set(key, [...(map.get(key) ?? []), sub]);
-      }
-    }
-    return map;
-  }, [subscriptions, year, monthIndex, length]);
-
-  const allPayments = useMemo<CalendarPayment[]>(
-    () => [...byDay.entries()]
-      .flatMap(([date, items]) => items.map((sub) => ({ date, sub })))
-      .sort((a, b) => a.date.localeCompare(b.date) || a.sub.name.localeCompare(b.sub.name)),
-    [byDay],
+  const items = useMemo(
+    () => subscriptions.flatMap((s) => lifecycle(s, startOfToday()) ?? []),
+    [subscriptions, todayISO],
   );
-  const paidPayments = allPayments.filter((item) => isPaid(item.sub, item.date));
-  const duePayments = allPayments.filter((item) => !isPaid(item.sub, item.date));
-  const monthTotal = totals(allPayments.map((item) => item.sub));
-  const paidTotal = totals(paidPayments.map((item) => item.sub));
-  const dueTotal = totals(duePayments.map((item) => item.sub));
-  const paidPercent = allPayments.length ? Math.round((paidPayments.length / allPayments.length) * 100) : 0;
+  const undated = subscriptions.filter((s) => !s.startDate && !s.lastPaymentDate);
+  const ending = items.filter((i) => i.group === "ending").sort((a, b) => a.end!.getTime() - b.end!.getTime());
+  const running = items.filter((i) => i.group === "running").length;
 
-  const visiblePayments = allPayments.filter((item) => {
-    const paid = isPaid(item.sub, item.date);
-    const matchesStatus = paymentFilter === "all" ||
-      (paymentFilter === "paid" && paid) ||
-      (paymentFilter === "due" && !paid);
-    const matchesQuery = !normalizedQuery || item.sub.name.toLowerCase().includes(normalizedQuery);
-    return matchesStatus && matchesQuery;
-  });
-  const visibleByDay = new Map<string, TrackedSubscription[]>();
-  for (const item of visiblePayments) {
-    visibleByDay.set(item.date, [...(visibleByDay.get(item.date) ?? []), item.sub]);
+  /* Visible time window */
+  const size = zoom === "6m" ? 6 : 12;
+  let from = new Date(today.getFullYear(), today.getMonth() - size / 3 + (page * size) / 2, 1);
+  let to = addMonths(from, size);
+  if (zoom === "all") {
+    const min = new Date(Math.min(today.getTime(), ...items.map((i) => i.start.getTime())));
+    const max = new Date(Math.max(addMonths(today, 3).getTime(), ...items.map((i) => (i.end ?? today).getTime())));
+    from = new Date(min.getFullYear(), min.getMonth(), 1);
+    to = new Date(max.getFullYear(), max.getMonth() + 1, 1);
   }
+  const x = (d: Date) => Math.min(100, Math.max(0, ((d.getTime() - from.getTime()) / (to.getTime() - from.getTime())) * 100));
+  const count = monthsApart(from, to);
+  const step = Math.ceil(count / 6);
+  const ticks = Array.from({ length: Math.ceil(count / step) }, (_, i) => addMonths(from, i * step));
 
-  const nextPayments = subscriptions
-    .filter(isBilled)
-    .map((sub) => ({ sub, date: nextCharge(sub) }))
-    .filter((item): item is { sub: TrackedSubscription; date: Date } => item.date !== null)
-    .filter((item) => !normalizedQuery || item.sub.name.toLowerCase().includes(normalizedQuery))
-    .sort((a, b) => a.date.getTime() - b.date.getTime())
-    .slice(0, 4);
-
-  const undated = subscriptions.filter((sub) =>
-    isBilled(sub) && !sub.lastPaymentDate && !sub.nextRenewal
+  const todayLine = today >= from && today < to && (
+    <span className="absolute inset-y-0 w-px" style={{ left: String(x(today)) + "%", background: INK }} />
   );
-  const openSubs = openDay ? visibleByDay.get(openDay) ?? [] : [];
-  const openPaidCount = openDay
-    ? openSubs.filter((sub) => isPaid(sub, openDay)).length
-    : 0;
-  const openDueCount = openSubs.length - openPaidCount;
-  const openTotal = totals(openSubs.map((sub) => sub));
 
-  const go = (next: Date) => {
-    setOpenDay(null);
-    setShowAllPayments(false);
-    setMonth(new Date(next.getFullYear(), next.getMonth(), 1));
+  const renderTrack = (item: Item) => {
+    const { sub, start, end, known } = item;
+    const stop = end ?? known ?? to;
+    const color = subscriptionColor(sub);
+    const visible = start < to && stop >= from;
+    const charges = chargesBetween(sub, from, to).filter((d) =>
+      d >= start && d <= stop && (isBilled(sub) || isPaid(sub, iso(d))));
+    const pastEnd = stop < today ? stop : today;
+    const futureStart = start > today ? start : today;
+    return (
+      <span className="relative block h-7">
+        {ticks.map((t) => <span key={iso(t)} className={"absolute inset-y-0 border-l " + HAIR} style={{ left: String(x(t)) + "%" }} />)}
+        {visible && start < pastEnd && (
+          <motion.span
+            className="absolute top-2 h-3 origin-left"
+            initial={{ scaleX: 0 }} animate={{ scaleX: 1 }} transition={{ duration: 0.5 }}
+            style={{
+              left: String(x(start)) + "%", width: String(x(pastEnd) - x(start)) + "%", background: color,
+              borderRadius: start >= from ? "99px 0 0 99px" : 0,
+            }}
+          />
+        )}
+        {visible && stop > futureStart && (
+          <span
+            className="absolute top-2 h-3"
+            style={{
+              left: String(x(futureStart)) + "%", width: String(x(stop) - x(futureStart)) + "%",
+              background: end ? color + "40" : "linear-gradient(90deg, " + color + "55, " + color + "00)",
+              borderRadius: end && end < to ? "0 99px 99px 0" : 0,
+            }}
+          />
+        )}
+        {charges.length <= 30 && charges.map((d) => (
+          <span key={iso(d)} title={shortDate(d) + ": " + money(sub.amount, sub.currency)}
+            className="absolute top-[11px] size-1.5 -translate-x-1/2 rounded-full border"
+            style={{ left: String(x(d)) + "%", borderColor: isPaid(sub, iso(d)) ? "#fff" : color, background: isPaid(sub, iso(d)) ? "#fff" : "transparent" }} />
+        ))}
+        {end && end >= from && end < to && (
+          <span className="absolute top-1 h-5 w-[3px] -translate-x-1/2 rounded-full" style={{ left: String(x(end)) + "%", background: color }} />
+        )}
+        {todayLine}
+        {!visible && <span className="subscription-faint absolute inset-0 grid place-items-center text-[11px]">Outside this period</span>}
+      </span>
+    );
   };
 
-  useEffect(() => {
-    if (!openDay) return;
-    const onKey = (event: KeyboardEvent) => {
-      if (event.key === "Escape") setOpenDay(null);
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [openDay]);
-
-  const portal = typeof document !== "undefined"
-    ? document.querySelector(".subscription-management") ?? document.body
-    : null;
-  const round = "grid size-9 place-items-center rounded-full " + TILE +
-    " text-[var(--subscription-text,var(--cb-text,#171717))] transition hover:brightness-95";
-
-  return (
-    <div className="mx-auto flex w-full max-w-[860px] min-w-0 flex-col gap-5">
-      <Heading title="Calendar" onAdd={onAdd} />
-
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-        <Figure
-          label="Scheduled this month"
-          value={monthTotal}
-          meta={allPayments.length + (allPayments.length === 1 ? " payment" : " payments")}
-        />
-        <Figure
-          label="Paid"
-          value={paidTotal}
-          meta={paidPayments.length + " completed"}
-        />
-        <Figure
-          label="Still to pay"
-          value={dueTotal}
-          meta={duePayments.length + " upcoming or due"}
-        />
-      </div>
-
-      <section className={"rounded-[16px] border px-4 py-3.5 sm:px-5 " + LINE + " " + PANEL}>
-        <div className="flex items-center justify-between gap-3">
-          <div>
-            <p className="text-[12px] font-semibold">Monthly payment progress</p>
-            <p className="subscription-faint mt-0.5 text-[11px]">
-              {paidPayments.length} of {allPayments.length} payments marked as paid
-            </p>
-          </div>
-          <span className="text-[14px] font-semibold tabular-nums">{paidPercent}%</span>
-        </div>
-        <div
-          className="mt-3 h-2 overflow-hidden rounded-full bg-[var(--subscription-well,var(--cb-well,#f3f3f3))]"
-          role="progressbar"
-          aria-label="Monthly payment progress"
-          aria-valuemin={0}
-          aria-valuemax={100}
-          aria-valuenow={paidPercent}
-        >
-          <div
-            className="h-full rounded-full bg-[#f7d11e] transition-[width] duration-300"
-            style={{ width: paidPercent + "%" }}
-          />
-        </div>
-        <div className="mt-2 flex justify-between text-[10px]">
-          <span className="subscription-muted">{paidPayments.length} paid</span>
-          <span className="subscription-muted">{duePayments.length} remaining</span>
-        </div>
-      </section>
-
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="subscription-well inline-flex rounded-full p-[3px] max-sm:w-full" role="group" aria-label="Filter calendar payments">
-          {PAYMENT_FILTERS.map((filter) => {
-            const count = filter.id === "all" ? allPayments.length :
-              filter.id === "paid" ? paidPayments.length : duePayments.length;
-            return (
-              <button
-                key={filter.id}
-                type="button"
-                aria-pressed={paymentFilter === filter.id}
-                onClick={() => setPaymentFilter(filter.id)}
-                className={
-                  "flex h-8 items-center justify-center gap-1.5 rounded-full px-3.5 text-[12px] font-semibold transition max-sm:flex-1 " +
-                  (paymentFilter === filter.id
-                    ? "bg-[var(--subscription-glass-3)] text-[var(--subscription-text,var(--cb-text,#171717))] shadow-[0_2px_8px_rgba(20,20,20,.08)]"
-                    : "subscription-muted")
-                }
-              >
-                {filter.label}
-                <span className="text-[10px] opacity-65">{count}</span>
-              </button>
-            );
-          })}
-        </div>
-        <label className="relative block w-full sm:w-[230px]">
-          <Search size={14} className="subscription-faint pointer-events-none absolute left-3 top-1/2 -translate-y-1/2" aria-hidden="true" />
-          <input
-            type="search"
-            value={query}
-            onChange={(event) => setQuery(event.target.value)}
-            placeholder="Search a subscription"
-            aria-label="Search payments by subscription"
-            className="subscription-input !h-9 !pl-9 !text-[12px]"
-          />
-        </label>
-      </div>
-
-      <section className={"overflow-hidden rounded-[16px] border " + LINE + " " + PANEL}>
-        <div className={"flex flex-wrap items-center justify-between gap-3 border-b px-4 py-3 sm:px-5 " + LINE}>
-          <div className="flex min-w-0 items-center gap-2.5">
-            <div className="flex items-center gap-1">
-              <button
-                type="button"
-                className={round}
-                aria-label="Previous month"
-                onClick={() => go(new Date(year, monthIndex - 1, 1))}
-              >
-                <ChevronLeft size={16} aria-hidden="true" />
-              </button>
-              <button
-                type="button"
-                className={round}
-                aria-label="Next month"
-                onClick={() => go(new Date(year, monthIndex + 1, 1))}
-              >
-                <ChevronRight size={16} aria-hidden="true" />
-              </button>
-            </div>
-            <div className="min-w-0">
-              <h2 className="truncate text-[16px] font-semibold capitalize tracking-[-.025em]" aria-live="polite">
-                {monthLabel}
-              </h2>
-              <p className="subscription-faint text-[10px]">
-                {visiblePayments.length} {visiblePayments.length === 1 ? "payment shown" : "payments shown"}
-              </p>
-            </div>
-          </div>
-          <button
-            type="button"
-            onClick={() => go(new Date(today.getFullYear(), today.getMonth(), 1))}
-            className="h-8 rounded-full border border-[var(--subscription-line-2,var(--cb-line-2,rgba(0,0,0,.16)))] px-3.5 text-[11px] font-semibold transition hover:border-[#f7d11e] hover:bg-[#f7d11e]/15"
-          >
-            Today
-          </button>
-        </div>
-
-        <div className="grid grid-cols-7 gap-1.5 border-b px-2 py-2 sm:gap-2 sm:px-3">
-          {WEEKDAYS.map((day) => (
-            <span
-              key={day}
-              className="grid h-7 place-items-center rounded-full text-[10px] font-semibold uppercase tracking-wide subscription-muted"
-            >
-              {day}
+  const renderRow = (item: Item) => {
+    const { sub, start, end, group, length, qualifier, exactStart } = item;
+    const open = openId === sub.id;
+    const next = isBilled(sub) && group !== "stopped" ? nextCharge(sub) : null;
+    const left = end && group === "ending" ? daysBetween(today, end) : null;
+    const endText = end
+      ? (end < today ? "Ended " : "Ends ") + shortDate(end)
+      : group === "stopped" ? sub.status[0]!.toUpperCase() + sub.status.slice(1) + ", no end date" : "No end date";
+    return (
+      <li key={sub.id} className={"border-t " + HAIR}>
+        <button type="button" aria-expanded={open} onClick={() => setOpenId(open ? null : sub.id)}
+          className={COLS + " w-full py-3.5 text-left " + (group === "stopped" ? "opacity-70" : "")}>
+          <span className="flex min-w-0 items-center gap-2.5">
+            <SubscriptionLogo name={sub.name} className="!size-9 shrink-0 !rounded-[10px]" />
+            <span className="min-w-0">
+              <span className="block truncate text-[14px] font-semibold">{sub.name}</span>
+              <span className="subscription-faint block truncate text-[12px]">{money(sub.amount, sub.currency)}, {CYCLE_LABEL[sub.frequency].toLowerCase()}</span>
             </span>
-          ))}
-        </div>
+          </span>
 
-        <div key={year + "-" + monthIndex} className="grid grid-cols-7 gap-1.5 p-2 sm:gap-2 sm:p-3">
-          {Array.from({ length: offset }, (_, index) => (
-            <span key={"empty-" + index} aria-hidden="true" />
-          ))}
-          {Array.from({ length }, (_, index) => {
-            const key = iso(new Date(year, monthIndex, index + 1));
-            const dayPayments = visibleByDay.get(key) ?? [];
-            const hasPayment = dayPayments.length > 0;
-            const hasDue = dayPayments.some((sub) => !isPaid(sub, key));
-            const isToday = key === todayISO;
-            return (
-              <motion.button
-                key={key}
-                layoutId={"day-" + key}
-                type="button"
-                disabled={!hasPayment}
-                onClick={() => setOpenDay(key)}
-                aria-label={
-                  shortDate(parseISO(key)) +
-                  (hasPayment ? ": " + dayPayments.map((sub) => sub.name).join(", ") : ", no payments")
-                }
-                initial={{ opacity: 0, scale: 0.94 }}
-                animate={{ opacity: 1, scale: 1 }}
-                whileHover={hasPayment ? { y: -2, scale: 1.025 } : undefined}
-                transition={{ duration: 0.22, delay: index * 0.004, ease: EASE }}
-                className={
-                  "relative flex aspect-square min-w-0 flex-col items-center justify-center gap-1 overflow-hidden rounded-[12px] border p-1 transition " +
-                  (isToday
-                    ? "border-[#e3bd00] bg-[#f7d11e]/20 ring-1 ring-[#f7d11e]"
-                    : "border-transparent " + TILE) +
-                  (hasPayment ? " cursor-pointer hover:border-[var(--subscription-line-2,var(--cb-line-2,rgba(0,0,0,.16)))]" : " cursor-default")
-                }
-              >
-                <span className={"absolute left-1.5 top-1.5 text-[10px] tabular-nums " + (isToday ? "font-bold text-[var(--subscription-text,var(--cb-text,#171717))]" : "subscription-muted")}>
-                  {index + 1}
-                </span>
-                {hasPayment && (
-                  <>
-                    <SubscriptionLogo
-                      name={dayPayments[0]!.name}
-                      className="!size-6 !rounded-[7px] sm:!size-8 sm:!rounded-[9px]"
-                    />
-                    {dayPayments.length > 1 && (
-                      <span className="absolute bottom-1 left-1.5 text-[9px] font-bold">
-                        +{dayPayments.length - 1}
-                      </span>
-                    )}
-                    <span
-                      className="absolute right-1.5 top-1.5 size-1.5 rounded-full"
-                      style={{ backgroundColor: hasDue ? DOT.due : DOT.paid }}
-                      aria-hidden="true"
-                    />
-                  </>
-                )}
-              </motion.button>
-            );
-          })}
-        </div>
-
-        <div className={"flex flex-wrap items-center justify-between gap-2 border-t px-4 py-2.5 sm:px-5 " + LINE}>
-          <div className="flex items-center gap-4 text-[10px]">
-            <span className="flex items-center gap-1.5 subscription-muted">
-              <i className="size-2 rounded-full" style={{ backgroundColor: DOT.due }} />
-              To pay
+          <span className="order-3 col-span-2 block min-w-0 sm:order-none sm:col-span-1">
+            {renderTrack(item)}
+            <span className="flex justify-between gap-3 text-[11.5px]">
+              <span className="subscription-muted">{exactStart ? "Started" : "First known payment"} {shortDate(start)}</span>
+              <span className={left !== null && left <= 30 ? "font-semibold text-red-600" : "subscription-muted"}>{endText}</span>
             </span>
-            <span className="flex items-center gap-1.5 subscription-muted">
-              <i className="size-2 rounded-full" style={{ backgroundColor: DOT.paid }} />
-              Paid
+          </span>
+
+          <span className="block text-right">
+            <span className="block text-[15px] font-semibold tracking-[-0.02em]">{length}</span>
+            <span className="subscription-faint block text-[11.5px]">
+              {left !== null ? (left === 0 ? "ends today" : left + " " + (left === 1 ? "day" : "days") + " left") : qualifier}
             </span>
-          </div>
-          <span className="subscription-faint text-[10px]">Select a day to see its payment details.</span>
-        </div>
-      </section>
+          </span>
+        </button>
 
-      {allPayments.length === 0 && !loading && (
-        <div className={"rounded-[14px] border border-dashed px-5 py-7 text-center " + LINE + " " + PANEL}>
-          <CalendarDays size={22} className="subscription-faint mx-auto mb-2" aria-hidden="true" />
-          <p className="text-[13px] font-semibold">No payments scheduled this month</p>
-          <p className="subscription-muted mx-auto mt-1 max-w-[340px] text-[11px] leading-5">
-            Add a payment date to one of your subscriptions and it will appear here automatically.
-          </p>
-          <button type="button" onClick={onAdd} className="subscription-btn subscription-btn-ink mx-auto mt-3 !h-8 !min-h-8 !px-3 !text-[11px]">
-            <Plus size={13} aria-hidden="true" /> Add subscription
-          </button>
-        </div>
-      )}
-
-      {allPayments.length > 0 && visiblePayments.length === 0 && (
-        <p className="subscription-muted rounded-[12px] border border-dashed px-4 py-5 text-center text-[12px]">
-          No payments match this filter or search.
-        </p>
-      )}
-
-      {visiblePayments.length > 0 && (
-        <section className={"overflow-hidden rounded-[16px] border " + LINE + " " + PANEL}>
-          <div className={"flex items-center justify-between gap-3 border-b px-4 py-3 sm:px-5 " + LINE}>
-            <div>
-              <h3 className="text-[13px] font-semibold">Payment activity</h3>
-              <p className="subscription-faint mt-0.5 text-[10px]">
-                {visiblePayments.length} {visiblePayments.length === 1 ? "payment" : "payments"} in {monthLabel}
-              </p>
-            </div>
-            <span className="subscription-muted text-[10px]">Newest status by date</span>
-          </div>
-          <ul className="m-0 list-none divide-y divide-[var(--subscription-line)] p-0">
-            {(showAllPayments ? visiblePayments : visiblePayments.slice(0, 6)).map((item) => {
-              const paid = isPaid(item.sub, item.date);
-              return (
-                <li key={item.sub.id + "-" + item.date}>
-                  <button
-                    type="button"
-                    onClick={() => setOpenDay(item.date)}
-                    className="flex w-full items-center gap-3 px-4 py-3 text-left transition hover:bg-[var(--subscription-well,var(--cb-well,#f3f3f3))] sm:px-5"
-                  >
-                    <SubscriptionLogo name={item.sub.name} className="!size-9 shrink-0 !rounded-[10px]" />
-                    <span className="min-w-0 flex-1">
-                      <span className="block truncate text-[12px] font-semibold">{item.sub.name}</span>
-                      <span className="subscription-faint mt-0.5 block text-[10px]">
-                        {shortDate(parseISO(item.date))} · {CYCLE_LABEL[item.sub.frequency]}
-                      </span>
-                    </span>
-                    <span className="shrink-0 text-right">
-                      <span className="block text-[12px] font-semibold">{money(item.sub.amount, item.sub.currency)}</span>
-                      <span className={"mt-0.5 inline-flex items-center gap-1 text-[9px] font-semibold " + (paid ? "text-[#009b9c]" : "text-[#e04444]")}>
-                        {paid ? <CheckCircle2 size={11} aria-hidden="true" /> : <Clock3 size={11} aria-hidden="true" />}
-                        {paid ? "Paid" : "To pay"}
-                      </span>
-                    </span>
-                  </button>
-                </li>
-              );
-            })}
-          </ul>
-          {visiblePayments.length > 6 && (
-            <button
-              type="button"
-              onClick={() => setShowAllPayments((value) => !value)}
-              className={"w-full border-t px-4 py-2.5 text-[11px] font-semibold transition hover:bg-[var(--subscription-well,var(--cb-well,#f3f3f3))] " + LINE}
-            >
-              {showAllPayments ? "Show fewer payments" : "Show all " + visiblePayments.length + " payments"}
-            </button>
-          )}
-        </section>
-      )}
-
-      {nextPayments.length > 0 && paymentFilter !== "paid" && (
-        <section className={"rounded-[16px] border p-4 sm:p-5 " + LINE + " " + PANEL}>
-          <div className="mb-3 flex items-center justify-between gap-3">
-            <div>
-              <h3 className="text-[13px] font-semibold">Next renewals</h3>
-              <p className="subscription-faint mt-0.5 text-[10px]">Your next scheduled payments</p>
-            </div>
-            <Clock3 size={16} className="subscription-faint" aria-hidden="true" />
-          </div>
-          <div className="grid gap-2 sm:grid-cols-2">
-            {nextPayments.map(({ sub, date }) => (
-              <div key={sub.id} className={"flex min-w-0 items-center gap-3 rounded-[12px] border px-3 py-2.5 " + LINE}>
-                <SubscriptionLogo name={sub.name} className="!size-8 shrink-0 !rounded-[9px]" />
-                <div className="min-w-0 flex-1">
-                  <p className="truncate text-[11px] font-semibold">{sub.name}</p>
-                  <p className="subscription-faint mt-0.5 text-[10px]">{shortDate(date)}</p>
-                </div>
-                <p className="shrink-0 text-[11px] font-semibold">{money(sub.amount, sub.currency)}</p>
+        <AnimatePresence initial={false}>
+          {open && (
+            <motion.div className="overflow-hidden" initial={{ height: 0 }} animate={{ height: "auto" }} exit={{ height: 0 }}>
+              <div className="flex flex-wrap items-center justify-between gap-3 pb-4 text-[12.5px]">
+                <p className="subscription-muted">
+                  {next ? "Next charge on " + shortDate(next) + ". " : "No upcoming charge. "}
+                  {sub.frequency !== "one_time" && money(sub.amount * PER_MONTH[sub.frequency] * 12, sub.currency) + " per year. "}
+                  {sub.note}
+                </p>
+                <button type="button" className="subscription-btn subscription-btn-ink" onClick={() => onEdit(sub)}>
+                  <Pencil size={13} aria-hidden="true" /> Edit dates
+                </button>
               </div>
-            ))}
-          </div>
-        </section>
-      )}
-
-      {undated.length > 0 && (
-        <section className={"rounded-[14px] border border-dashed p-4 " + LINE + " " + PANEL}>
-          <p className="text-[11px] font-semibold">Missing a payment date</p>
-          <p className="subscription-muted mt-0.5 text-[10px]">
-            Add a last payment or next renewal date to display these subscriptions.
-          </p>
-          <div className="mt-2.5 flex flex-wrap gap-2">
-            {undated.map((sub) => (
-              <button
-                key={sub.id}
-                type="button"
-                onClick={() => onEdit(sub)}
-                className={"inline-flex h-8 items-center gap-1.5 rounded-full px-3 text-[10px] font-semibold " + TILE}
-              >
-                {sub.name}
-                <Pencil size={10} aria-hidden="true" />
-              </button>
-            ))}
-          </div>
-        </section>
-      )}
-
-      {portal && (
-        <AnimatePresence>
-          {openDay && openSubs.length > 0 && createPortal(
-            <div key="payment-detail" className="fixed inset-0 z-[10000] grid place-items-center p-4">
-              <motion.button
-                type="button"
-                aria-label="Close payment details"
-                className="absolute inset-0 cursor-default bg-black/45 backdrop-blur-[2px]"
-                initial={{ opacity: 0 }}
-                animate={{ opacity: 1 }}
-                exit={{ opacity: 0 }}
-                onClick={() => setOpenDay(null)}
-              />
-              <motion.section
-                layoutId={"day-" + openDay}
-                role="dialog"
-                aria-modal="true"
-                aria-label={"Payments on " + shortDate(parseISO(openDay))}
-                transition={{ duration: 0.32, ease: EASE }}
-                className={"relative max-h-[80vh] w-full max-w-[390px] overflow-y-auto rounded-[18px] border shadow-[0_30px_60px_rgba(0,0,0,.3)] " + LINE + " " + PANEL}
-              >
-                <div className={"flex items-center justify-between border-b px-5 py-4 " + LINE}>
-                  <div>
-                    <p className="text-[15px] font-semibold">{shortDate(parseISO(openDay))}</p>
-                    <p className="subscription-muted mt-0.5 text-[11px]">{openTotal}</p>
-                    <p className="subscription-faint mt-1 text-[10px]">
-                      {openPaidCount} paid · {openDueCount} to pay
-                    </p>
-                  </div>
-                  <button type="button" autoFocus onClick={() => setOpenDay(null)} aria-label="Close" className={round}>
-                    <X size={15} aria-hidden="true" />
-                  </button>
-                </div>
-                <ul className="m-0 list-none divide-y divide-[var(--subscription-line)] p-0">
-                  {openSubs.map((sub) => {
-                    const paid = isPaid(sub, openDay);
-                    return (
-                      <li key={sub.id} className="flex items-center gap-3 px-4 py-3 sm:px-5">
-                        <SubscriptionLogo name={sub.name} className="!size-9 shrink-0 !rounded-[10px]" />
-                        <div className="min-w-0 flex-1">
-                          <p className="truncate text-[12px] font-semibold">{sub.name}</p>
-                          <p className="subscription-faint mt-0.5 text-[10px]">
-                            {CYCLE_LABEL[sub.frequency]} · {paid ? "Paid" : "To pay"}
-                          </p>
-                          {sub.note && <p className="subscription-muted mt-1 text-[10px]">{sub.note}</p>}
-                        </div>
-                        <div className="shrink-0 text-right">
-                          <p className="text-[12px] font-semibold">{money(sub.amount, sub.currency)}</p>
-                          <span className={"mt-0.5 inline-flex items-center gap-1 text-[9px] font-semibold " + (paid ? "text-[#009b9c]" : "text-[#e04444]")}>
-                            {paid ? <CheckCircle2 size={11} aria-hidden="true" /> : <Clock3 size={11} aria-hidden="true" />}
-                            {paid ? "Paid" : "To pay"}
-                          </span>
-                        </div>
-                        <button
-                          type="button"
-                          aria-label={"Edit " + sub.name}
-                          onClick={() => { setOpenDay(null); onEdit(sub); }}
-                          className={round}
-                        >
-                          <Pencil size={13} aria-hidden="true" />
-                        </button>
-                      </li>
-                    );
-                  })}
-                </ul>
-                <div className={"flex justify-end border-t p-3 " + LINE}>
-                  <button type="button" onClick={() => setOpenDay(null)} className="subscription-btn subscription-btn-ink !h-8 !min-h-8 !px-4 !text-[11px]">
-                    Done
-                  </button>
-                </div>
-              </motion.section>
-            </div>,
-            portal,
+            </motion.div>
           )}
         </AnimatePresence>
+      </li>
+    );
+  };
+
+  const nextEnd = ending[0];
+  const arrow = "subscription-well grid size-8 place-items-center rounded-full disabled:opacity-30";
+
+  return (
+    <div className="mx-auto flex w-full max-w-[1080px] min-w-0 flex-col gap-4">
+      <Heading title="Calendar" onAdd={onAdd} />
+      <p className="subscription-muted text-[13.5px]">
+        {loading ? "Loading…" : running + " running with no end date, " + ending.length + " ending."}
+        {nextEnd && " " + nextEnd.sub.name + " ends first, on " + shortDate(nextEnd.end! ) + "."}
+      </p>
+
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="subscription-well inline-flex rounded-full p-[3px]" role="group" aria-label="Time range">
+          {ZOOMS.map((z) => (
+            <button key={z.id} type="button" aria-pressed={zoom === z.id} onClick={() => { setZoom(z.id); setPage(0); }}
+              className={"h-8 rounded-full px-3.5 text-[12.5px] font-semibold " + (zoom === z.id ? "bg-[var(--subscription-glass-3)] shadow-sm" : "subscription-muted")}>
+              {z.label}
+            </button>
+          ))}
+        </div>
+        <div className="flex gap-1.5">
+          <button type="button" className={arrow} disabled={zoom === "all"} aria-label="Earlier" onClick={() => setPage(page - 1)}><ChevronLeft size={15} /></button>
+          <button type="button" className="subscription-well h-8 rounded-full px-3 text-[12px] font-semibold" onClick={() => setPage(0)}>Today</button>
+          <button type="button" className={arrow} disabled={zoom === "all"} aria-label="Later" onClick={() => setPage(page + 1)}><ChevronRight size={15} /></button>
+        </div>
+      </div>
+
+      <div className="subscription-pane px-4 py-3 sm:px-5">
+        <div className={COLS} aria-hidden="true">
+          <span className="hidden sm:block" />
+          <span className="subscription-faint relative col-span-2 block h-6 overflow-hidden text-[11px] sm:col-span-1">
+            {ticks.map((t, i) => (
+              <span key={iso(t)} className="absolute whitespace-nowrap pl-1" style={{ left: String(x(t)) + "%" }}>
+                {t.toLocaleDateString("en-GB", { month: "short" })}{(i === 0 || t.getMonth() < step) && " " + t.getFullYear()}
+              </span>
+            ))}
+          </span>
+          <span className="subscription-faint hidden text-right text-[11px] sm:block">Duration</span>
+        </div>
+
+        {GROUPS.map((g) => {
+          const rows = g.id === "ending" ? ending : items.filter((i) => i.group === g.id).sort((a, b) => a.start.getTime() - b.start.getTime());
+          if (!rows.length) return null;
+          return (
+            <section key={g.id}>
+              <h2 className="pb-1.5 pt-4 text-[13px] font-semibold">{g.title}</h2>
+              <ul className="m-0 list-none p-0">{rows.map(renderRow)}</ul>
+            </section>
+          );
+        })}
+
+        {!loading && subscriptions.length === 0 && (
+          <p className="subscription-muted py-12 text-center text-[13px]">No subscriptions yet. Add one to see its timeline.</p>
+        )}
+      </div>
+
+      {undated.length > 0 && (
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="subscription-muted text-[12.5px]">Add a start date to see:</span>
+          {undated.map((sub) => (
+            <button key={sub.id} type="button" onClick={() => onEdit(sub)} className="subscription-well inline-flex h-8 items-center gap-1.5 rounded-full px-3 text-[12px] font-semibold">
+              {sub.name}<Pencil size={11} aria-hidden="true" />
+            </button>
+          ))}
+        </div>
       )}
     </div>
   );
 }
-
