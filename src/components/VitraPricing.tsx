@@ -37,7 +37,7 @@ function Odometer({ value, live, currency }: { value: number; live: boolean; cur
           <span key={i}>.</span>
         ) : (
           <span key={i} className="vt-odo">
-            <span className="vt-odo-col" style={{ transform: `translateY(${live ? -Number(char) * 10 : 0}%)`, transitionDelay: `${i * 0.06}s` }}>
+            <span className="vt-odo-col" style={{ transform: `translateY(`${live ? -Number(char) * 10 : 0}%)`, transitionDelay: `${i * 0.06}s` }}>
               {digits.map((d) => <span key={d}>{d}</span>)}
             </span>
           </span>
@@ -71,8 +71,8 @@ function PlanCard({ plan, index, live, selected, currency, ctaLabel, reduce, fil
     const r = e.currentTarget.getBoundingClientRect();
     const x = e.clientX - r.left;
     const y = e.clientY - r.top;
-    ry.set((x / r.width - 0.5) * 8);
-    rx.set((0.5 - y / r.height) * 6);
+    ry.set((x / r.width - 0.5) * 5);
+    rx.set((0.5 - y / r.height) * 4);
     e.currentTarget.style.setProperty("--x", `${x}px`);
     e.currentTarget.style.setProperty("--y", `${y}px`);
   };
@@ -189,12 +189,17 @@ const css = `
 .vt-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 .vt-photo,.vt-shade{position:absolute;inset:0;z-index:-1;pointer-events:none}
 .vt-photo{width:100%;height:100%;object-fit:contain;scale:1.06}
-.vt-shade{background:radial-gradient(120% 90% at 50% 45%,rgba(0,0,0,.25),rgba(0,0,0,.72))}
+.vt-shade{background:linear-gradient(#060606,transparent 18% 82%,#060606),radial-gradient(120% 90% at 50% 45%,rgba(0,0,0,.25),rgba(0,0,0,.72))}
 .vt-grid{position:relative;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px;max-width:1080px;margin:0 auto}
 .vt-slot{position:relative;display:flex;min-width:0}
 .vt-slot.is-popular{margin-block:-14px;z-index:1}
-.vt-lift{display:flex;flex:1;transition:translate .5s var(--ease);animation:vt-in 1.1s var(--ease) var(--vt-d) backwards}
-.vt-slot:hover .vt-lift,.vt-slot:focus-within .vt-lift{translate:0 -10px}
+.vt-lift{display:flex;flex:1;transition:scale .7s var(--ease),translate .7s var(--ease);animation:vt-in 1.1s var(--ease) var(--vt-d) backwards}
+.vt-slot:hover{z-index:2}
+.vt-card:after{content:'';position:absolute;inset:0;pointer-events:none;background:#000;opacity:0;transition:opacity .5s var(--ease)}
+@media(hover:hover) and (min-width:721px){
+.vt-slot:hover .vt-lift{scale:1.05;translate:0 -6px}
+.vt-grid:has(.vt-slot:hover) .vt-slot:not(:hover) .vt-lift{scale:.97}
+.vt-grid:has(.vt-slot:hover) .vt-slot:not(:hover) .vt-card:after{opacity:.3}}
 .vt-card{position:relative;overflow:hidden;flex:1;display:flex;flex-direction:column;padding:30px 28px 14px;border-radius:26px;border:1px solid rgba(255,255,255,.16);background:linear-gradient(160deg,rgba(255,255,255,.13),rgba(255,255,255,.03) 45%,rgba(255,255,255,.07)),rgba(10,12,16,.5);backdrop-filter:blur(14px) saturate(150%);box-shadow:inset 0 1px 0 rgba(255,255,255,.3),0 30px 70px -30px #000;transition:border-color .4s,box-shadow .4s}
 .vt-slot:hover .vt-card{border-color:rgba(255,255,255,.34);box-shadow:inset 0 1px 0 rgba(255,255,255,.45),0 44px 80px -30px #000}
 .is-popular .vt-card{padding-block:44px 28px;border-color:rgba(255,255,255,.4)}
