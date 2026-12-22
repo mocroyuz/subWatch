@@ -314,7 +314,6 @@ const BRAND: Record<string, string> = {
 };
 const FALLBACK = ["#D9A900", "#8B5CF6", "#EC4899", "#14B8A6", "#64748B", "#FF6D00"];
 function subscriptionColor(sub: TrackedSubscription) {
-  if (sub.calendarColor && /^#[0-9a-f]{6}$/i.test(sub.calendarColor)) return sub.calendarColor;
   const hash = [...sub.name].reduce((v, c) => v + c.charCodeAt(0), 0);
   return BRAND[sub.name] ?? FALLBACK[hash % FALLBACK.length]!;
 }
@@ -363,11 +362,9 @@ function SubscriptionGrid({ sub, todayISO, onEdit }: {
   const [selected, setSelected] = useState<string | null>(null);
 
   const today = parseISO(todayISO);
-  const start = parseISO((sub.startDate || sub.lastPaymentDate)!);
-  const end = sub.endDate ? parseISO(sub.endDate) : null;
-  const halted = !end && !isBilled(sub); // paused or cancelled, no end date
-  let stop = end ?? (halted ? parseISO(sub.lastPaymentDate ?? sub.startDate!) : null);
-  if (stop && stop < start) stop = start;
+  const start = parseISO((sub.lastPaymentDate || sub.nextRenewal)!);
+  const halted = !isBilled(sub);
+  const stop = halted ? start : null;
 
   const ref = today < start ? start : stop && today > stop ? stop : today;
   const current = yearIndex(start, ref);
@@ -412,31 +409,22 @@ function SubscriptionGrid({ sub, todayISO, onEdit }: {
   const step = cell + GAP;
   const slots: (Date | null)[] = [...Array<null>(offset).fill(null), ...days];
 
-  let headline = duration(start, today);
-  let caption = sub.startDate ? "so far" : "at least";
-  if (start > today) {
-    headline = `In ${daysBetween(today, start)} d`;
-    caption = "not started";
-  } else if (halted) {
-    headline = stop! > start ? duration(start, stop!) : "Unknown";
+  let headline = start <= today ? duration(start, today) : `In ${daysBetween(today, start)} d`;
+  let caption = sub.lastPaymentDate ? "since last payment" : "until next payment";
+  if (halted) {
+    headline = "Stopped";
     caption = sub.status;
-  } else if (end) {
-    headline = duration(start, end);
-    const left = daysBetween(today, end) + 1;
-    caption = left > 0 ? `${left} ${left === 1 ? "day" : "days"} left` : "ended";
   }
 
   const passedShare = Math.round((days.filter((d) => d < today).length / days.length) * 100);
-  const scope = end && lastPage === 0 ? "of the subscription" : "of this year";
-  const upcoming = start <= today && isBilled(sub) ? nextCharge(sub) : null;
-  const next = upcoming && (!end || upcoming <= end) ? upcoming : null;
+  const upcoming = isBilled(sub) ? nextCharge(sub) : null;
+  const next = upcoming;
   const picking = selected && selected >= iso(from) && selected <= iso(to) ? selected : null;
 
   const arrow = "grid size-7 shrink-0 place-items-center rounded-full transition hover:bg-[var(--subscription-well)] disabled:opacity-30";
   const capital = (text: string) => text[0]!.toUpperCase() + text.slice(1);
   const facts = [
-    { label: sub.startDate ? "Start" : "First payment", value: shortDate(start), detail: "" },
-    { label: "End", value: end ? shortDate(end) : "Not set", detail: "" },
+    { label: "Last payment", value: sub.lastPaymentDate ? shortDate(parseISO(sub.lastPaymentDate)) : "Not recorded", detail: "" },
     { label: "Next charge", value: next ? capital(inDays(daysBetween(today, next))) : "None", detail: next ? shortDate(next) : "" },
   ];
   const share = halted ? 100 : start > today ? 0 : passedShare;
@@ -460,7 +448,7 @@ function SubscriptionGrid({ sub, todayISO, onEdit }: {
 
       <div className="mt-4 h-[3px] rounded-full" style={{ background: `linear-gradient(90deg, ${color} ${100 - share}%, ${PAST} ${100 - share}%)` }} />
 
-      <dl className="m-0 mt-3 grid grid-cols-3 gap-3">
+      <dl className="m-0 mt-3 grid grid-cols-2 gap-3">
         {facts.map((f) => (
           <div key={f.label} className="min-w-0">
             <dt className="subscription-faint text-[11px] font-semibold">{f.label}</dt>
@@ -548,37 +536,23 @@ export function CalendarView({ subscriptions, loading, onEdit }: ViewProps & {
   const todayISO = useTodayISO();
   const today = parseISO(todayISO);
   const [view, setView] = useState<(typeof VIEWS)[number][0]>("all");
-  const isStopped = (s: TrackedSubscription) => !isBilled(s) || Boolean(s.endDate && s.endDate < todayISO);
+  const isStopped = (s: TrackedSubscription) => !isBilled(s);
   const active = subscriptions.filter((s) => !isStopped(s));
 
   const charges = active
     .flatMap((s) => {
       const date = nextCharge(s);
-      return date && (!s.endDate || iso(date) <= s.endDate) ? [{ sub: s, date }] : [];
+      return date ? [{ sub: s, date }] : [];
     })
     .sort((a, b) => a.date.getTime() - b.date.getTime());
   const soonest = new Map(charges.map((c) => [c.sub.id, c.date.getTime()]));
-  // Real end dates come first, whatever the status: a cancelled plan can still be running until its end.
-  const realEnds = subscriptions
-    .filter((s) => s.endDate && s.endDate >= todayISO)
-    .map((s) => ({ sub: s, date: parseISO(s.endDate!), real: true }));
-  // With no end date anywhere, use the end of each running subscription's current year (the end of its grid).
-  const yearEnds = active.flatMap((s) => {
-    const firstDay = s.startDate || s.lastPaymentDate;
-    if (!firstDay) return [];
-    const start = parseISO(firstDay);
-    const anniversary = addMonths(start, 12 * (yearIndex(start, start > today ? start : today) + 1));
-    const date = new Date(anniversary.getFullYear(), anniversary.getMonth(), anniversary.getDate() - 1);
-    return [{ sub: s, date, real: false }];
-  });
-  const ending = (realEnds.length ? realEnds : yearEnds).sort((a, b) => a.date.getTime() - b.date.getTime())[0];
   const first = charges[0];
 
   // Soonest charge first, then the others by name.
   const shown = subscriptions
-    .filter((s) => (s.startDate || s.lastPaymentDate) && (view === "all" || (view === "stopped") === isStopped(s)))
+    .filter((s) => (s.lastPaymentDate || s.nextRenewal) && (view === "all" || (view === "stopped") === isStopped(s)))
     .sort((a, b) => (soonest.get(a.id) ?? Infinity) - (soonest.get(b.id) ?? Infinity) || a.name.localeCompare(b.name));
-  const undated = subscriptions.filter((s) => !s.startDate && !s.lastPaymentDate);
+  const undated = subscriptions.filter((s) => !s.lastPaymentDate && !s.nextRenewal);
   const capital = (text: string) => text[0]!.toUpperCase() + text.slice(1);
 
   return (
@@ -595,7 +569,7 @@ export function CalendarView({ subscriptions, loading, onEdit }: ViewProps & {
             {[
               { label: "Per month", value: totals(active.map((s) => ({ amount: s.amount * PER_MONTH[s.frequency], currency: s.currency }))), meta: `${active.length} active` },
               { label: "Next charge", value: first ? capital(inDays(daysBetween(today, first.date))) : "—", meta: first ? `${first.sub.name}, ${money(first.sub.amount, first.sub.currency)}` : "No payment date yet" },
-              { label: "Next to end", value: ending ? capital(inDays(daysBetween(today, ending.date))) : "—", meta: ending ? `${ending.sub.name}, ${ending.real ? "ends" : "year ends"} ${shortDate(ending.date)}` : "No start date yet" },
+              { label: "Active subscriptions", value: String(active.length), meta: "Currently active" },
             ].map((f) => (
               <div key={f.label} className="min-w-0 px-5 py-4">
                 <dt className="subscription-muted text-[12px] font-semibold">{f.label}</dt>
@@ -623,7 +597,7 @@ export function CalendarView({ subscriptions, loading, onEdit }: ViewProps & {
 
       {undated.length > 0 && (
         <div className="flex flex-wrap items-center gap-2">
-          <span className="subscription-muted text-[12.5px]">Add a start date to see:</span>
+          <span className="subscription-muted text-[12.5px]">Add a payment date to see:</span>
           {undated.map((s) => (
             <button key={s.id} type="button" onClick={() => onEdit(s)} className="subscription-well inline-flex h-8 items-center gap-1.5 rounded-full px-3 text-[12px] font-semibold">
               {s.name}<Pencil size={11} aria-hidden="true" />

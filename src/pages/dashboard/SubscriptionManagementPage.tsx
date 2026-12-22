@@ -22,9 +22,6 @@ type FormState = {
   note: string;
   lastPaymentDate: string;
   nextRenewal: string;
-  startDate: string;
-  endDate: string;
-  calendarColor: string;
   status: SubscriptionStatus;
 };
 
@@ -36,9 +33,6 @@ const emptyForm = (): FormState => ({
   note: "",
   lastPaymentDate: "",
   nextRenewal: "",
-  startDate: "",
-  endDate: "",
-  calendarColor: "#F7D11E",
   status: "active",
 });
 
@@ -184,9 +178,6 @@ export function SubscriptionManagementPage() {
       note: subscription.note,
       lastPaymentDate: subscription.lastPaymentDate ?? "",
       nextRenewal: subscription.nextRenewal ?? "",
-      startDate: subscription.startDate ?? "",
-      endDate: subscription.endDate ?? "",
-      calendarColor: subscription.calendarColor ?? "#F7D11E",
       status: subscription.status,
     });
     setFormError("");
@@ -222,10 +213,6 @@ export function SubscriptionManagementPage() {
       setFormError("The last payment date cannot be in the future.");
       return;
     }
-    if (form.startDate && form.endDate && form.endDate < form.startDate) {
-      setFormError("The subscription end date must be after its start date.");
-      return;
-    }
 
     setSaving(true);
     setFormError("");
@@ -238,9 +225,6 @@ export function SubscriptionManagementPage() {
         note: form.note,
         lastPaymentDate: form.lastPaymentDate || null,
         nextRenewal: form.nextRenewal || null,
-        startDate: form.startDate || null,
-        endDate: form.endDate || null,
-        calendarColor: form.calendarColor,
         status: form.status,
       });
       setSubscriptions((current) => {
@@ -375,24 +359,6 @@ export function SubscriptionManagementPage() {
                   Next payment date
                   <input type="date" value={form.nextRenewal} onChange={(event) => updateForm("nextRenewal", event.target.value)} className={inputClass} />
                 </label>
-                <label className="text-sm font-medium text-[#555555]">
-                  Subscription start
-                  <input type="date" value={form.startDate} onChange={(event) => updateForm("startDate", event.target.value)} className={inputClass} />
-                </label>
-                <label className="text-sm font-medium text-[#555555]">
-                  Subscription end (optional)
-                  <input type="date" min={form.startDate || undefined} value={form.endDate} onChange={(event) => updateForm("endDate", event.target.value)} className={inputClass} />
-                </label>
-                <fieldset className="sm:col-span-2">
-                  <legend className="text-sm font-medium text-[#555555]">Calendar color</legend>
-                  <div className="mt-2 flex flex-wrap items-center gap-2">
-                    {["#E50914", "#1DB954", "#1877F2", "#F7D11E", "#FF6D00", "#8B5CF6", "#EC4899", "#14B8A6", "#64748B"].map((color) => (
-                      <button key={color} type="button" aria-label={"Choose " + color} aria-pressed={form.calendarColor === color} onClick={() => updateForm("calendarColor", color)} className={"grid size-7 place-items-center rounded-full border-2 " + (form.calendarColor === color ? "border-[#171717]" : "border-transparent")} style={{ backgroundColor: color }}>
-                        {form.calendarColor === color && <span className="text-[11px] font-bold text-white">✓</span>}
-                      </button>
-                    ))}
-                  </div>
-                </fieldset>
                 <label className="text-sm font-medium text-[#555555] sm:col-span-2">
                   Note
                   <textarea rows={2} maxLength={500} value={form.note} onChange={(event) => updateForm("note", event.target.value)} placeholder="Optional note" className="mt-1.5 w-full resize-y rounded-xl border border-[#171717]/10 bg-white px-3 py-3 text-sm text-[#171717] outline-none transition placeholder:text-[#777777] focus:border-[#555555] focus:ring-2 focus:ring-[#555555]/10" />

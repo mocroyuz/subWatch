@@ -10,9 +10,6 @@ export type NewTrackedSubscriptionInput = {
   /** undefined keeps what is stored, null clears it. */
   lastPaymentDate?: string | null;
   nextRenewal?: string | null;
-  startDate?: string | null;
-  endDate?: string | null;
-  calendarColor?: string | null;
   status?: TrackedSubscription["status"];
 };
 
@@ -27,12 +24,9 @@ type SubscriptionRow = {
   status: TrackedSubscription["status"];
   next_renewal: string | null;
   last_payment_date: string | null;
-  subscription_start_date: string | null;
-  subscription_end_date: string | null;
-  calendar_color: string | null;
 };
 
-const SELECT_COLUMNS = "id,user_id,service_name,amount,currency,billing_cycle,notes,status,next_renewal,last_payment_date,subscription_start_date,subscription_end_date,calendar_color";
+const SELECT_COLUMNS = "id,user_id,service_name,amount,currency,billing_cycle,notes,status,next_renewal,last_payment_date";
 
 const SUBSCRIPTION_CACHE_TTL_MS = 20_000;
 
@@ -72,9 +66,6 @@ function mapSubscription(row: SubscriptionRow): TrackedSubscription {
     status: row.status,
     nextRenewal: row.next_renewal,
     lastPaymentDate: row.last_payment_date,
-    startDate: row.subscription_start_date,
-    endDate: row.subscription_end_date,
-    calendarColor: row.calendar_color,
   };
 }
 
@@ -172,8 +163,6 @@ export async function saveTrackedSubscription(
     throw new Error("Entre un montant valide.");
   }
   if (!/^[A-Z]{3}$/.test(currency)) throw new Error("Choisis une devise valide.");
-  if (input.startDate && input.endDate && input.endDate < input.startDate) throw new Error("La fin de période doit être après le début.");
-  if (input.calendarColor && !/^#[0-9a-f]{6}$/i.test(input.calendarColor)) throw new Error("Couleur de calendrier invalide.");
 
   const { data: currentRows, error: currentError } = await supabase
     .from("subscriptions")
@@ -198,9 +187,6 @@ export async function saveTrackedSubscription(
       ? { last_payment_date: input.lastPaymentDate, ...(input.lastPaymentDate ? { next_renewal: null } : {}) }
       : {}),
     ...(input.nextRenewal !== undefined ? { next_renewal: input.nextRenewal } : {}),
-    ...(input.startDate !== undefined ? { subscription_start_date: input.startDate } : {}),
-    ...(input.endDate !== undefined ? { subscription_end_date: input.endDate } : {}),
-    ...(input.calendarColor !== undefined ? { calendar_color: input.calendarColor } : {}),
   };
 
   let savedRow: SubscriptionRow | null = null;
