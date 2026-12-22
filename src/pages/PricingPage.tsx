@@ -1,10 +1,11 @@
 import { useEffect, useMemo, useState, type CSSProperties } from "react";
-import { useNavigate } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router-dom";
 import { LogOut } from "lucide-react";
 import VitraPricing, { type VitraPlan } from "../components/VitraPricing";
 import { useAuth } from "../context/AuthContext";
 import { plans } from "../data/mock";
 import { PAYMENTS_ENABLED } from "../lib/pro";
+import { supabase } from "../lib/supabase";
 
 type PendingSubscription = {
   name: string;
@@ -51,16 +52,101 @@ const pageStyles = `
 }
 `;
 
+type BillingSubscription = {
+  plan_key: "pro" | "premium" | "custom";
+  status: string;
+  cancel_at_period_end: boolean;
+  current_period_end: string | null;
+};
+
 export function PricingPage() {
   const { user, logout } = useAuth();
   const navigate = useNavigate();
+  const location = useLocation();
   const [pending, setPending] = useState<PendingSubscription | null>(() => readPendingSubscription(user?.id));
   const [signingOut, setSigningOut] = useState(false);
   const [error, setError] = useState("");
+  const [billingBusy, setBillingBusy] = useState(false);
+  const [billingMessage, setBillingMessage] = useState("");
+  const [currentSubscription, setCurrentSubscription] = useState<BillingSubscription | null>(null);
 
   useEffect(() => {
     setPending(readPendingSubscription(user?.id));
+    let active = true;
+    if (!user?.id) {
+      setCurrentSubscription(null);
+      return () => { active = false; };
+    }
+    void supabase
+      .from("billing_subscriptions")
+      .select("plan_key,status,cancel_at_period_end,current_period_end")
+      .eq("user_id", user.id)
+      .in("status", ["active", "trialing", "past_due", "unpaid", "paused"])
+      .order("created_at", { ascending: false })
+      .limit(1)
+      .maybeSingle()
+      .then(({ data, error: queryError }) => {
+        if (!active) return;
+        if (queryError) {
+          setBillingMessage(queryError.message);
+          return;
+        }
+        setCurrentSubscription(data as BillingSubscription | null);
+      });
+    return () => { active = false; };
   }, [user?.id]);
+
+  useEffect(() => {
+    const params = new URLSearchParams(location.search);
+    const result = params.get("billing");
+    if (result === "success") {
+      setBillingMessage("Checkout completed. Stripe is confirming your subscription.");
+    } else if (result === "cancelled") {
+      setBillingMessage("Checkout was cancelled. No subscription was started.");
+    }
+  }, [location.search]);
+
+  async function openBillingPortal() {
+    setBillingBusy(true);
+    setBillingMessage("");
+    try {
+      const { data, error: invokeError } = await supabase.functions.invoke("billing", {
+        body: { action: "portal" },
+      });
+      if (invokeError) throw new Error(invokeError.message);
+      if (data?.error) throw new Error(data.error);
+      if (!data?.url) throw new Error("Stripe did not return a billing portal link.");
+      window.location.assign(data.url);
+    } catch (cause) {
+      setBillingMessage(cause instanceof Error ? cause.message : "Unable to open the billing portal.");
+      setBillingBusy(false);
+    }
+  }
+
+  async function handlePlanSelect(plan: VitraPlan) {
+    if (currentSubscription) {
+      await openBillingPortal();
+      return;
+    }
+    setBillingBusy(true);
+    setBillingMessage("");
+    try {
+      const { data, error: invokeError } = await supabase.functions.invoke("billing", {
+        body: {
+          action: "checkout",
+          planKey: plan.id,
+          requestId: crypto.randomUUID(),
+        },
+      });
+      if (invokeError) throw new Error(invokeError.message);
+      if (data?.error) throw new Error(data.error);
+      if (!data?.url) throw new Error("Stripe did not return a Checkout link.");
+      window.location.assign(data.url);
+    } catch (cause) {
+      setBillingMessage(cause instanceof Error ? cause.message : "Unable to start checkout.");
+      setBillingBusy(false);
+    }
+  }
 
   async function handleLogout() {
     setSigningOut(true);
@@ -145,6 +231,27 @@ export function PricingPage() {
             </p>
           </div>
         )}
+        {currentSubscription && (
+          <div style={delay(560)} className="sw-rise mx-auto mt-6 flex w-full max-w-2xl flex-wrap items-center justify-between gap-4 rounded-2xl border border-white/15 bg-white/[0.07] p-4 text-left shadow-[0_16px_50px_rgba(0,0,0,0.22)] backdrop-blur-2xl">
+            <div>
+              <p className="text-xs text-white/50">Your current plan</p>
+              <p className="mt-1 text-sm font-semibold capitalize text-white">{currentSubscription.plan_key}</p>
+              <p className="mt-1 text-xs text-white/50">
+                {currentSubscription.cancel_at_period_end
+                  ? "Scheduled to end at the current billing period."
+                  : "Your subscription is " + currentSubscription.status + "."}
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={() => void openBillingPortal()}
+              disabled={billingBusy}
+              className="rounded-full border border-white/20 px-4 py-2 text-xs font-semibold text-white transition-colors hover:bg-white/10 disabled:opacity-50"
+            >
+              Manage subscription
+            </button>
+          </div>
+        )}
       </div>
 
       <div style={delay(620)} className="sw-rise relative z-10">
@@ -152,8 +259,9 @@ export function PricingPage() {
           plans={vitraPlans}
           image="/banana-pricing.png"
           currency="€"
-          ctaLabel="Coming soon"
-          disabled={!PAYMENTS_ENABLED}
+          ctaLabel={billingBusy ? "Please wait…" : currentSubscription ? "Manage plan" : "Subscribe"}
+          disabled={!PAYMENTS_ENABLED || billingBusy}
+          onSelect={handlePlanSelect}
           className="subwatch-vitra-pricing"
         />
       </div>
@@ -162,6 +270,11 @@ export function PricingPage() {
         {!PAYMENTS_ENABLED && (
           <p className="max-w-2xl text-center text-[11px] leading-5 text-white/40">
             Plan selection and online payment will be available when checkout is connected.
+          </p>
+        )}
+        {billingMessage && (
+          <p role="status" className="max-w-2xl rounded-xl border border-white/15 bg-white/[0.07] px-4 py-3 text-center text-xs text-white/75">
+            {billingMessage}
           </p>
         )}
         {error && (
