@@ -118,7 +118,7 @@ export default function VitraPricing({ plans, image, currency = "€", ctaLabel 
   useEffect(() => {
     const timeout = window.setTimeout(() => setLive(true), 350);
     return () => window.clearTimeout(timeout);
-  }, [reduce]);
+  }, []);
 
 
   const choose = useCallback((plan: VitraPlan) => {
