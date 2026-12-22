@@ -53,8 +53,7 @@ const sections: LegalSectionDef[] = [
             do not access your emails, contacts or files.
           </li>
           <li>
-            <strong className="font-medium text-ink">Profile photo (optional).</strong> Photos are stored in a public
-            storage area: anyone who has the exact address of the file can view it. Do not upload a photo you would not
+            <strong className="font-medium text-ink">Profile photo (optional).</strong> Do not upload a photo you would not
             want others to see.
           </li>
           <li>
@@ -71,6 +70,16 @@ const sections: LegalSectionDef[] = [
             <strong className="font-medium text-ink">Billing data (paid plans).</strong> Payments are handled by{' '}
             {legal.paymentProvider}. We receive your plan, its status and invoice references. We never see or store your
             full card number.
+          </li>
+          <li>
+            <strong className="font-medium text-ink">Optional tools.</strong> Imported bank statement lines, cancellation
+            records, visit counts per service (only if you record them or send them from our extension), the names and
+            shares you enter to split a cost, and price changes you agree to share. Shared price changes are shown to
+            others only as totals reported by at least 3 accounts.
+          </li>
+          <li>
+            <strong className="font-medium text-ink">Legal records.</strong> The version of the Terms you accepted and
+            when, and any cancellation or withdrawal notice you send.
           </li>
           <li>
             <strong className="font-medium text-ink">Support messages.</strong> Your email address and what you write to
@@ -111,11 +120,7 @@ const sections: LegalSectionDef[] = [
               'Billing data',
               'Contract (6(1)(b)); legal obligation for accounting records (6(1)(c))',
             ],
-            [
-              'Show brand logos next to your subscriptions',
-              'Your browser’s IP address and the logo requested (see “Who receives it”)',
-              'Legitimate interest in presenting the service clearly (6(1)(f))',
-            ],
+            
             [
               'Keep the service secure, prevent abuse and fix errors',
               'Technical data',
@@ -159,12 +164,7 @@ const sections: LegalSectionDef[] = [
             <strong className="font-medium text-ink">{legal.paymentProvider}</strong>: payment processing for paid
             plans.
           </li>
-          <li>
-            <strong className="font-medium text-ink">Logo providers</strong>: to display brand logos, your browser
-            loads images from Simple Icons (cdn.simpleicons.org) and, for some services, from Google’s favicon service.
-            These hosts receive your IP address and the address of the logo requested, which reveals which service logo
-            is being shown. We do not send them your name, email or amounts.
-          </li>
+          
         </LegalList>
         <p>
           We may also disclose data when the law requires it, for example to answer a valid request from an authority.
@@ -225,12 +225,10 @@ const sections: LegalSectionDef[] = [
         </LegalList>
         <p>
           You can already correct your name, email address and photo in <strong className="font-medium text-ink">Settings</strong>,
-          and remove any subscription from your dashboard. To export your data or delete your account, write to{' '}
-          <ContactEmail
-            subject="Data request"
-            fallback={<LegalLink to="/help">the Help &amp; Support page</LegalLink>}
-          />
-          . We may ask you to confirm your identity. We answer within one month, and the request is free.
+          and remove any subscription from your dashboard. You can download your data or delete your account on the <LegalLink to="/app/data-privacy">Your data</LegalLink> page.
+          For anything else, write to{' '}
+          <ContactEmail subject="Data request" fallback={<LegalLink to="/help">the Help &amp; Support page</LegalLink>} />. We
+          answer within one month, and the request is free.
         </p>
         <p>
           If you think we are not handling your data properly, you can complain to the data protection authority of your
@@ -263,10 +261,7 @@ const sections: LegalSectionDef[] = [
             ['Interface hints', 'Remembers that you saw the intro and the country you picked in the cancellation assistant', 'Until you clear your browser data'],
           ]}
         />
-        <p>
-          The logo providers listed above receive standard request information such as your IP address when logos are
-          displayed. We do not control the technical details of their servers.
-        </p>
+        
       </>
     ),
   },

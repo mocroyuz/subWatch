@@ -11,6 +11,7 @@
   --color-ink-3: #747474;
   --color-line: #e5e5e5;
   --color-line-strong: #d3d3d3;
+  --color-brand: #f7d11e;
   --color-accent: #171717;
   --color-accent-soft: #f1f1f1;
   --color-warn: #555555;
@@ -71,7 +72,7 @@
   }
   button, a { cursor: pointer; }
   :focus-visible { outline: 2px solid #171717; outline-offset: 2px; }
-  ::selection { background: #dedede; color: #171717; }
+  ::selection { background: #f7d11e; color: #171717; }
   @media (prefers-reduced-motion: reduce) {
     html { scroll-behavior: auto; }
     *, *::before, *::after {

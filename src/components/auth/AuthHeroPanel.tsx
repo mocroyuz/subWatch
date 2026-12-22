@@ -25,10 +25,10 @@ export function AuthHeroPanel({ mode }: { mode: AuthMode }) {
         className="absolute inset-0"
         style={{
           background:
-            'radial-gradient(ellipse 120% 74% at 50% -14%, rgba(72,98,75,.76) 0%, rgba(52,79,56,.72) 28%, rgba(34,62,39,.92) 50%, #132615 66%, rgba(19,38,21,.42) 82%, transparent 92%), linear-gradient(180deg, #1a321e 0%, #132615 50%, #050705 100%)',
+            'radial-gradient(ellipse 120% 74% at 50% -14%, rgba(0,0,0,.76) 0%, rgba(0,0,0,.72) 28%, rgba(0,0,0,.92) 50%, #1c1c1c 66%, rgba(23,23,23,.42) 82%, transparent 92%), linear-gradient(180deg, #171717, #171717)',
         }}
       />
-      <div aria-hidden="true" className="absolute inset-0 bg-gradient-to-b from-transparent via-[#071b10]/10 to-black/85" />
+      <div aria-hidden="true" className="absolute inset-0 bg-gradient-to-b from-transparent via-black/10 to-black/85" />
 
       <div className="relative z-10 mx-auto w-full max-w-[340px] text-center">
         <div className="mb-5 flex items-center justify-center gap-2">
@@ -49,13 +49,13 @@ export function AuthHeroPanel({ mode }: { mode: AuthMode }) {
               key={item}
               className={`flex min-h-[44px] items-center gap-3 rounded-[8px] px-3.5 py-2 text-[12px] font-medium transition-colors ${
                 index === 0
-                  ? 'bg-white text-[#102016] shadow-[0_6px_18px_rgba(0,0,0,.12)]'
+                  ? 'bg-white text-[#181818] shadow-[0_6px_18px_rgba(0,0,0,.12)]'
                   : 'bg-white/[0.13] text-white/80 ring-1 ring-inset ring-white/[0.06]'
               }`}
             >
               <span
                 className={`flex size-5 shrink-0 items-center justify-center rounded-full text-[10px] font-semibold ${
-                  index === 0 ? 'bg-[#132615] text-white' : 'bg-white/15 text-white/80'
+                  index === 0 ? 'bg-[#1c1c1c] text-white' : 'bg-white/15 text-white/80'
                 }`}
               >
                 {index + 1}

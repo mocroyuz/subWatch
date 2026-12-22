@@ -13,6 +13,13 @@ import {
   Repeat,
   Settings,
   TrendingUp,
+  Database,
+  Gauge,
+  HandCoins,
+  Radar,
+  RefreshCw,
+  ShieldCheck,
+  Trophy,
   type LucideIcon,
 } from 'lucide-react'
 
@@ -52,10 +59,22 @@ export const navSections: NavSection[] = [
     ],
   },
   {
+    title: 'Pro tools',
+    items: [
+      { label: 'Verified Cancellation', to: '/app/cancellation-check', icon: ShieldCheck },
+      { label: 'Cost per Use', to: '/app/usage', icon: Gauge },
+      { label: 'Rotation Planner', to: '/app/rotation', icon: RefreshCw },
+      { label: 'Price Radar', to: '/app/price-radar', icon: Radar },
+      { label: 'Split Costs', to: '/app/split', icon: HandCoins },
+      { label: 'Savings Report', to: '/app/savings-report', icon: Trophy },
+    ],
+  },
+  {
     title: 'Settings',
     items: [
       { label: 'Notifications', to: '/app/notifications', icon: Bell },
       { label: 'Settings', to: '/app/settings', icon: Settings },
+      { label: 'Your data', to: '/app/data-privacy', icon: Database },
     ],
   },
 ]

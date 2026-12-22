@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
-  "name": "Banana Sub — Subscription Reminder",
-  "version": "1.0.0",
+  "name": "Banana Sub \u2014 Subscription Reminder",
+  "version": "1.1.0",
   "description": "Quickly add a subscription you are viewing to Banana Sub.",
   "permissions": [
     "activeTab",
@@ -11,5 +11,31 @@
     "default_popup": "popup.html",
     "default_title": "Add to Banana Sub"
   },
-  "options_page": "options.html"
+  "options_page": "options.html",
+  "optional_host_permissions": [
+    "*://*.adobe.com/*",
+    "*://*.amazon.com/*",
+    "*://*.amazon.fr/*",
+    "*://*.apple.com/*",
+    "*://*.canva.com/*",
+    "*://*.chatgpt.com/*",
+    "*://*.claude.ai/*",
+    "*://*.crunchyroll.com/*",
+    "*://*.disney.com/*",
+    "*://*.disneyplus.com/*",
+    "*://*.dropbox.com/*",
+    "*://*.icloud.com/*",
+    "*://*.netflix.com/*",
+    "*://*.notion.com/*",
+    "*://*.notion.so/*",
+    "*://*.openai.com/*",
+    "*://*.playstation.com/*",
+    "*://*.primevideo.com/*",
+    "*://*.spotify.com/*",
+    "*://*.xbox.com/*",
+    "*://*.youtube.com/*"
+  ],
+  "background": {
+    "service_worker": "background.js"
+  }
 }

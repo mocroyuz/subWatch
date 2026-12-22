@@ -54,6 +54,9 @@ export function Pricing() {
           ))}
         </div>
       </div>
+      <p className="mx-auto mt-6 max-w-6xl px-4 text-center text-[12px] text-ink-3">
+        <Link className="underline" to="/sales-terms">Terms of Sale</Link> · <Link className="underline" to="/cancel-subscription">Cancel your contract</Link> · <Link className="underline" to="/withdraw">Withdraw from contract</Link>
+      </p>
     </section>
   )
 }

@@ -45,8 +45,8 @@ const SUBSCRIPTION_VIEW_STYLES = `
   --subscription-faint:#777777;
   --subscription-glass:rgba(255,255,255,.72);
   --subscription-glass-3:#ffffff;
-  --subscription-line:rgba(32,60,48,.10);
-  --subscription-line-2:rgba(32,60,48,.16);
+  --subscription-line:rgba(0,0,0,.10);
+  --subscription-line-2:rgba(0,0,0,.16);
   --subscription-well:#f3f3f3;
   --subscription-float:#ffffff;
   --subscription-pill:#171717;
@@ -62,7 +62,7 @@ const SUBSCRIPTION_VIEW_STYLES = `
   border:1px solid rgba(255,255,255,.9);
   border-radius:20px;
   background:rgba(255,255,255,.72);
-  box-shadow:0 12px 34px -28px rgba(27,54,43,.3),inset 0 1px 0 rgba(255,255,255,.85);
+  box-shadow:0 12px 34px -28px rgba(0,0,0,.3),inset 0 1px 0 rgba(255,255,255,.85);
   backdrop-filter:blur(18px);
 }
 .subscription-muted { color:var(--subscription-muted); }
@@ -79,7 +79,7 @@ const SUBSCRIPTION_VIEW_STYLES = `
   font:inherit;
   outline:none;
 }
-.subscription-input:focus { border-color:#555555; box-shadow:0 0 0 3px rgba(82,123,98,.1); }
+.subscription-input:focus { border-color:#555555; box-shadow:0 0 0 3px rgba(247,209,30,.1); }
 .subscription-btn {
   display:inline-flex;
   min-height:40px;
@@ -95,7 +95,7 @@ const SUBSCRIPTION_VIEW_STYLES = `
   font-weight:600;
   transition:background .18s ease,border-color .18s ease;
 }
-.subscription-btn:hover { background:#fafafa; border-color:rgba(32,60,48,.24); }
+.subscription-btn:hover { background:#fafafa; border-color:rgba(0,0,0,.24); }
 .subscription-btn-ink { background:#171717; border-color:#171717; color:white; }
 .subscription-btn-ink:hover { background:#333333; border-color:#333333; }
 .subscription-btn-sm { min-height:34px; padding:0 11px; font-size:12px; }

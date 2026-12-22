@@ -319,7 +319,7 @@ export function ImportPage() {
         <div className="rounded-xl border border-line bg-white/70 p-4"><p className="text-xs text-ink-3">Recurring patterns</p><p className="mt-1 text-2xl font-semibold text-ink">{loading ? "…" : candidates.length}</p></div>
       </div>
       {error && <p role="alert" className="mb-4 flex gap-2 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700"><AlertCircle className="size-4 shrink-0" />{error}</p>}
-      {message && <p role="status" className="mb-4 rounded-xl border border-[#cbded0] bg-[#eff7f0] px-4 py-3 text-sm text-[#24543a]">{message}</p>}
+      {message && <p role="status" className="mb-4 rounded-xl border border-[#d4d4d4] bg-[#fdf9e9] px-4 py-3 text-sm text-[#3c3c3c]">{message}</p>}
       <Panel title="Import a bank file" description="Supported formats: CSV and OFX/QFX. Your file is read in this browser; the app stores transaction date, label, amount and currency only.">
         <div className="grid gap-4 md:grid-cols-3">
           <label className="block text-[13px] font-medium text-ink">Default currency
@@ -328,20 +328,20 @@ export function ImportPage() {
             </select>
           </label>
           <label className="flex items-center gap-2 self-end pb-2 text-[13px] text-ink-2">
-            <input type="checkbox" checked={positiveAreExpenses} onChange={(event) => setPositiveAreExpenses(event.target.checked)} className="size-4 accent-[#203c30]" />
+            <input type="checkbox" checked={positiveAreExpenses} onChange={(event) => setPositiveAreExpenses(event.target.checked)} className="size-4 accent-[#2e2e2e]" />
             Positive amounts are expenses
           </label>
           <div className="flex items-end">
-            <input ref={inputRef} type="file" accept=".csv,.ofx,.qfx,.txt,text/csv,application/x-ofx" onChange={(event) => void handleFile(event.target.files?.[0])} className="block w-full text-xs text-ink-3 file:mr-3 file:rounded-full file:border-0 file:bg-[#203c30] file:px-4 file:py-2.5 file:text-xs file:font-semibold file:text-white" />
+            <input ref={inputRef} type="file" accept=".csv,.ofx,.qfx,.txt,text/csv,application/x-ofx" onChange={(event) => void handleFile(event.target.files?.[0])} className="block w-full text-xs text-ink-3 file:mr-3 file:rounded-full file:border-0 file:bg-[#2e2e2e] file:px-4 file:py-2.5 file:text-xs file:font-semibold file:text-white" />
           </div>
         </div>
-        <div className="mt-4 rounded-lg bg-[#f2f6f2] px-3 py-3 text-xs leading-5 text-ink-2">
+        <div className="mt-4 rounded-lg bg-[#f4f4f4] px-3 py-3 text-xs leading-5 text-ink-2">
           Confidentialité : n'importe pas de numéros de compte ou de données dont tu n'as pas besoin. Le système ne se connecte pas à ta banque et ne conserve pas le fichier original.
         </div>
         {preview.length > 0 && <div className="mt-5">
-          <div className="mb-3 flex flex-wrap items-center justify-between gap-2"><h3 className="text-sm font-semibold text-ink">Import preview · {preview.length} rows</h3><button type="button" disabled={busy} onClick={() => void importPreview()} className="inline-flex h-9 items-center gap-2 rounded-full bg-[#203c30] px-4 text-xs font-semibold text-white disabled:opacity-50">{busy ? <LoaderCircle className="size-3.5 animate-spin" /> : <Check className="size-3.5" />} Save transactions</button></div>
+          <div className="mb-3 flex flex-wrap items-center justify-between gap-2"><h3 className="text-sm font-semibold text-ink">Import preview · {preview.length} rows</h3><button type="button" disabled={busy} onClick={() => void importPreview()} className="inline-flex h-9 items-center gap-2 rounded-full bg-[#2e2e2e] px-4 text-xs font-semibold text-white disabled:opacity-50">{busy ? <LoaderCircle className="size-3.5 animate-spin" /> : <Check className="size-3.5" />} Save transactions</button></div>
           <div className="max-h-72 overflow-auto rounded-lg border border-line">
-            <table className="w-full min-w-[560px] text-left text-xs"><thead className="sticky top-0 bg-[#edf2ee] text-ink-3"><tr><th className="px-3 py-2">Date</th><th className="px-3 py-2">Description</th><th className="px-3 py-2">Direction</th><th className="px-3 py-2 text-right">Amount</th></tr></thead><tbody className="divide-y divide-line">{preview.slice(0, 100).map((row, index) => <tr key={row.fingerprint + index}><td className="px-3 py-2 whitespace-nowrap">{row.transaction_date}</td><td className="max-w-[230px] truncate px-3 py-2">{row.description}</td><td className="px-3 py-2">{row.direction === "debit" ? "Expense" : "Income"}</td><td className="px-3 py-2 text-right tabular-nums">{money(row.amount, row.currency)}</td></tr>)}</tbody></table>
+            <table className="w-full min-w-[560px] text-left text-xs"><thead className="sticky top-0 bg-[#f0f0f0] text-ink-3"><tr><th className="px-3 py-2">Date</th><th className="px-3 py-2">Description</th><th className="px-3 py-2">Direction</th><th className="px-3 py-2 text-right">Amount</th></tr></thead><tbody className="divide-y divide-line">{preview.slice(0, 100).map((row, index) => <tr key={row.fingerprint + index}><td className="px-3 py-2 whitespace-nowrap">{row.transaction_date}</td><td className="max-w-[230px] truncate px-3 py-2">{row.description}</td><td className="px-3 py-2">{row.direction === "debit" ? "Expense" : "Income"}</td><td className="px-3 py-2 text-right tabular-nums">{money(row.amount, row.currency)}</td></tr>)}</tbody></table>
           </div>
           {preview.length > 100 && <p className="mt-2 text-xs text-ink-3">Preview limited to first 100 rows; all parsed rows will be saved.</p>}
         </div>}
@@ -351,10 +351,10 @@ export function ImportPage() {
           <ul className="divide-y divide-line">{candidates.map((candidate) => {
             const already = subscriptions.some((sub) => normalize(sub.name) === normalize(candidate.merchant));
             return <li key={candidate.merchant + candidate.currency} className="flex flex-wrap items-center gap-3 px-4 py-4 sm:px-5">
-              <span className="inline-grid size-9 shrink-0 place-items-center rounded-xl bg-[#e8f1eb] text-[#285c40]"><RefreshCw className="size-4" /></span>
+              <span className="inline-grid size-9 shrink-0 place-items-center rounded-xl bg-[#ececec] text-[#424242]"><RefreshCw className="size-4" /></span>
               <div className="min-w-0 flex-1"><p className="truncate text-sm font-semibold text-ink">{candidate.merchant}</p><p className="mt-0.5 text-xs text-ink-3">{candidate.count} payments · {candidate.frequency} · last payment {candidate.lastPaymentDate}</p></div>
               <div className="text-right"><p className="text-sm font-semibold tabular-nums text-ink">{money(candidate.amount, candidate.currency)}</p><p className="text-[11px] text-ink-3">{candidate.confidence}% pattern confidence</p></div>
-              <button type="button" disabled={busy} onClick={() => void addCandidate(candidate)} className="inline-flex h-9 items-center gap-1.5 rounded-full border border-line-strong bg-white px-3 text-xs font-semibold text-ink hover:bg-[#eff5f0] disabled:opacity-40">{already ? "Update subscription" : "Add subscription"}</button>
+              <button type="button" disabled={busy} onClick={() => void addCandidate(candidate)} className="inline-flex h-9 items-center gap-1.5 rounded-full border border-line-strong bg-white px-3 text-xs font-semibold text-ink hover:bg-[#f2f2f2] disabled:opacity-40">{already ? "Update subscription" : "Add subscription"}</button>
             </li>;
           })}</ul>
         )}

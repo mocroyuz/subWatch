@@ -92,10 +92,9 @@ const sections: LegalSectionDef[] = [
           {legal.paymentProvider} and renew automatically until you cancel. Applicable taxes are shown before you pay.
         </p>
         <p>
-          <strong className="font-medium text-ink">Cancelling.</strong> You can cancel a paid plan at any time, from your
-          account or by contacting{' '}
-          <ContactEmail subject="Cancel my plan" fallback={<LegalLink to="/help">support</LegalLink>} />. Cancellation
-          takes effect at the end of the period you have already paid for, and you keep your paid features until then.
+          <strong className="font-medium text-ink">Cancelling.</strong> You can cancel a paid plan at any time with the{' '}
+          <LegalLink to="/cancel-subscription">online cancellation form</LegalLink>. Access continues until the end of the period already paid.
+          Prices and payment are described in the <LegalLink to="/sales-terms">Terms of Sale</LegalLink>.
         </p>
         <p>
           <strong className="font-medium text-ink">Price changes.</strong> We may change our prices. We will tell you at
@@ -105,7 +104,7 @@ const sections: LegalSectionDef[] = [
           <strong className="font-medium text-ink">Right of withdrawal.</strong> If you are a consumer in the European
           Union, you may withdraw from a paid plan within 14 days of subscribing, without giving a reason. If you asked
           us to start the service during that period, you pay a proportionate amount for what you used until you told us
-          you were withdrawing. To withdraw, send us a clear statement to the contact address in the Legal notice below.
+          you were withdrawing. To withdraw, use the online withdrawal form linked in our Terms of Sale, or write to us.
           We refund what is due within 14 days, using the payment method you used.
         </p>
       </>

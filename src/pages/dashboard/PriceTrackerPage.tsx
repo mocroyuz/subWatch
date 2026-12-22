@@ -185,9 +185,9 @@ const PRICE_TRACKER_THEME = `
   --cb-faint: #777777;
   --cb-glass: rgba(255,255,255,.82);
   --cb-rim: rgba(255,255,255,.9);
-  --cb-shadow: 0 12px 34px -28px rgba(27,54,43,.3);
+  --cb-shadow: 0 12px 34px -28px rgba(0,0,0,.3);
   --cb-float: #ffffff;
-  --cb-line: rgba(32,60,48,.09);
+  --cb-line: rgba(0,0,0,.09);
   --cb-well: #f3f3f3;
   --cb-primary: #333333;
   --cb-pill: #171717;
@@ -197,10 +197,10 @@ const PRICE_TRACKER_THEME = `
   --cb-down-soft: #f3f3f3;
   --cb-up-soft: #f1f1f1;
   --cb-surface: #ffffff;
-  --cb-line-2: rgba(32,60,48,.12);
+  --cb-line-2: rgba(0,0,0,.12);
   --cb-glass-3: rgba(225,234,228,.8);
   --cb-shadow-pop: 0 28px 90px -35px rgba(15,35,25,.5);
-  --cb-primary-soft: rgba(82,123,98,.1);
+  --cb-primary-soft: rgba(247,209,30,.1);
   color: var(--cb-text);
 }
 .price-tracker-page .pt-panel {
@@ -300,7 +300,7 @@ function MetricCard({
   icon: typeof Activity;
 }) {
   return (
-    <section className="pt-panel rounded-[20px] border border-white/80 bg-white/70 p-5 shadow-[0_12px_34px_-28px_rgba(27,54,43,.3)] backdrop-blur-xl">
+    <section className="pt-panel rounded-[20px] border border-white/80 bg-white/70 p-5 shadow-[0_12px_34px_-28px_rgba(0,0,0,.3)] backdrop-blur-xl">
       <div className="flex items-center justify-between gap-3">
         <p className="text-[12px] font-medium text-ink-3">{label}</p>
         <span className="grid size-9 place-items-center rounded-[12px] bg-[#f3f3f3] text-[#333333]">
@@ -522,7 +522,7 @@ export function PriceTrackerPage() {
         <button
           type="button"
           onClick={openAddDialog}
-          className="inline-flex h-11 shrink-0 items-center justify-center gap-2 rounded-[13px] bg-[#171717] px-4 text-[13px] font-semibold text-white shadow-[0_8px_20px_-12px_rgba(32,60,48,.85)] transition hover:bg-[#333333] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#171717]"
+          className="inline-flex h-11 shrink-0 items-center justify-center gap-2 rounded-[13px] bg-[#171717] px-4 text-[13px] font-semibold text-white shadow-[0_8px_20px_-12px_rgba(0,0,0,.85)] transition hover:bg-[#333333] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#171717]"
         >
           <Plus className="size-4" />
           Track a subscription
@@ -551,7 +551,7 @@ export function PriceTrackerPage() {
       </div>
 
       <div className="grid min-w-0 gap-5 xl:grid-cols-[minmax(0,1.65fr)_minmax(290px,.85fr)]">
-        <section className="pt-panel min-w-0 pt-panel overflow-hidden rounded-[21px] border border-white/80 bg-white/70 shadow-[0_12px_34px_-28px_rgba(27,54,43,.3)] backdrop-blur-xl">
+        <section className="pt-panel min-w-0 pt-panel overflow-hidden rounded-[21px] border border-white/80 bg-white/70 shadow-[0_12px_34px_-28px_rgba(0,0,0,.3)] backdrop-blur-xl">
           <div className="flex flex-col gap-4 border-b border-[#171717]/[.07] px-5 py-5 sm:px-6">
             <div className="flex items-start justify-between gap-3">
               <div>
@@ -693,7 +693,7 @@ export function PriceTrackerPage() {
         </section>
 
         <div className="space-y-5">
-          <section className="pt-panel rounded-[21px] border border-white/80 bg-white/70 p-5 shadow-[0_12px_34px_-28px_rgba(27,54,43,.3)] backdrop-blur-xl sm:p-6">
+          <section className="pt-panel rounded-[21px] border border-white/80 bg-white/70 p-5 shadow-[0_12px_34px_-28px_rgba(0,0,0,.3)] backdrop-blur-xl sm:p-6">
             <div className="flex items-start justify-between">
               <div>
                 <h2 className="text-[14px] font-semibold text-ink">Price movement</h2>
@@ -724,7 +724,7 @@ export function PriceTrackerPage() {
             )}
           </section>
 
-          <section className="pt-panel overflow-hidden rounded-[21px] border border-white/80 bg-white/70 shadow-[0_12px_34px_-28px_rgba(27,54,43,.3)] backdrop-blur-xl">
+          <section className="pt-panel overflow-hidden rounded-[21px] border border-white/80 bg-white/70 shadow-[0_12px_34px_-28px_rgba(0,0,0,.3)] backdrop-blur-xl">
             <div className="flex items-center justify-between border-b border-[#171717]/[.07] px-5 py-4 sm:px-6">
               <div>
                 <h2 className="text-[14px] font-semibold text-ink">Recent price changes</h2>

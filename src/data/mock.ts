@@ -205,7 +205,7 @@ export const plans: Plan[] = [
     name: 'Free',
     price: 0,
     description: 'For getting started with a handful of subscriptions.',
-    features: ['Up to 5 subscriptions', 'Monthly and yearly totals', 'Renewal calendar', 'Email renewal alerts'],
+    features: ['Up to 5 subscriptions', 'Monthly and yearly totals', 'Renewal calendar', 'In-app renewal alerts'],
   },
   {
     id: 'pro',
@@ -218,6 +218,9 @@ export const plans: Plan[] = [
       'Cheaper alternatives',
       'Savings recommendations',
       'Spending analytics',
+      'Verified cancellation with claim file',
+      'Cost per use and rotation planner',
+      'Price radar, cost splitting and savings report',
     ],
     highlighted: true,
   },

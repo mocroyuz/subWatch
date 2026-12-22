@@ -5,7 +5,7 @@ const base =
   'inline-flex items-center justify-center gap-2 rounded-md font-medium whitespace-nowrap transition-colors disabled:cursor-not-allowed disabled:opacity-50'
 
 const variants: Record<Variant, string> = {
-  primary: 'bg-ink text-white shadow-xs hover:bg-black',
+  primary: 'bg-brand text-ink shadow-xs hover:brightness-95',
   secondary: 'border border-line-strong bg-canvas text-ink shadow-xs hover:bg-surface',
   ghost: 'text-ink-2 hover:bg-sunken hover:text-ink',
 }

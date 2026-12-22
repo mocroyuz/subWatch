@@ -27,6 +27,16 @@ const InfoPage = lazy(() => import('./pages/info/InfoPage').then((module) => ({ 
 const HelpPage = lazy(() => import('./pages/help/HelpPage').then((module) => ({ default: module.HelpPage })))
 const PrivacyPage = lazy(() => import('./pages/legal/PrivacyPage').then((module) => ({ default: module.PrivacyPage })))
 const TermsPage = lazy(() => import('./pages/legal/TermsPage').then((module) => ({ default: module.TermsPage })))
+const CancellationCheckPage = lazy(() => import('./pages/pro/CancellationCheckPage').then((module) => ({ default: module.CancellationCheckPage })))
+const UsagePage = lazy(() => import('./pages/pro/UsagePage').then((module) => ({ default: module.UsagePage })))
+const RotationPage = lazy(() => import('./pages/pro/RotationPage').then((module) => ({ default: module.RotationPage })))
+const PriceRadarPage = lazy(() => import('./pages/pro/PriceRadarPage').then((module) => ({ default: module.PriceRadarPage })))
+const SplitPage = lazy(() => import('./pages/pro/SplitPage').then((module) => ({ default: module.SplitPage })))
+const SavingsReportPage = lazy(() => import('./pages/pro/SavingsReportPage').then((module) => ({ default: module.SavingsReportPage })))
+const DataPrivacyPage = lazy(() => import('./pages/dashboard/DataPrivacyPage').then((module) => ({ default: module.DataPrivacyPage })))
+const LegalNoticePage = lazy(() => import('./pages/legal/LegalNoticePage').then((module) => ({ default: module.LegalNoticePage })))
+const SalesTermsPage = lazy(() => import('./pages/legal/SalesTermsPage').then((module) => ({ default: module.SalesTermsPage })))
+const PlanRequestPage = lazy(() => import('./pages/legal/PlanRequestPage').then((module) => ({ default: module.PlanRequestPage })))
 
 function RouteLoading() {
   return (
@@ -70,6 +80,10 @@ export default function App() {
               <Route path="terms" element={<TermsPage />} />
               <Route path="privacy" element={<PrivacyPage />} />
               <Route path="help" element={<HelpPage />} />
+              <Route path="legal-notice" element={<LegalNoticePage />} />
+              <Route path="sales-terms" element={<SalesTermsPage />} />
+              <Route path="cancel-subscription" element={<PlanRequestPage key="cancellation" kind="cancellation" />} />
+              <Route path="withdraw" element={<PlanRequestPage key="withdrawal" kind="withdrawal" />} />
               <Route path="support" element={<Navigate to="/help" replace />} />
             </Route>
 
@@ -95,6 +109,13 @@ export default function App() {
                 <Route path="family" element={<FamilyPage />} />
                 <Route path="notifications" element={<NotificationsPage />} />
                 <Route path="cancellation-assistant" element={<CancellationAssistantPage />} />
+                <Route path="cancellation-check" element={<CancellationCheckPage />} />
+                <Route path="usage" element={<UsagePage />} />
+                <Route path="rotation" element={<RotationPage />} />
+                <Route path="price-radar" element={<PriceRadarPage />} />
+                <Route path="split" element={<SplitPage />} />
+                <Route path="savings-report" element={<SavingsReportPage />} />
+                <Route path="data-privacy" element={<DataPrivacyPage />} />
               </Route>
             </Route>
 

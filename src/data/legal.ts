@@ -11,7 +11,10 @@ export const legal = {
   productName: 'Banana Sub',
 
   /** Date of the last substantive change to the Terms and the Privacy Policy. Update it whenever either text changes. */
-  lastUpdated: '21 December 2026',
+  lastUpdated: '22 December 2026',
+
+  /** Stored with each acceptance. Change it when the Terms change, to ask users to accept again. */
+  termsVersion: '2026-12-22',
 
   /** The publisher of the site and controller of personal data (GDPR art. 4(7)). */
   editor: {

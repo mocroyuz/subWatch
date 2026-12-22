@@ -46,7 +46,7 @@ export function Sidebar({ onNavigate }: SidebarProps) {
                     className={({ isActive }) =>
                       `flex min-h-10 items-center gap-3 rounded-xl px-3 py-2 text-[13px] transition-colors ${
                         isActive
-                          ? 'bg-[#171717] font-semibold text-white shadow-sm'
+                          ? 'bg-brand font-semibold text-ink shadow-sm'
                           : 'text-ink-2 hover:bg-[#f2f2f2] hover:text-ink'
                       }`
                     }

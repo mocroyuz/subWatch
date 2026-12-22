@@ -12,6 +12,10 @@ const pageLinks = [
   { label: 'Help & Support', to: '/help' },
   { label: 'Privacy Policy', to: '/privacy' },
   { label: 'Terms of Service', to: '/terms' },
+  { label: 'Terms of Sale', to: '/sales-terms' },
+  { label: 'Legal notice', to: '/legal-notice' },
+  { label: 'Cancel your contract', to: '/cancel-subscription' },
+  { label: 'Withdraw from contract', to: '/withdraw' },
 ]
 
 const year = new Date().getFullYear()

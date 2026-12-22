@@ -1,6 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react'
 import { supabaseAuthService, type AuthService } from '../services/authService'
 import type { User } from '../types'
+import { supabase } from '../lib/supabase'
 
 interface AuthContextValue {
   user: User | null
@@ -52,6 +53,22 @@ export function AuthProvider({ children, service = supabaseAuthService }: AuthPr
     }
   }, [service])
 
+  // Uploaded photos are read through a short-lived signed URL, so the storage bucket can be private.
+  const storedAvatar = user?.avatarUrl
+  const [signedAvatar, setSignedAvatar] = useState<{ source: string; url: string } | null>(null)
+  useEffect(() => {
+    if (!user?.id || !storedAvatar?.includes('/storage/v1/object/public/avatars/')) return
+    let active = true
+    void supabase.storage.from('avatars').createSignedUrl(`${user.id}/profile`, 60 * 60 * 24).then(({ data }) => {
+      if (active && data) setSignedAvatar({ source: storedAvatar, url: data.signedUrl })
+    })
+    return () => { active = false }
+  }, [user?.id, storedAvatar])
+  const visibleUser = useMemo(
+    () => (user && signedAvatar && signedAvatar.source === user.avatarUrl ? { ...user, avatarUrl: signedAvatar.url } : user),
+    [user, signedAvatar],
+  )
+
   const login = useCallback<AuthService['login']>(async (input) => {
     const next = await service.login(input)
     setUser(next)
@@ -99,7 +116,7 @@ export function AuthProvider({ children, service = supabaseAuthService }: AuthPr
 
   const value = useMemo(
     () => ({
-      user,
+      user: visibleUser,
       isAuthenticated: user !== null,
       isLoading,
       login,
@@ -111,7 +128,7 @@ export function AuthProvider({ children, service = supabaseAuthService }: AuthPr
       updateAvatar,
       logout,
     }),
-    [user, isLoading, login, signup, signInWithGoogle, requestPasswordReset, updatePassword, updateProfile, updateAvatar, logout],
+    [user, visibleUser, isLoading, login, signup, signInWithGoogle, requestPasswordReset, updatePassword, updateProfile, updateAvatar, logout],
   )
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>

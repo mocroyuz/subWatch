@@ -40,7 +40,7 @@ export function AuthField({
           className={`block h-[42px] w-full rounded-[8px] border bg-[#1b1b1d] px-3 text-[12px] text-white placeholder:text-[#85858d] focus:outline-none focus:ring-4 ${
             error
               ? 'border-red-500/80 focus:ring-red-500/10'
-              : 'border-[#252529] focus:border-[#132615] focus:ring-[#132615]/20'
+              : 'border-[#252529] focus:border-[#1c1c1c] focus:ring-[#1c1c1c]/20'
           } ${revealable ? 'pr-10' : ''} ${className}`}
           {...props}
         />

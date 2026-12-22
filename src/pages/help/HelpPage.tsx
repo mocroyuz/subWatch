@@ -136,10 +136,8 @@ const groups: FaqGroup[] = [
         question: 'How do I export my data or delete my account?',
         answer: (
           <p>
-            Write to{' '}
-            <ContactEmail subject="Data request" fallback="our support team" /> from the address of your account and tell
-            us what you need. We answer within one month. Your other rights are listed in the{' '}
-            <LegalLink to="/privacy#rights">Privacy Policy</LegalLink>.
+            Open <LegalLink to="/app/data-privacy">Your data</LegalLink> to download a copy or delete your account. Your
+            other rights are listed in the <LegalLink to="/privacy#rights">Privacy Policy</LegalLink>.
           </p>
         ),
       },

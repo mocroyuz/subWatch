@@ -1,5 +1,6 @@
 import { Navigate, Outlet, useLocation } from 'react-router-dom'
 import { useAuth } from '../../context/AuthContext'
+import { AcceptanceGate } from './AcceptanceGate'
 
 function AuthLoading() {
   return (
@@ -15,7 +16,7 @@ export function RequireAuth() {
   const location = useLocation()
   if (isLoading) return <AuthLoading />
   if (!isAuthenticated) return <Navigate to="/login" replace state={{ from: location.pathname }} />
-  return <Outlet />
+  return <AcceptanceGate><Outlet /></AcceptanceGate>
 }
 
 /** Keeps signed-in users away from the login and sign-up pages. */

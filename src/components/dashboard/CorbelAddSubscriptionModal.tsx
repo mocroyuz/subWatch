@@ -67,7 +67,7 @@ type Item = { id: string; name: string };
 
 // Dégradé de l'intro et de la célébration : vert forêt vers blanc (ou vers le fond du modal en thème sombre).
 const HERO_BG =
-  "linear-gradient(165deg, #06291d 0%, #0d5139 38%, #4f9c7f 72%, var(--cb-float) 100%)";
+  "#171717";
 
 const PREVIEW_ROWS = [
   { name: "Netflix", price: "15,99 €", x: -22 },
@@ -82,7 +82,7 @@ const PARTICLES = Array.from({ length: 16 }, (_, i) => {
     x: Math.cos(angle) * distance,
     y: Math.sin(angle) * distance,
     size: 6 + (i % 3) * 2,
-    color: i % 3 === 0 ? "#ffffff" : i % 3 === 1 ? "#9ad7bc" : "#1a7a58",
+    color: i % 3 === 0 ? "#ffffff" : i % 3 === 1 ? "#f5d247" : "#f7d11e",
     round: i % 2 === 0,
   };
 });
@@ -162,7 +162,7 @@ function HeroLayer() {
     >
       <motion.span
         className="absolute -left-16 -top-20 h-[320px] w-[320px] rounded-full"
-        style={{ background: "radial-gradient(circle, rgba(111,201,160,.55), transparent 65%)" }}
+        style={{ background: "radial-gradient(circle, rgba(247,209,30,.55), transparent 65%)" }}
         animate={{ x: [0, 40, 0], y: [0, 24, 0] }}
         transition={{ duration: 14, repeat: Infinity, ease: "easeInOut" }}
       />
@@ -191,11 +191,11 @@ function IntroVisual() {
           <motion.div
             animate={{ y: [0, -4, 0] }}
             transition={{ duration: 4 + index * 0.7, repeat: Infinity, ease: "easeInOut" }}
-            className="flex h-11 w-[272px] max-w-[78vw] items-center gap-3 rounded-[13px] bg-white px-3 shadow-[0_10px_28px_rgba(4,36,26,.28)]"
+            className="flex h-11 w-[272px] max-w-[78vw] items-center gap-3 rounded-[13px] bg-white px-3 shadow-[0_10px_28px_rgba(0,0,0,.28)]"
           >
             <SubscriptionLogo name={row.name} className="h-7 w-7 shrink-0 rounded-[8px]" />
-            <span className="flex-1 text-[14px] font-medium text-[#0b2a20]">{row.name}</span>
-            <span className="text-[14px] tabular-nums text-[#4d6b5e]">{row.price}</span>
+            <span className="flex-1 text-[14px] font-medium text-[#1a1a1a]">{row.name}</span>
+            <span className="text-[14px] tabular-nums text-[#5c5c5c]">{row.price}</span>
           </motion.div>
         </motion.div>
       ))}
@@ -236,14 +236,14 @@ function SavedVisual({ name, reduce }: { name: string; reduce: boolean }) {
         initial={{ scale: 0, rotate: -12 }}
         animate={{ scale: 1, rotate: 0 }}
         transition={{ type: "spring", stiffness: 320, damping: 18, delay: 0.08 }}
-        className="relative grid h-[88px] w-[88px] place-items-center rounded-[24px] bg-white shadow-[0_14px_36px_rgba(4,36,26,.32)]"
+        className="relative grid h-[88px] w-[88px] place-items-center rounded-[24px] bg-white shadow-[0_14px_36px_rgba(0,0,0,.32)]"
       >
         <SubscriptionLogo name={name} className="h-14 w-14 rounded-[16px]" />
         <motion.span
           initial={{ scale: 0 }}
           animate={{ scale: 1 }}
           transition={{ type: "spring", stiffness: 500, damping: 24, delay: 0.4 }}
-          className="absolute -bottom-2 -right-2 grid h-8 w-8 place-items-center rounded-full border-[3px] border-white bg-[#0f4a36] text-white"
+          className="absolute -bottom-2 -right-2 grid h-8 w-8 place-items-center rounded-full border-[3px] border-white bg-[#2d2d2d] text-white"
         >
           <Check size={14} strokeWidth={3} />
         </motion.span>
@@ -290,7 +290,7 @@ function ServiceTile({
       exit={{ opacity: 0, scale: 0.9 }}
       whileTap={{ scale: 0.96 }}
       transition={{ type: "spring", stiffness: 420, damping: 32 }}
-      className={`relative flex h-[104px] flex-col items-center justify-center gap-2.5 rounded-[14px] border-2 px-2 text-center transition-colors ${selected ? "border-[#1a7a58] bg-[#1a7a58]/10" : "border-transparent bg-[var(--cb-well)]/60 hover:bg-[var(--cb-well)]"} ${focusRing}`}
+      className={`relative flex h-[104px] flex-col items-center justify-center gap-2.5 rounded-[14px] border-2 px-2 text-center transition-colors ${selected ? "border-[#f7d11e] bg-[#f7d11e]/25" : "border-transparent bg-[var(--cb-well)]/60 hover:bg-[var(--cb-well)]"} ${focusRing}`}
     >
       <motion.span animate={{ scale: selected ? 1.08 : 1 }} transition={{ type: "spring", stiffness: 400, damping: 20 }}>
         {custom ? (
@@ -313,7 +313,7 @@ function ServiceTile({
             animate={{ scale: 1 }}
             exit={{ scale: 0 }}
             transition={{ type: "spring", stiffness: 500, damping: 24 }}
-            className="absolute right-2 top-2 grid h-5 w-5 place-items-center rounded-full bg-[#1a7a58] text-white"
+            className="absolute right-2 top-2 grid h-5 w-5 place-items-center rounded-full bg-[#f7d11e] text-[#171717]"
           >
             <Check size={11} strokeWidth={3} />
           </motion.span>
@@ -639,7 +639,7 @@ export function CorbelAddSubscriptionModal({
                   className="relative h-2.5 flex-1 overflow-hidden rounded-full bg-[var(--cb-well)]"
                 >
                   <motion.div
-                    className="relative h-full rounded-full bg-[#1a7a58]"
+                    className="relative h-full rounded-full bg-[#f7d11e]"
                     animate={{ width: `${progress}%` }}
                     transition={{ type: "spring", stiffness: 220, damping: 28 }}
                   >
@@ -698,7 +698,7 @@ export function CorbelAddSubscriptionModal({
                             maxLength={60}
                             autoComplete="off"
                             placeholder="Rechercher ou saisir un autre service"
-                            className="h-12 w-full rounded-[12px] border-2 border-transparent bg-[var(--cb-well)]/60 pl-11 pr-4 text-[15px] outline-none transition-colors placeholder:text-[var(--cb-muted)] focus:border-[#1a7a58] focus:bg-transparent"
+                            className="h-12 w-full rounded-[12px] border-2 border-transparent bg-[var(--cb-well)]/60 pl-11 pr-4 text-[15px] outline-none transition-colors placeholder:text-[var(--cb-muted)] focus:border-[#f7d11e] focus:bg-transparent"
                           />
                         </div>
                       </motion.div>
@@ -739,7 +739,7 @@ export function CorbelAddSubscriptionModal({
                       <motion.div variants={rise}>
                         <motion.div
                           animate={shake}
-                          className="mx-auto mt-7 flex w-fit max-w-full items-end justify-center gap-3 border-b-2 border-[var(--cb-line-2)] pb-2 transition-colors focus-within:border-[#1a7a58]"
+                          className="mx-auto mt-7 flex w-fit max-w-full items-end justify-center gap-3 border-b-2 border-[var(--cb-line-2)] pb-2 transition-colors focus-within:border-[#f7d11e]"
                         >
                           <label htmlFor="subwatch-amount" className="sr-only">Montant</label>
                           <input
@@ -891,7 +891,7 @@ export function CorbelAddSubscriptionModal({
                           rows={3}
                           maxLength={240}
                           placeholder="Ex. partagé à deux, engagement jusqu’en mars"
-                          className="mt-5 w-full resize-none rounded-[14px] border-2 border-transparent bg-[var(--cb-well)]/60 px-4 py-3 text-[15px] leading-relaxed outline-none transition-colors placeholder:text-[var(--cb-muted)] focus:border-[#1a7a58] focus:bg-transparent"
+                          className="mt-5 w-full resize-none rounded-[14px] border-2 border-transparent bg-[var(--cb-well)]/60 px-4 py-3 text-[15px] leading-relaxed outline-none transition-colors placeholder:text-[var(--cb-muted)] focus:border-[#f7d11e] focus:bg-transparent"
                         />
                         <div className="mt-3 flex flex-wrap items-center gap-2">
                           {TAGS.map((tag) => {
@@ -903,7 +903,7 @@ export function CorbelAddSubscriptionModal({
                                 onClick={() => addTag(tag)}
                                 disabled={used}
                                 whileTap={{ scale: 0.94 }}
-                                className={`inline-flex h-9 items-center gap-1.5 rounded-full border px-3.5 text-[13px] font-medium transition-colors ${used ? "border-[#1a7a58]/40 bg-[#1a7a58]/10 text-[var(--cb-text)]" : "border-[var(--cb-line-2)] text-[var(--cb-muted)] hover:border-[var(--cb-text)]/40 hover:text-[var(--cb-text)]"} ${focusRing}`}
+                                className={`inline-flex h-9 items-center gap-1.5 rounded-full border px-3.5 text-[13px] font-medium transition-colors ${used ? "border-[#f7d11e] bg-[#f7d11e]/25 text-[var(--cb-text)]" : "border-[var(--cb-line-2)] text-[var(--cb-muted)] hover:border-[var(--cb-text)]/40 hover:text-[var(--cb-text)]"} ${focusRing}`}
                               >
                                 {used ? <Check size={13} strokeWidth={3} /> : <Plus size={13} />}
                                 {tag}
@@ -1001,7 +1001,7 @@ export function CorbelAddSubscriptionModal({
 function ctaClass(enabled: boolean) {
   return `h-12 w-full rounded-[14px] text-[15px] font-semibold transition-colors ${focusRing} ${
     enabled
-      ? "bg-[#0f4a36] text-white hover:bg-[#0b3a2a] active:bg-[#093022] [.cb[data-theme=dark]_&]:bg-[#1f7a58] [.cb[data-theme=dark]_&]:hover:bg-[#278f69]"
+      ? "bg-[#f7d11e] text-[#171717] hover:brightness-95 active:brightness-90 [.cb[data-theme=dark]_&]:bg-[#f7d11e]"
       : "cursor-not-allowed bg-[var(--cb-well)] text-[var(--cb-muted)]"
   }`;
 }

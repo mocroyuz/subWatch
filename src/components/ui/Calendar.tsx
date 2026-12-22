@@ -119,7 +119,7 @@ export function Calendar({
               aria-current={isToday ? "date" : undefined}
               className={`relative mx-auto grid aspect-square w-full max-w-12 place-items-center rounded-[10px] text-[13px] font-medium tabular-nums transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#444444] disabled:pointer-events-none disabled:opacity-20 ${
                 selected
-                  ? "bg-[#222222] text-white shadow-[0_3px_8px_rgba(15,74,54,.22)] hover:bg-[#111111]"
+                  ? "bg-[#222222] text-white shadow-[0_3px_8px_rgba(0,0,0,.22)] hover:bg-[#111111]"
                   : outside
                     ? "text-[var(--cb-faint)]/45 hover:bg-[var(--cb-well)]"
                     : "text-[var(--cb-text)] hover:bg-[var(--cb-well)]"

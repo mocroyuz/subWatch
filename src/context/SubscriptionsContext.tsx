@@ -15,7 +15,7 @@ interface SubscriptionsContextValue {
 
 const SubscriptionsContext = createContext<SubscriptionsContextValue | null>(null)
 
-const NEUTRAL_BRAND_COLORS = ['#4a5058', '#5b6470', '#6b5b4a', '#4a6b5b', '#5b4a6b']
+const NEUTRAL_BRAND_COLORS = ['#4a5058', '#5b6470', '#6b5b4a', '#5a5a5a', '#5b4a6b']
 
 export function SubscriptionsProvider({ children }: { children: ReactNode }) {
   const [subscriptions, setSubscriptions] = useState<Subscription[]>(initialSubscriptions)

@@ -82,7 +82,7 @@ export function ForgotPasswordPage() {
             {message && (
               <p
                 role="status"
-                className="mt-4 rounded-lg border border-[#244b35] bg-[#101c15] px-3 py-2.5 text-center text-[11px] leading-5 text-[#b7f7ce]"
+                className="mt-4 rounded-lg border border-[#383838] bg-[#161616] px-3 py-2.5 text-center text-[11px] leading-5 text-[#f5d247]"
               >
                 {message}
               </p>
