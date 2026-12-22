@@ -3,6 +3,7 @@ import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { AuthField } from '../components/auth/AuthField'
 import { AuthHeroPanel } from '../components/auth/AuthHeroPanel'
 import { GoogleIcon } from '../components/auth/AuthIcons'
+import { ExternalLink } from 'lucide-react'
 import { useAuth } from '../context/AuthContext'
 import { MIN_PASSWORD_LENGTH, validateEmail } from '../lib/validation'
 
@@ -147,7 +148,7 @@ export function AuthPage({ mode }: { mode: Mode }) {
       <div className="grid min-h-[calc(100vh-1.5rem)] w-full grid-cols-1 overflow-hidden rounded-[16px] bg-black md:grid-cols-[1fr_1fr]">
         <AuthHeroPanel mode={mode} />
 
-        <section className="relative flex items-center justify-center px-4 py-8 sm:px-6 lg:px-8">
+        <section className="relative flex min-h-full items-center justify-center px-4 pb-16 pt-8 sm:px-6 lg:px-8">
           <Link
             to="/"
             aria-label="Return to landing page"
@@ -156,6 +157,31 @@ export function AuthPage({ mode }: { mode: Mode }) {
           >
             <span aria-hidden="true" className="text-lg leading-none">←</span>
           </Link>
+
+          <nav
+            aria-label="Legal links"
+            className="absolute bottom-5 right-5 z-10 flex items-center gap-3 text-[12px] text-[#a8c5ad] sm:bottom-6 sm:right-7 sm:text-[13px]"
+          >
+            <Link
+              to="/terms"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-1.5 underline underline-offset-4 transition-colors duration-300 hover:text-white"
+            >
+              Terms of Service
+              <ExternalLink size={13} strokeWidth={1.8} aria-hidden="true" />
+            </Link>
+            <span aria-hidden="true" className="text-white/35">·</span>
+            <Link
+              to="/privacy"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-1.5 underline underline-offset-4 transition-colors duration-300 hover:text-white"
+            >
+              Privacy Policy
+              <ExternalLink size={13} strokeWidth={1.8} aria-hidden="true" />
+            </Link>
+          </nav>
           <div className="w-full max-w-[340px]">
             <div className="mb-6 text-center">
               <h1 className="text-[23px] font-semibold tracking-[-0.035em] text-white sm:text-[25px]">
