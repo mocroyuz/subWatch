@@ -259,7 +259,7 @@ export function PricingPage() {
           plans={vitraPlans}
           image="/banana-pricing.png"
           currency="€"
-          ctaLabel={billingBusy ? "Please wait…" : currentSubscription ? "Manage plan" : "Subscribe"}
+          ctaLabel={billingBusy ? "Please wait…" : currentSubscription ? "Manage billing" : "Subscribe"}
           disabled={!PAYMENTS_ENABLED || billingBusy}
           onSelect={handlePlanSelect}
           className="subwatch-vitra-pricing"
