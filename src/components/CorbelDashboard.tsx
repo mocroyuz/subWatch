@@ -361,10 +361,10 @@ const STYLE = `
   color:var(--cb-text);
 }
 .cb-ocean{background:var(--cb-ocean);border-radius:22px}
-.cb-hatch{background:repeating-linear-gradient(-45deg,var(--cb-hatch) 0 2px,transparent 2px 7px),var(--cb-hatch-bg)}
-.cb-hatch-fc{border:1.5px dashed color-mix(in srgb,var(--cb-primary) 50%,transparent);background:repeating-linear-gradient(-45deg,color-mix(in srgb,var(--cb-hatch) 55%,transparent) 0 2px,transparent 2px 7px)}
-.cb-lens{background:linear-gradient(180deg,var(--cb-primary-2),var(--cb-primary) 40%,var(--cb-primary-ink));box-shadow:inset 0 1px 0 rgba(255,255,255,.35)}
-.cb-lens.is-fc{background:repeating-linear-gradient(-45deg,rgba(255,255,255,.28) 0 2px,transparent 2px 7px),linear-gradient(180deg,var(--cb-primary-2),var(--cb-primary))}
+.cb-hatch{background:var(--cb-hatch-bg)}
+.cb-hatch-fc{border:1.5px dashed color-mix(in srgb,var(--cb-primary) 50%,transparent);background:var(--cb-hatch-bg)}
+.cb-lens{background:var(--cb-primary);box-shadow:none}
+.cb-lens.is-fc{background:var(--cb-primary)}
 .cb-tip{background:var(--cb-pill);color:var(--cb-on-pill);box-shadow:var(--cb-shadow-pop)}
 .cb-tip .is-up{color:#f5d247}.cb-tip .is-down{color:#ff9ea2}
 .cb[data-theme="dark"] .cb-tip .is-up{color:#404040}.cb[data-theme="dark"] .cb-tip .is-down{color:#c22d34}
@@ -391,14 +391,14 @@ const STYLE = `
 .cb-noscroll{scrollbar-width:none}.cb-noscroll::-webkit-scrollbar{display:none}
 .cb-overview-scrollbar-hidden{scrollbar-width:none!important}
 .cb-overview-scrollbar-hidden::-webkit-scrollbar{display:none!important;width:0!important;height:0!important}
-.cb-fade-x{-webkit-mask-image:linear-gradient(90deg,transparent,#000 14px,#000 calc(100% - 14px),transparent);mask-image:linear-gradient(90deg,transparent,#000 14px,#000 calc(100% - 14px),transparent)}
+.cb-fade-x{-webkit-mask-image:none;mask-image:none}
 .cb-row{transition:background-color .15s}
 .cb-row:hover{background:var(--cb-surface-2)}
 /* full-template pages: the info card and the page's skeleton side by side on xl */
 .cb-locked{display:grid;gap:14px;grid-template-columns:minmax(0,1fr)}
 @media (min-width:1280px){.cb-locked{grid-template-columns:minmax(320px,1fr) minmax(0,2fr);flex:1;min-height:560px;gap:18px}}
-.cb-callout{color:#f5f5f5;background:radial-gradient(110% 130% at 100% 0%,color-mix(in srgb,var(--cb-primary-2) 34%,transparent),transparent 58%),linear-gradient(140deg,var(--cb-ocean),color-mix(in srgb,var(--cb-ocean) 58%,#000))}
-.cb[data-palette="mono"][data-theme="dark"] .cb-callout{background:radial-gradient(110% 130% at 100% 0%,rgba(255,255,255,.12),transparent 58%),linear-gradient(140deg,#2a2a2a,#111)}
+.cb-callout{color:#f5f5f5;background:#171717}
+.cb[data-palette="mono"][data-theme="dark"] .cb-callout{background:#171717}
 .cb-sk{--cb-glass-2:color-mix(in srgb,var(--cb-float) 88%,transparent)}
 .cb-dock-btn[data-on="true"]{opacity:1;background:rgba(255,255,255,.13)}
 @media (prefers-reduced-motion:reduce){.cb-mesh i,.cb-ping::after{animation:none}}
@@ -2177,7 +2177,10 @@ function AnalyticsSketch() {
           </svg>
         </Blk>
         <Blk className="hidden place-items-center p-3 sm:grid">
-          <span className="aspect-square w-[min(72%,170px)] rounded-full [mask:radial-gradient(circle,transparent_55%,#000_56%)]" style={{ background: "conic-gradient(var(--cb-c1) 0 58%,var(--cb-c2) 0 100%)" }} />
+          <svg viewBox="0 0 100 100" className="aspect-square w-[min(72%,170px)] -rotate-90" aria-hidden="true">
+            <circle cx="50" cy="50" r="42" pathLength="100" fill="none" stroke="var(--cb-c2)" strokeWidth="16" />
+            <circle cx="50" cy="50" r="42" pathLength="100" fill="none" stroke="var(--cb-c1)" strokeWidth="16" strokeDasharray="58 42" />
+          </svg>
         </Blk>
       </div>
       <div className="grid flex-1 gap-2.5 sm:grid-cols-3">
@@ -2847,7 +2850,7 @@ export default function CorbelDashboard({
         className={`cb relative isolate w-full min-w-0 overflow-x-clip lg:h-[100dvh] lg:overflow-hidden ${className}`}
       >
         <style>{STYLE}</style>
-        <div className="cb-mesh pointer-events-none fixed inset-0 -z-10 overflow-hidden lg:absolute" aria-hidden="true"><i /><i /><i /></div>
+
 
         <div className="relative mx-auto flex w-full max-w-[100rem] flex-col lg:h-full">
           {/* the dock: a dark pill at the left edge (lg+), a bar at the bottom below */}
