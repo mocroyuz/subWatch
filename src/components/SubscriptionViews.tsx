@@ -359,7 +359,7 @@ function SubscriptionGrid({ sub, todayISO, onEdit }: {
   sub: TrackedSubscription; todayISO: string; onEdit: (sub: TrackedSubscription) => void;
 }) {
   const [picked, setPicked] = useState<number | null>(null);
-  const scrollRef = useRef<HTMLDivElement>(null);
+  const gridRef = useRef<HTMLDivElement>(null);
   const [selected, setSelected] = useState<string | null>(null);
 
   const today = parseISO(todayISO);
@@ -395,24 +395,22 @@ function SubscriptionGrid({ sub, todayISO, onEdit }: {
 
   const charges = new Set(chargesBetween(sub, from, to).map(iso).filter((d) => isBilled(sub) || isPaid(sub, d)));
   const color = subscriptionColor(sub);
-  const todayCol = Math.floor((offset + Math.max(0, daysBetween(from, today))) / 7);
 
-  // Cells grow to use the card width; on narrow screens the grid scrolls instead.
+  // The whole grid always fits: cells follow the card width, and narrow screens stack it in blocks.
   const [width, setWidth] = useState(0);
   useEffect(() => {
-    const el = scrollRef.current;
+    const el = gridRef.current;
     if (!el) return;
     const observer = new ResizeObserver(([entry]) => setWidth(entry!.contentRect.width));
     observer.observe(el);
     return () => observer.disconnect();
   }, []);
-  const step = Math.min(22, Math.max(15, Math.floor(width / columns)));
-  const cell = step - GAP;
-
-  useEffect(() => {
-    const el = scrollRef.current;
-    if (el) el.scrollLeft = todayCol * step - el.clientWidth / 2;
-  }, [page, todayCol, step]);
+  const usable = width || 600;
+  const blocks = Math.ceil(columns / Math.max(13, Math.floor(usable / 11)));
+  const perBlock = Math.ceil(columns / blocks);
+  const cell = Math.max(5, Math.min(19, Math.floor(usable / perBlock) - GAP));
+  const step = cell + GAP;
+  const slots: (Date | null)[] = [...Array<null>(offset).fill(null), ...days];
 
   let headline = duration(start, today);
   let caption = sub.startDate ? "so far" : "at least";
@@ -460,7 +458,7 @@ function SubscriptionGrid({ sub, todayISO, onEdit }: {
         </button>
       </header>
 
-      <div className="mt-4 h-[3px] rounded-full" style={{ background: `linear-gradient(90deg, ${PAST} ${share}%, ${color} ${share}%)` }} />
+      <div className="mt-4 h-[3px] rounded-full" style={{ background: `linear-gradient(90deg, ${color} ${100 - share}%, ${PAST} ${100 - share}%)` }} />
 
       <dl className="m-0 mt-3 grid grid-cols-3 gap-3">
         {facts.map((f) => (
@@ -473,45 +471,50 @@ function SubscriptionGrid({ sub, todayISO, onEdit }: {
       </dl>
 
       <div className="mt-4 flex gap-2 rounded-[16px] p-3 sm:p-4" style={{ background: `${color}0F` }}>
-        <div className="subscription-faint grid shrink-0 pt-[22px] text-[10px]" style={{ gridTemplateRows: `repeat(7, ${cell}px)`, rowGap: GAP }} aria-hidden="true">
-          {["Mon", "", "Wed", "", "Fri", "", ""].map((d, i) => <span key={i} style={{ lineHeight: `${cell}px` }}>{d}</span>)}
+        <div className="subscription-faint flex shrink-0 flex-col gap-3 text-[10px]" aria-hidden="true">
+          {Array.from({ length: blocks }, (_, b) => (
+            <div key={b} className="grid pt-5" style={{ gridTemplateRows: `repeat(7, ${cell}px)`, rowGap: GAP }}>
+              {["Mon", "", "Wed", "", "Fri", "", ""].map((d, i) => <span key={i} style={{ lineHeight: `${cell}px` }}>{d}</span>)}
+            </div>
+          ))}
         </div>
-        <div ref={scrollRef} className="min-w-0 flex-1 overflow-x-auto p-0.5">
-          <div style={{ width: columns * step }}>
-            <div className="subscription-muted relative h-5 text-[11px] font-medium" aria-hidden="true">
-              {labels.map((l) => <span key={l.col} className="absolute" style={{ left: l.col * step }}>{l.text}</span>)}
+        <div
+          ref={gridRef}
+          role="img"
+          aria-label={`${sub.name}: ${days.filter((d) => !halted && d >= today).length} days remaining in this view`}
+          className="flex min-w-0 flex-1 flex-col gap-3"
+        >
+          {Array.from({ length: blocks }, (_, b) => (
+            <div key={b}>
+              <div className="subscription-muted relative h-5 text-[11px] font-medium" aria-hidden="true">
+                {labels
+                  .filter((l) => l.col >= b * perBlock && l.col < (b + 1) * perBlock)
+                  .map((l) => <span key={l.col} className="absolute" style={{ left: (l.col - b * perBlock) * step }}>{l.text}</span>)}
+              </div>
+              <div className="grid grid-flow-col justify-start" style={{ gridTemplateRows: `repeat(7, ${cell}px)`, gridAutoColumns: cell, gap: GAP }}>
+                {slots.slice(b * perBlock * 7, (b + 1) * perBlock * 7).map((d, i) => {
+                  if (!d) return <span key={`pad-${i}`} />;
+                  const key = iso(d);
+                  const passed = halted || d < today;
+                  return (
+                    <span
+                      key={key}
+                      title={`${shortDate(d)}${charges.has(key) ? `, charge ${money(sub.amount, sub.currency)}` : ""}`}
+                      onClick={() => setSelected(selected === key ? null : key)}
+                      className="cursor-pointer transition-transform hover:scale-125"
+                      style={{
+                        borderRadius: Math.round(cell / 3.5),
+                        background: passed ? PAST : color,
+                        boxShadow: key === todayISO ? "0 0 0 2px var(--subscription-text, #171717)" : undefined,
+                        outline: key === picking ? `2px solid ${color}` : undefined,
+                        outlineOffset: 2,
+                      }}
+                    />
+                  );
+                })}
+              </div>
             </div>
-            <div
-              role="img"
-              aria-label={`${sub.name}: ${days.filter((d) => !halted && d >= today).length} days remaining in this view`}
-              className="grid grid-flow-col"
-              style={{ gridTemplateRows: `repeat(7, ${cell}px)`, gridAutoColumns: cell, gap: GAP }}
-            >
-              {Array.from({ length: offset }, (_, i) => <span key={`pad-${i}`} />)}
-              {days.map((d) => {
-                const key = iso(d);
-                const passed = halted || d < today;
-                const charge = charges.has(key);
-                return (
-                  <span
-                    key={key}
-                    title={`${shortDate(d)}${charge ? `, charge ${money(sub.amount, sub.currency)}` : ""}`}
-                    onClick={() => setSelected(selected === key ? null : key)}
-                    className="grid cursor-pointer place-items-center transition-transform hover:scale-125"
-                    style={{
-                      borderRadius: Math.round(cell / 3.5),
-                      background: passed ? PAST : color,
-                      boxShadow: key === todayISO ? "0 0 0 2px var(--subscription-text, #171717)" : undefined,
-                      outline: key === picking ? `2px solid ${color}` : undefined,
-                      outlineOffset: 2,
-                    }}
-                  >
-                    {charge && <i className="size-1 rounded-full" style={{ background: passed ? color : "#fff" }} />}
-                  </span>
-                );
-              })}
-            </div>
-          </div>
+          ))}
         </div>
       </div>
 
@@ -601,7 +604,6 @@ export function CalendarView({ subscriptions, loading, onAdd, onEdit }: ViewProp
             <div className="subscription-faint flex items-center gap-4 text-[11.5px]">
               <span className="flex items-center gap-1.5"><i className="size-2.5 rounded-[3px]" style={{ background: PAST }} />Passed</span>
               <span className="flex items-center gap-1.5"><i className="size-2.5 rounded-[3px]" style={{ background: "linear-gradient(135deg, #8B5CF6, #14B8A6)" }} />Remaining</span>
-              <span className="flex items-center gap-1.5"><i className="size-1.5 rounded-full bg-current" />Charge day</span>
             </div>
           </div>
 
