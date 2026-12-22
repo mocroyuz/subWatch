@@ -306,360 +306,218 @@ export function SubscriptionsView({ subscriptions, loading, onAdd, onSetRenewal,
 }
 
 /* ── Calendar ───────────────────────────────────────────────────────────── */
+/* Remplace tout ce qui suit ce commentaire dans ton fichier d'origine. */
 const WEEKDAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
-const CALENDAR_BRAND_COLORS: Record<string, string> = {
-  Netflix: "#E50914", Spotify: "#1DB954", Deezer: "#7C3AED", "YouTube Premium": "#FF0033",
-  "Disney+": "#113CCF", "Amazon Prime": "#00A8E0", "iCloud+": "#5C9AE8", "Google One": "#4285F4",
-  Dropbox: "#0061FF", "ChatGPT Plus": "#10A37F", "Claude Pro": "#D97757",
-  "Gemini Advanced": "#4285F4", "Adobe Creative Cloud": "#EB1000", "Canva Pro": "#7D2AE8",
-  "Xbox Game Pass": "#107C10", "PlayStation Plus": "#003791", Notion: "#111111",
-};
-const CALENDAR_FALLBACK_COLORS = ["#F7D11E", "#8B5CF6", "#EC4899", "#14B8A6", "#64748B", "#FF6D00"];
-function subscriptionColor(sub: TrackedSubscription) {
-  if (sub.calendarColor && /^#[0-9a-f]{6}$/i.test(sub.calendarColor)) return sub.calendarColor;
-  if (CALENDAR_BRAND_COLORS[sub.name]) return CALENDAR_BRAND_COLORS[sub.name]!;
-  const hash = [...sub.name.toLowerCase()].reduce((value, char) => value * 31 + char.charCodeAt(0), 7);
-  return CALENDAR_FALLBACK_COLORS[Math.abs(hash) % CALENDAR_FALLBACK_COLORS.length] ?? "#F7D11E";
-}
-function periodStart(sub: TrackedSubscription) {
-  return sub.startDate || sub.lastPaymentDate || null;
-}
-function periodDuration(start: string | null, end: string | null) {
-  if (!start) return "Not set";
-  const from = parseISO(start);
-  const to = end ? parseISO(end) : startOfToday();
-  const days = Math.max(1, Math.ceil((to.getTime() - from.getTime()) / 86400000) + 1);
-  if (days >= 365) {
-    const years = Math.floor(days / 365);
-    const months = Math.floor((days % 365) / 30);
-    return years + "y" + (months ? " " + months + "mo" : "");
-  }
-  if (days >= 30) return Math.floor(days / 30) + "mo " + (days % 30) + "d";
-  return days + "d";
-}
-function periodDate(value: string | null) {
-  return value ? parseISO(value).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" }) : "Not set";
-}
-
-type CalendarPeriodSpan = {
-  sub: TrackedSubscription;
-  startIndex: number;
-  endIndex: number;
-  lane: number;
-  beginsHere: boolean;
-  endsHere: boolean;
-};
-
-function makeWeekSpans(week: Date[], subscriptions: TrackedSubscription[]): {
-  spans: CalendarPeriodSpan[];
-  laneCount: number;
-} {
-  const weekStart = iso(week[0]!);
-  const weekEnd = iso(week[6]!);
-  const spans = subscriptions.flatMap((sub) => {
-    const start = periodStart(sub);
-    if (!start || start > weekEnd || (sub.endDate && sub.endDate < weekStart)) return [];
-    const visibleStart = start < weekStart ? weekStart : start;
-    const visibleEnd = sub.endDate && sub.endDate < weekEnd ? sub.endDate : weekEnd;
-    const startIndex = week.findIndex((date) => iso(date) === visibleStart);
-    const endIndex = week.findIndex((date) => iso(date) === visibleEnd);
-    if (startIndex < 0 || endIndex < startIndex) return [];
-    return [{
-      sub,
-      startIndex,
-      endIndex,
-      lane: 0,
-      beginsHere: start >= weekStart && start <= weekEnd,
-      endsHere: Boolean(sub.endDate && sub.endDate >= weekStart && sub.endDate <= weekEnd),
-    }];
-  }).sort((a, b) => a.startIndex - b.startIndex || a.endIndex - b.endIndex || a.sub.name.localeCompare(b.sub.name));
-
-  const laneEnds: number[] = [];
-  for (const span of spans) {
-    let lane = laneEnds.findIndex((endExclusive) => endExclusive <= span.startIndex);
-    if (lane < 0) lane = laneEnds.length;
-    laneEnds[lane] = span.endIndex + 1;
-    span.lane = lane;
-  }
-  return { spans, laneCount: laneEnds.length };
-}
+const EASE = [0.22, 1, 0.36, 1] as const;
+const TILE = "bg-[var(--subscription-well,var(--cb-well,#f3f3f3))]";
+const PANEL = "bg-[var(--subscription-float,var(--cb-float,#fff))]";
+const LINE = "border-[var(--subscription-line,var(--cb-line,rgba(0,0,0,.1)))]";
+const DOT = { paid: "#00d2d3", due: "#ff4757" };
 
 export function CalendarView({ subscriptions, loading, onAdd, onEdit }: ViewProps & {
   onEdit: (sub: TrackedSubscription) => void;
 }) {
-  const [month, setMonth] = useState(() => new Date(startOfToday().getFullYear(), startOfToday().getMonth(), 1));
-  const [filter, setFilter] = useState("all");
-  const [selectedEvent, setSelectedEvent] = useState<TrackedSubscription | null>(null);
-  const todayISO = iso(startOfToday());
+  const today = startOfToday();
+  const todayISO = iso(today);
+  const [month, setMonth] = useState(() => new Date(today.getFullYear(), today.getMonth(), 1));
+  const [openDay, setOpenDay] = useState<string | null>(null);
 
-  const days = useMemo(() => {
-    const offset = (month.getDay() + 6) % 7;
-    const total = Math.ceil((offset + new Date(month.getFullYear(), month.getMonth() + 1, 0).getDate()) / 7) * 7;
-    return Array.from({ length: total }, (_, i) => new Date(month.getFullYear(), month.getMonth(), 1 - offset + i));
-  }, [month]);
-  const weeks = useMemo(() => Array.from({ length: days.length / 7 }, (_, index) => days.slice(index * 7, index * 7 + 7)), [days]);
+  const year = month.getFullYear();
+  const m = month.getMonth();
+  const offset = (month.getDay() + 6) % 7;
+  const length = new Date(year, m + 1, 0).getDate();
 
-  const orderedSubscriptions = useMemo(
-    () => [...subscriptions].sort((a, b) => a.name.localeCompare(b.name)),
-    [subscriptions],
-  );
-  const visibleSubscriptions = filter === "all"
-    ? orderedSubscriptions
-    : orderedSubscriptions.filter((sub) => sub.id === filter);
-  const undated = visibleSubscriptions.filter((sub) => !periodStart(sub));
-  const selectedSubscription = orderedSubscriptions.find((sub) => sub.id === filter) ?? null;
-  const title = month.toLocaleDateString("en-GB", { month: "long", year: "numeric" });
-  const activePeriodCount = visibleSubscriptions.filter(periodStart).length;
-  const go = (next: Date) => setMonth(next);
+  /* Every charge of the shown month, grouped by day. */
+  const byDay = useMemo(() => {
+    const map = new Map<string, TrackedSubscription[]>();
+    for (const sub of subscriptions) {
+      for (const date of chargesBetween(sub, new Date(year, m, 1), new Date(year, m, length))) {
+        const key = iso(date);
+        if (sub.endDate && key > sub.endDate) continue;
+        // Paused and cancelled subscriptions keep their history, with no future charge.
+        if (!isBilled(sub) && !isPaid(sub, key)) continue;
+        map.set(key, [...(map.get(key) ?? []), sub]);
+      }
+    }
+    return map;
+  }, [subscriptions, year, m, length]);
 
-  const weekRows = useMemo(
-    () => weeks.map((week) => ({ week, ...makeWeekSpans(week, visibleSubscriptions) })),
-    [weeks, visibleSubscriptions],
-  );
+  const all = [...byDay].flatMap(([date, subs]) => subs.map((sub) => ({ date, sub })));
+  const left = all.filter((c) => !isPaid(c.sub, c.date)).map((c) => c.sub);
+  const undated = subscriptions.filter((s) => isBilled(s) && !s.lastPaymentDate && !s.nextRenewal);
+  const openSubs = openDay ? byDay.get(openDay) ?? [] : [];
+
+  const go = (next: Date) => { setOpenDay(null); setMonth(next); };
 
   useEffect(() => {
-    if (!selectedEvent) return;
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape") setSelectedEvent(null);
-    };
-    window.addEventListener("keydown", onKeyDown);
-    return () => window.removeEventListener("keydown", onKeyDown);
-  }, [selectedEvent]);
+    if (!openDay) return;
+    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") setOpenDay(null); };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [openDay]);
+
+  const portal = typeof document !== "undefined"
+    ? document.querySelector(".subscription-management") ?? document.body
+    : null;
+
+  const round = `grid size-9 place-items-center rounded-full ${TILE} transition hover:brightness-95`;
 
   return (
-    <div className="mx-auto flex w-full max-w-[1080px] min-w-0 flex-col gap-4 text-[var(--subscription-text,var(--cb-text,#171717))]">
-      <header className="flex flex-wrap items-end justify-between gap-3">
-        <div className="min-w-0">
-          <p className="mb-1.5 text-[9px] font-bold uppercase tracking-[.19em] text-[var(--subscription-faint,var(--cb-faint,#777))]">Your subscriptions</p>
-          <div className="flex flex-wrap items-center gap-2.5">
-            <h1 className="text-[27px] font-semibold leading-none tracking-[-.045em] max-sm:text-[23px]">Calendar</h1>
-            <span className="rounded-full bg-[var(--subscription-well,var(--cb-well,#f3f3f3))] px-2.5 py-1 text-[10px] font-semibold text-[var(--subscription-muted,var(--cb-muted,#555))]">
-              {activePeriodCount} tracked
-            </span>
-          </div>
-          <p className="mt-2 text-[12px] text-[var(--subscription-muted,var(--cb-muted,#555))]">See each subscription’s active period at a glance.</p>
+    <div className="mx-auto flex w-full max-w-[600px] flex-col gap-5">
+      <Heading title="Calendar" onAdd={onAdd} />
+
+      <div className="flex items-end justify-between gap-3">
+        <div aria-live="polite">
+          <h2 className="text-[18px] font-semibold tracking-[-0.02em]">
+            {month.toLocaleDateString("en-GB", { month: "long", year: "numeric" })}
+          </h2>
+          <p className="subscription-muted text-[13px]">
+            {loading ? "Loading…" : `${totals(all.map((c) => c.sub))} this month, ${totals(left)} still to pay`}
+          </p>
         </div>
-        <button type="button" className="subscription-btn subscription-btn-ink !h-9 !min-h-9 !px-3.5 !text-[12px]" onClick={onAdd}>
-          <Plus size={14} aria-hidden="true" /> Add subscription
-        </button>
-      </header>
-
-      <section className="overflow-hidden rounded-[16px] border border-[var(--subscription-line,var(--cb-line,rgba(0,0,0,.1)))] bg-[var(--subscription-float,var(--cb-float,#fff))] shadow-[0_8px_28px_-24px_rgba(0,0,0,.35)]">
-        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--subscription-line,var(--cb-line,rgba(0,0,0,.1)))] px-3.5 py-3.5 sm:px-5">
-          <div className="flex min-w-0 items-center gap-2">
-            <div className="flex items-center gap-1 rounded-full border border-[var(--subscription-line-2,var(--cb-line-2,rgba(0,0,0,.16)))] p-0.5">
-              <button
-                type="button"
-                aria-label="Previous month"
-                onClick={() => go(new Date(month.getFullYear(), month.getMonth() - 1, 1))}
-                className="grid size-7 place-items-center rounded-full text-[var(--subscription-muted,var(--cb-muted,#555))] transition hover:bg-[var(--subscription-well,var(--cb-well,#f3f3f3))] hover:text-[var(--subscription-text,var(--cb-text,#171717))]"
-              >
-                <ChevronLeft size={14} aria-hidden="true" />
-              </button>
-              <button
-                type="button"
-                aria-label="Next month"
-                onClick={() => go(new Date(month.getFullYear(), month.getMonth() + 1, 1))}
-                className="grid size-7 place-items-center rounded-full text-[var(--subscription-muted,var(--cb-muted,#555))] transition hover:bg-[var(--subscription-well,var(--cb-well,#f3f3f3))] hover:text-[var(--subscription-text,var(--cb-text,#171717))]"
-              >
-                <ChevronRight size={14} aria-hidden="true" />
-              </button>
-            </div>
-            <div className="min-w-0 pl-1">
-              <h2 className="truncate text-[15px] font-semibold capitalize tracking-[-.025em]" aria-live="polite">{title}</h2>
-              <p className="text-[10px] text-[var(--subscription-faint,var(--cb-faint,#777))]">{visibleSubscriptions.length} {visibleSubscriptions.length === 1 ? "subscription" : "subscriptions"}</p>
-            </div>
-          </div>
-
-          <div className="flex flex-wrap items-center gap-2">
-            <button
-              type="button"
-              onClick={() => go(new Date(startOfToday().getFullYear(), startOfToday().getMonth(), 1))}
-              className="h-8 rounded-full border border-[var(--subscription-line-2,var(--cb-line-2,rgba(0,0,0,.16)))] px-3 text-[10px] font-semibold text-[var(--subscription-text,var(--cb-text,#171717))] transition hover:border-[#f7d11e] hover:bg-[#f7d11e]/15"
-            >
-              Today
-            </button>
-            <label className="flex h-8 items-center gap-2 rounded-full border border-[var(--subscription-line-2,var(--cb-line-2,rgba(0,0,0,.16)))] bg-[var(--subscription-float,var(--cb-float,#fff))] px-3">
-              <span className="size-2 shrink-0 rounded-full" style={{ backgroundColor: selectedSubscription ? subscriptionColor(selectedSubscription) : "#f7d11e" }} />
-              <select
-                value={filter}
-                onChange={(event) => setFilter(event.target.value)}
-                aria-label="Filter by subscription"
-                className="max-w-[180px] cursor-pointer bg-transparent text-[10px] font-semibold text-[var(--subscription-text,var(--cb-text,#171717))] outline-none"
-              >
-                <option value="all">All subscriptions</option>
-                {orderedSubscriptions.map((sub) => <option key={sub.id} value={sub.id}>{sub.name}</option>)}
-              </select>
-            </label>
-          </div>
+        <div className="flex gap-1.5">
+          <button type="button" className={round} aria-label="Previous month" onClick={() => go(new Date(year, m - 1, 1))}>
+            <ChevronLeft size={16} aria-hidden="true" />
+          </button>
+          <button type="button" className={`h-9 rounded-full px-3.5 text-[12px] font-semibold ${TILE}`} onClick={() => go(new Date(today.getFullYear(), today.getMonth(), 1))}>
+            Today
+          </button>
+          <button type="button" className={round} aria-label="Next month" onClick={() => go(new Date(year, m + 1, 1))}>
+            <ChevronRight size={16} aria-hidden="true" />
+          </button>
         </div>
+      </div>
 
-        <div className="grid grid-cols-7 border-b border-[var(--subscription-line,var(--cb-line,rgba(0,0,0,.1)))] bg-[var(--subscription-well,var(--cb-well,#f3f3f3))]/65 px-1 py-2 sm:px-2">
-          {WEEKDAYS.map((day) => (
-            <span key={day} className="text-center text-[9px] font-bold uppercase tracking-[.11em] text-[var(--subscription-faint,var(--cb-faint,#777))]">{day}</span>
+      <div>
+        <div className="mb-1.5 grid grid-cols-7 gap-1.5 sm:gap-2">
+          {WEEKDAYS.map((d) => (
+            <span key={d} className={`grid h-7 place-items-center rounded-full text-[11px] font-semibold subscription-muted ${TILE}`}>{d}</span>
           ))}
         </div>
 
-        <div>
-          {weekRows.map(({ week, spans, laneCount }) => {
-            const displayed = spans.filter((span) => span.lane < 3);
-            const hiddenCount = spans.length - displayed.length;
-            const displayedLaneCount = Math.max(1, Math.min(3, laneCount));
-            const totalRows = displayedLaneCount + (hiddenCount > 0 ? 1 : 0);
+        <div key={`${year}-${m}`} className="grid grid-cols-7 gap-1.5 sm:gap-2">
+          {Array.from({ length: offset }, (_, i) => <span key={`empty-${i}`} />)}
+          {Array.from({ length }, (_, i) => {
+            const key = iso(new Date(year, m, i + 1));
+            const subs = byDay.get(key) ?? [];
+            const due = subs.some((s) => !isPaid(s, key));
             return (
-              <div key={iso(week[0]!)} className="border-b border-[var(--subscription-line,var(--cb-line,rgba(0,0,0,.1)))] px-1.5 pb-2.5 pt-1.5 last:border-b-0 sm:px-2.5">
-                <div className="grid grid-cols-7">
-                  {week.map((date) => {
-                    const key = iso(date);
-                    const outside = date.getMonth() !== month.getMonth();
-                    const isToday = key === todayISO;
-                    return (
-                      <div key={key} className="flex h-8 items-center px-1.5 sm:px-2">
-                        <span className={"grid size-[22px] place-items-center rounded-full text-[10px] font-semibold tabular-nums transition " + (isToday ? "bg-[#f7d11e] text-[#171717] shadow-[0_1px_4px_rgba(247,209,30,.3)]" : outside ? "text-[var(--subscription-faint,var(--cb-faint,#777))]/45" : "text-[var(--subscription-muted,var(--cb-muted,#555))]")}>
-                          {date.getDate()}
-                        </span>
-                      </div>
-                    );
-                  })}
-                </div>
-
-                <div
-                  className="grid grid-cols-7 gap-y-[3px] px-0.5"
-                  style={{ gridTemplateRows: "repeat(" + totalRows + ", 18px)" }}
-                >
-                  {displayed.map((span) => {
-                    const color = subscriptionColor(span.sub);
-                    const isMultiDay = span.endIndex > span.startIndex;
-                    const leftRound = span.beginsHere || span.startIndex === 0;
-                    const rightRound = span.endsHere || span.endIndex === 6;
-                    return (
-                      <button
-                        key={span.sub.id}
-                        type="button"
-                        title={span.sub.name + " · " + periodDate(periodStart(span.sub)) + " → " + (span.sub.endDate ? periodDate(span.sub.endDate) : "Ongoing")}
-                        aria-label={span.sub.name + ", " + periodDate(periodStart(span.sub)) + " to " + (span.sub.endDate ? periodDate(span.sub.endDate) : "ongoing")}
-                        onClick={() => setSelectedEvent(span.sub)}
-                        className="relative flex h-[18px] min-w-0 items-center overflow-hidden border-y border-transparent px-1.5 text-left text-[9px] font-semibold leading-none transition hover:brightness-95 focus-visible:z-10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#171717]"
-                        style={{
-                          gridColumn: (span.startIndex + 1) + " / " + (span.endIndex + 2),
-                          gridRow: span.lane + 1,
-                          backgroundColor: color + "20",
-                          borderColor: color + "38",
-                          borderLeft: (leftRound ? "2px" : "0") + " solid " + color,
-                          borderRight: (rightRound ? "2px" : "0") + " solid " + color,
-                          borderRadius: (leftRound ? "6px" : "2px") + " " + (rightRound ? "6px" : "2px") + " " + (rightRound ? "6px" : "2px") + " " + (leftRound ? "6px" : "2px"),
-                          color: "var(--subscription-text,var(--cb-text,#171717))",
-                        }}
-                      >
-                        {(isMultiDay || span.beginsHere) && <span className="truncate">{span.sub.name}</span>}
-                        {!isMultiDay && !span.beginsHere && <span className="truncate">{span.sub.name.slice(0, 1)}</span>}
-                      </button>
-                    );
-                  })}
-                  {hiddenCount > 0 && (
-                    <span
-                      className="flex items-center px-1 text-[9px] font-medium text-[var(--subscription-faint,var(--cb-faint,#777))]"
-                      style={{ gridColumn: "1 / 8", gridRow: totalRows }}
-                    >
-                      +{hiddenCount} more overlapping {hiddenCount === 1 ? "period" : "periods"}
-                    </span>
-                  )}
-                </div>
-              </div>
+              <motion.button
+                key={key}
+                layoutId={`day-${key}`}
+                type="button"
+                disabled={!subs.length}
+                onClick={() => setOpenDay(key)}
+                aria-label={`${shortDate(parseISO(key))}${subs.length ? `: ${subs.map((s) => s.name).join(", ")}` : ""}`}
+                initial={{ opacity: 0, scale: 0.92 }}
+                animate={{ opacity: 1, scale: 1 }}
+                whileHover={subs.length ? { scale: 1.08 } : undefined}
+                transition={{ duration: 0.3, delay: i * 0.008, ease: EASE }}
+                style={{ borderRadius: 14 }}
+                className={`relative flex aspect-square min-w-0 flex-col items-center justify-end gap-1 pb-1.5 ${TILE} ${key === todayISO ? "ring-2 ring-[#f7d11e]" : ""} ${subs.length ? "cursor-pointer" : "cursor-default"}`}
+              >
+                {subs[0] && (
+                  <>
+                    <SubscriptionLogo name={subs[0].name} className="!size-6 !rounded-[7px] sm:!size-8 sm:!rounded-[9px]" />
+                    <span className="absolute right-1.5 top-1.5 size-1.5 rounded-full" style={{ backgroundColor: due ? DOT.due : DOT.paid }} />
+                    {subs.length > 1 && <span className="absolute left-1.5 top-1 text-[9px] font-bold">+{subs.length - 1}</span>}
+                  </>
+                )}
+                <span className={`text-[11px] leading-none tabular-nums ${key === todayISO ? "font-bold" : "subscription-muted font-medium"}`}>{i + 1}</span>
+              </motion.button>
             );
           })}
         </div>
+      </div>
 
-        <footer className="flex flex-wrap items-center justify-between gap-2 border-t border-[var(--subscription-line,var(--cb-line,rgba(0,0,0,.1)))] bg-[var(--subscription-well,var(--cb-well,#f3f3f3))]/35 px-3.5 py-2.5 sm:px-5">
-          <span className="flex items-center gap-2 text-[10px] font-medium text-[var(--subscription-muted,var(--cb-muted,#555))]">
-            <i className="size-2 rounded-[2px] bg-[#f7d11e]" /> Active subscription period
+      <div className="subscription-faint flex justify-center gap-5 text-[12px]">
+        {([["To pay", DOT.due], ["Paid", DOT.paid]] as const).map(([label, color]) => (
+          <span key={label} className="flex items-center gap-1.5">
+            <i className="size-1.5 rounded-full" style={{ backgroundColor: color }} />{label}
           </span>
-          <span className="text-[10px] text-[var(--subscription-faint,var(--cb-faint,#777))]">Select a period to view its details.</span>
-        </footer>
-      </section>
+        ))}
+      </div>
 
-      {undated.length > 0 && (
-        <section className="flex flex-wrap items-center gap-2 rounded-[12px] border border-dashed border-[var(--subscription-line-2,var(--cb-line-2,rgba(0,0,0,.16)))] bg-[var(--subscription-float,var(--cb-float,#fff))] px-3.5 py-3">
-          <span className="mr-1 text-[10px] font-semibold text-[var(--subscription-muted,var(--cb-muted,#555))]">
-            {undated.length} without a start date
-          </span>
-          {undated.slice(0, 5).map((sub) => (
-            <button key={sub.id} type="button" onClick={() => onEdit(sub)} className="inline-flex h-7 items-center gap-1.5 rounded-full bg-[var(--subscription-well,var(--cb-well,#f3f3f3))] px-2.5 text-[10px] font-semibold text-[var(--subscription-text,var(--cb-text,#171717))] transition hover:bg-[#f7d11e]/25">
-              <span className="size-1.5 rounded-full" style={{ backgroundColor: subscriptionColor(sub) }} />
-              {sub.name}
-              <Pencil size={10} aria-hidden="true" />
-            </button>
-          ))}
-          {undated.length > 5 && <span className="text-[10px] text-[var(--subscription-faint,var(--cb-faint,#777))]">+{undated.length - 5}</span>}
-        </section>
+      {!loading && subscriptions.length === 0 && (
+        <p className="subscription-muted text-center text-[13px]">No subscriptions yet. Add one to fill your calendar.</p>
       )}
 
-      <AnimatePresence>
-        {selectedEvent && (
-          <motion.div
-            className="fixed inset-0 z-[10000] grid place-items-center bg-black/45 p-4 backdrop-blur-[2px]"
-            role="presentation"
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            onClick={() => setSelectedEvent(null)}
-          >
-            <motion.section
-              role="dialog"
-              aria-modal="true"
-              aria-label={selectedEvent.name + " subscription period"}
-              initial={{ opacity: 0, y: 10, scale: .98 }}
-              animate={{ opacity: 1, y: 0, scale: 1 }}
-              exit={{ opacity: 0, y: 8, scale: .98 }}
-              transition={{ duration: .16 }}
-              onClick={(event) => event.stopPropagation()}
-              className="w-full max-w-[360px] overflow-hidden rounded-[18px] border border-[var(--subscription-line,var(--cb-line,rgba(0,0,0,.1)))] bg-[var(--subscription-float,var(--cb-float,#fff))] text-[var(--subscription-text,var(--cb-text,#171717))] shadow-[0_24px_70px_rgba(0,0,0,.28)]"
-            >
-              <div className="h-1" style={{ backgroundColor: subscriptionColor(selectedEvent) }} />
-              <div className="p-4 sm:p-5">
-                <div className="flex items-center gap-3">
-                  <SubscriptionLogo name={selectedEvent.name} className="!size-10 !rounded-[11px]" />
-                  <div className="min-w-0 flex-1">
-                    <h3 className="truncate text-[14px] font-semibold">{selectedEvent.name}</h3>
-                    <p className="mt-0.5 text-[10px] text-[var(--subscription-faint,var(--cb-faint,#777))]">{CYCLE_LABEL[selectedEvent.frequency]} · {money(selectedEvent.amount, selectedEvent.currency)}</p>
-                  </div>
-                  <button type="button" onClick={() => setSelectedEvent(null)} aria-label="Close" className="grid size-8 place-items-center rounded-full text-[var(--subscription-muted,var(--cb-muted,#555))] transition hover:bg-[var(--subscription-well,var(--cb-well,#f3f3f3))]">
-                    <X size={14} aria-hidden="true" />
-                  </button>
-                </div>
+      {undated.length > 0 && (
+        <div className="flex flex-wrap items-center justify-center gap-2">
+          <span className="subscription-muted text-[12px]">Missing a payment date:</span>
+          {undated.map((sub) => (
+            <button key={sub.id} type="button" onClick={() => onEdit(sub)} className={`inline-flex h-8 items-center gap-1.5 rounded-full px-3 text-[12px] font-semibold ${TILE}`}>
+              {sub.name}<Pencil size={11} aria-hidden="true" />
+            </button>
+          ))}
+        </div>
+      )}
 
-                <div className="mt-4 grid grid-cols-3 gap-2">
-                  <div className="rounded-[10px] border border-[var(--subscription-line,var(--cb-line,rgba(0,0,0,.1)))] p-2.5">
-                    <p className="text-[9px] font-semibold uppercase tracking-wide text-[var(--subscription-faint,var(--cb-faint,#777))]">Start</p>
-                    <p className="mt-1 text-[11px] font-semibold">{periodDate(periodStart(selectedEvent))}</p>
+      {portal && createPortal(
+        <AnimatePresence>
+          {openDay && openSubs.length > 0 && (
+            <div key="detail" className="fixed inset-0 z-[10000] grid place-items-center p-4">
+              <motion.div
+                className="absolute inset-0 bg-black/45 backdrop-blur-md"
+                initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
+                onClick={() => setOpenDay(null)}
+              />
+              <motion.div
+                layoutId={`day-${openDay}`}
+                role="dialog"
+                aria-modal="true"
+                aria-label={`Charges on ${shortDate(parseISO(openDay))}`}
+                transition={{ duration: 0.5, ease: EASE }}
+                style={{ borderRadius: 22 }}
+                className={`relative max-h-[80vh] w-full max-w-[360px] overflow-y-auto border shadow-[0_30px_60px_rgba(0,0,0,.35)] ${LINE} ${PANEL}`}
+              >
+                <motion.div layout="position" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ delay: 0.12 }}>
+                  <div className={`flex items-center justify-between border-b px-5 py-4 ${LINE}`}>
+                    <div>
+                      <p className="text-[16px] font-semibold">{shortDate(parseISO(openDay))}</p>
+                      <p className="subscription-muted text-[12.5px]">{totals(openSubs)}</p>
+                    </div>
+                    <button type="button" autoFocus onClick={() => setOpenDay(null)} aria-label="Close" className={round}>
+                      <X size={15} aria-hidden="true" />
+                    </button>
                   </div>
-                  <div className="rounded-[10px] border border-[var(--subscription-line,var(--cb-line,rgba(0,0,0,.1)))] p-2.5">
-                    <p className="text-[9px] font-semibold uppercase tracking-wide text-[var(--subscription-faint,var(--cb-faint,#777))]">End</p>
-                    <p className="mt-1 text-[11px] font-semibold">{selectedEvent.endDate ? periodDate(selectedEvent.endDate) : "Ongoing"}</p>
-                  </div>
-                  <div className="rounded-[10px] border border-[var(--subscription-line,var(--cb-line,rgba(0,0,0,.1)))] p-2.5">
-                    <p className="text-[9px] font-semibold uppercase tracking-wide text-[var(--subscription-faint,var(--cb-faint,#777))]">Duration</p>
-                    <p className="mt-1 text-[11px] font-semibold">{periodDuration(periodStart(selectedEvent), selectedEvent.endDate ?? null)}</p>
-                  </div>
-                </div>
-
-                {selectedEvent.note && <p className="mt-3 text-[11px] leading-5 text-[var(--subscription-muted,var(--cb-muted,#555))]">{selectedEvent.note}</p>}
-                <div className="mt-4 flex gap-2">
-                  <button type="button" onClick={() => { setSelectedEvent(null); onEdit(selectedEvent); }} className="h-9 flex-1 rounded-full bg-[#171717] px-4 text-[11px] font-semibold text-white transition hover:bg-[#333]">
-                    Edit subscription
-                  </button>
-                  <button type="button" onClick={() => setSelectedEvent(null)} className="h-9 rounded-full border border-[var(--subscription-line-2,var(--cb-line-2,rgba(0,0,0,.16)))] px-4 text-[11px] font-semibold text-[var(--subscription-muted,var(--cb-muted,#555))] transition hover:bg-[var(--subscription-well,var(--cb-well,#f3f3f3))]">
-                    Done
-                  </button>
-                </div>
-              </div>
-            </motion.section>
-          </motion.div>
-        )}
-      </AnimatePresence>
-      {!loading && subscriptions.length === 0 && (
-        <p className="py-6 text-center text-[12px] text-[var(--subscription-faint,var(--cb-faint,#777))]">No subscriptions yet. Add one to start your calendar.</p>
+                  <ul className="m-0 list-none p-2">
+                    {openSubs.map((sub) => {
+                      const since = periodStart(sub);
+                      return (
+                        <li key={sub.id} className="flex items-center gap-3 px-3 py-2.5">
+                          <SubscriptionLogo name={sub.name} className="!size-9 shrink-0 !rounded-[10px]" />
+                          <div className="min-w-0 flex-1">
+                            <p className="truncate text-[14px] font-semibold">{sub.name}</p>
+                            <p className="subscription-faint text-[12px]">
+                              {CYCLE_LABEL[sub.frequency]}, {isPaid(sub, openDay) ? "paid" : "to pay"}
+                            </p>
+                            {since && (
+                              <p className="subscription-faint text-[12px]">
+                                Since {shortDate(parseISO(since))}{sub.endDate ? `, ends ${shortDate(parseISO(sub.endDate))}` : ""}
+                              </p>
+                            )}
+                            {sub.note && <p className="subscription-muted text-[12px]">{sub.note}</p>}
+                          </div>
+                          <p className="text-[14px] font-semibold">{money(sub.amount, sub.currency)}</p>
+                          <button type="button" aria-label={`Edit ${sub.name}`} onClick={() => { setOpenDay(null); onEdit(sub); }} className={round}>
+                            <Pencil size={13} aria-hidden="true" />
+                          </button>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                </motion.div>
+              </motion.div>
+            </div>
+          )}
+        </AnimatePresence>,
+        portal,
       )}
     </div>
   );
+}
+
+function periodStart(sub: TrackedSubscription) {
+  return sub.startDate || sub.lastPaymentDate || null;
 }
