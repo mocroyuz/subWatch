@@ -133,7 +133,7 @@ export function PricingPage() {
     setBillingBusy(true);
     setBillingMessage("");
     try {
-      const { data, error: invokeError } = await supabase.functions.invoke("billing", {
+      const { data, error: invokeError } = await supabase.functions.invoke(testMode ? "billing-test" : "billing", {
         body: {
           action: "checkout",
           planKey: plan.id,
