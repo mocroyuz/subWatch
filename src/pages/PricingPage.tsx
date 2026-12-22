@@ -63,6 +63,7 @@ export function PricingPage() {
   const { user, logout } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
+  const testMode = new URLSearchParams(location.search).get("mode") === "test";
   const [pending, setPending] = useState<PendingSubscription | null>(() => readPendingSubscription(user?.id));
   const [signingOut, setSigningOut] = useState(false);
   const [error, setError] = useState("");
@@ -77,8 +78,9 @@ export function PricingPage() {
       setCurrentSubscription(null);
       return () => { active = false; };
     }
-    void supabase
-      .from("billing_subscriptions")
+    const billingClient = supabase as any;
+    void billingClient
+      .from(testMode ? "billing_test_subscriptions" : "billing_subscriptions")
       .select("plan_key,status,cancel_at_period_end,current_period_end")
       .eq("user_id", user.id)
       .in("status", ["active", "trialing", "past_due", "unpaid", "paused"])
@@ -94,7 +96,7 @@ export function PricingPage() {
         setCurrentSubscription(data as BillingSubscription | null);
       });
     return () => { active = false; };
-  }, [user?.id]);
+  }, [user?.id, testMode]);
 
   useEffect(() => {
     const params = new URLSearchParams(location.search);
@@ -110,7 +112,7 @@ export function PricingPage() {
     setBillingBusy(true);
     setBillingMessage("");
     try {
-      const { data, error: invokeError } = await supabase.functions.invoke("billing", {
+      const { data, error: invokeError } = await supabase.functions.invoke(testMode ? "billing-test" : "billing", {
         body: { action: "portal" },
       });
       if (invokeError) throw new Error(invokeError.message);
@@ -191,6 +193,11 @@ export function PricingPage() {
       <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-0 h-[460px] bg-[radial-gradient(ellipse_at_top,rgba(255,255,255,0.07),transparent_68%)]" />
 
       <div className="relative z-10 mx-auto w-full max-w-6xl px-4 pb-2 pt-10 sm:px-6 sm:pt-14">
+        {testMode && (
+          <div role="status" className="mx-auto mb-6 max-w-2xl rounded-xl border border-amber-400/35 bg-amber-300/10 px-4 py-3 text-center text-xs font-semibold tracking-wide text-amber-100">
+            TEST MODE — Sandbox Stripe. No real payment will be collected.
+          </div>
+        )}
         <header className="relative mx-auto flex max-w-3xl flex-col items-center text-center">
           <h1 className="text-4xl font-semibold leading-[1.05] tracking-[-0.06em] sm:text-5xl md:text-[72px]">
             <span className="sw-line">
