@@ -10,8 +10,8 @@ const SERVICE_ROLE_KEY =
       return "";
     }
   })();
-const STRIPE_TEST_SECRET_KEY = Deno.env.get("STRIPE_SECRET_KEY") ?? "";
-const STRIPE_TEST_WEBHOOK_SECRET = Deno.env.get("STRIPE_WEBHOOK_SECRET") ?? "";
+const STRIPE_SECRET_KEY = Deno.env.get("STRIPE_SECRET_KEY") ?? "";
+const STRIPE_WEBHOOK_SECRET = Deno.env.get("STRIPE_WEBHOOK_SECRET") ?? "";
 
 const PRICE_TO_PLAN: Record<string, { planKey: "pro" | "premium" | "custom"; productId: string }> = {
   price_1UpcPk2OkPSJs9IwT5NhdYSg: { planKey: "pro", productId: "prod_VrL5W9NzNTk4x1" },
@@ -44,7 +44,7 @@ async function verifyStripeSignature(payload: string, signatureHeader: string) {
 
   const key = await crypto.subtle.importKey(
     "raw",
-    new TextEncoder().encode(STRIPE_TEST_WEBHOOK_SECRET),
+    new TextEncoder().encode(STRIPE_WEBHOOK_SECRET),
     { name: "HMAC", hash: "SHA-256" },
     false,
     ["sign"],
@@ -58,9 +58,9 @@ async function verifyStripeSignature(payload: string, signatureHeader: string) {
 }
 
 async function stripeGet(path: string) {
-  if (!STRIPE_TEST_SECRET_KEY) throw new Error("STRIPE_SECRET_KEY (Sandbox test key) is not configured.");
+  if (!STRIPE_SECRET_KEY) throw new Error("STRIPE_SECRET_KEY (Sandbox test key) is not configured.");
   const result = await fetch("https://api.stripe.com/v1/" + path, {
-    headers: { Authorization: "Bearer " + STRIPE_TEST_SECRET_KEY },
+    headers: { Authorization: "Bearer " + STRIPE_SECRET_KEY },
   });
   const data = await result.json().catch(() => ({}));
   if (!result.ok) throw new Error(data?.error?.message || "Unable to retrieve the latest Stripe resource.");
@@ -79,7 +79,7 @@ function subscriptionIdFromInvoice(invoice: any): string | null {
 
 Deno.serve(async (req: Request) => {
   if (req.method !== "POST") return json({ error: "Method not allowed." }, 405);
-  if (!SUPABASE_URL || !SERVICE_ROLE_KEY || !STRIPE_TEST_SECRET_KEY || !STRIPE_TEST_WEBHOOK_SECRET) {
+  if (!SUPABASE_URL || !SERVICE_ROLE_KEY || !STRIPE_SECRET_KEY || !STRIPE_WEBHOOK_SECRET) {
     return json({ error: "Sandbox webhook secrets STRIPE_SECRET_KEY / STRIPE_WEBHOOK_SECRET are not configured." }, 503);
   }
 
