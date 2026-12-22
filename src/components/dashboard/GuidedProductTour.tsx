@@ -6,30 +6,30 @@ type TourStep = 0 | 1 | 2 | 3;
 const STEPS: Array<{
   tab?: "overview" | "subscriptions" | "calendar";
   title: string;
-  description: string;
+  tips: string[];
   action: string;
 }> = [
   {
     tab: "overview",
     title: "Overview",
-    description: "C'est ta vue d'ensemble : retrouve rapidement tes dépenses, tes abonnements actifs et les prochains paiements.",
+    tips: ["Dépenses mensuelles : repère le coût global de tes services.", "Abonnements actifs : vois rapidement ce qui est encore en cours.", "Prochains paiements : anticipe les échéances à venir."],
     action: "Suivant",
   },
   {
     tab: "subscriptions",
     title: "Subscriptions",
-    description: "Retrouve tous tes abonnements au même endroit : leurs prix, leurs fréquences de paiement, leurs statuts et leurs prochaines échéances.",
+    tips: ["Prix et fréquence : compare le coût de chaque service.", "Statut : distingue les abonnements actifs, en pause ou annulés.", "Prochaine échéance : vérifie ou modifie la date du prélèvement."],
     action: "Suivant",
   },
   {
     tab: "calendar",
     title: "Calendar",
-    description: "Visualise tes prélèvements dans le temps pour anticiper les paiements et repérer les périodes chargées.",
+    tips: ["Vue par dates : repère les jours où plusieurs paiements arrivent.", "Sélection d’un jour : affiche les abonnements concernés.", "Progression : suis la période de chaque abonnement."],
     action: "Suivant",
   },
   {
     title: "Ajoute ton premier abonnement",
-    description: "Le bouton + ouvre le formulaire. Choisis ton service, indique son prix, sa fréquence et la date de ton dernier paiement.",
+    tips: ["Service : choisis une marque ou saisis un nom personnalisé.", "Prix : indique le montant et la fréquence de facturation.", "Date et note : ajoute ton dernier paiement ; la note reste facultative."],
     action: "Ouvrir le formulaire",
   },
 ];
@@ -146,7 +146,14 @@ export function GuidedProductTour({
           </button>
         </div>
 
-        <p className="cb-muted mt-2.5 text-[12.5px] leading-[1.65]">{current.description}</p>
+        <ul className="cb-muted mt-3 grid gap-2 text-[12px] leading-[1.55]">
+          {current.tips.map((tip) => (
+            <li key={tip} className="flex items-start gap-2">
+              <span className="mt-[7px] h-1.5 w-1.5 shrink-0 rounded-full bg-[#f7d11e]" aria-hidden="true" />
+              <span>{tip}</span>
+            </li>
+          ))}
+        </ul>
 
         <div className="mt-4 flex items-center justify-between gap-3">
           <button type="button" onClick={onSkip} className="cb-faint text-[11.5px] font-semibold hover:text-[var(--cb-text)]">
