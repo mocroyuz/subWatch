@@ -286,7 +286,7 @@ export default function VitraPricing({ plans, image, currency = "€", ctaLabel 
 
   return (
     <section className={"vt-stage" + (reduce ? " vt-still" : "") + " " + className} aria-label="Pricing" onPointerMove={lean}>
-      <style>{vit raCss}</style>
+      <style>{vitraCss}</style>
       <div className="vt-photo" aria-hidden="true">
         <div className="vt-drift">
           <motion.img className="vt-photo-img" src={image} alt="" style={{ x: sx, y: sy }} draggable={false} />
