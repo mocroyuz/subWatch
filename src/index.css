@@ -94,14 +94,26 @@
   background: #080808;
   opacity: 1;
   pointer-events: all;
-  transition: opacity 300ms ease, visibility 0s linear;
+  animation: bootScreenFadeIn 450ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  transition: visibility 0s linear;
 }
 
 .boot-screen--leaving {
   opacity: 0;
   visibility: hidden;
   pointer-events: none;
-  transition: opacity 300ms ease, visibility 0s linear 300ms;
+  animation: bootScreenFadeOut 300ms ease-in forwards;
+  transition: visibility 0s linear 300ms;
+}
+
+@keyframes bootScreenFadeIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes bootScreenFadeOut {
+  from { opacity: 1; }
+  to { opacity: 0; }
 }
 
 .boot-screen__logo-stage {
@@ -133,6 +145,7 @@
 @media (prefers-reduced-motion: reduce) {
   .boot-screen,
   .boot-screen--leaving {
+    animation: none;
     transition: none;
   }
 }
