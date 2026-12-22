@@ -28,7 +28,8 @@ const LOGO_SOURCES: Record<string, string[]> = {
     "https://cdn.jsdelivr.net/npm/simple-icons@v16/icons/adobecreativecloud.svg",
   ],
   canva: [
-    "https://cdn.jsdelivr.net/npm/simple-icons@v16/icons/canva.svg",
+    "https://static.canva.com/domain-assets/canva/static/images/android-192x192-2.png",
+    "https://static.canva.com/domain-assets/canva/static/images/favicon-1.ico",
     "https://cdn.simpleicons.org/canva/00C4CC",
   ],
   xboxgamepass: [
@@ -74,9 +75,11 @@ export function SubscriptionLogo({ name, className = "" }: { name: string; class
             ? "relative z-10 h-[86%] w-[86%] object-contain"
             : logoKey === "adobecreativecloud"
               ? "relative z-10 h-[74%] w-[74%] object-contain"
-              : "relative z-10 h-[68%] w-[68%] object-contain";
+              : logoKey === "canva"
+                ? "relative z-10 h-full w-full object-cover"
+                : "relative z-10 h-[68%] w-[68%] object-contain";
 
-  const tileClass = logoKey === "fitnesspark" ? "bg-[#3D4147]" : "bg-white";
+  const tileClass = logoKey === "fitnesspark" ? "bg-[#3D4147]" : logoKey === "canva" ? "bg-transparent" : "bg-white";
 
   return (
     <span
