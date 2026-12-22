@@ -12,6 +12,7 @@ import {
   X,
 } from "lucide-react";
 import { SubscriptionLogo } from "../../components/dashboard/subscriptionLogos";
+import { InternationalPriceComparison } from "../../components/dashboard/InternationalPriceComparison";
 import { useAuth } from "../../context/AuthContext";
 import {
   listTrackedSubscriptions,
@@ -724,7 +725,13 @@ export function PriceTrackerPage() {
             )}
           </section>
 
-          <section className="pt-panel overflow-hidden rounded-[21px] border border-white/80 bg-white/70 shadow-[0_12px_34px_-28px_rgba(0,0,0,.3)] backdrop-blur-xl">
+
+        </div>
+      </div>
+
+      <InternationalPriceComparison subscriptions={subscriptions} />
+
+<section className="pt-panel overflow-hidden rounded-[21px] border border-white/80 bg-white/70 shadow-[0_12px_34px_-28px_rgba(0,0,0,.3)] backdrop-blur-xl">
             <div className="flex items-center justify-between border-b border-[#171717]/[.07] px-5 py-4 sm:px-6">
               <div>
                 <h2 className="text-[14px] font-semibold text-ink">Recent price changes</h2>
@@ -770,8 +777,6 @@ export function PriceTrackerPage() {
               </div>
             )}
           </section>
-        </div>
-      </div>
 
       <p className="text-[10px] leading-5 text-ink-3">
         Price changes are recorded when you update a subscription amount. Your price history is stored in this browser.
