@@ -121,14 +121,7 @@ export function PricingPage() {
 
       <div className="relative z-10 mx-auto w-full max-w-6xl px-4 pb-2 pt-10 sm:px-6 sm:pt-14">
         <header className="relative mx-auto flex max-w-3xl flex-col items-center text-center">
-          <p className="sw-rise inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/[0.055] px-3.5 py-1.5 text-[10px] font-semibold uppercase tracking-[0.2em] text-white/65 shadow-[inset_0_1px_0_rgba(255,255,255,0.12)] backdrop-blur-xl">
-            <span className="relative flex size-1.5">
-              <span className="absolute inset-0 rounded-full bg-white/70 motion-safe:animate-ping" />
-              <span className="relative size-1.5 rounded-full bg-white/90" />
-            </span>
-            SUBWATCH PLANS
-          </p>
-          <h1 className="mt-5 text-4xl font-semibold leading-[1.05] tracking-[-0.06em] sm:text-5xl md:text-[58px]">
+          <h1 className="text-4xl font-semibold leading-[1.05] tracking-[-0.06em] sm:text-5xl md:text-[58px]">
             <span className="sw-line">
               <span style={delay(100)}>Every subscription.</span>
             </span>
