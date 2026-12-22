@@ -1,4 +1,4 @@
-import { ArrowUpRight, BellRing, Bot, TrendingDown, Users, type LucideIcon } from 'lucide-react'
+import { ArrowUpRight, BellRing, Bot, Users, type LucideIcon } from 'lucide-react'
 import { Link } from 'react-router-dom'
 
 export interface Feature {
@@ -19,14 +19,9 @@ export const features: Feature[] = [
     description: 'Share subscription visibility and manage recurring costs together with your team.',
   },
   {
-    icon: TrendingDown,
-    title: 'Advanced Price Tracking',
-    description: 'Track plan prices over time, compare changes and spot ways to pay less.',
-  },
-  {
     icon: BellRing,
     title: 'Smart Renewal Alerts',
-    description: 'Get reminders before renewals and price changes so you are never caught off guard.',
+    description: 'Get reminders before renewals and trial endings so you are never caught off guard.',
   },
 ]
 

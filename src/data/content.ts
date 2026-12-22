@@ -3,11 +3,11 @@ import type { InfoContent } from '../pages/info/InfoPage'
 export const aboutContent: InfoContent = {
   title: 'About SubWatch',
   intro:
-    'SubWatch helps people keep track of the subscriptions they pay for, notice when prices change and find cheaper options.',
+    'SubWatch helps people keep track of the subscriptions they pay for, stay aware of upcoming renewals and find more suitable options.',
   sections: [
     {
       heading: 'Why we are building it',
-      body: 'Recurring payments are easy to start and easy to forget. Prices rise quietly and renewals arrive unnoticed. SubWatch puts everything in one place so you can decide what is worth keeping.',
+      body: 'Recurring payments are easy to start and easy to forget. Renewals arrive unnoticed. SubWatch puts everything in one place so you can decide what is worth keeping.',
     },
     {
       heading: 'Where the product is today',

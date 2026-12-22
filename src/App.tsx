@@ -23,7 +23,6 @@ const SavingsPage = lazy(() => import('./pages/dashboard/SavingsPage').then((mod
 const ImportPage = lazy(() => import('./pages/dashboard/ImportPage').then((module) => ({ default: module.ImportPage })))
 const BillsPage = lazy(() => import('./pages/dashboard/BillsPage').then((module) => ({ default: module.BillsPage })))
 const FamilyPage = lazy(() => import('./pages/dashboard/FamilyPage').then((module) => ({ default: module.FamilyPage })))
-const PriceHistoryPage = lazy(() => import('./pages/dashboard/PriceHistoryPage').then((module) => ({ default: module.PriceHistoryPage })))
 const InfoPage = lazy(() => import('./pages/info/InfoPage').then((module) => ({ default: module.InfoPage })))
 const HelpPage = lazy(() => import('./pages/help/HelpPage').then((module) => ({ default: module.HelpPage })))
 const PrivacyPage = lazy(() => import('./pages/legal/PrivacyPage').then((module) => ({ default: module.PrivacyPage })))
@@ -31,7 +30,6 @@ const TermsPage = lazy(() => import('./pages/legal/TermsPage').then((module) => 
 const CancellationCheckPage = lazy(() => import('./pages/pro/CancellationCheckPage').then((module) => ({ default: module.CancellationCheckPage })))
 const UsagePage = lazy(() => import('./pages/pro/UsagePage').then((module) => ({ default: module.UsagePage })))
 const RotationPage = lazy(() => import('./pages/pro/RotationPage').then((module) => ({ default: module.RotationPage })))
-const PriceRadarPage = lazy(() => import('./pages/pro/PriceRadarPage').then((module) => ({ default: module.PriceRadarPage })))
 const SplitPage = lazy(() => import('./pages/pro/SplitPage').then((module) => ({ default: module.SplitPage })))
 const SavingsReportPage = lazy(() => import('./pages/pro/SavingsReportPage').then((module) => ({ default: module.SavingsReportPage })))
 const DataPrivacyPage = lazy(() => import('./pages/dashboard/DataPrivacyPage').then((module) => ({ default: module.DataPrivacyPage })))
@@ -180,18 +178,19 @@ export default function App() {
             <Route path="setting" element={<Navigate to="/app/settings" replace />} />
 
             <Route path="app" element={<RequireAuth />}>
-              {/* One Corbel shell owns the Overview, Price Tracker, subscriptions and calendar tabs. */}
+              {/* One Corbel shell owns the Overview, subscriptions and calendar tabs. */}
               <Route index element={<CorbelPage />} />
               <Route path="settings" element={<CorbelPage />} />
-              <Route path="price-tracker" element={<CorbelPage />} />
+              <Route path="price-tracker" element={<Navigate to="/app" replace />} />
               <Route path="subscriptions" element={<CorbelPage />} />
+              <Route path="price-history" element={<Navigate to="/app" replace />} />
+              <Route path="price-radar" element={<Navigate to="/app" replace />} />
               <Route path="calendar" element={<CorbelPage />} />
               {/* Other product pages keep their existing app layout. */}
               <Route element={<AppLayout />}>
                 <Route path="alternatives" element={<AlternativesPage />} />
                 <Route path="savings" element={<SavingsPage />} />
                 <Route path="analytics" element={<AnalyticsPage />} />
-                <Route path="price-history" element={<PriceHistoryPage />} />
                 <Route path="import" element={<ImportPage />} />
                 <Route path="bills" element={<BillsPage />} />
                 <Route path="family" element={<FamilyPage />} />
@@ -200,7 +199,6 @@ export default function App() {
                 <Route path="cancellation-check" element={<CancellationCheckPage />} />
                 <Route path="usage" element={<UsagePage />} />
                 <Route path="rotation" element={<RotationPage />} />
-                <Route path="price-radar" element={<PriceRadarPage />} />
                 <Route path="split" element={<SplitPage />} />
                 <Route path="savings-report" element={<SavingsReportPage />} />
                 <Route path="data-privacy" element={<DataPrivacyPage />} />

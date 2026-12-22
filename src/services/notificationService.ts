@@ -131,29 +131,3 @@ export function subscribeToNotifications(userId: string, onChange: () => void) {
     .subscribe();
   return () => { void supabase.removeChannel(channel); };
 }
-
-export async function recordPriceChangeNotification(input: {
-  subscriptionId: string;
-  name: string;
-  oldAmount: number;
-  newAmount: number;
-  currency: string;
-}) {
-  if (input.oldAmount === input.newAmount) return;
-  const userId = await currentUserId();
-  const decreased = input.newAmount < input.oldAmount;
-  const format = (amount: number) => new Intl.NumberFormat("fr-FR", {
-    style: "currency",
-    currency: input.currency || "EUR",
-  }).format(amount);
-  const day = new Date().toISOString().slice(0, 10);
-  const { error } = await supabase.from("alerts").insert({
-    user_id: userId,
-    subscription_id: input.subscriptionId,
-    alert_type: decreased ? "price_decrease" : "price_increase",
-    title: decreased ? "Prix enregistré en baisse" : "Prix enregistré en hausse",
-    message: `Le montant enregistré pour ${input.name} est passé de ${format(input.oldAmount)} à ${format(input.newAmount)}.`,
-    dedupe_key: `manual-price:${input.subscriptionId}:${input.oldAmount}:${input.newAmount}:${day}`,
-  });
-  if (error && error.code !== "23505") throw error;
-}

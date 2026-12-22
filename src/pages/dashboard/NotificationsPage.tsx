@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
-import { ArrowDown, ArrowUp, Bell, CheckCheck, Clock, Sparkles, TriangleAlert } from 'lucide-react'
+import { Bell, CheckCheck, Clock, Sparkles, TriangleAlert } from 'lucide-react'
 import { PageHeader } from '../../components/ui/PageHeader'
 import { Panel } from '../../components/ui/Panel'
 import {
@@ -10,8 +10,6 @@ import {
 } from '../../services/notificationService'
 
 function alertIcon(type: AppNotification['alert_type']) {
-  if (type === 'price_increase') return ArrowUp
-  if (type === 'price_decrease') return ArrowDown
   if (type === 'trial_ending') return TriangleAlert
   if (type === 'alternative_found') return Sparkles
   if (type === 'renewal') return Clock
@@ -75,7 +73,7 @@ export function NotificationsPage() {
     <>
       <PageHeader
         title="Notifications"
-        description="Renewal reminders, trial alerts and price changes recorded for your account."
+        description="Renewal reminders, trial alerts and important account updates."
       />
       <div className="mb-5 flex items-center justify-between gap-3">
         <p className="text-sm text-ink-3">{unread} unread notification{unread === 1 ? '' : 's'}</p>

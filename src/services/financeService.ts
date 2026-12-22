@@ -21,16 +21,6 @@ export interface Bill {
   updated_at: string;
 }
 
-export interface PriceHistoryRecord {
-  id: string;
-  subscription_id: string;
-  amount: number;
-  currency: string;
-  recorded_at: string;
-  source: string;
-  note: string | null;
-}
-
 export interface AlternativeSuggestion {
   id: string;
   subscription_id: string;
@@ -109,14 +99,6 @@ export async function deleteBill(id: string): Promise<void> {
   const user = await currentUser();
   const { error } = await supabase.from("bills").delete().eq("id", id).eq("user_id", user.id);
   if (error) throw error;
-}
-
-export async function listPriceHistory(): Promise<PriceHistoryRecord[]> {
-  const user = await currentUser();
-  const { data, error } = await supabase.from("price_history").select("id,subscription_id,amount,currency,recorded_at,source,note")
-    .eq("user_id", user.id).order("recorded_at", { ascending: false }).limit(200);
-  if (error) throw error;
-  return (data ?? []) as PriceHistoryRecord[];
 }
 
 export async function listAlternativeSuggestions(): Promise<AlternativeSuggestion[]> {

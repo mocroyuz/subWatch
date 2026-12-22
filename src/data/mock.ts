@@ -2,7 +2,6 @@ import type {
   Alternative,
   AppNotification,
   Plan,
-  PriceChange,
   SavingsOpportunity,
   Subscription,
 } from '../types'
@@ -33,7 +32,7 @@ export const initialSubscriptions: Subscription[] = [
     price: 10.99,
     frequency: 'monthly',
     nextRenewal: inDays(14),
-    status: 'price-increase',
+    status: 'active',
     brandColor: '#1a7f45',
   },
   {
@@ -65,41 +64,6 @@ export const initialSubscriptions: Subscription[] = [
     nextRenewal: inDays(16),
     status: 'active',
     brandColor: '#3b6fb6',
-  },
-]
-
-export const priceChanges: PriceChange[] = [
-  {
-    id: 'pc-spotify',
-    service: 'Spotify',
-    brandColor: '#1a7f45',
-    oldPrice: 9.99,
-    newPrice: 10.99,
-    date: inDays(-36),
-  },
-  {
-    id: 'pc-netflix',
-    service: 'Netflix',
-    brandColor: '#b20710',
-    oldPrice: 12.99,
-    newPrice: 13.99,
-    date: inDays(-79),
-  },
-  {
-    id: 'pc-youtube',
-    service: 'YouTube Premium',
-    brandColor: '#c4302b',
-    oldPrice: 11.99,
-    newPrice: 12.99,
-    date: inDays(-96),
-  },
-  {
-    id: 'pc-adobe',
-    service: 'Adobe Creative Cloud',
-    brandColor: '#a8201a',
-    oldPrice: 27.99,
-    newPrice: 29.99,
-    date: inDays(-142),
   },
 ]
 
@@ -181,13 +145,6 @@ export const notifications: AppNotification[] = [
     body: 'Switching Adobe Creative Cloud to the Photography plan could save €18.00 per month.',
     date: inDays(-1),
   },
-  {
-    id: 'n-3',
-    kind: 'price',
-    title: 'Spotify raised its price',
-    body: 'Spotify now costs €10.99 per month, up from €9.99.',
-    date: inDays(-36),
-  },
 ]
 
 export const monthlySpending = [
@@ -214,13 +171,12 @@ export const plans: Plan[] = [
     description: 'For keeping a close eye on what you pay.',
     features: [
       'Unlimited subscriptions',
-      'Price increase monitoring',
       'Cheaper alternatives',
       'Savings recommendations',
       'Spending analytics',
       'Verified cancellation with claim file',
       'Cost per use and rotation planner',
-      'Price radar, cost splitting and savings report',
+      'Cost splitting and savings report',
     ],
     highlighted: true,
   },

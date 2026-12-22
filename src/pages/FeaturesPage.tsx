@@ -43,26 +43,13 @@ const upcomingFeatures: UpcomingFeature[] = [
   },
   {
     number: '03',
-    eyebrow: 'Smarter decisions',
-    title: 'Advanced Price Tracking',
-    description:
-      'Look beyond what a subscription costs today. Follow price movements over time, compare available plans and spot opportunities to get more value for your money.',
-    points: [
-      'Subscription price history',
-      'Plan and price comparisons',
-      'Clearer savings opportunities',
-    ],
-    variant: 'price',
-  },
-  {
-    number: '04',
     eyebrow: 'Stay one step ahead',
     title: 'Smart Renewal Alerts',
     description:
-      'Get more useful reminders around the subscriptions that matter. Stay aware of upcoming renewals, meaningful price changes and the moments worth reviewing.',
+      'Get useful reminders around the subscriptions that matter, so upcoming renewals and trial endings never catch you off guard.',
     points: [
       'More contextual renewal reminders',
-      'Important price-change notifications',
+      'Timely trial-ending alerts',
       'A single place to review what needs attention',
     ],
     variant: 'renewals',

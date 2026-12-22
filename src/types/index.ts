@@ -1,6 +1,6 @@
 export type BillingFrequency = 'weekly' | 'monthly' | 'quarterly' | 'yearly'
 
-export type SubscriptionStatus = 'active' | 'price-increase' | 'trial' | 'cancelled'
+export type SubscriptionStatus = 'active' | 'trial' | 'cancelled'
 
 export type Category =
   | 'Entertainment'
@@ -45,16 +45,6 @@ export interface TrackedSubscription {
   status: 'active' | 'paused' | 'cancelled' | 'trial'
 }
 
-export interface PriceChange {
-  id: string
-  service: string
-  brandColor: string
-  oldPrice: number
-  newPrice: number
-  /** ISO date (YYYY-MM-DD) */
-  date: string
-}
-
 export interface SavingsOpportunity {
   id: string
   service: string
@@ -80,7 +70,7 @@ export interface AppNotification {
   body: string
   /** ISO date (YYYY-MM-DD) */
   date: string
-  kind: 'renewal' | 'price' | 'saving'
+  kind: 'renewal' | 'saving'
 }
 
 export interface User {

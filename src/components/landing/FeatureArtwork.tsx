@@ -1,11 +1,8 @@
 import {
-  Activity,
-  ArrowUpRight,
   Bell,
   Bot,
   CalendarDays,
   Check,
-  CircleDollarSign,
   Clock3,
   MessageSquare,
   MoreHorizontal,
@@ -15,7 +12,7 @@ import {
   WandSparkles,
 } from 'lucide-react'
 
-export type FeatureArtworkVariant = 'ai' | 'team' | 'price' | 'renewals'
+export type FeatureArtworkVariant = 'ai' | 'team' | 'renewals'
 
 const shell =
   'relative isolate aspect-[1.18] overflow-hidden rounded-[28px] border border-line bg-gradient-to-br from-[#f0f0f0] via-[#f9f9f9] to-[#ececec] p-5 shadow-sm sm:aspect-[1.28] sm:p-7'
@@ -123,47 +120,6 @@ function TeamArtwork() {
   )
 }
 
-function PriceArtwork() {
-  return (
-    <div className={shell}>
-      <div className="absolute -right-12 -top-14 size-60 rounded-full bg-[#e0e0e0]/80 blur-2xl" />
-      <div className="absolute -bottom-16 -left-10 size-56 rounded-full bg-white/90 blur-2xl" />
-      <div className="absolute left-6 top-6 flex items-center gap-2 text-[10px] font-semibold uppercase tracking-[.15em] text-ink-3 sm:left-7 sm:top-7">
-        <span className="size-1.5 rounded-full bg-accent" /> Price intelligence
-      </div>
-      <div className="absolute left-[7%] top-[23%] w-[86%] rounded-2xl border border-white bg-white/95 p-4 shadow-[0_18px_50px_-32px_rgba(0,0,0,.38)] sm:p-5">
-        <div className="flex items-start justify-between">
-          <div>
-            <div className="text-[10px] font-medium text-ink-3">Price history</div>
-            <div className="mt-1 text-xl font-semibold tracking-tight text-ink sm:text-2xl">€12.99 <span className="text-xs font-medium text-ink-3">/ month</span></div>
-          </div>
-          <span className="flex items-center gap-1 rounded-full bg-accent-soft px-2 py-1 text-[9px] font-semibold text-accent"><Activity className="size-3" /> Tracked</span>
-        </div>
-        <div className="mt-5 h-32 w-full">
-          <svg viewBox="0 0 420 125" className="h-full w-full" role="img" aria-label="Illustrative subscription price history chart">
-            <defs>
-              <linearGradient id="price-fill" x1="0" x2="0" y1="0" y2="1">
-                <stop offset="0%" stopColor="#a2a2a2" stopOpacity=".32" />
-                <stop offset="100%" stopColor="#a2a2a2" stopOpacity="0" />
-              </linearGradient>
-            </defs>
-            {[25, 60, 95].map(y => <line key={y} x1="8" x2="410" y1={y} y2={y} stroke="#ebebeb" strokeDasharray="4 5" />)}
-            <path d="M8 96 C55 91 56 70 104 76 S151 88 194 59 S257 68 294 43 S348 52 410 18 L410 119 L8 119 Z" fill="url(#price-fill)" />
-            <path d="M8 96 C55 91 56 70 104 76 S151 88 194 59 S257 68 294 43 S348 52 410 18" fill="none" stroke="#6a6a6a" strokeWidth="3" strokeLinecap="round" />
-            {[8, 104, 194, 294, 410].map((x, i) => <circle key={x} cx={x} cy={[96, 76, 59, 43, 18][i]} r="4" fill="#fff" stroke="#6a6a6a" strokeWidth="2" />)}
-          </svg>
-        </div>
-        <div className="mt-3 flex justify-between text-[9px] text-ink-3"><span>Jan</span><span>Mar</span><span>May</span><span>Jul</span><span>Sep</span></div>
-      </div>
-      <div className="absolute bottom-[10%] right-[7%] flex items-center gap-3 rounded-xl border border-white bg-white px-3 py-2.5 shadow-md">
-        <span className="grid size-8 place-items-center rounded-lg bg-[#f0f0f0] text-accent"><CircleDollarSign className="size-4" /></span>
-        <div><div className="text-[9px] text-ink-3">Potential savings</div><div className="text-xs font-semibold text-ink">Compare plans</div></div>
-        <ArrowUpRight className="size-4 text-ink-3" />
-      </div>
-    </div>
-  )
-}
-
 function RenewalsArtwork() {
   return (
     <div className={shell}>
@@ -204,6 +160,5 @@ function RenewalsArtwork() {
 export function FeatureArtwork({ variant }: { variant: FeatureArtworkVariant }) {
   if (variant === 'ai') return <AiArtwork />
   if (variant === 'team') return <TeamArtwork />
-  if (variant === 'price') return <PriceArtwork />
   return <RenewalsArtwork />
 }

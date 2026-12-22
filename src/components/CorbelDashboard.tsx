@@ -8,7 +8,6 @@ import { Link, useLocation, useNavigate } from "react-router-dom";
 import { CalendarView, SubscriptionsView } from "./SubscriptionViews";
 import { useAuth } from "../context/AuthContext";
 import { CorbelAddSubscriptionModal } from "./dashboard/CorbelAddSubscriptionModal";
-import { PriceTrackerPage } from "../pages/dashboard/PriceTrackerPage";
 import { SubscriptionLogo } from "./dashboard/subscriptionLogos";
 import { features } from "./landing/Features";
 import {
@@ -902,7 +901,6 @@ function SubscriptionCostChart({ subscriptions, onAdd }: { subscriptions: Tracke
 const FEATURE_CARDS = [
   { label: "Control", image: "/features/mcp.webp", position: "object-[64%_top]" },
   { label: "Teamwork", image: "/features/team.webp", position: "object-[72%_top]" },
-  { label: "Price watch", image: "/features/prices.webp", position: "object-[62%_top]" },
   { label: "Reminders", image: "/features/alerts.webp", position: "object-[70%_top]" },
 ];
 
@@ -915,8 +913,8 @@ function FeaturesSection({ i }: { i: number }) {
         <p className="cb-muted mt-1 text-[12px]">A clearer view of every recurring expense.</p>
       </div>
 
-      <div className="grid grid-cols-1 gap-3 min-[560px]:grid-cols-2 lg:grid-cols-4">
-        {features.slice(0, 4).map((feature, index) => (
+      <div className="grid grid-cols-1 gap-3 min-[560px]:grid-cols-2 lg:grid-cols-3">
+        {features.slice(0, 3).map((feature, index) => (
           <motion.button
             key={feature.title}
             type="button"
@@ -1006,12 +1004,11 @@ function DashboardView({ onAddSubscription, subscriptions }: { onAddSubscription
 
       <div className="@container">
         <div className="grid grid-cols-12 gap-4 max-sm:gap-3">
-          <section aria-label="Subscription overview" className="col-span-12 grid grid-cols-2 gap-4 max-sm:gap-2.5 @[760px]:grid-cols-4">
+          <section aria-label="Subscription overview" className="col-span-12 grid grid-cols-2 gap-4 max-sm:gap-2.5 @[760px]:grid-cols-3">
             {[
               { label: "Monthly spending", tip: "Total cost of your active subscriptions per month.", value: 124.9, format: (n: number) => `€${n.toFixed(2)}`, meta: "€1,498.80 / year", tone: "sky" as const, chart: <MiniBars values={[92, 108, 124.9]} delay={0.45} /> },
               { label: "Active subscriptions", tip: "Subscriptions that are currently active.", value: 12, format: num, meta: "Currently active", tone: "mint" as const, chart: <MiniRing share={0.75} delay={0.45} /> },
               { label: "Upcoming payments", tip: "Payments scheduled over the next seven days.", value: 48.9, format: (n: number) => `€${n.toFixed(2)}`, meta: "Next 7 days", tone: "lemon" as const, chart: <Spark scope={scope} delay={0.45} /> },
-              { label: "Price alerts", tip: "Price changes that need your attention.", value: 2, format: num, meta: "Require your attention", tone: "coral" as const, chart: <Equaliser values={[2, 4, 3, 5, 2]} delay={0.45} /> },
             ].map((item, i) => (
               <motion.article
                 key={item.label}
@@ -1740,13 +1737,12 @@ const PAGES: Record<View, NavItem> = {
 const isFull = (v: View): v is FullView => PAGES[v].full === true;
 const TITLES: Record<View, string> = Object.fromEntries(Object.values(PAGES).map((p) => [p.id, p.label])) as Record<View, string>;
 
-/** The four tabs across the top. For now every tab shows this same dashboard; each gets its own content later. */
-type TabId = "overview" | "subscriptions" | "calendar" | "price-tracker";
+/** The three primary dashboard tabs. */
+type TabId = "overview" | "subscriptions" | "calendar";
 const TABS: { id: TabId; label: string }[] = [
   { id: "overview", label: "Overview" },
   { id: "subscriptions", label: "Subscriptions" },
   { id: "calendar", label: "Calendar" },
-  { id: "price-tracker", label: "Price Tracker" },
 ];
 
 /** The phone's More sheet: the template's two navs, grouped pages indented under their tab. */
@@ -2487,11 +2483,10 @@ export default function CorbelDashboard({
   const navigate = useNavigate();
   const location = useLocation();
   const onSettingsPath = /\/app\/settings\/?$/.test(location.pathname);
-  const onPriceTrackerPath = /\/app\/price-tracker\/?$/.test(location.pathname);
   /* Subscriptions and Calendar are tabs with their own address. */
   const onSubscriptionsPath = /\/app\/subscriptions\/?$/.test(location.pathname);
   const onCalendarPath = /\/app\/calendar\/?$/.test(location.pathname);
-  const activeTab: TabId = onPriceTrackerPath ? "price-tracker" : onSubscriptionsPath ? "subscriptions" : onCalendarPath ? "calendar" : "overview";
+  const activeTab: TabId = onSubscriptionsPath ? "subscriptions" : onCalendarPath ? "calendar" : "overview";
   const openTab = (id: TabId) => navigate(id === "overview" ? "/app" : `/app/${id}`);
   const { user, logout, updateAvatar, updateProfile } = useAuth();
   const rootRef = useRef<HTMLDivElement>(null);
@@ -2518,15 +2513,15 @@ export default function CorbelDashboard({
   useEffect(() => { setStoreName(storeProp); }, [storeProp]);
   const [view, setView] = useState<View>(onSettingsPath ? "settings" : "dashboard");
   /* the address decides: /app/settings opens Settings, /app leaves it (also on back and forward) */
-  useEffect(() => { setView(onSettingsPath ? "settings" : "dashboard"); }, [onSettingsPath, onPriceTrackerPath]);
+  useEffect(() => { setView(onSettingsPath ? "settings" : "dashboard"); }, [onSettingsPath]);
   /* Hide the native page scrollbar on Overview without disabling scrolling. */
   useEffect(() => {
-    const shouldHide = view === "dashboard" && !onPriceTrackerPath;
+    const shouldHide = view === "dashboard";
     if (!shouldHide) return;
     const targets = [document.documentElement, document.body];
     targets.forEach((target) => target.classList.add("cb-overview-scrollbar-hidden"));
     return () => targets.forEach((target) => target.classList.remove("cb-overview-scrollbar-hidden"));
-  }, [view, onPriceTrackerPath]);
+  }, [view]);
   const [orders, setOrders] = useState<Order[]>(SEED_ORDERS);
   const [subscriptions, setSubscriptions] = useState<TrackedSubscription[]>([]);
   const [openOrder, setOpenOrder] = useState<string | null>(null);
@@ -2766,7 +2761,7 @@ export default function CorbelDashboard({
   const visibleNotifications = notifications.filter((item) => {
     if (notificationFilter === "team") return false;
     if (notificationFilter === "subscriptions") {
-      return ["price_increase", "price_decrease", "renewal", "trial_ending", "alternative_found"].includes(item.alert_type);
+      return ["renewal", "trial_ending", "alternative_found"].includes(item.alert_type);
     }
     return true;
   });
@@ -3001,7 +2996,7 @@ export default function CorbelDashboard({
 
           </motion.header>
 
-          <main ref={mainRef} className={`cb-scroll ${view === "dashboard" && !onPriceTrackerPath ? "cb-noscroll" : ""} min-w-0 flex-1 px-4 pb-[120px] sm:px-6 lg:overflow-y-auto lg:pb-10 lg:pl-[104px] lg:pr-7 ${locked || view === "settings" ? "lg:flex lg:flex-col" : ""}`}>
+          <main ref={mainRef} className={`cb-scroll ${view === "dashboard" ? "cb-noscroll" : ""} min-w-0 flex-1 px-4 pb-[120px] sm:px-6 lg:overflow-y-auto lg:pb-10 lg:pl-[104px] lg:pr-7 ${locked || view === "settings" ? "lg:flex lg:flex-col" : ""}`}>
             {/* page heading (none on the home screen or in Settings) */}
             {view !== "settings" && view !== "dashboard" && (
               <div className="mb-5 flex min-h-12 w-full flex-wrap items-center gap-x-[clamp(20px,2.4vw,36px)] gap-y-3 max-md:mb-4">
@@ -3017,7 +3012,6 @@ export default function CorbelDashboard({
 
             <AnimatePresence mode="wait" initial={false}>
               <motion.div key={view === "dashboard" ? activeTab : view} className={locked || view === "settings" ? "flex flex-col lg:flex-1" : undefined} exit={{ opacity: 0, y: -8, transition: { duration: 0.2 } }}>
-                {onPriceTrackerPath && <PriceTrackerPage />}
                 {view === "dashboard" && activeTab === "overview" && <DashboardView onAddSubscription={() => setAddOpen(true)} subscriptions={subscriptions} />}
                 {view === "dashboard" && onSubscriptionsPath && <SubscriptionsView subscriptions={subscriptions} loading={loadingSubs} onAdd={() => setAddOpen(true)} onSetRenewal={handleSetRenewal} onEdit={setEditTarget} onDelete={(sub) => { setConfirmText(""); setDeleteTarget(sub); }} />}
                 {view === "dashboard" && onCalendarPath && <CalendarView subscriptions={subscriptions} loading={loadingSubs} onAdd={() => setAddOpen(true)} onSetRenewal={handleSetRenewal} onEdit={setEditTarget} />}
@@ -3152,10 +3146,9 @@ export default function CorbelDashboard({
 }
 
 /**
- * Reuses the original Orders experience inside the standalone Price Tracker route.
- * Orders keeps its own independent state so the page remains interactive.
+ * Keeps the original Orders experience isolated from the main dashboard.
  */
-export function OrdersContentView({ title = "Price Tracker" }: { title?: string }) {
+export function OrdersContentView({ title = "Orders" }: { title?: string }) {
   const [orders, setOrders] = useState<Order[]>(SEED_ORDERS);
   const [openOrder, setOpenOrder] = useState<string | null>(null);
   const [theme] = useState<CorbelTheme>(() => {

@@ -1,6 +1,5 @@
 import { supabase } from "../lib/supabase";
 import type { TrackedSubscription, TrackedSubscriptionCycle } from "../types";
-import { recordPriceChangeNotification } from "./notificationService";
 
 export type NewTrackedSubscriptionInput = {
   name: string;
@@ -127,43 +126,6 @@ export async function listTrackedSubscriptions(): Promise<TrackedSubscription[]>
   }
 }
 
-export async function updateTrackedSubscriptionAmount(
-  id: string,
-  amount: number,
-): Promise<TrackedSubscription> {
-  if (!Number.isFinite(amount) || amount <= 0 || amount > 1_000_000) {
-    throw new Error("Entre un prix valide.");
-  }
-
-  const user = await getSignedInUser();
-  const { data: before, error: beforeError } = await supabase
-    .from("subscriptions")
-    .select("service_name,amount,currency")
-    .eq("id", id)
-    .eq("user_id", user.id)
-    .single();
-  if (beforeError) throw beforeError;
-  const { data, error } = await supabase
-    .from("subscriptions")
-    .update({ amount: Math.round(amount * 100) / 100 })
-    .eq("id", id)
-    .eq("user_id", user.id)
-    .select(SELECT_COLUMNS)
-    .single();
-
-  if (error) throw error;
-  if (!data) throw new Error("Le prix n'a pas pu être mis à jour.");
-  invalidateTrackedSubscriptionsCache(user.id);
-  await recordPriceChangeNotification({
-    subscriptionId: id,
-    name: before.service_name,
-    oldAmount: Number(before.amount),
-    newAmount: Number(data.amount),
-    currency: data.currency,
-  });
-  return mapSubscription(data as SubscriptionRow);
-}
-
 export async function updateTrackedSubscriptionRenewal(
   id: string,
   nextRenewal: string | null,
@@ -265,16 +227,6 @@ export async function saveTrackedSubscription(
 
   if (!savedRow) throw new Error("L'abonnement n'a pas pu être enregistré.");
   invalidateTrackedSubscriptionsCache(user.id);
-
-  if (existing && Number(existing.amount) !== Number(savedRow.amount)) {
-    await recordPriceChangeNotification({
-      subscriptionId: savedRow.id,
-      name: savedRow.service_name,
-      oldAmount: Number(existing.amount),
-      newAmount: Number(savedRow.amount),
-      currency: savedRow.currency,
-    });
-  }
 
   return {
     subscription: mapSubscription(savedRow),
