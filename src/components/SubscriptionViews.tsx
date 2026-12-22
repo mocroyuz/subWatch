@@ -492,8 +492,8 @@ export function CalendarView({ subscriptions, loading, onAdd, onEdit }: ViewProp
                         style={{ backgroundColor: color + "27", borderColor: color + "88", color: "var(--cb-text)" }}
                       >
                         {startEdge && <span className="hidden truncate px-1 text-[8px] font-semibold max-sm:inline">{sub.name.slice(0, 1)}</span>}
-                        {startEdge && <span className="hidden truncate px-1 text-[8px] font-semibold max-sm:hidden">{sub.name}</span>}
-                        {endEdge && !startEdge && <span className="hidden truncate px-1 text-[8px] font-semibold max-sm:hidden">End</span>}
+                        {startEdge && <span className="hidden truncate px-1 text-[8px] font-semibold sm:inline">{sub.name}</span>}
+                        {endEdge && !startEdge && <span className="hidden truncate px-1 text-[8px] font-semibold sm:inline">End</span>}
                       </button>
                     );
                   })}
