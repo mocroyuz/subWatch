@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent } from "react";
+import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent } from "react";
 import { motion, useMotionValue, useReducedMotion, useSpring } from "motion/react";
 import { ArrowRight, Check } from "lucide-react";
 
@@ -20,6 +20,7 @@ type Props = {
   ctaLabel?: string;
   onSelect?: (plan: VitraPlan, billing: Billing) => void;
   className?: string;
+  water?: boolean;
 };
 
 const digits = ["0", "1", "2", "3", "4", "5", "6", "7", "8", "9"];
@@ -163,7 +164,7 @@ function CtaButton({ label, planName, selected, index, reduce, onConfirm }: {
   );
 }
 
-function PlanCard({ plan, index, yearly, live, selected, currency, ctaLabel, reduce, fine, onSelect }: {
+function PlanCard({ plan, index, yearly, live, selected, currency, ctaLabel, reduce, fine, filterId, sweep, onSelect }: {
   plan: VitraPlan;
   index: number;
   yearly: boolean;
@@ -173,6 +174,8 @@ function PlanCard({ plan, index, yearly, live, selected, currency, ctaLabel, red
   ctaLabel: string;
   reduce: boolean;
   fine: boolean;
+  filterId: string | null;
+  sweep: number;
   onSelect: (id: string) => void;
 }) {
   const rx = useSpring(0, { stiffness: 120, damping: 20 });
@@ -212,10 +215,11 @@ function PlanCard({ plan, index, yearly, live, selected, currency, ctaLabel, red
       onPointerLeave={leave}
     >
       <div className="vt-lift" style={delay(0.3 + index * 0.13)}>
-        <motion.div className="vt-card" style={{ rotateX: rx, rotateY: ry, transformPerspective: 1100 }}>
+        <motion.div className="vt-card" style={{ rotateX: rx, rotateY: ry, transformPerspective: 1100, backdropFilter: filterId ? "url(#" + filterId + ") brightness(1.04)" : undefined }}>
           <div className="vt-rim" aria-hidden="true"><i /></div>
           <div className="vt-sheen" aria-hidden="true" />
           <motion.div className="vt-glare" aria-hidden="true" style={{ x: gx, y: gy }} animate={{ opacity: glare ? 1 : 0 }} transition={{ duration: glare ? 0.45 : 0.7, ease }} />
+          {sweep > 0 && !reduce && <div key={sweep} className="vt-sweep" aria-hidden="true" style={{ animationDelay: index * 0.09 + "s" }} />}
           {plan.popular && <span className="vt-pop vt-in-pop" style={delay(1.25)}>Popular</span>}
           <header className="vt-head">
             <h3 className="vt-amount">
@@ -241,18 +245,29 @@ function PlanCard({ plan, index, yearly, live, selected, currency, ctaLabel, red
   );
 }
 
-export default function VitraPricing({ plans, image, currency = "€", ctaLabel = "Get Started", onSelect, className = "" }: Props) {
+export default function VitraPricing({ plans, image, currency = "€", ctaLabel = "Get Started", onSelect, className = "", water = true }: Props) {
   const reduce = useReducedMotion() ?? false;
   const fine = useFinePointer();
   const [yearly, setYearly] = useState(false);
   const [live, setLive] = useState(false);
   const [selected, setSelected] = useState(plans.find((plan) => plan.popular)?.id ?? plans[0]?.id ?? "");
   const [message, setMessage] = useState("");
+  const [sweep, setSweep] = useState(0);
+  const grid = useRef<HTMLDivElement>(null);
+  const filterId = "vt-water-" + useId().replace(/[^a-zA-Z0-9]/g, "");
   const px = useMotionValue(0);
   const py = useMotionValue(0);
   const sx = useSpring(px, { stiffness: 40, damping: 18 });
   const sy = useSpring(py, { stiffness: 40, damping: 18 });
   const save = Math.max(0, ...plans.filter((plan) => plan.monthly > 0).map((plan) => Math.round((1 - plan.yearly / plan.monthly) * 100)));
+
+  useLayoutEffect(() => {
+    const element = grid.current;
+    if (!element || element.scrollWidth <= element.clientWidth) return;
+    const index = Math.max(0, plans.findIndex((plan) => plan.popular));
+    const card = element.children[index] as HTMLElement | undefined;
+    if (card) element.scrollLeft = card.offsetLeft - (element.clientWidth - card.offsetWidth) / 2;
+  }, [plans]);
 
   useEffect(() => {
     if (reduce) {
@@ -273,6 +288,7 @@ export default function VitraPricing({ plans, image, currency = "€", ctaLabel 
   const toggle = () => {
     const next = !yearly;
     setYearly(next);
+    setSweep((value) => value + 1);
     setMessage(next ? (save > 0 ? "Billed yearly. You save " + save + " percent." : "Yearly billing preview.") : "Billed monthly.");
   };
 
@@ -293,10 +309,20 @@ export default function VitraPricing({ plans, image, currency = "€", ctaLabel 
         </div>
       </div>
       <div className="vt-shade" aria-hidden="true" />
+      {water && (
+        <svg className="vt-defs" aria-hidden="true" width="0" height="0">
+          <filter id={filterId} x="0" y="0" width="100%" height="100%" colorInterpolationFilters="sRGB">
+            <feTurbulence type="fractalNoise" baseFrequency="0.006 0.011" numOctaves={2} seed={7} result="n" />
+            <feDisplacementMap in="SourceGraphic" in2="n" scale={46} xChannelSelector="R" yChannelSelector="G" result="d" />
+            <feGaussianBlur in="d" stdDeviation={7} result="b" />
+            <feColorMatrix in="b" type="saturate" values="1.45" />
+          </filter>
+        </svg>
+      )}
       <div className="vt-stage-content">
-        <div className="vt-grid">
+        <div ref={grid} className="vt-grid">
           {plans.map((plan, index) => (
-            <PlanCard key={plan.id} plan={plan} index={index} yearly={yearly} live={live} selected={selected === plan.id} currency={currency} ctaLabel={ctaLabel} reduce={reduce} fine={fine} onSelect={choose} />
+            <PlanCard key={plan.id} plan={plan} index={index} yearly={yearly} live={live} selected={selected === plan.id} currency={currency} ctaLabel={ctaLabel} reduce={reduce} fine={fine} filterId={water ? filterId : null} sweep={sweep} onSelect={choose} />
           ))}
         </div>
         <div className="vt-billing-row vt-in-up" style={{ "--vt-d": "1.45s" } as CSSProperties}>
@@ -315,13 +341,13 @@ export default function VitraPricing({ plans, image, currency = "€", ctaLabel 
 const vitraCss = [
 ".vt-stage{--vt-cream:#f6f5f2;--vt-ink:#0d0d0d;--vt-amber:#ffbe73;--vt-cyan:#7fd6ff;--vt-ease:cubic-bezier(.22,1,.36,1);--vt-expo:cubic-bezier(.16,1,.3,1);--vt-spring:cubic-bezier(.34,1.56,.64,1);position:relative;isolation:isolate;min-height:650px;width:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:clamp(28px,5vh,56px) 16px;background:#060606;color:rgba(246,245,242,.92);font:400 14px/1.45 Inter,ui-sans-serif,system-ui,sans-serif;-webkit-font-smoothing:antialiased;color-scheme:dark;overflow:hidden}",
 ".vt-stage *,.vt-stage *:before,.vt-stage *:after{box-sizing:border-box}.vt-stage button{font:inherit;color:inherit}.vt-sr{position:absolute!important;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap;border:0}",
-".vt-photo{position:absolute;inset:0;z-index:0;overflow:hidden;pointer-events:none;animation:vt-fade 1.6s ease-out both}.vt-drift{position:absolute;inset:-3%;animation:vt-drift 16s ease-in-out infinite alternate}.vt-photo-img{width:100%;height:100%;object-fit:contain;display:block;scale:1.04;user-select:none}.vt-shade{position:absolute;inset:0;z-index:0;pointer-events:none;background:radial-gradient(120% 90% at 50% 45%,rgba(0,0,0,.2),rgba(0,0,0,.64)),linear-gradient(180deg,rgba(0,0,0,.45),rgba(0,0,0,.12) 45%,rgba(0,0,0,.52))}@keyframes vt-fade{from{opacity:0}}@keyframes vt-drift{to{transform:translate(-18px,12px) scale(1.04)}}",
+".vt-defs{position:absolute;width:0;height:0}.vt-photo{position:absolute;inset:0;z-index:0;overflow:hidden;pointer-events:none;animation:vt-fade 1.6s ease-out both}.vt-drift{position:absolute;inset:-3%;animation:vt-drift 16s ease-in-out infinite alternate}.vt-photo-img{width:100%;height:100%;object-fit:contain;display:block;scale:1.04;user-select:none}.vt-shade{position:absolute;inset:0;z-index:0;pointer-events:none;background:radial-gradient(120% 90% at 50% 45%,rgba(0,0,0,.2),rgba(0,0,0,.64)),linear-gradient(180deg,rgba(0,0,0,.45),rgba(0,0,0,.12) 45%,rgba(0,0,0,.52))}@keyframes vt-fade{from{opacity:0}}@keyframes vt-drift{to{transform:translate(-18px,12px) scale(1.04)}}",
 ".vt-stage-content{position:relative;z-index:2;width:100%;max-width:900px}.vt-grid{position:relative;display:grid;grid-template-columns:repeat(2,minmax(0,330px));justify-content:center;gap:18px;width:100%}.vt-slot{position:relative;display:flex;min-width:0}.vt-lift{display:flex;flex:1;animation:vt-lift 1.6s var(--vt-expo) var(--vt-d) both;transform-origin:50% 100%}.vt-in-up{animation:vt-up .9s var(--vt-expo) var(--vt-d) both}.vt-in-pop{animation:vt-pop .8s var(--vt-spring) var(--vt-d) both}@keyframes vt-lift{from{transform:translateY(60px) scale(.98);opacity:0}}@keyframes vt-up{from{transform:translateY(16px);opacity:0}}@keyframes vt-pop{from{transform:scale(.6);opacity:0}}",
 ".vt-card{position:relative;flex:1;display:flex;flex-direction:column;min-height:540px;border-radius:26px;border:1px solid rgba(255,255,255,.22);background:linear-gradient(150deg,rgba(255,255,255,.2),rgba(255,255,255,.06) 34%,rgba(255,255,255,.02) 62%,rgba(255,255,255,.12)),rgba(10,12,16,.34);-webkit-backdrop-filter:blur(14px) saturate(160%);backdrop-filter:blur(14px) saturate(160%);box-shadow:inset 1.5px 1.5px 0 rgba(255,255,255,.45),inset -1px -1px 0 rgba(255,255,255,.14),inset 0 0 0 1px rgba(255,255,255,.06),inset 0 18px 40px -18px rgba(255,255,255,.2),inset 0 -30px 60px -30px rgba(255,255,255,.1),0 30px 70px -28px rgba(0,0,0,.75);text-shadow:0 1px 14px rgba(0,0,0,.35);overflow:hidden;animation:vt-fade 1.6s var(--vt-expo) var(--vt-d) both}",
 ".vt-rim{position:absolute;inset:0;z-index:3;border-radius:inherit;padding:1px;-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0);overflow:hidden;pointer-events:none;opacity:.5;transition:opacity .7s var(--vt-ease)}.vt-rim i{position:absolute;inset:-60%;animation:vt-spin 10s linear infinite;background:conic-gradient(from 0deg,transparent 0 6%,var(--vt-amber) 11%,transparent 17%,transparent 30%,rgba(255,255,255,.95) 36%,transparent 42%,transparent 55%,var(--vt-cyan) 61%,transparent 67%,transparent 80%,rgba(255,255,255,.7) 86%,transparent 92%)}.vt-slot:nth-child(2) .vt-rim i{animation-duration:8s;animation-direction:reverse}.vt-slot.is-selected .vt-rim,.vt-slot:hover .vt-rim{opacity:1}@keyframes vt-spin{to{transform:rotate(1turn)}}",
 ".vt-slot.is-popular{margin-block:-12px;z-index:1}.vt-slot.is-popular .vt-head{padding-top:88px}.vt-slot.is-popular .vt-card{border-color:rgba(255,255,255,.3);box-shadow:inset 0 1px 0 rgba(255,255,255,.45),inset 0 0 30px rgba(255,255,255,.04),0 40px 90px -30px rgba(0,0,0,.95),0 0 55px -20px rgba(255,255,255,.12)}.vt-slot.is-popular .vt-rim{padding:1.5px;opacity:1}.vt-slot.is-popular .vt-rim:before{content:'';position:absolute;inset:0;background:linear-gradient(180deg,rgba(255,255,255,.85),rgba(255,255,255,.25) 30%,rgba(255,255,255,.12) 70%,rgba(255,255,255,.5))}",
 ".vt-sheen{position:absolute;inset:0;pointer-events:none;background:radial-gradient(70% 34% at 18% 0%,rgba(255,255,255,.34),transparent 70%),radial-gradient(60% 22% at 90% 100%,rgba(255,255,255,.14),transparent 70%),linear-gradient(115deg,transparent 38%,rgba(255,255,255,.07) 46%,transparent 54%)}.vt-glare{position:absolute;left:0;top:0;width:460px;height:460px;margin:-230px 0 0 -230px;border-radius:50%;pointer-events:none;opacity:0;background:radial-gradient(circle,rgba(255,255,255,.14),rgba(255,255,255,.04) 35%,transparent 62%)}",
-".vt-head,.vt-rule,.vt-feats,.vt-cta,.vt-pop{position:relative;z-index:2}.vt-pop{position:absolute;top:22px;right:22px;padding:5px 11px;border-radius:999px;font-size:11px;font-weight:500;letter-spacing:.02em;color:var(--vt-cream);background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.16)}.vt-head{padding:72px 32px 0}.vt-amount{margin:0;font-size:clamp(32px,3.1vw,42px);font-weight:600;line-height:1.1;letter-spacing:-.01em;color:var(--vt-cream)}.vt-name{margin:8px 0 0;font-size:14px;color:rgba(246,245,242,.82)}.vt-meta{margin:2px 0 0;height:1.5em;overflow:clip;font-size:12px;color:rgba(246,245,242,.66);text-shadow:none}.vt-meta span{display:block;animation:vt-rise .6s var(--vt-ease) both}@keyframes vt-rise{from{transform:translateY(100%);opacity:0}}",
+".vt-sweep{position:absolute;top:-10%;bottom:-10%;left:0;width:70%;pointer-events:none;background:linear-gradient(100deg,transparent 20%,rgba(255,255,255,.08) 42%,rgba(255,255,255,.2) 50%,rgba(255,255,255,.08) 58%,transparent 80%);animation:vt-sweep 1.15s cubic-bezier(.65,0,.35,1) both}@keyframes vt-sweep{from{transform:translateX(-170%)}to{transform:translateX(170%)}}.vt-head,.vt-rule,.vt-feats,.vt-cta,.vt-pop{position:relative;z-index:2}.vt-pop{position:absolute;top:22px;right:22px;padding:5px 11px;border-radius:999px;font-size:11px;font-weight:500;letter-spacing:.02em;color:var(--vt-cream);background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.16)}.vt-head{padding:72px 32px 0}.vt-amount{margin:0;font-size:clamp(32px,3.1vw,42px);font-weight:600;line-height:1.1;letter-spacing:-.01em;color:var(--vt-cream)}.vt-name{margin:8px 0 0;font-size:14px;color:rgba(246,245,242,.82)}.vt-meta{margin:2px 0 0;height:1.5em;overflow:clip;font-size:12px;color:rgba(246,245,242,.66);text-shadow:none}.vt-meta span{display:block;animation:vt-rise .6s var(--vt-ease) both}@keyframes vt-rise{from{transform:translateY(100%);opacity:0}}",
 ".vt-rule{margin:24px 32px 30px;height:1px;border:0;background:linear-gradient(90deg,rgba(255,255,255,.3),rgba(255,255,255,.12));transform-origin:0 50%;animation:vt-draw 1.2s var(--vt-expo) var(--vt-d) both}@keyframes vt-draw{from{transform:scaleX(0)}}.vt-feats{list-style:none;margin:0 0 44px;padding:0 32px;display:grid;gap:17px}.vt-feat{display:flex;align-items:center;gap:16px;font-size:12.5px;color:rgba(246,245,242,.94);animation:vt-feat .85s var(--vt-expo) var(--vt-d) both}@keyframes vt-feat{from{transform:translateX(-16px);opacity:0}}.vt-feat-ic{flex:none;display:grid;place-items:center;width:26px;height:26px;border-radius:50%;color:var(--vt-cream);background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.08);animation:vt-ic .8s cubic-bezier(.34,2.2,.64,1) calc(var(--vt-d) + .05s) both}@keyframes vt-ic{from{transform:scale(0) rotate(-90deg)}}",
 ".vt-price{display:inline-flex;align-items:baseline;font-variant-numeric:tabular-nums;text-shadow:none}.vt-odo{display:inline-block;height:1.1em;overflow:clip;vertical-align:bottom}.vt-odo-col{display:flex;flex-direction:column;transition:transform 1.15s var(--vt-expo)}.vt-odo-col>span{display:block;height:1.1em;line-height:1.1;text-align:center}.vt-per{margin-left:.04em}",
 ".vt-cta{position:relative;display:block;margin:auto 10px 10px;height:54px;padding:0;border:0;border-radius:999px;background:none;cursor:pointer;touch-action:manipulation;font-size:13px;font-weight:500;letter-spacing:.01em;-webkit-tap-highlight-color:transparent}.vt-cta[aria-disabled=true]{cursor:default}.vt-cta:focus{outline:0}.vt-cta:focus-visible .vt-cta-body{outline:2px solid var(--vt-cream);outline-offset:4px}.vt-cta-body{position:absolute;inset:0;display:block;overflow:hidden;border-radius:inherit;background:linear-gradient(180deg,rgba(255,255,255,.1),rgba(255,255,255,.02) 60%),rgba(0,0,0,.5);box-shadow:inset 0 1px 0 rgba(255,255,255,.16),inset 0 -1px 0 rgba(0,0,0,.45),0 10px 24px -12px rgba(0,0,0,.9)}.vt-cta-body:after{content:'';position:absolute;inset:0;z-index:6;border-radius:inherit;padding:1px;pointer-events:none;background:linear-gradient(180deg,rgba(255,255,255,.5),rgba(255,255,255,.1) 50%,rgba(255,255,255,.26));-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0);opacity:.6;transition:opacity .4s var(--vt-ease)}",
