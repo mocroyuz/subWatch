@@ -26,7 +26,7 @@ interface CorbelAddSubscriptionModalProps {
    */
   intro?: IntroMode;
   /** Si défini à l'ouverture, le modal modifie cet abonnement (le service ne change pas). */
-  editing?: { name: string; amount: number; currency: string; note: string; frequency: string; lastPaymentDate?: string | null } | null;
+  editing?: { name: string; amount: number; currency: string; note: string; frequency: string; lastPaymentDate?: string | null; startDate?: string | null; endDate?: string | null; calendarColor?: string | null } | null;
 }
 
 const SEEN_KEY = "subwatch-onboarding-seen";
@@ -52,6 +52,20 @@ const FREQUENCIES = [
 ] as const;
 
 const TAGS = ["Partagé", "Essai gratuit", "Engagement"];
+const CALENDAR_COLORS = ["#E50914", "#1DB954", "#1877F2", "#F7D11E", "#FF6D00", "#8B5CF6", "#EC4899", "#14B8A6", "#64748B"];
+const SERVICE_COLORS: Record<string, string> = {
+  Netflix: "#E50914", Spotify: "#1DB954", Deezer: "#7C3AED", "YouTube Premium": "#FF0033",
+  "Disney+": "#113CCF", "Amazon Prime": "#00A8E0", "iCloud+": "#5C9AE8", "Google One": "#4285F4",
+  Dropbox: "#0061FF", "ChatGPT Plus": "#10A37F", "Claude Pro": "#D97757",
+  "Gemini Advanced": "#4285F4", "Adobe Creative Cloud": "#EB1000", "Canva Pro": "#7D2AE8",
+  "Xbox Game Pass": "#107C10", "PlayStation Plus": "#003791", Notion: "#111111",
+};
+function calendarColorFor(name: string) {
+  const known = SERVICE_COLORS[name];
+  if (known) return known;
+  const hash = [...name.toLowerCase()].reduce((value, char) => value * 31 + char.charCodeAt(0), 7);
+  return CALENDAR_COLORS[Math.abs(hash) % CALENDAR_COLORS.length] ?? "#F7D11E";
+}
 
 type Frequency = typeof FREQUENCIES[number]["value"];
 type SavedSubscription = {
@@ -61,6 +75,9 @@ type SavedSubscription = {
   note: string;
   frequency: Frequency;
   lastPaymentDate?: string | null;
+  startDate?: string | null;
+  endDate?: string | null;
+  calendarColor?: string | null;
 };
 type Step = "intro" | "pick" | "price" | "date" | "note" | "saved";
 type Item = { id: string; name: string };
@@ -350,6 +367,9 @@ export function CorbelAddSubscriptionModal({
   const [frequency, setFrequency] = useState<Frequency>("monthly");
   const [note, setNote] = useState("");
   const [lastPayment, setLastPayment] = useState("");
+  const [startDate, setStartDate] = useState(isoDay());
+  const [endDate, setEndDate] = useState("");
+  const [calendarColor, setCalendarColor] = useState("#F7D11E");
   const [result, setResult] = useState<{ entry: SavedSubscription; replaced: boolean } | null>(null);
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState<string | null>(null);
@@ -369,6 +389,9 @@ export function CorbelAddSubscriptionModal({
     setFrequency(FREQUENCIES.some((f) => f.value === editing.frequency) ? (editing.frequency as Frequency) : "monthly");
     setNote(editing.note);
     setLastPayment(editing.lastPaymentDate ?? "");
+    setStartDate(editing.startDate ?? "");
+    setEndDate(editing.endDate ?? "");
+    setCalendarColor(editing.calendarColor ?? calendarColorFor(editing.name));
   }, [open, editing]);
 
   const q = normalize(query);
@@ -390,11 +413,12 @@ export function CorbelAddSubscriptionModal({
 
   const barSteps: Step[] = editMode ? ["price", "date", "note"] : ["pick", "price", "date", "note"];
   const invalidDate = lastPayment !== "" && (lastPayment < "2000-01-01" || lastPayment > isoDay());
+  const invalidPeriod = Boolean(startDate && endDate && endDate < startDate);
   const barIndex = barSteps.indexOf(step);
   const progress = ((barIndex + 1) / (barSteps.length + 1)) * 100;
   const onDark = step === "intro" || step === "saved";
   const showBack = (step === "price" && !editMode) || step === "date" || step === "note" || (step === "pick" && withIntro);
-  const canContinue = step === "pick" ? selectedItem !== null : step === "price" ? value !== null : step === "date" ? lastPayment !== "" && !invalidDate : true;
+  const canContinue = step === "pick" ? selectedItem !== null : step === "price" ? value !== null : step === "date" ? lastPayment !== "" && !invalidDate : step === "note" ? !invalidPeriod : true;
 
   const close = useCallback(() => {
     onClose();
@@ -415,6 +439,9 @@ export function CorbelAddSubscriptionModal({
     setFrequency("monthly");
     setNote("");
     setLastPayment("");
+    setStartDate(isoDay());
+    setEndDate("");
+    setCalendarColor("#F7D11E");
     setResult(null);
     setSaving(false);
     setSaveError(null);
@@ -485,12 +512,15 @@ export function CorbelAddSubscriptionModal({
     if (!name) return;
     setSelectedId(item.id);
     setServiceName(name);
+    setCalendarColor(calendarColorFor(name));
+    setStartDate(isoDay());
+    setEndDate("");
     setDirection(1);
     setStep("price");
   };
 
   const save = async () => {
-    if (value === null || !serviceName || saving) return;
+    if (value === null || !serviceName || saving || invalidPeriod) return;
 
     const entry: SavedSubscription = {
       name: serviceName,
@@ -502,6 +532,15 @@ export function CorbelAddSubscriptionModal({
       lastPaymentDate: editMode
         ? lastPayment === (editing?.lastPaymentDate ?? "") ? undefined : lastPayment || null
         : lastPayment || undefined,
+      startDate: editMode
+        ? startDate === (editing?.startDate ?? "") ? undefined : startDate || null
+        : startDate || null,
+      endDate: editMode
+        ? endDate === (editing?.endDate ?? "") ? undefined : endDate || null
+        : endDate || null,
+      calendarColor: editMode
+        ? calendarColor === (editing?.calendarColor ?? calendarColorFor(editing?.name ?? serviceName)) ? undefined : calendarColor
+        : calendarColor,
     };
 
     setSaving(true);
@@ -563,6 +602,9 @@ export function CorbelAddSubscriptionModal({
     setFrequency("monthly");
     setNote("");
     setLastPayment("");
+    setStartDate(isoDay());
+    setEndDate("");
+    setCalendarColor("#F7D11E");
     setResult(null);
   };
 
@@ -870,6 +912,33 @@ export function CorbelAddSubscriptionModal({
                         <span className="truncate text-[14px] font-medium">{serviceName}</span>
                         <span className="shrink-0 text-[14px] tabular-nums text-[var(--cb-muted)]">{priceSummary}</span>
                       </motion.div>
+                      <motion.section variants={rise} className="mt-5 rounded-[14px] bg-[var(--cb-well)]/55 p-3.5 text-left">
+                        <div className="flex items-center justify-between gap-3">
+                          <h3 className="text-[13px] font-semibold">Période de l’abonnement</h3>
+                          <span className="text-[11px] text-[var(--cb-muted)]">Fin facultative</span>
+                        </div>
+                        <div className="mt-3 grid grid-cols-2 gap-2.5">
+                          <label className="min-w-0 text-[11px] font-medium text-[var(--cb-muted)]">
+                            Début
+                            <input type="date" value={startDate} onChange={(event) => setStartDate(event.target.value)} className="mt-1 h-10 w-full min-w-0 rounded-[9px] border border-[var(--cb-line-2)] bg-[var(--cb-float)] px-2 text-[12px] text-[var(--cb-text)]" />
+                          </label>
+                          <label className="min-w-0 text-[11px] font-medium text-[var(--cb-muted)]">
+                            Fin
+                            <input type="date" min={startDate || undefined} value={endDate} onChange={(event) => setEndDate(event.target.value)} className="mt-1 h-10 w-full min-w-0 rounded-[9px] border border-[var(--cb-line-2)] bg-[var(--cb-float)] px-2 text-[12px] text-[var(--cb-text)]" />
+                          </label>
+                        </div>
+                        {invalidPeriod && <p role="alert" className="mt-2 text-[11px] font-medium text-[var(--cb-down)]">La date de fin doit être après la date de début.</p>}
+                        <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
+                          <span className="text-[11px] font-medium text-[var(--cb-muted)]">Couleur dans le calendrier</span>
+                          <div className="flex items-center gap-1.5">
+                            {CALENDAR_COLORS.map((color) => (
+                              <button key={color} type="button" aria-label={`Choisir la couleur ${color}`} aria-pressed={calendarColor === color} onClick={() => setCalendarColor(color)} className={`grid size-6 place-items-center rounded-full border-2 transition ${calendarColor === color ? "border-[var(--cb-text)] scale-110" : "border-transparent"}`} style={{ backgroundColor: color }}>
+                                {calendarColor === color && <Check size={11} className="text-white drop-shadow" strokeWidth={3} />}
+                              </button>
+                            ))}
+                          </div>
+                        </div>
+                      </motion.section>
                       <motion.h2 variants={rise} className={`${titleClass} mt-5`}>
                         Un détail à retenir ?
                       </motion.h2>
