@@ -167,7 +167,7 @@ function RenewalInput({ sub, onSetRenewal }: { sub: TrackedSubscription; onSetRe
         className="cb-btn inline-flex !h-9 !w-[168px] items-center justify-between gap-2 !rounded-xl !px-3 text-left !text-[11.5px]"
       >
         <span className="truncate">{label}</span>
-        <CalendarDays size={14} className="shrink-0 subscription-faint" aria-hidden="true" />
+        <CalendarDays size={14} className="shrink-0 cb-faint" aria-hidden="true" />
       </button>
       {calendarOpen && position && portalTarget && createPortal(
         <div
