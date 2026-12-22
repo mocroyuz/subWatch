@@ -160,13 +160,13 @@ export function AuthPage({ mode }: { mode: Mode }) {
 
           <nav
             aria-label="Legal links"
-            className="absolute bottom-5 right-5 z-10 flex items-center gap-3 text-[12px] text-[#a8c5ad] sm:bottom-6 sm:right-7 sm:text-[13px]"
+            className="absolute bottom-5 right-5 z-10 flex items-center gap-3 text-[12px] text-white sm:bottom-6 sm:right-7 sm:text-[13px]"
           >
             <Link
               to="/terms"
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex items-center gap-1.5 underline underline-offset-4 transition-colors duration-300 hover:text-white"
+              className="inline-flex items-center gap-1.5 underline underline-offset-4 transition-colors duration-300 hover:text-white/65"
             >
               Terms of Service
               <ExternalLink size={13} strokeWidth={1.8} aria-hidden="true" />
@@ -176,7 +176,7 @@ export function AuthPage({ mode }: { mode: Mode }) {
               to="/privacy"
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex items-center gap-1.5 underline underline-offset-4 transition-colors duration-300 hover:text-white"
+              className="inline-flex items-center gap-1.5 underline underline-offset-4 transition-colors duration-300 hover:text-white/65"
             >
               Privacy Policy
               <ExternalLink size={13} strokeWidth={1.8} aria-hidden="true" />
