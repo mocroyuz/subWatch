@@ -1,4 +1,4 @@
-import { useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { ChevronLeft, ChevronRight, CalendarDays, Pencil, Plus, Search, Trash2 } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
@@ -320,279 +320,202 @@ function subscriptionColor(sub: TrackedSubscription) {
   return BRAND[sub.name] ?? FALLBACK[hash % FALLBACK.length]!;
 }
 
+const CELL = 12;
+const STEP = 15; // cell + 3px gap
+const PAST = "rgba(128,128,128,.22)";
+
 const daysBetween = (a: Date, b: Date) => Math.round((b.getTime() - a.getTime()) / 86_400_000);
 function addMonths(d: Date, n: number) {
   const last = new Date(d.getFullYear(), d.getMonth() + n + 1, 0).getDate();
   return new Date(d.getFullYear(), d.getMonth() + n, Math.min(d.getDate(), last));
 }
-const monthsApart = (a: Date, b: Date) => (b.getFullYear() - a.getFullYear()) * 12 + b.getMonth() - a.getMonth();
-
-/** Real calendar duration: "1 yr 3 mo", "2 mo 5 d", "12 days". */
 function duration(from: Date, to: Date) {
-  let months = monthsApart(from, to);
+  let months = (to.getFullYear() - from.getFullYear()) * 12 + to.getMonth() - from.getMonth();
   if (addMonths(from, months) > to) months--;
   const days = daysBetween(addMonths(from, months), to);
   const y = Math.floor(months / 12), m = months % 12;
-  if (y) return m ? y + " yr " + m + " mo" : y + " yr";
-  if (m) return days ? m + " mo " + days + " d" : m + " mo";
-  return days === 1 ? "1 day" : days + " days";
+  if (y) return m ? `${y} yr ${m} mo` : `${y} yr`;
+  if (m) return days ? `${m} mo ${days} d` : `${m} mo`;
+  return days === 1 ? "1 day" : `${days} days`;
+}
+/** Which year of the subscription (0, 1, 2…) a date falls in. */
+function yearIndex(start: Date, date: Date) {
+  let i = 0;
+  while (addMonths(start, 12 * (i + 1)) <= date) i++;
+  return i;
 }
 
-type Group = "ending" | "running" | "stopped";
-const GROUPS: { id: Group; title: string }[] = [
-  { id: "ending", title: "Ending" }, { id: "running", title: "Running" }, { id: "stopped", title: "Stopped" },
-];
+/** Today's date, refreshed so a cell turns grey even if the page stays open overnight. */
+function useTodayISO() {
+  const [today, setToday] = useState(() => iso(startOfToday()));
+  useEffect(() => {
+    const id = setInterval(() => setToday(iso(startOfToday())), 60_000);
+    return () => clearInterval(id);
+  }, []);
+  return today;
+}
 
-/** Next renewal calculated from the last payment and the selected billing cycle. */
-function nextBillingDate(sub: TrackedSubscription): Date | null {
-  if (!sub.lastPaymentDate || sub.frequency === "one_time") return null;
-  const lastPayment = parseISO(sub.lastPaymentDate);
-  if (sub.frequency === "weekly") {
-    return new Date(lastPayment.getFullYear(), lastPayment.getMonth(), lastPayment.getDate() + 7);
+function SubscriptionGrid({ sub, todayISO, onEdit }: {
+  sub: TrackedSubscription; todayISO: string; onEdit: (sub: TrackedSubscription) => void;
+}) {
+  const [picked, setPicked] = useState<number | null>(null);
+  const scrollRef = useRef<HTMLDivElement>(null);
+
+  const today = parseISO(todayISO);
+  const start = parseISO((sub.startDate || sub.lastPaymentDate)!);
+  const end = sub.endDate ? parseISO(sub.endDate) : null;
+  const halted = !end && !isBilled(sub); // paused or cancelled, no end date
+  let stop = end ?? (halted ? parseISO(sub.lastPaymentDate ?? sub.startDate!) : null);
+  if (stop && stop < start) stop = start;
+
+  const ref = today < start ? start : stop && today > stop ? stop : today;
+  const current = yearIndex(start, ref);
+  const lastPage = stop ? yearIndex(start, stop) : current + 1;
+  const page = Math.min(picked ?? current, lastPage);
+
+  const from = addMonths(start, 12 * page);
+  const nextYear = addMonths(start, 12 * (page + 1));
+  let to = new Date(nextYear.getFullYear(), nextYear.getMonth(), nextYear.getDate() - 1);
+  if (stop && stop < to) to = stop;
+
+  const offset = (from.getDay() + 6) % 7;
+  const days = Array.from({ length: daysBetween(from, to) + 1 }, (_, i) =>
+    new Date(from.getFullYear(), from.getMonth(), from.getDate() + i));
+  const columns = Math.ceil((offset + days.length) / 7);
+
+  const labels: { col: number; text: string }[] = [];
+  days.forEach((d, i) => {
+    if (i > 0 && d.getDate() !== 1) return;
+    const col = Math.floor((offset + i) / 7);
+    const previous = labels[labels.length - 1];
+    if (previous && col - previous.col < 3) labels.pop();
+    labels.push({ col, text: d.toLocaleDateString("en-GB", { month: "short" }) });
+  });
+
+  const charges = new Set(chargesBetween(sub, from, to).map(iso).filter((d) => isBilled(sub) || isPaid(sub, d)));
+  const color = subscriptionColor(sub);
+  const todayCol = Math.floor((offset + Math.max(0, daysBetween(from, today))) / 7);
+
+  // On a narrow screen, open the grid around today.
+  useEffect(() => {
+    const el = scrollRef.current;
+    if (el) el.scrollLeft = todayCol * STEP - el.clientWidth / 2;
+  }, [page, todayCol]);
+
+  let headline = duration(start, today);
+  let caption = sub.startDate ? "so far" : "at least";
+  if (start > today) {
+    headline = `In ${daysBetween(today, start)} d`;
+    caption = "not started";
+  } else if (halted) {
+    headline = stop! > start ? duration(start, stop!) : "Unknown";
+    caption = sub.status;
+  } else if (end) {
+    headline = duration(start, end);
+    const left = daysBetween(today, end) + 1;
+    caption = left > 0 ? `${left} ${left === 1 ? "day" : "days"} left` : "ended";
   }
-  return addMonths(lastPayment, STEP_MONTHS[sub.frequency]);
+
+  const arrow = "subscription-well grid size-7 place-items-center rounded-full disabled:opacity-30";
+
+  return (
+    <article className="subscription-pane min-w-0 p-4 sm:p-5">
+      <header className="flex items-center gap-3">
+        <SubscriptionLogo name={sub.name} className="!size-10 shrink-0 !rounded-[11px]" />
+        <div className="min-w-0 flex-1">
+          <h2 className="truncate text-[15px] font-semibold">{sub.name}</h2>
+          <p className="subscription-faint text-[12px]">{money(sub.amount, sub.currency)}, {CYCLE_LABEL[sub.frequency].toLowerCase()}</p>
+        </div>
+        <div className="text-right">
+          <p className="text-[18px] font-semibold tracking-[-0.02em]">{headline}</p>
+          <p className="subscription-faint text-[12px]">{caption}</p>
+        </div>
+        <button type="button" onClick={() => onEdit(sub)} aria-label={`Edit ${sub.name}`} className={arrow}>
+          <Pencil size={13} aria-hidden="true" />
+        </button>
+      </header>
+
+      <div className="subscription-muted mt-3 flex flex-wrap justify-between gap-2 text-[12.5px]">
+        <span>{sub.startDate ? "Start" : "First known payment"}: <b>{shortDate(start)}</b></span>
+        <span>End: <b>{end ? shortDate(end) : "not set"}</b></span>
+      </div>
+
+      <div className="mt-3 flex gap-2">
+        <div className="subscription-faint grid shrink-0 pt-5 text-[10px]" style={{ gridTemplateRows: `repeat(7, ${CELL}px)`, rowGap: STEP - CELL }} aria-hidden="true">
+          {["Mon", "", "Wed", "", "Fri", "", ""].map((d, i) => <span key={i} className="leading-[12px]">{d}</span>)}
+        </div>
+        <div ref={scrollRef} className="min-w-0 flex-1 overflow-x-auto p-0.5">
+          <div style={{ width: columns * STEP }}>
+            <div className="subscription-faint relative h-[18px] text-[11px]" aria-hidden="true">
+              {labels.map((l) => <span key={l.col} className="absolute" style={{ left: l.col * STEP }}>{l.text}</span>)}
+            </div>
+            <div
+              role="img"
+              aria-label={`${sub.name}: ${days.filter((d) => !halted && d >= today).length} days remaining in this view`}
+              className="grid grid-flow-col"
+              style={{ gridTemplateRows: `repeat(7, ${CELL}px)`, gridAutoColumns: CELL, gap: STEP - CELL }}
+            >
+              {Array.from({ length: offset }, (_, i) => <span key={`pad-${i}`} />)}
+              {days.map((d) => {
+                const key = iso(d);
+                const passed = halted || d < today;
+                const charge = charges.has(key);
+                return (
+                  <span
+                    key={key}
+                    title={`${shortDate(d)}${charge ? `, charge ${money(sub.amount, sub.currency)}` : ""}`}
+                    className="grid place-items-center rounded-[3px]"
+                    style={{ background: passed ? PAST : color, boxShadow: key === todayISO ? "0 0 0 2px currentColor" : undefined }}
+                  >
+                    {charge && <i className="size-1 rounded-full" style={{ background: passed ? color : "#fff" }} />}
+                  </span>
+                );
+              })}
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <footer className="subscription-faint mt-3 flex flex-wrap items-center justify-between gap-2 text-[11.5px]">
+        <span className="flex items-center gap-3">
+          <span className="flex items-center gap-1.5"><i className="size-2.5 rounded-[3px]" style={{ background: PAST }} />Passed</span>
+          <span className="flex items-center gap-1.5"><i className="size-2.5 rounded-[3px]" style={{ background: color }} />Remaining</span>
+          <span className="flex items-center gap-1.5"><i className="size-1.5 rounded-full bg-current" />Charge day</span>
+        </span>
+        {lastPage > 0 && (
+          <span className="flex items-center gap-2">
+            <button type="button" className={arrow} disabled={page === 0} aria-label="Previous year" onClick={() => setPicked(page - 1)}><ChevronLeft size={13} /></button>
+            {shortDate(from)} to {shortDate(to)}
+            <button type="button" className={arrow} disabled={page === lastPage} aria-label="Next year" onClick={() => setPicked(page + 1)}><ChevronRight size={13} /></button>
+          </span>
+        )}
+      </footer>
+    </article>
+  );
 }
-
-function lifecycle(sub: TrackedSubscription, today: Date) {
-  const first = sub.startDate || sub.lastPaymentDate;
-  if (!first) return null;
-
-  const start = parseISO(first);
-  // An explicitly entered end date always wins. Otherwise, show the end of the
-  // period that was actually paid for, calculated from the most recent payment.
-  const explicitEnd = sub.endDate ? parseISO(sub.endDate) : null;
-  const calculatedEnd = explicitEnd ? null : nextBillingDate(sub);
-  const end = explicitEnd ?? calculatedEnd;
-  const halted = !isBilled(sub);
-  const group: Group = end
-    ? end < today ? "stopped" : (explicitEnd || halted) ? "ending" : "running"
-    : halted ? "stopped" : "running";
-  const known = !end && halted ? parseISO(sub.lastPaymentDate ?? first) : null;
-  const until = known ?? (halted || explicitEnd ? end : today) ?? today;
-  const length = start > today ? "Not started" : until > start ? duration(start, until) : "Unknown";
-  const qualifier = halted || explicitEnd || (!sub.startDate && !end) ? "at least" : end ? "paid period" : "so far";
-
-  return {
-    sub,
-    start,
-    end,
-    known,
-    group,
-    length,
-    qualifier,
-    exactStart: Boolean(sub.startDate),
-    explicitEnd: Boolean(explicitEnd),
-    calculatedEnd: Boolean(calculatedEnd),
-  };
-}
-type Item = NonNullable<ReturnType<typeof lifecycle>>;
-
-type Zoom = "6m" | "1y" | "all";
-const ZOOMS: { id: Zoom; label: string }[] = [
-  { id: "6m", label: "6 months" }, { id: "1y", label: "1 year" }, { id: "all", label: "All time" },
-];
-const COLS = "grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-2 sm:grid-cols-[180px_minmax(0,1fr)_104px]";
-const HAIR = "border-[var(--subscription-line,var(--cb-line,rgba(0,0,0,.1)))]";
-const INK = "var(--subscription-text,var(--cb-text,#171717))";
 
 export function CalendarView({ subscriptions, loading, onAdd, onEdit }: ViewProps & {
   onEdit: (sub: TrackedSubscription) => void;
 }) {
-  const today = startOfToday();
-  const todayISO = iso(today);
-  const [zoom, setZoom] = useState<Zoom>("1y");
-  const [page, setPage] = useState(0);
-  const [openId, setOpenId] = useState<string | null>(null);
-
-  const items = useMemo(
-    () => subscriptions.flatMap((s) => lifecycle(s, startOfToday()) ?? []),
-    [subscriptions, todayISO],
-  );
+  const todayISO = useTodayISO();
+  const rank = (s: TrackedSubscription) =>
+    (s.endDate && s.endDate < todayISO) || !isBilled(s) ? 2 : s.endDate ? 0 : 1;
+  const dated = subscriptions
+    .filter((s) => s.startDate || s.lastPaymentDate)
+    .sort((a, b) => rank(a) - rank(b) || a.name.localeCompare(b.name));
   const undated = subscriptions.filter((s) => !s.startDate && !s.lastPaymentDate);
-  const ending = items.filter((i) => i.group === "ending").sort((a, b) => a.end!.getTime() - b.end!.getTime());
-  const running = items.filter((i) => i.group === "running").length;
-
-  /* Visible time window */
-  const size = zoom === "6m" ? 6 : 12;
-  let from = new Date(today.getFullYear(), today.getMonth() - size / 3 + (page * size) / 2, 1);
-  let to = addMonths(from, size);
-  if (zoom === "all") {
-    const min = new Date(Math.min(today.getTime(), ...items.map((i) => i.start.getTime())));
-    const max = new Date(Math.max(addMonths(today, 3).getTime(), ...items.map((i) => (i.end ?? today).getTime())));
-    from = new Date(min.getFullYear(), min.getMonth(), 1);
-    to = new Date(max.getFullYear(), max.getMonth() + 1, 1);
-  }
-  const x = (d: Date) => Math.min(100, Math.max(0, ((d.getTime() - from.getTime()) / (to.getTime() - from.getTime())) * 100));
-  const count = monthsApart(from, to);
-  const step = Math.ceil(count / 6);
-  const ticks = Array.from({ length: Math.ceil(count / step) }, (_, i) => addMonths(from, i * step));
-
-  const todayLine = today >= from && today < to && (
-    <span className="absolute inset-y-0 w-px" style={{ left: String(x(today)) + "%", background: INK }} />
-  );
-
-  const renderTrack = (item: Item) => {
-    const { sub, start, end, known } = item;
-    const stop = end ?? known ?? to;
-    const color = subscriptionColor(sub);
-    const visible = start < to && stop >= from;
-    const charges = chargesBetween(sub, from, to).filter((d) =>
-      d >= start && d <= stop && (isBilled(sub) || isPaid(sub, iso(d))));
-    const pastEnd = stop < today ? stop : today;
-    const futureStart = start > today ? start : today;
-    return (
-      <span className="relative block h-7">
-        {ticks.map((t) => <span key={iso(t)} className={"absolute inset-y-0 border-l " + HAIR} style={{ left: String(x(t)) + "%" }} />)}
-        {visible && start < pastEnd && (
-          <motion.span
-            className="absolute top-2 h-3 origin-left"
-            initial={{ scaleX: 0 }} animate={{ scaleX: 1 }} transition={{ duration: 0.5 }}
-            style={{
-              left: String(x(start)) + "%", width: String(x(pastEnd) - x(start)) + "%", background: color,
-              borderRadius: start >= from ? "99px 0 0 99px" : 0,
-            }}
-          />
-        )}
-        {visible && stop > futureStart && (
-          <span
-            className="absolute top-2 h-3"
-            style={{
-              left: String(x(futureStart)) + "%", width: String(x(stop) - x(futureStart)) + "%",
-              background: end ? color + "40" : "linear-gradient(90deg, " + color + "55, " + color + "00)",
-              borderRadius: end && end < to ? "0 99px 99px 0" : 0,
-            }}
-          />
-        )}
-        {charges.length <= 30 && charges.map((d) => (
-          <span key={iso(d)} title={shortDate(d) + ": " + money(sub.amount, sub.currency)}
-            className="absolute top-[11px] size-1.5 -translate-x-1/2 rounded-full border"
-            style={{ left: String(x(d)) + "%", borderColor: isPaid(sub, iso(d)) ? "#fff" : color, background: isPaid(sub, iso(d)) ? "#fff" : "transparent" }} />
-        ))}
-        {end && end >= from && end < to && (
-          <span className="absolute top-1 h-5 w-[3px] -translate-x-1/2 rounded-full" style={{ left: String(x(end)) + "%", background: color }} />
-        )}
-        {todayLine}
-        {!visible && <span className="subscription-faint absolute inset-0 grid place-items-center text-[11px]">Outside this period</span>}
-      </span>
-    );
-  };
-
-  const renderRow = (item: Item) => {
-    const { sub, start, end, group, length, qualifier, exactStart } = item;
-    const open = openId === sub.id;
-    const upcomingCharge = isBilled(sub) && group !== "stopped" ? nextCharge(sub) : null;
-    const next = upcomingCharge && (!end || upcomingCharge <= end) ? upcomingCharge : null;
-    const left = end && end >= today ? daysBetween(today, end) : null;
-    const endText = end
-      ? item.explicitEnd
-        ? (end < today ? "Ended " : "Ends ") + shortDate(end)
-        : !isBilled(sub)
-          ? (end < today ? "Access ended " : "Access until ") + shortDate(end)
-          : (end < today ? "Paid through " : "Renews on ") + shortDate(end)
-      : group === "stopped" ? sub.status[0]!.toUpperCase() + sub.status.slice(1) + ", no end date" : "No end date";
-    return (
-      <li key={sub.id} className={"border-t " + HAIR}>
-        <button type="button" aria-expanded={open} onClick={() => setOpenId(open ? null : sub.id)}
-          className={COLS + " w-full py-3.5 text-left " + (group === "stopped" ? "opacity-70" : "")}>
-          <span className="flex min-w-0 items-center gap-2.5">
-            <SubscriptionLogo name={sub.name} className="!size-9 shrink-0 !rounded-[10px]" />
-            <span className="min-w-0">
-              <span className="block truncate text-[14px] font-semibold">{sub.name}</span>
-              <span className="subscription-faint block truncate text-[12px]">{money(sub.amount, sub.currency)}, {CYCLE_LABEL[sub.frequency].toLowerCase()}</span>
-            </span>
-          </span>
-
-          <span className="order-3 col-span-2 block min-w-0 sm:order-none sm:col-span-1">
-            {renderTrack(item)}
-            <span className="flex justify-between gap-3 text-[11.5px]">
-              <span className="subscription-muted">{exactStart ? "Started" : "First known payment"} {shortDate(start)}</span>
-              <span className={left !== null && left <= 30 ? "font-semibold text-red-600" : "subscription-muted"}>{endText}</span>
-            </span>
-          </span>
-
-          <span className="block text-right">
-            <span className="block text-[15px] font-semibold tracking-[-0.02em]">{length}</span>
-            <span className="subscription-faint block text-[11.5px]">
-              {left !== null ? (left === 0 ? "ends today" : left + " " + (left === 1 ? "day" : "days") + " left") : qualifier}
-            </span>
-          </span>
-        </button>
-
-        <AnimatePresence initial={false}>
-          {open && (
-            <motion.div className="overflow-hidden" initial={{ height: 0 }} animate={{ height: "auto" }} exit={{ height: 0 }}>
-              <div className="flex flex-wrap items-center justify-between gap-3 pb-4 text-[12.5px]">
-                <p className="subscription-muted">
-                  {next ? "Next charge on " + shortDate(next) + ". " : "No upcoming charge. "}
-                  {sub.frequency !== "one_time" && money(sub.amount * PER_MONTH[sub.frequency] * 12, sub.currency) + " per year. "}
-                  {sub.note}
-                </p>
-                <button type="button" className="subscription-btn subscription-btn-ink" onClick={() => onEdit(sub)}>
-                  <Pencil size={13} aria-hidden="true" /> Edit dates
-                </button>
-              </div>
-            </motion.div>
-          )}
-        </AnimatePresence>
-      </li>
-    );
-  };
-
-  const nextEnd = ending[0];
-  const arrow = "subscription-well grid size-8 place-items-center rounded-full disabled:opacity-30";
 
   return (
-    <div className="mx-auto flex w-full max-w-[1080px] min-w-0 flex-col gap-4">
+    <div className="mx-auto flex w-full max-w-[900px] min-w-0 flex-col gap-4">
       <Heading title="Calendar" onAdd={onAdd} />
-      <p className="subscription-muted text-[13.5px]">
-        {loading ? "Loading…" : running + " running, " + ending.length + " ending."}
-        {nextEnd && " " + nextEnd.sub.name + " ends first, on " + shortDate(nextEnd.end! ) + "."}
-      </p>
 
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="subscription-well inline-flex rounded-full p-[3px]" role="group" aria-label="Time range">
-          {ZOOMS.map((z) => (
-            <button key={z.id} type="button" aria-pressed={zoom === z.id} onClick={() => { setZoom(z.id); setPage(0); }}
-              className={"h-8 rounded-full px-3.5 text-[12.5px] font-semibold " + (zoom === z.id ? "bg-[var(--subscription-glass-3)] shadow-sm" : "subscription-muted")}>
-              {z.label}
-            </button>
-          ))}
-        </div>
-        <div className="flex gap-1.5">
-          <button type="button" className={arrow} disabled={zoom === "all"} aria-label="Earlier" onClick={() => setPage(page - 1)}><ChevronLeft size={15} /></button>
-          <button type="button" className="subscription-well h-8 rounded-full px-3 text-[12px] font-semibold" onClick={() => setPage(0)}>Today</button>
-          <button type="button" className={arrow} disabled={zoom === "all"} aria-label="Later" onClick={() => setPage(page + 1)}><ChevronRight size={15} /></button>
-        </div>
-      </div>
+      {subscriptions.length === 0 && (
+        <p className="subscription-muted py-12 text-center text-[13px]">
+          {loading ? "Loading…" : "No subscriptions yet. Add one to see its days."}
+        </p>
+      )}
 
-      <div className="subscription-pane px-4 py-3 sm:px-5">
-        <div className={COLS} aria-hidden="true">
-          <span className="hidden sm:block" />
-          <span className="subscription-faint relative col-span-2 block h-6 overflow-hidden text-[11px] sm:col-span-1">
-            {ticks.map((t, i) => (
-              <span key={iso(t)} className="absolute whitespace-nowrap pl-1" style={{ left: String(x(t)) + "%" }}>
-                {t.toLocaleDateString("en-GB", { month: "short" })}{(i === 0 || t.getMonth() < step) && " " + t.getFullYear()}
-              </span>
-            ))}
-          </span>
-          <span className="subscription-faint hidden text-right text-[11px] sm:block">Duration</span>
-        </div>
-
-        {GROUPS.map((g) => {
-          const rows = g.id === "ending" ? ending : items.filter((i) => i.group === g.id).sort((a, b) => a.start.getTime() - b.start.getTime());
-          if (!rows.length) return null;
-          return (
-            <section key={g.id}>
-              <h2 className="pb-1.5 pt-4 text-[13px] font-semibold">{g.title}</h2>
-              <ul className="m-0 list-none p-0">{rows.map(renderRow)}</ul>
-            </section>
-          );
-        })}
-
-        {!loading && subscriptions.length === 0 && (
-          <p className="subscription-muted py-12 text-center text-[13px]">No subscriptions yet. Add one to see its timeline.</p>
-        )}
-      </div>
+      {dated.map((sub) => <SubscriptionGrid key={sub.id} sub={sub} todayISO={todayISO} onEdit={onEdit} />)}
 
       {undated.length > 0 && (
         <div className="flex flex-wrap items-center gap-2">
