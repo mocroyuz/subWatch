@@ -3021,7 +3021,6 @@ export default function CorbelDashboard({
               </AnimatePresence>
             </motion.nav>
             </div>
-            </div>
           </div>
 
           {/* top bar */}
