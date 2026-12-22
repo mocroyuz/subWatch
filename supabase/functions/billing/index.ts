@@ -11,21 +11,21 @@ const SERVICE_ROLE_KEY =
       return "";
     }
   })();
-const STRIPE_SECRET_KEY = Deno.env.get("STRIPE_LIVE_SECRET_KEY") ?? "";
-const PORTAL_CONFIGURATION = "bpc_1Upbke2KEyk4abX8H44KfmYC";
+const STRIPE_TEST_SECRET_KEY = Deno.env.get("STRIPE_SECRET_KEY") ?? "";
+const PORTAL_CONFIGURATION = "bpc_1UpcQN2OkPSJs9Iw1hkIpYR3";
 
 const PLANS = {
   pro: {
-    priceId: "price_1Upbir2KEyk4abX8hBxiwGfm",
-    productId: "prod_VrKNWD7ytzdXeL",
+    priceId: "price_1UpcPk2OkPSJs9IwT5NhdYSg",
+    productId: "prod_VrL5W9NzNTk4x1",
   },
   premium: {
-    priceId: "price_1Upbit2KEyk4abX8bXnrJ9eY",
-    productId: "prod_VrKNmsknMZ49Sz",
+    priceId: "price_1UpcPn2OkPSJs9IwgnrKPjS9",
+    productId: "prod_VrL5Lpi36nqGrJ",
   },
   custom: {
-    priceId: "price_1Upbiu2KEyk4abX8Z9hZ434G",
-    productId: "prod_VrKNy8aYKNTOZQ",
+    priceId: "price_1UpcPo2OkPSJs9Iwd7SSGNFH",
+    productId: "prod_VrL5JVh0kW88tC",
   },
 } as const;
 
@@ -58,11 +58,11 @@ function getAppOrigin(req: Request) {
 }
 
 async function stripeRequest(path: string, method: "GET" | "POST", params?: URLSearchParams, idempotencyKey?: string) {
-  if (!STRIPE_SECRET_KEY) {
-    throw new Error("Stripe is not configured. Add the production LIVE key as STRIPE_LIVE_SECRET_KEY in Supabase Edge Function Secrets.");
+  if (!STRIPE_TEST_SECRET_KEY) {
+    throw new Error("Stripe is not configured. Add the Stripe TEST key as STRIPE_SECRET_KEY in Supabase Edge Function Secrets.");
   }
   const headers: Record<string, string> = {
-    Authorization: "Bearer " + STRIPE_SECRET_KEY,
+    Authorization: "Bearer " + STRIPE_TEST_SECRET_KEY,
   };
   if (params) headers["Content-Type"] = "application/x-www-form-urlencoded";
   if (idempotencyKey) headers["Idempotency-Key"] = idempotencyKey;
@@ -114,7 +114,7 @@ Deno.serve(async (req: Request) => {
       }
 
       const { data: activeSubscription, error: activeError } = await admin
-        .from("billing_subscriptions")
+        .from("billing_test_subscriptions")
         .select("stripe_customer_id,status")
         .eq("user_id", user.id)
         .in("status", ["active", "trialing", "past_due", "unpaid", "paused"])
@@ -130,7 +130,7 @@ Deno.serve(async (req: Request) => {
       }
 
       let { data: operation, error: operationError } = await admin
-        .from("billing_checkout_operations")
+        .from("billing_test_checkout_operations")
         .select("*")
         .eq("user_id", user.id)
         .eq("request_id", requestId)
@@ -151,7 +151,7 @@ Deno.serve(async (req: Request) => {
 
       if (!operation) {
         const { data: inserted, error: insertError } = await admin
-          .from("billing_checkout_operations")
+          .from("billing_test_checkout_operations")
           .insert({ user_id: user.id, request_id: requestId, plan_key: planKey, status: "creating" })
           .select("*")
           .single();
@@ -169,8 +169,8 @@ Deno.serve(async (req: Request) => {
       if (user.email) params.set("customer_email", user.email);
       params.set("allow_promotion_codes", "true");
       params.set("managed_payments[enabled]", "false");
-      params.set("success_url", appOrigin + "/pricing?billing=success&session_id={CHECKOUT_SESSION_ID}");
-      params.set("cancel_url", appOrigin + "/pricing?billing=cancelled");
+      params.set("success_url", appOrigin + "/pricing?mode=test&billing=success&session_id={CHECKOUT_SESSION_ID}");
+      params.set("cancel_url", appOrigin + "/pricing?mode=test&billing=cancelled");
       params.set("metadata[subwatch_user_id]", user.id);
       params.set("metadata[plan_key]", planKey);
       params.set("subscription_data[metadata][subwatch_user_id]", user.id);
@@ -180,7 +180,7 @@ Deno.serve(async (req: Request) => {
       if (!session?.url || !session?.id) throw new Error("Stripe did not return a valid Checkout URL.");
 
       const { error: saveError } = await admin
-        .from("billing_checkout_operations")
+        .from("billing_test_checkout_operations")
         .update({
           stripe_checkout_session_id: session.id,
           status: "created",
@@ -195,7 +195,7 @@ Deno.serve(async (req: Request) => {
 
     if (action === "portal") {
       const { data: subscription, error: subscriptionError } = await admin
-        .from("billing_subscriptions")
+        .from("billing_test_subscriptions")
         .select("stripe_customer_id")
         .eq("user_id", user.id)
         .in("status", ["active", "trialing", "past_due", "unpaid", "paused"])
@@ -210,7 +210,7 @@ Deno.serve(async (req: Request) => {
       const params = new URLSearchParams();
       params.set("customer", subscription.stripe_customer_id);
       params.set("configuration", PORTAL_CONFIGURATION);
-      params.set("return_url", appOrigin + "/pricing");
+      params.set("return_url", appOrigin + "/pricing?mode=test");
       params.set("locale", "auto");
       const session = await stripeRequest("billing_portal/sessions", "POST", params);
       if (!session?.url) throw new Error("Stripe did not return a billing portal URL.");
@@ -219,7 +219,7 @@ Deno.serve(async (req: Request) => {
 
     return response({ error: "Unknown billing action." }, 400);
   } catch (error) {
-    console.error("SubWatch billing error:", error instanceof Error ? error.message : "unknown");
+    console.error("SubWatch test billing error:", error instanceof Error ? error.message : "unknown");
     return response({ error: error instanceof Error ? error.message : "Billing request failed." }, 500);
   }
 });
