@@ -518,7 +518,6 @@ export function SubscriptionsView({ subscriptions, loading, onAdd, onSetRenewal,
         ) : (
           <ul className="m-0 list-none divide-y divide-[var(--cb-line)] p-0">
             {shown.map((sub) => {
-              const next = isBilled(sub) ? nextCharge(sub) : null;
               const monthly = sub.frequency === "one_time" ? null : sub.amount * PER_MONTH[sub.frequency];
               const statusLabel = sub.status === "trial" ? "Trial" : sub.status.charAt(0).toUpperCase() + sub.status.slice(1);
               return (
