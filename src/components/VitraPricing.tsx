@@ -37,7 +37,7 @@ function Odometer({ value, live, currency }: { value: number; live: boolean; cur
           <span key={i}>.</span>
         ) : (
           <span key={i} className="vt-odo">
-            <span className="vt-odo-col" style={{ transform: `translateY(`${live ? -Number(char) * 10 : 0}%)`, transitionDelay: `${i * 0.06}s` }}>
+            <span className="vt-odo-col" style={{ transform: `translateY(${live ? -Number(char) * 10 : 0}%)`, transitionDelay: `${i * 0.06}s` }}>
               {digits.map((d) => <span key={d}>{d}</span>)}
             </span>
           </span>
