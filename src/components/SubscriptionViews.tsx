@@ -874,7 +874,7 @@ export function CalendarView({ subscriptions, loading, onEdit }: ViewProps & {
               onboardingTarget={index === 0 ? "calendar-content" : undefined}
             />
           ))}
-          {shown.length === 0 && <p className="subscription-muted py-8 text-center text-[13px]">Nothing to show here.</p>}
+          {shown.length === 0 && <p data-onboarding-target="calendar-content" className="subscription-muted py-8 text-center text-[13px]">Nothing to show here.</p>}
         </>
       )}
 
