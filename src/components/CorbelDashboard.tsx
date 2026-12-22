@@ -2838,7 +2838,7 @@ export default function CorbelDashboard({
         <div className="relative mx-auto flex w-full max-w-[100rem] flex-col lg:h-full">
           {/* the dock: a dark pill at the left edge (lg+), a bar at the bottom below */}
           <div className="cb-sidebar fixed inset-x-0 bottom-[max(12px,env(safe-area-inset-bottom))] z-40 flex justify-center px-3 lg:absolute lg:inset-x-auto lg:bottom-0 lg:left-5 lg:top-0 lg:items-center lg:px-0">
-            <div className="relative flex max-w-full items-center gap-2 overflow-x-auto cb-noscroll lg:flex-col lg:overflow-visible lg:gap-2.5">
+            <div className="relative">
             {/* add a subscription: a button as wide as the dock, right above it (lg+), black in light theme, white in dark */}
             <motion.button
               ref={addBtnRef}
@@ -2893,7 +2893,79 @@ export default function CorbelDashboard({
                 </div>
               ))}
 
-              {/* notifications */}
+              <span className="mx-1 my-2.5 w-px bg-white/15 lg:mx-2.5 lg:my-1 lg:h-px lg:w-auto" aria-hidden="true" />
+{subscriptions.length > 0 && (
+                <div
+                  role="list"
+                  aria-label="Your subscriptions"
+                  className="flex max-h-[min(34dvh,280px)] flex-col items-center gap-1 overflow-y-auto overscroll-contain py-1 max-lg:max-h-none max-lg:flex-row max-lg:overflow-visible lg:flex"
+                  onScroll={() => setHoverSub(null)}
+                >
+                  {subscriptions.map((subscription) => (
+                    <div key={subscription.id} role="listitem" className="group relative h-9 w-9 flex-none rounded-xl" title={subscription.name}>
+                      <span className="grid h-full w-full place-items-center rounded-xl">
+                        <SubscriptionLogo name={subscription.name} className="!h-8 !w-8 !rounded-[10px]" />
+                      </span>
+                      <button
+                        type="button"
+                        aria-label={`${subscription.name}: more actions`}
+                        aria-haspopup="menu"
+                        aria-expanded={hoverSub?.sub.id === subscription.id}
+                        onClick={(e) => openSubMenu(subscription, e.currentTarget.parentElement ?? e.currentTarget)}
+                        className="absolute -right-0.5 -top-0.5 z-10 grid size-[19px] place-items-center rounded-full border border-white/70 bg-[#D1D5DB] text-[#171717] opacity-0 shadow-sm transition-opacity duration-300 ease-out group-hover:opacity-100 focus-visible:opacity-100 aria-expanded:opacity-100 max-lg:opacity-100"
+                      >
+                        <MoreHorizontal size={12} strokeWidth={2.8} aria-hidden="true" />
+                      </button>
+                    </div>
+                  ))}
+                </div>
+              )}
+              <span className="mx-1 my-2.5 w-px bg-white/15 lg:mx-2.5 lg:my-1 lg:h-px lg:w-auto" aria-hidden="true" />
+              <div className="relative" data-cb-profile="">
+                <button
+                  type="button"
+                  onClick={() => { setBell(false); setProfileMenu((open) => !open); }}
+                  aria-label="Open account menu"
+                  aria-expanded={profileMenu}
+                  aria-haspopup="menu"
+                  className="cb-dock-btn"
+                >
+                  <span className="grid h-7 w-7 place-items-center overflow-hidden rounded-full bg-white/15 text-[10px] font-bold text-white ring-1 ring-white/25">
+                    {user?.avatarUrl ? <img src={user.avatarUrl} alt="" referrerPolicy="no-referrer" className="h-full w-full object-cover" /> : initialsOf(user?.name || ownerName) || <UserRound size={15} />}
+                  </span>
+                  <span className="cb-tipr">Account</span>
+                </button>
+                <AnimatePresence>
+                  {profileMenu && (
+                    <motion.div
+                      role="menu"
+                      aria-label="Account"
+                      className="cb-float absolute bottom-[calc(100%+10px)] left-1/2 z-50 min-w-[210px] -translate-x-1/2 overflow-hidden rounded-[16px] p-1.5 text-[var(--cb-text)] lg:bottom-0 lg:left-[calc(100%+12px)] lg:translate-x-0"
+                      initial={{ opacity: 0, y: 6, scale: 0.97 }}
+                      animate={{ opacity: 1, y: 0, scale: 1 }}
+                      exit={{ opacity: 0, y: 4, scale: 0.98 }}
+                      transition={{ duration: 0.18 }}
+                    >
+                      <div className="border-b border-[var(--cb-line)] px-3 py-2.5">
+                        <b className="block truncate text-[13px]">{user?.name || ownerName}</b>
+                        <span className="cb-faint block truncate text-[11px]">{user?.email || ""}</span>
+                      </div>
+                      <button
+                        type="button"
+                        role="menuitem"
+                        onClick={handleLogout}
+                        disabled={isSigningOut}
+                        className="mt-1 flex w-full items-center gap-2.5 rounded-[10px] px-3 py-2.5 text-left text-[13px] font-semibold transition-colors hover:bg-[var(--cb-well)] disabled:cursor-wait disabled:opacity-60"
+                      >
+                        <LogOut size={15} aria-hidden="true" />
+                        {isSigningOut ? "Signing out…" : "Sign out"}
+                      </button>
+                    </motion.div>
+                  )}
+                </AnimatePresence>
+              </div>
+
+                            {/* notifications */}
               <AnimatePresence>
                 {bell && (
                   <div className="absolute bottom-[calc(100%+10px)] left-1/2 w-[min(360px,calc(100vw-24px))] -translate-x-1/2 lg:bottom-auto lg:left-[calc(100%+14px)] lg:top-1/2 lg:translate-x-0 lg:-translate-y-1/2">
@@ -2948,78 +3020,6 @@ export default function CorbelDashboard({
                 )}
               </AnimatePresence>
             </motion.nav>
-
-            {subscriptions.length > 0 && (
-              <div className="flex flex-none items-center rounded-full bg-[var(--cb-dock)] p-1.5 text-[var(--cb-on-dock)] shadow-[0_20px_40px_-18px_rgba(10,20,30,.5)] lg:flex-col lg:shadow-[0_20px_40px_-18px_rgba(10,20,30,.5)]">
-                <div
-                  role="list"
-                  aria-label="Your subscriptions"
-                  className="flex max-h-[min(34dvh,280px)] flex-row items-center gap-1 overflow-x-auto overscroll-contain py-0.5 max-lg:max-w-[42vw] lg:flex-col lg:overflow-y-auto lg:overflow-x-visible lg:max-w-none lg:gap-1 lg:py-1"
-                  onScroll={() => setHoverSub(null)}
-                >
-                  {subscriptions.map((subscription) => (
-                    <div key={subscription.id} role="listitem" className="group relative h-9 w-9 flex-none rounded-xl" title={subscription.name}>
-                      <span className="grid h-full w-full place-items-center rounded-xl">
-                        <SubscriptionLogo name={subscription.name} className="!h-8 !w-8 !rounded-[10px]" />
-                      </span>
-                      <button
-                        type="button"
-                        aria-label={`${subscription.name}: more actions`}
-                        aria-haspopup="menu"
-                        aria-expanded={hoverSub?.sub.id === subscription.id}
-                        onClick={(e) => openSubMenu(subscription, e.currentTarget.parentElement ?? e.currentTarget)}
-                        className="absolute -right-0.5 -top-0.5 z-10 grid size-[19px] place-items-center rounded-full border border-white/70 bg-[#D1D5DB] text-[#171717] opacity-0 shadow-sm transition-opacity duration-300 ease-out group-hover:opacity-100 focus-visible:opacity-100 aria-expanded:opacity-100 max-lg:opacity-100"
-                      >
-                        <MoreHorizontal size={12} strokeWidth={2.8} aria-hidden="true" />
-                      </button>
-                    </div>
-                  ))}
-                </div>
-              </div>
-            )}
-
-            <div className="relative flex-none rounded-full bg-[var(--cb-dock)] p-1.5 text-[var(--cb-on-dock)] shadow-[0_20px_40px_-18px_rgba(10,20,30,.5)]" data-cb-profile="">
-              <button
-                type="button"
-                onClick={() => { setBell(false); setProfileMenu((open) => !open); }}
-                aria-label="Open account menu"
-                aria-expanded={profileMenu}
-                aria-haspopup="menu"
-                className="cb-dock-btn"
-              >
-                <span className="grid h-7 w-7 place-items-center overflow-hidden rounded-full bg-white/15 text-[10px] font-bold text-white ring-1 ring-white/25">
-                  {user?.avatarUrl ? <img src={user.avatarUrl} alt="" referrerPolicy="no-referrer" className="h-full w-full object-cover" /> : initialsOf(user?.name || ownerName) || <UserRound size={15} />}
-                </span>
-                <span className="cb-tipr">Account</span>
-              </button>
-              <AnimatePresence>
-                {profileMenu && (
-                  <motion.div
-                    role="menu"
-                    aria-label="Account"
-                    className="cb-float absolute bottom-[calc(100%+10px)] left-1/2 z-50 min-w-[210px] -translate-x-1/2 overflow-hidden rounded-[16px] p-1.5 text-[var(--cb-text)] lg:bottom-0 lg:left-[calc(100%+12px)] lg:translate-x-0"
-                    initial={{ opacity: 0, y: 6, scale: 0.97 }}
-                    animate={{ opacity: 1, y: 0, scale: 1 }}
-                    exit={{ opacity: 0, y: 4, scale: 0.98 }}
-                    transition={{ duration: 0.18 }}
-                  >
-                    <div className="border-b border-[var(--cb-line)] px-3 py-2.5">
-                      <b className="block truncate text-[13px]">{user?.name || ownerName}</b>
-                      <span className="cb-faint block truncate text-[11px]">{user?.email || ""}</span>
-                    </div>
-                    <button
-                      type="button"
-                      role="menuitem"
-                      onClick={handleLogout}
-                      disabled={isSigningOut}
-                      className="mt-1 flex w-full items-center gap-2.5 rounded-[10px] px-3 py-2.5 text-left text-[13px] font-semibold transition-colors hover:bg-[var(--cb-well)] disabled:cursor-wait disabled:opacity-60"
-                    >
-                      <LogOut size={15} aria-hidden="true" />
-                      {isSigningOut ? "Signing out…" : "Sign out"}
-                    </button>
-                  </motion.div>
-                )}
-              </AnimatePresence>
             </div>
             </div>
           </div>
