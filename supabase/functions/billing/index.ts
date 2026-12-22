@@ -11,7 +11,7 @@ const SERVICE_ROLE_KEY =
       return "";
     }
   })();
-const STRIPE_TEST_SECRET_KEY = Deno.env.get("STRIPE_SECRET_KEY") ?? "";
+const STRIPE_SECRET_KEY = Deno.env.get("STRIPE_SECRET_KEY") ?? "";
 const PORTAL_CONFIGURATION = "bpc_1UpcQN2OkPSJs9Iw1hkIpYR3";
 
 const PLANS = {
@@ -58,11 +58,11 @@ function getAppOrigin(req: Request) {
 }
 
 async function stripeRequest(path: string, method: "GET" | "POST", params?: URLSearchParams, idempotencyKey?: string) {
-  if (!STRIPE_TEST_SECRET_KEY) {
+  if (!STRIPE_SECRET_KEY) {
     throw new Error("Stripe is not configured. Add the Stripe TEST key as STRIPE_SECRET_KEY in Supabase Edge Function Secrets.");
   }
   const headers: Record<string, string> = {
-    Authorization: "Bearer " + STRIPE_TEST_SECRET_KEY,
+    Authorization: "Bearer " + STRIPE_SECRET_KEY,
   };
   if (params) headers["Content-Type"] = "application/x-www-form-urlencoded";
   if (idempotencyKey) headers["Idempotency-Key"] = idempotencyKey;
