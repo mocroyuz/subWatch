@@ -10,8 +10,8 @@ const SERVICE_ROLE_KEY =
       return "";
     }
   })();
-const STRIPE_SECRET_KEY = Deno.env.get("STRIPE_SECRET_KEY") ?? "";
-const STRIPE_WEBHOOK_SECRET = Deno.env.get("STRIPE_WEBHOOK_SECRET") ?? "";
+const STRIPE_SECRET_KEY = Deno.env.get("STRIPE_LIVE_SECRET_KEY") ?? "";
+const STRIPE_WEBHOOK_SECRET = Deno.env.get("STRIPE_LIVE_WEBHOOK_SECRET") ?? "";
 
 const PRICE_TO_PLAN: Record<string, { planKey: "pro" | "premium" | "custom"; productId: string }> = {
   price_1Upbir2KEyk4abX8hBxiwGfm: { planKey: "pro", productId: "prod_VrKNWD7ytzdXeL" },
@@ -58,7 +58,7 @@ async function verifyStripeSignature(payload: string, signatureHeader: string) {
 }
 
 async function stripeGet(path: string) {
-  if (!STRIPE_SECRET_KEY) throw new Error("STRIPE_SECRET_KEY is not configured.");
+  if (!STRIPE_SECRET_KEY) throw new Error("STRIPE_LIVE_SECRET_KEY is not configured.");
   const result = await fetch("https://api.stripe.com/v1/" + path, {
     headers: { Authorization: "Bearer " + STRIPE_SECRET_KEY },
   });
@@ -80,7 +80,7 @@ function subscriptionIdFromInvoice(invoice: any): string | null {
 Deno.serve(async (req: Request) => {
   if (req.method !== "POST") return json({ error: "Method not allowed." }, 405);
   if (!SUPABASE_URL || !SERVICE_ROLE_KEY || !STRIPE_SECRET_KEY || !STRIPE_WEBHOOK_SECRET) {
-    return json({ error: "Stripe webhook secrets are not configured." }, 503);
+    return json({ error: "Production webhook secrets STRIPE_LIVE_SECRET_KEY / STRIPE_LIVE_WEBHOOK_SECRET are not configured." }, 503);
   }
 
   const rawBody = await req.text();
