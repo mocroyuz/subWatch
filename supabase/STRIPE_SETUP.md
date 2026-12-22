@@ -43,3 +43,23 @@ All prices are monthly and currently created in live mode:
 - Custom — 6.99 EUR / month (fixed starting price; custom quotes are not automated)
 
 Stripe Tax / automatic tax is not enabled. SubWatch reported that it does not currently collect VAT / sales tax; confirm tax obligations separately before accepting customer payments.
+
+## Separate Stripe Sandbox checkout
+
+The Sandbox uses isolated Stripe resources and isolated Supabase tables/functions. It does not write into the production billing tables.
+
+Sandbox products and recurring EUR monthly prices:
+- Pro: €4.99 — `prod_VrL5W9NzNTk4x1` / `price_1UpcPk2OkPSJs9IwT5NhdYSg`
+- Premium: €8.99 — `prod_VrL5Lpi36nqGrJ` / `price_1UpcPn2OkPSJs9IwgnrKPjS9`
+- Custom: €6.99 — `prod_VrL5JVh0kW88tC` / `price_1UpcPo2OkPSJs9Iwd7SSGNFH`
+
+Sandbox functions:
+- Checkout and customer portal: `billing-test`
+- Webhook receiver: `stripe-webhook-test`
+- Webhook URL: `https://szigqusfimcieovbgsaq.supabase.co/functions/v1/stripe-webhook-test`
+
+Add these values in Supabase **Project Settings → Edge Functions → Secrets**. Keep the values private and do not commit them:
+- `STRIPE_TEST_SECRET_KEY`: the secret API key created in the Stripe Sandbox.
+- `STRIPE_TEST_WEBHOOK_SECRET`: the signing secret beginning with `whsec_` for the Sandbox webhook endpoint.
+
+The normal `STRIPE_SECRET_KEY` and `STRIPE_WEBHOOK_SECRET` remain production-only. Test checkout is opened from the pricing page with `?mode=test`; the banner confirms Sandbox mode. The Sandbox portal returns to `/pricing?mode=test`.
