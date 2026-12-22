@@ -3084,7 +3084,7 @@ export default function CorbelDashboard({
                 {onPriceTrackerPath && <PriceTrackerView subscriptions={subscriptions} loading={loadingSubs} />}
                 {view === "dashboard" && activeTab === "overview" && <DashboardView onAddSubscription={() => setAddOpen(true)} subscriptions={subscriptions} />}
                 {view === "dashboard" && onSubscriptionsPath && <SubscriptionsView subscriptions={subscriptions} loading={loadingSubs} onAdd={() => setAddOpen(true)} onSetRenewal={handleSetRenewal} onEdit={setEditTarget} onDelete={(sub) => { setConfirmText(""); setDeleteTarget(sub); }} />}
-                {view === "dashboard" && onCalendarPath && <CalendarView subscriptions={subscriptions} loading={loadingSubs} onAdd={() => setAddOpen(true)} onSetRenewal={handleSetRenewal} />}
+                {view === "dashboard" && onCalendarPath && <CalendarView subscriptions={subscriptions} loading={loadingSubs} onAdd={() => setAddOpen(true)} onSetRenewal={handleSetRenewal} onEdit={setEditTarget} />}
                 {view === "orders" && <OrdersView orders={orders} onOpen={setOpenOrder} />}
                 {view === "settings" && (
                   <SettingsView
