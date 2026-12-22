@@ -178,16 +178,16 @@ function normalizePriceRecord(record: RawRecord): InternationalPrice | null {
     "currency", "currency_code", "currencyCode", "local_currency", "price_currency",
   ])).toUpperCase();
   const usdAmount = parseAmount(firstValue(record, [
-    "usd_value", "price_usd", "usd_price", "amount_usd", "usdAmount", "value_usd",
+    "usd_value", "price_usd", "usd_price", "amount_usd", "usdAmount", "value_usd", "usd",
   ]));
   const period = normalizePeriod(firstValue(record, [
     "period", "billing_period", "billingPeriod", "frequency", "interval",
   ]));
   const plan = textValue(firstValue(record, [
-    "plan", "plan_name", "planName", "tier", "offer", "offer_name", "subscription_plan",
+    "plan", "plan_name", "planName", "plan_label", "tier", "tier_name", "offer", "offer_name", "subscription_plan",
   ]));
   const platformValue = textValue(firstValue(record, [
-    "platform", "store", "storefront_name", "purchase_platform", "source_name",
+    "platform", "platform_name", "store", "store_name", "storefront_name", "purchase_platform", "source_name",
   ]));
   const sourceType = textValue(firstValue(record, ["source"])).toLowerCase();
   const platform = platformValue || (
@@ -196,7 +196,7 @@ function normalizePriceRecord(record: RawRecord): InternationalPrice | null {
     sourceType.includes("vendor") ? "Site officiel" : sourceType
   );
   const sourceUrl = textValue(firstValue(record, [
-    "source_url", "sourceUrl", "page_url", "source_link", "url",
+    "source_url", "sourceUrl", "official_source_url", "page_url", "source_page", "source_link", "url",
   ]));
   const checkedAt = textValue(firstValue(record, [
     "last_verified", "lastVerified", "verified_at", "verifiedAt", "checked_at", "checkedAt", "last_checked",
@@ -454,7 +454,7 @@ export function InternationalPriceComparison({ subscriptions }: { subscriptions:
 
     Promise.all([
       loadProductPrices(selectedSubscription.name, controller.signal),
-      loadEuroRates(controller.signal),
+      loadEuroRates(controller.signal).catch(() => null),
     ]).then(([nextPrices, nextRates]) => {
       if (controller.signal.aborted) return;
       setPrices(nextPrices);
@@ -548,7 +548,7 @@ export function InternationalPriceComparison({ subscriptions }: { subscriptions:
       });
   }, [exactOnly, exactPrices, periodPrices, countryQuery, rates, selectedPlan, selectedPlatform]);
 
-  const priceLink = "https://www.subpriced.com/fr/service/" + serviceSlug(selectedSubscription?.name ?? "");
+  const priceLink = SUBPRICED_PRODUCT + "/" + serviceSlug(selectedSubscription?.name ?? "");
   const periodLabel = period === "month" ? "mois" : "an";
 
   return (
@@ -671,7 +671,7 @@ export function InternationalPriceComparison({ subscriptions }: { subscriptions:
           </div>
         ) : (
           <>
-            <div className="grid gap-2 sm:grid-cols-4">
+            <div className="grid gap-2 sm:grid-cols-2 xl:grid-cols-5">
               <div className="rounded-[12px] bg-[#f3f3f3] p-3">
                 <p className="text-[9px] font-semibold uppercase tracking-wide text-ink-3">Moins cher</p>
                 <p className="mt-1 truncate text-[13px] font-semibold text-ink">{cheapest ? cheapest.price.flag + " " + cheapest.price.countryName : "—"}</p>
@@ -694,6 +694,11 @@ export function InternationalPriceComparison({ subscriptions }: { subscriptions:
                   {savingsPercent !== null ? savingsPercent.toFixed(1) + "% moins cher" : "Référence française indisponible"}
                 </p>
               </div>
+              <div className="rounded-[12px] bg-[#f3f3f3] p-3">
+                <p className="text-[9px] font-semibold uppercase tracking-wide text-ink-3">Pays vérifiés</p>
+                <p className="mt-1 text-[13px] font-semibold text-ink">{exactPrices.length}</p>
+                <p className="mt-0.5 text-[10px] text-ink-2">Avec source et date</p>
+              </div>
             </div>
 
             {france && franceEUR !== null && cheapest && savingsPercent !== null && savingsPercent > 0 && (
@@ -706,7 +711,7 @@ export function InternationalPriceComparison({ subscriptions }: { subscriptions:
               <div>
                 <p className="text-[12px] font-semibold text-ink">Classement des pays</p>
                 <p className="mt-0.5 text-[10px] text-ink-3">
-                  {rankedPrices.length} pays avec un taux EUR disponible · prix {period === "month" ? "mensuels" : "annuels"}
+                  {exactPrices.length} pays avec un tarif vérifié · prix {period === "month" ? "mensuels" : "annuels"}
                 </p>
               </div>
               <label className="relative block w-full sm:w-[210px]">
@@ -752,13 +757,13 @@ export function InternationalPriceComparison({ subscriptions }: { subscriptions:
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-[#171717]/[.07]">
-                    {visibleRows.map(({ price, eur, exact }, index) => {
+                    {visibleRows.map(({ price, eur, exact }) => {
+                      const isCheapest = exact && cheapest?.price.countryCode === price.countryCode &&
+                        cheapest.price.plan === price.plan && cheapest.price.platform === price.platform;
                       const difference = exact && eur !== null && franceEUR !== null
                         ? percentDifference(eur, franceEUR)
                         : null;
                       const verification = verificationState(price.checkedAt);
-                      const isCheapest = exact && cheapest?.price.countryCode === price.countryCode &&
-                        cheapest.price.plan === price.plan && cheapest.price.platform === price.platform;
                       return (
                         <tr key={price.countryCode + price.plan + price.platform + price.checkedAt} className={isCheapest ? "bg-[#fffaf0]" : "bg-white/50"}>
                           <td className="px-3 py-3">
@@ -766,7 +771,7 @@ export function InternationalPriceComparison({ subscriptions }: { subscriptions:
                               <span className="text-[17px]" aria-hidden="true">{price.flag}</span>
                               <div>
                                 <p className="flex items-center gap-1 text-[11px] font-semibold text-ink">
-                                  {exact && index === 0 && eur !== null ? <Trophy className="size-3 text-[#a47b00]" /> : null}
+                                  {isCheapest && eur !== null ? <Trophy className="size-3 text-[#a47b00]" /> : null}
                                   {price.countryName}
                                 </p>
                                 <p className="text-[9px] text-ink-3">{price.countryCode}</p>
