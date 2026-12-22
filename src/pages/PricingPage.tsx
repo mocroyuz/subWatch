@@ -37,13 +37,26 @@ function readPendingSubscription(userId?: string): PendingSubscription | null {
 
 const delay = (ms: number) => ({ "--d": `${ms}ms` }) as CSSProperties;
 
+async function getFunctionErrorMessage(cause: unknown) {
+  const fallback = cause instanceof Error ? cause.message : "Stripe checkout failed.";
+  const context = (cause as { context?: unknown } | null)?.context;
+  if (context instanceof Response) {
+    const payload = await context.clone().json().catch(() => null) as
+      | { error?: unknown; message?: unknown }
+      | null;
+    if (typeof payload?.error === "string") return payload.error;
+    if (typeof payload?.message === "string") return payload.message;
+  }
+  return fallback;
+}
+
 function getBillingErrorMessage(cause: unknown) {
   const message = cause instanceof Error ? cause.message : "Unable to start checkout.";
   if (/No such price/i.test(message)) {
-    return "Stripe Sandbox ne reconnaît pas ce prix. Vérifie que STRIPE_SECRET_KEY appartient bien au Sandbox SubWatch et que les prix de test sont présents.";
+    return "Stripe Sandbox ne trouve pas ce tarif dans le compte configuré. Dans Supabase, remplace STRIPE_SECRET_KEY par la clé secrète Sandbox du compte « environnement de test SubWatch » (acct_1UpbXx2OkPSJs9Iw), puis réessaie. Le tarif Premium existe bien dans ce compte.";
   }
   if (/Stripe is not configured.*STRIPE_SECRET_KEY/i.test(message)) {
-    return "Stripe Sandbox n'est pas configuré. Ajoute uniquement STRIPE_SECRET_KEY et STRIPE_WEBHOOK_SECRET dans les secrets Supabase.";
+    return "Stripe Sandbox n'est pas configuré. Ajoute STRIPE_SECRET_KEY et STRIPE_WEBHOOK_SECRET dans les secrets Supabase.";
   }
   return message;
 }
@@ -126,7 +139,7 @@ export function PricingPage() {
       const { data, error: invokeError } = await supabase.functions.invoke(testMode ? "billing-test" : "billing", {
         body: { action: "portal" },
       });
-      if (invokeError) throw new Error(invokeError.message);
+      if (invokeError) throw new Error(await getFunctionErrorMessage(invokeError));
       if (data?.error) throw new Error(data.error);
       if (!data?.url) throw new Error("Stripe did not return a billing portal link.");
       window.location.assign(data.url);
@@ -151,7 +164,7 @@ export function PricingPage() {
           requestId: crypto.randomUUID(),
         },
       });
-      if (invokeError) throw new Error(invokeError.message);
+      if (invokeError) throw new Error(await getFunctionErrorMessage(invokeError));
       if (data?.error) throw new Error(data.error);
       if (!data?.url) throw new Error("Stripe did not return a Checkout link.");
       window.location.assign(data.url);
