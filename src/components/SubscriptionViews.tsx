@@ -542,7 +542,7 @@ function SubscriptionGrid({ sub, todayISO, onEdit }: {
 
 const VIEWS = [["all", "All"], ["active", "Active"], ["stopped", "Stopped"]] as const;
 
-export function CalendarView({ subscriptions, loading, onAdd, onEdit }: ViewProps & {
+export function CalendarView({ subscriptions, loading, onEdit }: ViewProps & {
   onEdit: (sub: TrackedSubscription) => void;
 }) {
   const todayISO = useTodayISO();
@@ -558,7 +558,20 @@ export function CalendarView({ subscriptions, loading, onAdd, onEdit }: ViewProp
     })
     .sort((a, b) => a.date.getTime() - b.date.getTime());
   const soonest = new Map(charges.map((c) => [c.sub.id, c.date.getTime()]));
-  const ending = active.filter((s) => s.endDate).sort((a, b) => a.endDate!.localeCompare(b.endDate!))[0];
+  // Real end dates come first, whatever the status: a cancelled plan can still be running until its end.
+  const realEnds = subscriptions
+    .filter((s) => s.endDate && s.endDate >= todayISO)
+    .map((s) => ({ sub: s, date: parseISO(s.endDate!), real: true }));
+  // With no end date anywhere, use the end of each running subscription's current year (the end of its grid).
+  const yearEnds = active.flatMap((s) => {
+    const firstDay = s.startDate || s.lastPaymentDate;
+    if (!firstDay) return [];
+    const start = parseISO(firstDay);
+    const anniversary = addMonths(start, 12 * (yearIndex(start, start > today ? start : today) + 1));
+    const date = new Date(anniversary.getFullYear(), anniversary.getMonth(), anniversary.getDate() - 1);
+    return [{ sub: s, date, real: false }];
+  });
+  const ending = (realEnds.length ? realEnds : yearEnds).sort((a, b) => a.date.getTime() - b.date.getTime())[0];
   const first = charges[0];
 
   // Soonest charge first, then the others by name.
@@ -570,11 +583,11 @@ export function CalendarView({ subscriptions, loading, onAdd, onEdit }: ViewProp
 
   return (
     <div className="mx-auto flex w-full max-w-[900px] min-w-0 flex-col gap-4">
-      <Heading title="Calendar" onAdd={onAdd} />
+      <h1 className="text-[28px] font-semibold leading-none tracking-[-0.025em]">Calendar</h1>
 
       {subscriptions.length === 0 ? (
         <p className="subscription-muted py-12 text-center text-[13px]">
-          {loading ? "Loading…" : "No subscriptions yet. Add one to see its days."}
+          {loading ? "Loading…" : "No subscriptions yet. Add one from Subscriptions to see its days."}
         </p>
       ) : (
         <>
@@ -582,7 +595,7 @@ export function CalendarView({ subscriptions, loading, onAdd, onEdit }: ViewProp
             {[
               { label: "Per month", value: totals(active.map((s) => ({ amount: s.amount * PER_MONTH[s.frequency], currency: s.currency }))), meta: `${active.length} active` },
               { label: "Next charge", value: first ? capital(inDays(daysBetween(today, first.date))) : "—", meta: first ? `${first.sub.name}, ${money(first.sub.amount, first.sub.currency)}` : "No payment date yet" },
-              { label: "Next to end", value: ending ? capital(inDays(daysBetween(today, parseISO(ending.endDate!)))) : "—", meta: ending ? `${ending.name}, ${shortDate(parseISO(ending.endDate!))}` : "No end date set" },
+              { label: "Next to end", value: ending ? capital(inDays(daysBetween(today, ending.date))) : "—", meta: ending ? `${ending.sub.name}, ${ending.real ? "ends" : "year ends"} ${shortDate(ending.date)}` : "No start date yet" },
             ].map((f) => (
               <div key={f.label} className="min-w-0 px-5 py-4">
                 <dt className="subscription-muted text-[12px] font-semibold">{f.label}</dt>
@@ -600,10 +613,6 @@ export function CalendarView({ subscriptions, loading, onAdd, onEdit }: ViewProp
                   {label}
                 </button>
               ))}
-            </div>
-            <div className="subscription-faint flex items-center gap-4 text-[11.5px]">
-              <span className="flex items-center gap-1.5"><i className="size-2.5 rounded-[3px]" style={{ background: PAST }} />Passed</span>
-              <span className="flex items-center gap-1.5"><i className="size-2.5 rounded-[3px]" style={{ background: "linear-gradient(135deg, #8B5CF6, #14B8A6)" }} />Remaining</span>
             </div>
           </div>
 
