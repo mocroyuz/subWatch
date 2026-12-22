@@ -2887,8 +2887,8 @@ export default function CorbelDashboard({
                   onScroll={() => setHoverSub(null)}
                 >
                   {subscriptions.map((subscription) => (
-                    <div key={subscription.id} role="listitem" className="group relative h-9 w-9 flex-none rounded-xl" title={subscription.name}>
-                      <span className="grid h-full w-full place-items-center rounded-xl">
+                    <div key={subscription.id} role="listitem" className="group relative h-12 w-9 flex-none rounded-xl" title={subscription.name}>
+                      <span className="absolute bottom-0 left-1/2 grid h-8 w-8 -translate-x-1/2 place-items-center rounded-xl">
                         <SubscriptionLogo name={subscription.name} className="!h-8 !w-8 !rounded-[10px]" />
                       </span>
                       <button
@@ -2897,7 +2897,7 @@ export default function CorbelDashboard({
                         aria-haspopup="menu"
                         aria-expanded={hoverSub?.sub.id === subscription.id}
                         onClick={(e) => openSubMenu(subscription, e.currentTarget.parentElement ?? e.currentTarget)}
-                        className="absolute -right-1 -top-1 z-10 grid size-[19px] scale-100 place-items-center rounded-full border border-white/80 bg-[#171717] text-white opacity-0 shadow-md transition-opacity duration-300 ease-out group-hover:opacity-100 focus-visible:opacity-100 aria-expanded:opacity-100 max-lg:opacity-100"
+                        className="absolute left-1/2 top-0 z-10 grid size-[19px] -translate-x-1/2 place-items-center rounded-full border border-white/70 bg-[#D1D5DB] text-[#171717] opacity-0 shadow-sm transition-opacity duration-300 ease-out group-hover:opacity-100 focus-visible:opacity-100 aria-expanded:opacity-100 max-lg:opacity-100"
                       >
                         <MoreHorizontal size={12} strokeWidth={2.8} aria-hidden="true" />
                       </button>
