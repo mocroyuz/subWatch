@@ -1,9 +1,9 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { ArrowRight, Check, LogOut } from "lucide-react";
+import { LogOut } from "lucide-react";
+import VitraPricing, { type VitraPlan } from "../components/VitraPricing";
 import { useAuth } from "../context/AuthContext";
 import { plans } from "../data/mock";
-import { formatCurrency } from "../lib/format";
 import { PAYMENTS_ENABLED } from "../lib/pro";
 
 type PendingSubscription = {
@@ -19,7 +19,7 @@ type PendingSubscription = {
 function readPendingSubscription(userId?: string): PendingSubscription | null {
   if (!userId || typeof window === "undefined") return null;
   try {
-    const raw = window.sessionStorage.getItem(`subwatch.pending-subscription:${userId}`);
+    const raw = window.sessionStorage.getItem("subwatch.pending-subscription:" + userId);
     if (!raw) return null;
     const value = JSON.parse(raw) as Partial<PendingSubscription>;
     if (
@@ -57,34 +57,36 @@ export function PricingPage() {
     }
   }
 
-  // The pricing page intentionally presents the two core plans only.
-  const visiblePlans = plans.filter((plan) => plan.id === "free" || plan.id === "pro");
+  const visiblePlans = useMemo(() => plans.filter((plan) => plan.id === "free" || plan.id === "pro"), []);
+  const vitraPlans: VitraPlan[] = visiblePlans.map((plan) => ({
+    id: plan.id,
+    name: plan.name,
+    monthly: plan.price,
+    // No annual discount is configured in SubWatch's current pricing data.
+    yearly: plan.price,
+    features: plan.features,
+    popular: Boolean(plan.highlighted),
+  }));
 
   return (
-    <div className="relative isolate min-h-screen overflow-hidden bg-[#08090b] text-white">
-      <div aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden">
-        <img
-          src="/banana-pricing.png"
-          alt=""
-          className="absolute left-1/2 top-[43%] z-0 h-[min(82vw,720px)] w-[min(108vw,1180px)] -translate-x-1/2 -translate-y-1/2 object-contain opacity-[0.34]"
-        />
-      </div>
-
-      <section className="relative z-10 mx-auto flex min-h-[calc(100vh-1px)] w-full max-w-6xl flex-col justify-center px-4 py-16 sm:px-6 lg:py-20">
-        <header className="mx-auto mb-10 max-w-2xl text-center">
-          <p className="mb-4 text-[10px] font-semibold uppercase tracking-[0.22em] text-white/55">SUBWATCH MEMBERSHIP</p>
-          <h1 className="text-4xl font-semibold tracking-[-0.045em] sm:text-5xl">Choose your plan.</h1>
-          <p className="mx-auto mt-4 max-w-lg text-sm leading-6 text-white/50 sm:text-[15px]">
-            Everything you need to stay on top of your subscriptions.
-          </p>
+    <main className="min-h-screen overflow-hidden bg-[#060606] text-white">
+      <div className="relative z-10 mx-auto flex w-full max-w-6xl flex-col gap-5 px-4 pb-2 pt-10 sm:px-6 sm:pt-12">
+        <header className="flex flex-col items-center justify-between gap-5 text-center sm:flex-row sm:text-left">
+          <div className="max-w-2xl">
+            <p className="mb-3 text-[10px] font-semibold uppercase tracking-[0.24em] text-white/55">SUBWATCH MEMBERSHIP</p>
+            <h1 className="text-4xl font-semibold tracking-[-0.05em] sm:text-5xl">Choose your plan.</h1>
+            <p className="mt-3 text-sm leading-6 text-white/55 sm:text-[15px]">
+              Everything you need to stay on top of your subscriptions.
+            </p>
+          </div>
           {user && (
-            <div className="mt-6 inline-flex max-w-full items-center gap-3 rounded-full border border-white/10 bg-white/[0.045] py-1.5 pl-4 pr-1.5">
-              <span className="max-w-[220px] truncate text-xs text-white/65">{user.email}</span>
+            <div className="inline-flex max-w-full items-center gap-3 rounded-full border border-white/15 bg-white/[0.07] py-1.5 pl-4 pr-1.5 backdrop-blur-xl">
+              <span className="max-w-[220px] truncate text-xs text-white/70">{user.email}</span>
               <button
                 type="button"
                 onClick={() => void handleLogout()}
                 disabled={signingOut}
-                className="inline-flex h-8 items-center gap-1.5 rounded-full bg-white/10 px-3 text-[11px] font-semibold text-white transition-colors hover:bg-white/15 disabled:opacity-50"
+                className="inline-flex h-8 items-center gap-1.5 rounded-full border border-white/10 bg-white/10 px-3 text-[11px] font-semibold text-white transition-colors hover:bg-white/15 disabled:opacity-50"
               >
                 <LogOut size={13} aria-hidden="true" />
                 {signingOut ? "Signing out…" : "Log out"}
@@ -94,79 +96,39 @@ export function PricingPage() {
         </header>
 
         {pending && (
-          <div className="mx-auto mb-7 w-full max-w-4xl rounded-2xl border border-white/12 bg-[#17191d]/70 p-4 text-sm text-white/80 backdrop-blur-xl">
-            <span className="font-semibold text-white/75">Your first subscription:</span> {pending.name} · {new Intl.NumberFormat("fr-FR", { style: "currency", currency: pending.currency }).format(pending.amount)}
+          <div className="rounded-2xl border border-white/15 bg-white/[0.07] p-4 text-sm text-white/80 shadow-lg backdrop-blur-xl">
+            <span className="font-semibold text-white">Your first subscription:</span>{" "}
+            {pending.name} ·{" "}
+            {new Intl.NumberFormat("fr-FR", { style: "currency", currency: pending.currency }).format(pending.amount)}
           </div>
         )}
+      </div>
 
-        <div className="mx-auto grid w-full max-w-4xl items-stretch gap-4 md:grid-cols-2 md:gap-5">
-          {visiblePlans.map((plan) => (
-            <article
-              key={plan.id}
-              className={`relative flex min-w-0 flex-col overflow-hidden rounded-2xl border p-6 shadow-[0_18px_60px_rgba(0,0,0,0.24)] backdrop-blur-2xl sm:p-8 ${
-                plan.highlighted
-                  ? "border-white/[0.17] bg-[#17191d]/65"
-                  : "border-white/[0.11] bg-[#121418]/55"
-              }`}
-            >
-              {plan.highlighted && (
-                <span className="absolute right-6 top-6 rounded-md border border-white/15 bg-white/[0.06] px-3 py-1 text-[9px] font-semibold uppercase tracking-[0.13em] text-white/70">
-                  Recommended
-                </span>
-              )}
-              <div className="text-xs font-medium text-white/55">{plan.id === "free" ? "A simple start" : "More control, less waste"}</div>
-              <h2 className="mt-3 text-[23px] font-semibold tracking-tight">{plan.name}</h2>
-              <p className="mt-6 flex items-baseline gap-1.5">
-                <span className="text-[38px] font-semibold tracking-[-0.045em] tabular-nums">{formatCurrency(plan.price).replace(/\.00$/, "")}</span>
-                <span className="text-xs text-white/45">/ month</span>
-              </p>
-              <p className="mt-3 min-h-10 text-[13px] leading-6 text-white/55">{plan.description}</p>
+      <VitraPricing
+        plans={vitraPlans}
+        image="/banana-pricing.png"
+        currency="€"
+        ctaLabel={PAYMENTS_ENABLED ? "Get Started" : "Payment coming soon"}
+        className="subwatch-vitra-pricing"
+      />
 
-              <button
-                type="button"
-                disabled={!PAYMENTS_ENABLED}
-                className={`mt-7 inline-flex h-12 w-full items-center justify-center gap-2 rounded-xl px-4 text-xs font-semibold transition-all duration-300 disabled:cursor-not-allowed disabled:opacity-45 ${
-                  plan.highlighted
-                    ? "bg-white text-[#101114] hover:bg-white/85"
-                    : "border border-white/15 bg-white/[0.07] text-white hover:bg-white/[0.12]"
-                }`}
-                title={!PAYMENTS_ENABLED ? "Stripe checkout has not been connected yet." : `Choose ${plan.name}`}
-              >
-                {PAYMENTS_ENABLED ? (plan.price === 0 ? "Get started" : `Choose ${plan.name}`) : "Payment coming soon"}
-                <ArrowRight size={14} aria-hidden="true" />
-              </button>
-
-              <div className="my-7 h-px bg-white/10" />
-              <p className="mb-4 text-[10px] font-semibold uppercase tracking-[0.19em] text-white/40">What's included</p>
-              <ul className="grid gap-3.5">
-                {plan.features.map((feature) => (
-                  <li key={feature} className="flex items-start gap-3 text-[12px] leading-5 text-white/75">
-                    <span className={`mt-0.5 grid size-[17px] shrink-0 place-items-center rounded-full ${
-                      plan.highlighted ? "bg-white/12 text-white" : "bg-white/10 text-white/70"
-                    }`}>
-                      <Check size={11} strokeWidth={2.5} aria-hidden="true" />
-                    </span>
-                    <span>{feature}</span>
-                  </li>
-                ))}
-              </ul>
-            </article>
-          ))}
-        </div>
-
+      <div className="mx-auto flex w-full max-w-6xl flex-col items-center gap-5 px-4 pb-10 pt-2 sm:px-6">
         {!PAYMENTS_ENABLED && (
-          <p className="mx-auto mt-6 max-w-2xl text-center text-[11px] leading-5 text-white/35">
+          <p className="max-w-2xl text-center text-[11px] leading-5 text-white/40">
             Plan selection and online payment will be available when checkout is connected.
           </p>
         )}
-        {error && <p role="alert" className="mx-auto mt-5 rounded-xl border border-red-400/20 bg-red-400/10 px-4 py-3 text-sm text-red-200">{error}</p>}
-
-        <footer className="mt-10 flex flex-wrap justify-center gap-x-5 gap-y-2 text-[10px] text-white/35">
-          <a className="transition-colors hover:text-white/70" href="/sales-terms">Terms of Sale</a>
-          <a className="transition-colors hover:text-white/70" href="/cancel-subscription">Cancel your contract</a>
-          <a className="transition-colors hover:text-white/70" href="/withdraw">Withdraw from contract</a>
+        {error && (
+          <p role="alert" className="rounded-xl border border-red-400/20 bg-red-400/10 px-4 py-3 text-sm text-red-200">
+            {error}
+          </p>
+        )}
+        <footer className="flex flex-wrap justify-center gap-x-5 gap-y-2 text-[10px] text-white/40">
+          <a className="transition-colors hover:text-white/80" href="/sales-terms">Terms of Sale</a>
+          <a className="transition-colors hover:text-white/80" href="/cancel-subscription">Cancel your contract</a>
+          <a className="transition-colors hover:text-white/80" href="/withdraw">Withdraw from contract</a>
         </footer>
-      </section>
-    </div>
+      </div>
+    </main>
   );
 }
