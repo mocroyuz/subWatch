@@ -514,7 +514,7 @@ function SubscriptionGrid({ sub, todayISO, onEdit }: {
               {halted || picking < todayISO ? "passed" : picking === todayISO ? "today" : "remaining"}
               {charges.has(picking) && `, charge of ${money(sub.amount, sub.currency)}`}
             </>
-          ) : halted ? "Stopped" : start > today ? "Not started yet" : `${passedShare}% ${scope} passed`}
+          ) : halted ? "Stopped" : start > today ? "Not started yet" : `${passedShare}% of this year passed`}
         </p>
         {lastPage > 0 && (
           <span className="subscription-faint flex items-center gap-1">
