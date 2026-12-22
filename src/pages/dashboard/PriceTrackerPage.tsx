@@ -198,8 +198,8 @@ const PRICE_TRACKER_THEME = `
   --cb-up-soft: #f1f1f1;
   --cb-surface: #ffffff;
   --cb-line-2: rgba(0,0,0,.12);
-  --cb-glass-3: rgba(225,234,228,.8);
-  --cb-shadow-pop: 0 28px 90px -35px rgba(15,35,25,.5);
+  --cb-glass-3: rgba(231,231,231,.8);
+  --cb-shadow-pop: 0 28px 90px -35px rgba(28,28,28,.5);
   --cb-primary-soft: rgba(247,209,30,.1);
   color: var(--cb-text);
 }
@@ -790,7 +790,7 @@ export function PriceTrackerPage() {
             role="dialog"
             aria-modal="true"
             aria-labelledby="price-dialog-title"
-            className="pt-dialog w-full max-w-[440px] rounded-[23px] border border-white/80 bg-[#fafafa] p-5 shadow-[0_28px_90px_-35px_rgba(15,35,25,.5)] sm:p-6"
+            className="pt-dialog w-full max-w-[440px] rounded-[23px] border border-white/80 bg-[#fafafa] p-5 shadow-[0_28px_90px_-35px_rgba(28,28,28,.5)] sm:p-6"
           >
             <div className="flex items-start justify-between gap-4">
               <div>

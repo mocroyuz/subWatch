@@ -297,12 +297,12 @@ const STYLE = `
 .cb[data-theme="dark"]{
   --cb-bg:#111111;
   --cb-mesh-a:rgba(247,209,30,.075);--cb-mesh-b:rgba(117,159,181,.055);--cb-mesh-c:rgba(214,157,126,.025);
-  --cb-glass:rgba(255,255,255,.026);--cb-glass-2:rgba(255,255,255,.045);--cb-glass-3:#262626;--cb-rim:rgba(220,239,228,.075);
+  --cb-glass:rgba(255,255,255,.026);--cb-glass-2:rgba(255,255,255,.045);--cb-glass-3:#262626;--cb-rim:rgba(232,232,232,.075);
   --cb-float:#202020;--cb-surface:#181818;--cb-surface-2:rgba(255,255,255,.04);
-  --cb-well:rgba(224,241,231,.055);--cb-line:rgba(220,239,228,.09);--cb-line-2:rgba(220,239,228,.15);
+  --cb-well:rgba(235,235,235,.055);--cb-line:rgba(232,232,232,.09);--cb-line-2:rgba(232,232,232,.15);
   --cb-shadow:0 1px 0 rgba(255,255,255,.035) inset,0 22px 48px -30px rgba(0,0,0,.78);
   --cb-shadow-lift:0 1px 2px rgba(0,0,0,.32),0 16px 34px -18px rgba(0,0,0,.78);
-  --cb-shadow-pop:0 24px 64px -22px rgba(0,0,0,.82),0 0 0 1px rgba(225,241,231,.07);
+  --cb-shadow-pop:0 24px 64px -22px rgba(0,0,0,.82),0 0 0 1px rgba(235,235,235,.07);
   --cb-text:#f0f0f0;--cb-muted:#b1b1b1;--cb-faint:#8c8c8c;
   --cb-primary:#f5d247;--cb-primary-2:#f5d247;--cb-primary-ink:#f5d247;--cb-primary-soft:rgba(247,209,30,.15);
   --cb-pill:#ececec;--cb-on-pill:#1a1a1a;--cb-dock:#1c1c1c;--cb-on-dock:#f0f0f0;--cb-ocean:#393939;

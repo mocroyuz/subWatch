@@ -103,7 +103,7 @@ const SUBSCRIPTION_VIEW_STYLES = `
   border:1px solid var(--subscription-line);
   background:var(--subscription-float);
   color:var(--subscription-text);
-  box-shadow:0 24px 60px -28px rgba(20,40,30,.35);
+  box-shadow:0 24px 60px -28px rgba(33,33,33,.35);
 }
 .subscription-row:hover { background:rgba(237,242,238,.55); }
 `;
@@ -299,7 +299,7 @@ export function SubscriptionManagementPage() {
             role="dialog"
             aria-modal="true"
             aria-labelledby="subscription-form-title"
-            className="my-auto w-full max-w-[560px] overflow-hidden rounded-[24px] border border-white/80 bg-[#ffffff] shadow-[0_30px_90px_-28px_rgba(10,30,20,.45)]"
+            className="my-auto w-full max-w-[560px] overflow-hidden rounded-[24px] border border-white/80 bg-[#ffffff] shadow-[0_30px_90px_-28px_rgba(23,23,23,.45)]"
           >
             <header className="flex items-start justify-between gap-4 border-b border-[#171717]/10 px-6 py-5">
               <div>
