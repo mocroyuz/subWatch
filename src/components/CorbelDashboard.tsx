@@ -2790,8 +2790,8 @@ export default function CorbelDashboard({
               className="cb-add absolute left-1/2 bottom-[calc(100%+12px)] grid -translate-x-1/2"
               initial={{ opacity: 0, scale: 0.8 }}
               animate={{ opacity: 1, scale: 1 }}
-              whileHover={{ scale: 1.08 }}
-              whileTap={{ scale: 0.94 }}
+              whileHover={{ scale: 1.025, transition: { duration: 0.28, ease: EXPO } }}
+              whileTap={{ scale: 0.985, transition: { duration: 0.16, ease: EXPO } }}
               transition={{ duration: 0.7, ease: EXPO, delay: 0.2 }}
             >
               <Plus size={18} strokeWidth={2.2} aria-hidden="true" />
@@ -2851,7 +2851,7 @@ export default function CorbelDashboard({
                         aria-haspopup="menu"
                         aria-expanded={hoverSub?.sub.id === subscription.id}
                         onClick={(e) => openSubMenu(subscription, e.currentTarget.parentElement ?? e.currentTarget)}
-                        className="absolute -right-1 -top-1 z-10 grid size-[19px] scale-90 place-items-center rounded-full border border-white/80 bg-[#171717] text-white opacity-0 shadow-md transition-all duration-200 group-hover:scale-100 group-hover:opacity-100 focus-visible:scale-100 focus-visible:opacity-100 aria-expanded:scale-100 aria-expanded:opacity-100 max-lg:scale-100 max-lg:opacity-100"
+                        className="absolute -right-1 -top-1 z-10 grid size-[19px] scale-100 place-items-center rounded-full border border-white/80 bg-[#171717] text-white opacity-0 shadow-md transition-opacity duration-300 ease-out group-hover:opacity-100 focus-visible:opacity-100 aria-expanded:opacity-100 max-lg:opacity-100"
                       >
                         <MoreHorizontal size={12} strokeWidth={2.8} aria-hidden="true" />
                       </button>
