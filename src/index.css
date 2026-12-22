@@ -128,19 +128,9 @@
 
 .boot-screen__logo--color {
   clip-path: inset(0 100% 0 0);
-  animation: subwatch-logo-fill 1800ms cubic-bezier(0.68, 0, 0.2, 1) both;
-}
-
-@keyframes subwatch-logo-fill {
-  from { clip-path: inset(0 100% 0 0); }
-  to { clip-path: inset(0 0 0 0); }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .boot-screen__logo--color {
-    animation: none;
-    clip-path: none;
-  }
   .boot-screen,
   .boot-screen--leaving {
     transition: none;
