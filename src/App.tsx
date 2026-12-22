@@ -32,7 +32,6 @@ const UsagePage = lazy(() => import('./pages/pro/UsagePage').then((module) => ({
 const RotationPage = lazy(() => import('./pages/pro/RotationPage').then((module) => ({ default: module.RotationPage })))
 const SplitPage = lazy(() => import('./pages/pro/SplitPage').then((module) => ({ default: module.SplitPage })))
 const SavingsReportPage = lazy(() => import('./pages/pro/SavingsReportPage').then((module) => ({ default: module.SavingsReportPage })))
-const DataPrivacyPage = lazy(() => import('./pages/dashboard/DataPrivacyPage').then((module) => ({ default: module.DataPrivacyPage })))
 const LegalNoticePage = lazy(() => import('./pages/legal/LegalNoticePage').then((module) => ({ default: module.LegalNoticePage })))
 const SalesTermsPage = lazy(() => import('./pages/legal/SalesTermsPage').then((module) => ({ default: module.SalesTermsPage })))
 const PlanRequestPage = lazy(() => import('./pages/legal/PlanRequestPage').then((module) => ({ default: module.PlanRequestPage })))
@@ -201,7 +200,6 @@ export default function App() {
                 <Route path="rotation" element={<RotationPage />} />
                 <Route path="split" element={<SplitPage />} />
                 <Route path="savings-report" element={<SavingsReportPage />} />
-                <Route path="data-privacy" element={<DataPrivacyPage />} />
               </Route>
             </Route>
 
