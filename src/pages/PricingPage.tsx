@@ -41,11 +41,11 @@ function getBillingErrorMessage(cause: unknown, testMode: boolean) {
   const message = cause instanceof Error ? cause.message : "Unable to start checkout.";
   if (/No such price/i.test(message)) {
     return testMode
-      ? "The configured Sandbox price was not found. Check that STRIPE_TEST_SECRET_KEY belongs to the SubWatch Sandbox account and that its test Price IDs match the Sandbox products."
-      : "Stripe Live cannot find this SubWatch price with the current API key. In Supabase > Edge Function Secrets, set STRIPE_SECRET_KEY to the LIVE API key from the SubWatch production Stripe account. Keep the Sandbox key only in STRIPE_TEST_SECRET_KEY. No payment was created.";
+      ? "The configured Sandbox price was not found. Check that STRIPE_SECRET_KEY belongs to the SubWatch Sandbox account and that its test Price IDs match the Sandbox products."
+      : "Stripe Live cannot find this SubWatch price with the current API key. In Supabase > Edge Function Secrets, set STRIPE_LIVE_SECRET_KEY to the LIVE API key from the SubWatch production Stripe account. Keep the Sandbox key in STRIPE_SECRET_KEY. No payment was created.";
   }
-  if (/Stripe is not configured.*STRIPE_TEST_SECRET_KEY/i.test(message)) {
-    return "Sandbox is not configured yet. Add the Sandbox API key as STRIPE_TEST_SECRET_KEY in Supabase > Edge Function Secrets. Do not replace STRIPE_SECRET_KEY.";
+  if (/Stripe is not configured.*STRIPE_SECRET_KEY/i.test(message)) {
+    return "Sandbox is not configured yet. Add the Sandbox API key as STRIPE_SECRET_KEY in Supabase > Edge Function Secrets. Keep your production key separate as STRIPE_LIVE_SECRET_KEY.";
   }
   return message;
 }
