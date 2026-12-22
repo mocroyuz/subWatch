@@ -201,9 +201,6 @@ export function AuthPage({ mode }: { mode: Mode }) {
               <GoogleIcon />
               Continue with Google
             </button>
-            <p className="mt-2 text-center text-[10.5px] leading-4 text-[#8b8b91]">
-              By continuing with Google, you agree to our <LegalLinks />.
-            </p>
 
             <div className="my-5 flex items-center gap-3 text-[11px] text-[#8b8b91]">
               <span className="h-px flex-1 bg-[#29292d]" />
