@@ -1,7 +1,6 @@
-import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { ChevronLeft, ChevronRight, CalendarDays, Pencil, Plus, Search, Trash2 } from "lucide-react";
-import { AnimatePresence, motion } from "motion/react";
 import { SubscriptionLogo } from "./dashboard/subscriptionLogos";
 import { Calendar } from "./ui/Calendar";
 import type { TrackedSubscription } from "../types";
