@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react'
+import { useEffect, useState, type FormEvent } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { AuthField } from '../components/auth/AuthField'
 import { AuthHeroPanel } from '../components/auth/AuthHeroPanel'
@@ -6,6 +6,8 @@ import { GoogleIcon } from '../components/auth/AuthIcons'
 import { ExternalLink } from 'lucide-react'
 import { useAuth } from '../context/AuthContext'
 import { MIN_PASSWORD_LENGTH, validateEmail } from '../lib/validation'
+import { legal } from '../data/legal'
+import { supabase } from '../lib/supabase'
 
 type Mode = 'login' | 'signup'
 
@@ -72,7 +74,7 @@ const copy: Record<Mode, { title: string; subtitle: string; cta: string; busy: s
 }
 
 export function AuthPage({ mode }: { mode: Mode }) {
-  const { login, signup, signInWithGoogle } = useAuth()
+  const { user, login, signup, signInWithGoogle } = useAuth()
   const navigate = useNavigate()
   const location = useLocation()
   const redirectTo = (location.state as { from?: string } | null)?.from ?? '/app'
@@ -89,6 +91,32 @@ export function AuthPage({ mode }: { mode: Mode }) {
   const [errors, setErrors] = useState<Errors>({})
   const [submitting, setSubmitting] = useState(false)
   const [notice, setNotice] = useState<string | null>(null)
+
+  // After Google redirects back, persist the version and time the user accepted.
+  useEffect(() => {
+    if (!user?.id) return
+    let pending = ''
+    try {
+      pending = window.localStorage.getItem('subwatch.pending-legal-acceptance') ?? ''
+    } catch {
+      return
+    }
+    if (!pending) return
+    let acceptance: { version?: string; acceptedAt?: string }
+    try {
+      acceptance = JSON.parse(pending) as { version?: string; acceptedAt?: string }
+    } catch {
+      window.localStorage.removeItem('subwatch.pending-legal-acceptance')
+      return
+    }
+    if (acceptance.version !== legal.termsVersion || !acceptance.acceptedAt) return
+    void supabase.auth.updateUser({
+      data: { terms_version: acceptance.version, terms_accepted_at: acceptance.acceptedAt },
+    }).then(({ error }) => {
+      if (!error) window.localStorage.removeItem('subwatch.pending-legal-acceptance')
+      else setNotice('Your sign-in succeeded, but the acceptance record could not be saved. Please contact support.')
+    })
+  }, [user?.id])
 
   function update<K extends keyof FormState>(key: K, value: FormState[K]) {
     setForm((current) => ({ ...current, [key]: value }))
@@ -133,9 +161,17 @@ export function AuthPage({ mode }: { mode: Mode }) {
   }
 
   async function handleGoogleSignIn() {
+    if (!form.accepted) {
+      setErrors((current) => ({ ...current, accepted: 'Please accept the Terms of Service and Privacy Policy to continue with Google.' }))
+      return
+    }
     setSubmitting(true)
     setNotice(null)
     try {
+      window.localStorage.setItem('subwatch.pending-legal-acceptance', JSON.stringify({
+        version: legal.termsVersion,
+        acceptedAt: new Date().toISOString(),
+      }))
       await signInWithGoogle()
     } catch (error) {
       setNotice(error instanceof Error ? error.message : 'Unable to continue with Google. Please try again.')
