@@ -113,6 +113,8 @@ export const STYLE = `
 .cb-btn-ghost{background:transparent;box-shadow:none;color:var(--cb-muted)}
 .cb-btn-ghost:hover{background:var(--cb-well);color:var(--cb-text)}
 .cb-btn-sm{height:34px;padding:0 13px;font-size:12.5px}
+/* Settings: squarer controls than the rest of the dashboard. Dialogs open outside this block and keep their shape. */
+.cb-settings .cb-btn,.cb-settings .cb-input{border-radius:10px}
 .cb-input{width:100%;height:40px;padding:0 14px;border:0;border-radius:14px;background:var(--cb-glass-2);box-shadow:inset 0 0 0 1px var(--cb-line-2);color:var(--cb-text);font:inherit;transition:box-shadow .2s}
 .cb-input::placeholder{color:var(--cb-faint)}
 .cb-input:focus{outline:none;box-shadow:inset 0 0 0 1.5px var(--cb-text)}

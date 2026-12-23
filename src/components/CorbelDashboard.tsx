@@ -1243,7 +1243,7 @@ function ThemePicker({ value, onChange, language }: { value: CorbelTheme; onChan
     <div
       role="radiogroup"
       aria-label={tr(language, "Color theme", "Thème de couleur")}
-      className="inline-flex items-center gap-1 rounded-xl border border-[var(--cb-line)] bg-[var(--cb-glass-2)] p-1"
+      className="inline-flex items-center gap-1 rounded-[10px] border border-[var(--cb-line)] bg-[var(--cb-glass-2)] p-1"
     >
       {options.map(({ id, label, Icon }, index) => {
         const selected = id === value;
@@ -1257,7 +1257,7 @@ function ThemePicker({ value, onChange, language }: { value: CorbelTheme; onChan
             tabIndex={selected ? 0 : -1}
             onClick={() => onChange(id)}
             onKeyDown={onKey(index)}
-            className={`inline-flex min-w-[104px] items-center justify-center gap-2 rounded-lg border px-4 py-2.5 text-[13px] font-semibold transition-colors duration-200 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--cb-accent)] ${selected ? "border-[var(--cb-pill)] bg-[var(--cb-pill)] text-[var(--cb-on-pill)] shadow-sm" : "border-transparent text-[var(--cb-muted)] hover:bg-[var(--cb-well)] hover:text-[var(--cb-text)]"}`}
+            className={`inline-flex min-w-[104px] items-center justify-center gap-2 rounded-[7px] border px-4 py-2.5 text-[13px] font-semibold transition-colors duration-200 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--cb-accent)] ${selected ? "border-[var(--cb-pill)] bg-[var(--cb-pill)] text-[var(--cb-on-pill)] shadow-sm" : "border-transparent text-[var(--cb-muted)] hover:bg-[var(--cb-well)] hover:text-[var(--cb-text)]"}`}
           >
             <Icon size={15} strokeWidth={1.8} aria-hidden="true" />
             {label}
@@ -1271,12 +1271,12 @@ function ThemePicker({ value, onChange, language }: { value: CorbelTheme; onChan
 
 function LanguagePicker({ value, onChange, language }: { value: AppLanguage; onChange: (language: AppLanguage) => void; language: AppLanguage }) {
   return (
-    <div role="radiogroup" aria-label="Language" className="inline-flex items-center gap-1 rounded-xl border border-[var(--cb-line)] bg-[var(--cb-glass-2)] p-1">
+    <div role="radiogroup" aria-label="Language" className="inline-flex items-center gap-1 rounded-[10px] border border-[var(--cb-line)] bg-[var(--cb-glass-2)] p-1">
       {([{ id: "en", label: "English" }, { id: "fr", label: "Français" }] as const).map((option) => {
         const selected = value === option.id;
         return (
           <button key={option.id} type="button" role="radio" aria-checked={selected} onClick={() => onChange(option.id)}
-            className={`min-w-[112px] rounded-lg border px-4 py-2.5 text-[13px] font-semibold transition-colors duration-200 ${selected ? "border-[var(--cb-pill)] bg-[var(--cb-pill)] text-[var(--cb-on-pill)] shadow-sm" : "border-transparent text-[var(--cb-muted)] hover:bg-[var(--cb-well)] hover:text-[var(--cb-text)]"}`}>
+            className={`min-w-[112px] rounded-[7px] border px-4 py-2.5 text-[13px] font-semibold transition-colors duration-200 ${selected ? "border-[var(--cb-pill)] bg-[var(--cb-pill)] text-[var(--cb-on-pill)] shadow-sm" : "border-transparent text-[var(--cb-muted)] hover:bg-[var(--cb-well)] hover:text-[var(--cb-text)]"}`}>
             {option.label}{selected && <Check size={14} className="ml-1 inline" aria-label={tr(language, "Selected", "Sélectionné")} />}
           </button>
         );
@@ -1454,7 +1454,7 @@ function SettingsView({ theme, onTheme, language, onLanguage, user, toast, onAva
   };
 
   return (
-    <div className="w-full py-4 lg:py-6">
+    <div className="cb-settings w-full py-4 lg:py-6">
       <div className="mx-auto w-full max-w-[960px]">
         <header className="mb-7">
           <h1 className="text-[clamp(27px,3vw,34px)] font-semibold tracking-[-.045em]">{text("Settings", "Paramètres")}</h1>
@@ -1464,7 +1464,7 @@ function SettingsView({ theme, onTheme, language, onLanguage, user, toast, onAva
         <div className="grid gap-8 sm:gap-9">
             <section aria-labelledby="settings-profile">
               <header className="flex items-start gap-3.5">
-                <span className="grid size-10 flex-none place-items-center rounded-[13px] bg-[var(--cb-glass-2)] text-[var(--cb-muted)]">
+                <span className="grid size-10 flex-none place-items-center rounded-[9px] bg-[var(--cb-glass-2)] text-[var(--cb-muted)]">
                   <UserRound size={18} strokeWidth={1.8} aria-hidden="true" />
                 </span>
                 <div className="min-w-0 pt-0.5">
@@ -1575,7 +1575,7 @@ function SettingsView({ theme, onTheme, language, onLanguage, user, toast, onAva
 
             <section aria-labelledby="settings-notifications">
               <header className="flex items-start gap-3.5">
-                <span className="grid size-10 flex-none place-items-center rounded-[13px] bg-[var(--cb-glass-2)] text-[var(--cb-muted)]">
+                <span className="grid size-10 flex-none place-items-center rounded-[9px] bg-[var(--cb-glass-2)] text-[var(--cb-muted)]">
                   <Bell size={18} strokeWidth={1.8} aria-hidden="true" />
                 </span>
                 <div className="min-w-0 pt-0.5">
@@ -1596,7 +1596,7 @@ function SettingsView({ theme, onTheme, language, onLanguage, user, toast, onAva
                 {NOTIFY.map((n) => (
                   <li
                     key={n.id}
-                    className="group flex items-center justify-between gap-4 rounded-[13px] px-3.5 py-3 transition-colors duration-200 hover:bg-[var(--cb-glass-2)] sm:px-4"
+                    className="group flex items-center justify-between gap-4 rounded-[9px] px-3.5 py-3 transition-colors duration-200 hover:bg-[var(--cb-glass-2)] sm:px-4"
                   >
                     <span className="grid min-w-0 gap-0.5">
                       <b className="text-[13px] font-semibold">{text(n.label, n.frLabel)}</b>
@@ -1617,7 +1617,7 @@ function SettingsView({ theme, onTheme, language, onLanguage, user, toast, onAva
 
             <section aria-labelledby="settings-language">
               <header className="mb-4 flex items-start gap-3.5">
-                <span className="grid size-10 flex-none place-items-center rounded-[13px] bg-[var(--cb-glass-2)] text-[var(--cb-muted)]">
+                <span className="grid size-10 flex-none place-items-center rounded-[9px] bg-[var(--cb-glass-2)] text-[var(--cb-muted)]">
                   <Globe size={18} strokeWidth={1.8} aria-hidden="true" />
                 </span>
                 <div className="min-w-0 pt-0.5">
