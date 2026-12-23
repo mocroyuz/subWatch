@@ -221,12 +221,13 @@ export function PricingPage() {
       <style>{glowStyles}</style>
       <div className="gl gl-page -z-10" aria-hidden="true"><i /><i /><i /></div>
       <div className="mx-auto w-full max-w-[1180px]">
-        <div className="flex items-center justify-between gap-4 py-4">
+        {/* Wider than the plans, so the logo sits near the edge of the window. */}
+        <div className="relative left-1/2 flex w-[calc(100vw-1.5rem)] -translate-x-1/2 items-center justify-between gap-4 py-4">
           {mustPay ? (
-            <img src="/banana_logo.png" alt="Banana Sub" draggable={false} className="h-11 w-auto" />
+            <img src="/banana_logo.png" alt="Banana Sub" draggable={false} className="h-8 w-auto" />
           ) : (
             <Link to="/app" aria-label={text("Back to the dashboard", "Retour au tableau de bord")} className="block">
-              <img src="/banana_logo.png" alt="" draggable={false} className="h-11 w-auto" />
+              <img src="/banana_logo.png" alt="" draggable={false} className="h-8 w-auto" />
             </Link>
           )}
           <div role="group" aria-label={text("Language", "Langue")} className="flex gap-1 rounded-full bg-black/70 p-1 text-[13px] font-medium">

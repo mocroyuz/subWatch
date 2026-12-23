@@ -3111,8 +3111,8 @@ export default function CorbelDashboard({
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.7, ease: EXPO }}
           >
-            <button type="button" onClick={() => go("dashboard")} className="inline-flex min-w-0 items-center justify-center rounded-[14px] text-left self-center" aria-label={`${storeName}: dashboard`}>
-              <span className="flex h-16 flex-none items-center lg:pl-4"><Logo className="h-11 w-auto" /></span>
+            <button type="button" onClick={() => go("dashboard")} className="inline-flex min-w-0 items-center justify-start rounded-[14px] text-left self-center" aria-label={`${storeName}: dashboard`}>
+              <span className="-ml-1.5 flex h-16 flex-none items-center lg:ml-0 lg:pl-2"><Logo className="h-8 w-auto" /></span>
             </button>
             <div className={`relative min-w-0 justify-self-center ${view === "settings" ? "hidden" : "hidden lg:block"}`}>
               <PillTabs<TabId>

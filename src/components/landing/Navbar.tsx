@@ -16,7 +16,7 @@ export function Navbar() {
   return (
     <header className="sticky top-0 z-30 border-b border-line bg-canvas/95 backdrop-blur-none">
       <div className="mx-auto flex h-14 max-w-6xl items-center justify-between px-4 sm:px-6">
-        <div className="flex items-center gap-10">
+        <div className="-ml-2 flex items-center gap-10 xl:-ml-10">
           <Logo />
           <nav aria-label="Primary" className="hidden items-center gap-1 md:flex">
             {links.map((link) => (
