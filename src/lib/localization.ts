@@ -52,7 +52,7 @@ export function localizeNotification(
   }
 
   if (notification.alert_type === "alternative_found") {
-    const match = message.match(/^Alternative moins chère pour (.+) : (.+) revient à (.+)\\/mois, soit (.+) d’économie estimée par mois\\. Prix saisi manuellement, non vérifié\\.$/i);
+    const match = message.match(/^Alternative moins chère pour (.+) : (.+) revient à (.+)\/mois, soit (.+) d’économie estimée par mois\. Prix saisi manuellement, non vérifié\.$/i);
     if (language === "en" && match) {
       return {
         title: "Cheaper alternative saved",
