@@ -102,6 +102,8 @@ import {
    ========================================================================= */
 
 export type CorbelTheme = "light" | "dark";
+type AppLanguage = "en" | "fr";
+const tr = (language: AppLanguage, english: string, french: string) => language === "fr" ? french : english;
 
 export interface CorbelDashboardProps {
   /** Shop name in the top bar. */
@@ -899,13 +901,13 @@ const FEATURE_CARDS = [
   { label: "Reminders", image: "/features/alerts.webp", position: "object-[70%_top]" },
 ];
 
-function FeaturesSection({ i }: { i: number }) {
+function FeaturesSection({ i, language }: { i: number; language: AppLanguage }) {
   const navigate = useNavigate();
   return (
     <Land i={i} className="mt-3" label="Features">
       <div className="mb-4">
-        <h2 className="text-[17px] font-semibold tracking-[-.035em]">Features</h2>
-        <p className="cb-muted mt-1 text-[12px]">A clearer view of every recurring expense.</p>
+        <h2 className="text-[17px] font-semibold tracking-[-.035em]">{tr(language, "Features", "Fonctionnalités")}</h2>
+        <p className="cb-muted mt-1 text-[12px]">{tr(language, "A clearer view of every recurring expense.", "Une vue plus claire de toutes vos dépenses récurrentes.")}</p>
       </div>
 
       <div className="grid grid-cols-1 gap-3 min-[560px]:grid-cols-2 lg:grid-cols-3">
@@ -933,7 +935,7 @@ function FeaturesSection({ i }: { i: number }) {
   );
 }
 
-function AlternativePanel({ onAdd, subscriptions }: { onAdd: () => void; subscriptions: TrackedSubscription[] }) {
+function AlternativePanel({ onAdd, subscriptions, language }: { onAdd: () => void; subscriptions: TrackedSubscription[]; language: AppLanguage }) {
   const activeSubscriptions = useMemo(
     () => subscriptions.filter((item) => item.status === "active"),
     [subscriptions],
@@ -948,8 +950,8 @@ function AlternativePanel({ onAdd, subscriptions }: { onAdd: () => void; subscri
       >
         <div className="mb-4 flex items-center justify-between gap-3">
           <div className="min-w-0">
-            <h2 className="text-[15px] font-semibold tracking-[-.035em] text-[var(--cb-text)]">Active apps</h2>
-            <p className="cb-muted mt-1 text-[11px]">{activeSubscriptions.length} active</p>
+            <h2 className="text-[15px] font-semibold tracking-[-.035em] text-[var(--cb-text)]">{tr(language, "Active apps", "Abonnements actifs")}</h2>
+            <p className="cb-muted mt-1 text-[11px]">{activeSubscriptions.length} {tr(language, "active", "actifs")}</p>
           </div>
           <button
             type="button"
@@ -972,38 +974,38 @@ function AlternativePanel({ onAdd, subscriptions }: { onAdd: () => void; subscri
           </ul>
         ) : (
           <div className="flex flex-1 flex-col items-start justify-center py-8">
-            <p className="text-[13px] font-medium text-[var(--cb-text)]">No active subscriptions</p>
-            <p className="cb-muted mt-1.5 text-[11px]">Add an app to start tracking your subscriptions.</p>
+            <p className="text-[13px] font-medium text-[var(--cb-text)]">{tr(language, "No active subscriptions", "Aucun abonnement actif")}</p>
+            <p className="cb-muted mt-1.5 text-[11px]">{tr(language, "Add an app to start tracking your subscriptions.", "Ajoutez un service pour commencer à suivre vos abonnements.")}</p>
             <button type="button" onClick={onAdd} className="cb-btn cb-btn-ink mt-4">
-              Add subscription <ArrowRight size={13} aria-hidden="true" />
+              {tr(language, "Add subscription", "Ajouter un abonnement")} <ArrowRight size={13} aria-hidden="true" />
             </button>
           </div>
         )}
       </Land>
 
-      <Land i={1} className="cb-pane flex min-w-0 flex-col p-5 max-sm:p-4" label="Spending forecast">
+      <Land i={1} className="cb-pane flex min-w-0 flex-col p-5 max-sm:p-4" label={tr(language, "Spending forecast", "Prévision des dépenses")}>
         <SubscriptionCostChart subscriptions={subscriptions} onAdd={onAdd} />
       </Land>
     </div>
   );
 }
 
-function DashboardView({ onAddSubscription, subscriptions }: { onAddSubscription: () => void; subscriptions: TrackedSubscription[] }) {
+function DashboardView({ onAddSubscription, subscriptions, language }: { onAddSubscription: () => void; subscriptions: TrackedSubscription[]; language: AppLanguage }) {
   // Retain the original sample KPI visuals while the subscription panels use the signed-in user's data.
   const scope: Scope = "all";
   return (
     <div className="flex flex-col gap-4">
       <motion.div className="flex items-center justify-end gap-2.5" initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.6, delay: 0.15 }}>
-        <p className="cb-faint flex items-center gap-1.5 text-[12.5px] max-md:hidden"><Clock size={15} aria-hidden="true" />{new Date().toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric", year: "numeric" })}</p>
+        <p className="cb-faint flex items-center gap-1.5 text-[12.5px] max-md:hidden"><Clock size={15} aria-hidden="true" />{new Date().toLocaleDateString(language === "fr" ? "fr-FR" : "en-US", { weekday: "long", month: "long", day: "numeric", year: "numeric" })}</p>
       </motion.div>
 
       <div className="@container">
         <div className="grid grid-cols-12 gap-4 max-sm:gap-3">
           <section aria-label="Subscription overview" className="col-span-12 grid grid-cols-2 gap-4 max-sm:gap-2.5 @[760px]:grid-cols-3">
             {[
-              { label: "Monthly spending", target: "overview-spending", tip: "Total cost of your active subscriptions per month.", value: 124.9, format: (n: number) => `€${n.toFixed(2)}`, meta: "€1,498.80 / year", tone: "sky" as const, chart: <MiniBars values={[92, 108, 124.9]} delay={0.45} /> },
-              { label: "Active subscriptions", target: "overview-active", tip: "Subscriptions that are currently active.", value: 12, format: num, meta: "Currently active", tone: "mint" as const, chart: <MiniRing share={0.75} delay={0.45} /> },
-              { label: "Upcoming payments", target: "overview-upcoming", tip: "Payments scheduled over the next seven days.", value: 48.9, format: (n: number) => `€${n.toFixed(2)}`, meta: "Next 7 days", tone: "lemon" as const, chart: <Spark scope={scope} delay={0.45} /> },
+              { label: tr(language, "Monthly spending", "Dépenses mensuelles"), target: "overview-spending", tip: tr(language, "Total cost of your active subscriptions per month.", "Coût total mensuel de vos abonnements actifs."), value: 124.9, format: (n: number) => `€${n.toFixed(2)}`, meta: tr(language, "€1,498.80 / year", "1 498,80 € / an"), tone: "sky" as const, chart: <MiniBars values={[92, 108, 124.9]} delay={0.45} /> },
+              { label: tr(language, "Active subscriptions", "Abonnements actifs"), target: "overview-active", tip: tr(language, "Subscriptions that are currently active.", "Abonnements actuellement actifs."), value: 12, format: num, meta: tr(language, "Currently active", "Actuellement actifs"), tone: "mint" as const, chart: <MiniRing share={0.75} delay={0.45} /> },
+              { label: tr(language, "Upcoming payments", "Paiements à venir"), target: "overview-upcoming", tip: tr(language, "Payments scheduled over the next seven days.", "Paiements prévus au cours des sept prochains jours."), value: 48.9, format: (n: number) => `€${n.toFixed(2)}`, meta: tr(language, "Next 7 days", "7 prochains jours"), tone: "lemon" as const, chart: <Spark scope={scope} delay={0.45} /> },
             ].map((item, i) => (
               <motion.article
                 key={item.label}
@@ -1027,11 +1029,11 @@ function DashboardView({ onAddSubscription, subscriptions }: { onAddSubscription
             ))}
           </section>
 
-          <AlternativePanel onAdd={onAddSubscription} subscriptions={subscriptions} />
+          <AlternativePanel onAdd={onAddSubscription} subscriptions={subscriptions} language={language} />
         </div>
       </div>
 
-      <FeaturesSection i={3} />
+      <FeaturesSection i={3} language={language} />
     </div>
   );
 }
@@ -1351,11 +1353,11 @@ function Stack({ label, hint, children }: { label: string; hint?: string; childr
 }
 
 /** Light / dark theme cards: a small preview of the app in each theme, a check on the active one. */
-function ThemePicker({ value, onChange }: { value: CorbelTheme; onChange: (t: CorbelTheme) => void }) {
+function ThemePicker({ value, onChange, language }: { value: CorbelTheme; onChange: (t: CorbelTheme) => void; language: AppLanguage }) {
   const refs = useRef<(HTMLButtonElement | null)[]>([]);
   const options = [
-    { id: "light" as const, label: "Light", Icon: Sun },
-    { id: "dark" as const, label: "Dark", Icon: Moon },
+    { id: "light" as const, label: tr(language, "Light", "Clair"), Icon: Sun },
+    { id: "dark" as const, label: tr(language, "Dark", "Sombre"), Icon: Moon },
   ];
 
   const onKey = (index: number) => (event: ReactKeyboardEvent<HTMLButtonElement>) => {
@@ -1401,14 +1403,33 @@ function ThemePicker({ value, onChange }: { value: CorbelTheme; onChange: (t: Co
   );
 }
 
-function SettingsView({ theme, onTheme, user, toast, onAvatarChange, onProfileSave }: {
+function LanguagePicker({ value, onChange }: { value: AppLanguage; onChange: (language: AppLanguage) => void }) {
+  return (
+    <div role="radiogroup" aria-label="Language" className="inline-flex items-center gap-1 rounded-xl border border-[var(--cb-line)] bg-[var(--cb-glass-2)] p-1">
+      {([{ id: "en", label: "English" }, { id: "fr", label: "Français" }] as const).map((option) => {
+        const selected = value === option.id;
+        return (
+          <button key={option.id} type="button" role="radio" aria-checked={selected} onClick={() => onChange(option.id)}
+            className={`min-w-[112px] rounded-lg border px-4 py-2.5 text-[13px] font-semibold transition-colors duration-200 ${selected ? "border-[var(--cb-pill)] bg-[var(--cb-pill)] text-[var(--cb-on-pill)] shadow-sm" : "border-transparent text-[var(--cb-muted)] hover:bg-[var(--cb-well)] hover:text-[var(--cb-text)]"}`}>
+            {option.label}{selected && <Check size={14} className="ml-1 inline" aria-label="Selected" />}
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
+function SettingsView({ theme, onTheme, language, onLanguage, user, toast, onAvatarChange, onProfileSave }: {
   theme: CorbelTheme;
+  language: AppLanguage;
+  onLanguage: (language: AppLanguage) => void;
   onTheme: (t: CorbelTheme, el?: HTMLElement | null) => void;
   user: { id: string; name: string; firstName?: string; lastName?: string; email: string; avatarUrl?: string } | null;
   toast: (t: string) => void;
   onAvatarChange: (file: File) => Promise<unknown>;
   onProfileSave: (input: { firstName: string; lastName: string; email: string }) => Promise<{ emailChangeRequested: boolean }>;
 }) {
+  const text = (english: string, french: string) => tr(language, english, french);
   const seed = useCallback((): SetDraft => ({
     notify: { orders: true, stock: true, messages: true, weekly: true, marketing: false },
   }), []);
@@ -1458,12 +1479,12 @@ function SettingsView({ theme, onTheme, user, toast, onAvatarChange, onProfileSa
     if (!file) return;
     const validTypes = ["image/jpeg", "image/png", "image/webp"];
     if (!validTypes.includes(file.type)) {
-      toast("Choose a JPG, PNG or WebP image");
+      toast(text("Choose a JPG, PNG or WebP image", "Choisissez une image JPG, PNG ou WebP"));
       if (avatarInputRef.current) avatarInputRef.current.value = "";
       return;
     }
     if (file.size > 5 * 1024 * 1024) {
-      toast("Profile photos must be 5 MB or less");
+      toast(text("Profile photos must be 5 MB or less", "La photo ne doit pas dépasser 5 Mo"));
       if (avatarInputRef.current) avatarInputRef.current.value = "";
       return;
     }
@@ -1473,10 +1494,10 @@ function SettingsView({ theme, onTheme, user, toast, onAvatarChange, onProfileSa
     try {
       await onAvatarChange(file);
       setAvatarPreview(null);
-      toast("Profile photo updated");
+      toast(text("Profile photo updated", "Photo de profil mise à jour"));
     } catch (error) {
       setAvatarPreview(null);
-      toast(error instanceof Error ? error.message : "Could not update profile photo");
+      toast(error instanceof Error ? error.message : text("Could not update profile photo", "Impossible de mettre à jour la photo de profil"));
     } finally {
       setAvatarSaving(false);
       if (avatarInputRef.current) avatarInputRef.current.value = "";
@@ -1497,14 +1518,14 @@ function SettingsView({ theme, onTheme, user, toast, onAvatarChange, onProfileSa
       setProfileDraft(nextProfile);
       setSavedProfile(nextProfile);
       if (result.emailChangeRequested) {
-        setEmailNotice("Your name is saved. Check your current and new email inboxes for Supabase confirmation messages. The new address becomes active after confirmation.");
-        toast("Profile saved. Confirm your new email address.");
+        setEmailNotice("{text("Your name is saved. Check your current and new email inboxes for Supabase confirmation messages. The new address becomes active after confirmation.", "Votre nom est enregistré. Consultez vos boîtes e-mail actuelle et nouvelle pour confirmer le changement demandé par Supabase.")}");
+        toast(text("Profile saved. Confirm your new email address.", "Profil enregistré. Confirmez votre nouvelle adresse e-mail."));
       } else {
-        setEmailNotice("Your profile changes are saved to your SubWatch account.");
-        toast("Profile updated");
+        setEmailNotice("{text("Your profile changes are saved to your SubWatch account.", "Les modifications de votre profil sont enregistrées sur votre compte SubWatch.")}");
+        toast(text("Profile updated", "Profil mis à jour"));
       }
     } catch (error) {
-      toast(error instanceof Error ? error.message : "Could not save your profile.");
+      toast(error instanceof Error ? error.message : text("Could not save your profile.", "Impossible d’enregistrer votre profil."));
     } finally {
       setProfileSaving(false);
     }
@@ -1514,20 +1535,20 @@ function SettingsView({ theme, onTheme, user, toast, onAvatarChange, onProfileSa
 
   const save = () => {
     setSaved(draft);
-    toast("Notification preferences saved");
+    toast(text("Notification preferences saved", "Préférences de notification enregistrées"));
   };
 
   const discard = () => {
     setDraft(saved);
-    toast("Changes discarded");
+    toast(text("Changes discarded", "Modifications annulées"));
   };
 
   return (
     <div className="w-full py-4 lg:py-6">
       <div className="mx-auto w-full max-w-[960px]">
         <header className="mb-7">
-          <h1 className="text-[clamp(27px,3vw,34px)] font-semibold tracking-[-.045em]">Settings</h1>
-          <p className="cb-faint mt-1.5 max-w-[480px] text-[13.5px]">Manage your profile, notification preferences and appearance.</p>
+          <h1 className="text-[clamp(27px,3vw,34px)] font-semibold tracking-[-.045em]">{text("Settings", "Paramètres")}</h1>
+          <p className="cb-faint mt-1.5 max-w-[480px] text-[13.5px]">{text("Manage your profile, notification preferences and appearance.", "Gérez votre profil, vos notifications et l’apparence de l’application.")}</p>
         </header>
 
         <div className="grid gap-8 sm:gap-9">
@@ -1537,8 +1558,8 @@ function SettingsView({ theme, onTheme, user, toast, onAvatarChange, onProfileSa
                   <UserRound size={18} strokeWidth={1.8} aria-hidden="true" />
                 </span>
                 <div className="min-w-0 pt-0.5">
-                  <h2 id="settings-profile" className="text-[16px] font-semibold tracking-[-.02em]">Profile</h2>
-                  <p className="cb-faint mt-0.5 text-[12.5px]">Update the personal details linked to your SubWatch account.</p>
+                  <h2 id="settings-profile" className="text-[16px] font-semibold tracking-[-.02em]">{text("Profile", "Profil")}</h2>
+                  <p className="cb-faint mt-0.5 text-[12.5px]">{text("Update the personal details linked to your SubWatch account.", "Mettez à jour les informations personnelles liées à votre compte SubWatch.")}</p>
                 </div>
               </header>
 
@@ -1547,14 +1568,14 @@ function SettingsView({ theme, onTheme, user, toast, onAvatarChange, onProfileSa
                   {avatarPreview || user?.avatarUrl ? (
                     <img
                       src={avatarPreview ?? user?.avatarUrl ?? ""}
-                      alt={`Profile photo of ${displayName}`}
+                      alt={text(`Profile photo of ${displayName}`, `Photo de profil de ${displayName}`)}
                       referrerPolicy="no-referrer"
                       className="h-full w-full object-cover"
                     />
                   ) : initials}
                   {avatarSaving && (
                     <span className="absolute inset-0 grid place-items-center bg-black/45 text-white">
-                      <LoaderCircle size={20} className="animate-spin" aria-label="Uploading photo" />
+                      <LoaderCircle size={20} className="animate-spin" aria-label={text("Uploading photo", "Envoi de la photo")} />
                     </span>
                   )}
                 </span>
@@ -1566,7 +1587,7 @@ function SettingsView({ theme, onTheme, user, toast, onAvatarChange, onProfileSa
                     type="file"
                     accept="image/jpeg,image/png,image/webp"
                     className="sr-only"
-                    aria-label="Choose a profile photo"
+                    aria-label={text("Choose a profile photo", "Choisir une photo de profil")}
                     onChange={(event) => void handleAvatarChange(event.target.files?.[0])}
                   />
                   <button
@@ -1576,9 +1597,9 @@ function SettingsView({ theme, onTheme, user, toast, onAvatarChange, onProfileSa
                     onClick={() => avatarInputRef.current?.click()}
                   >
                     {avatarSaving ? <LoaderCircle size={14} className="mr-1 animate-spin" aria-hidden="true" /> : <Camera size={14} className="mr-1" aria-hidden="true" />}
-                    {avatarSaving ? "Uploading..." : "Change photo"}
+                    {avatarSaving ? text("Uploading...", "Envoi...") : text("Change photo", "Changer la photo")}
                   </button>
-                  <span className="cb-faint text-[10.5px]">JPG, PNG or WebP · Up to 5 MB</span>
+                  <span className="cb-faint text-[10.5px]">{text("JPG, PNG or WebP · Up to 5 MB", "JPG, PNG ou WebP · 5 Mo maximum")}</span>
                 </div>
               </div>
 
@@ -1586,7 +1607,7 @@ function SettingsView({ theme, onTheme, user, toast, onAvatarChange, onProfileSa
                 className="mt-6 grid max-w-[720px] grid-cols-1 gap-4 sm:grid-cols-2"
                 onSubmit={(event) => { event.preventDefault(); void saveProfile(); }}
               >
-                <Stack label="First name" hint="Your first name on your account.">
+                <Stack label={text("First name", "Prénom")} hint={text("Your first name on your account.", "Votre prénom sur votre compte.")}>
                   <input
                     type="text"
                     name="first-name"
@@ -1598,7 +1619,7 @@ function SettingsView({ theme, onTheme, user, toast, onAvatarChange, onProfileSa
                   />
                 </Stack>
 
-                <Stack label="Last name" hint="Your family name.">
+                <Stack label={text("Last name", "Nom")} hint={text("Your family name.", "Votre nom de famille.")}>
                   <input
                     type="text"
                     name="last-name"
@@ -1610,7 +1631,7 @@ function SettingsView({ theme, onTheme, user, toast, onAvatarChange, onProfileSa
                 </Stack>
 
                 <div className="sm:col-span-2">
-                  <Stack label="Email address" hint="Supabase may ask you to confirm an email change before it becomes active.">
+                  <Stack label={text("Email address", "Adresse e-mail")} hint={text("Supabase may ask you to confirm an email change before it becomes active.", "Supabase peut vous demander de confirmer le changement d’adresse avant son activation.")}>
                     <input
                       type="email"
                       name="email"
@@ -1625,7 +1646,7 @@ function SettingsView({ theme, onTheme, user, toast, onAvatarChange, onProfileSa
 
                 <div className="sm:col-span-2 flex flex-wrap items-center justify-between gap-3 pt-1">
                   <p className="cb-faint text-[11.5px]" aria-live="polite">
-                    {profileDirty ? "You have unsaved profile changes." : "Your profile is up to date."}
+                    {profileDirty ? text("You have unsaved profile changes.", "Vos modifications de profil ne sont pas enregistrées.") : text("Your profile is up to date.", "Votre profil est à jour.")}
                   </p>
                   <button
                     type="submit"
@@ -1633,7 +1654,7 @@ function SettingsView({ theme, onTheme, user, toast, onAvatarChange, onProfileSa
                     disabled={!profileDirty || profileSaving}
                   >
                     {profileSaving ? <LoaderCircle size={14} className="mr-1 animate-spin" aria-hidden="true" /> : <Check size={14} className="mr-1" aria-hidden="true" />}
-                    {profileSaving ? "Saving..." : "Save profile"}
+                    {profileSaving ? text("Saving...", "Enregistrement...") : text("Save profile", "Enregistrer le profil")}
                   </button>
                 </div>
               </form>
@@ -1648,8 +1669,8 @@ function SettingsView({ theme, onTheme, user, toast, onAvatarChange, onProfileSa
                   <Bell size={18} strokeWidth={1.8} aria-hidden="true" />
                 </span>
                 <div className="min-w-0 pt-0.5">
-                  <h2 id="settings-notifications" className="text-[16px] font-semibold tracking-[-.02em]">Notifications</h2>
-                  <p className="cb-faint mt-0.5 text-[12.5px]">Choose which updates you receive by email.</p>
+                  <h2 id="settings-notifications" className="text-[16px] font-semibold tracking-[-.02em]">{text("Notifications", "Notifications")}</h2>
+                  <p className="cb-faint mt-0.5 text-[12.5px]">{text("Choose which updates you receive by email.", "Choisissez les mises à jour que vous souhaitez recevoir par e-mail.")}</p>
                 </div>
               </header>
 
@@ -1660,8 +1681,8 @@ function SettingsView({ theme, onTheme, user, toast, onAvatarChange, onProfileSa
                     className="group flex items-center justify-between gap-4 rounded-[13px] px-3.5 py-3 transition-colors duration-200 hover:bg-[var(--cb-glass-2)] sm:px-4"
                   >
                     <span className="grid min-w-0 gap-0.5">
-                      <b className="text-[13px] font-semibold">{n.label}</b>
-                      <small className="cb-faint text-[11.5px] leading-relaxed">{n.desc}</small>
+                      <b className="text-[13px] font-semibold">{language === "fr" ? ({ orders: "Nouvelles commandes", stock: "Stock faible", messages: "Messages clients", weekly: "Rapport hebdomadaire", marketing: "Actualités produit" } as const)[n.id] : n.label}</b>
+                      <small className="cb-faint text-[11.5px] leading-relaxed">{language === "fr" ? ({ orders: "Une notification pour chaque commande, en ligne ou en boutique.", stock: "Lorsqu’un produit passe sous son seuil de réapprovisionnement.", messages: "Nouveaux chats, e-mails et messages Instagram.", weekly: "Ventes, meilleurs produits et visites, chaque lundi à 8 h.", marketing: "Nouvelles fonctionnalités SubWatch et conseils, environ une fois par mois." } as const)[n.id] : n.desc}</small>
                     </span>
                     <Switch on={draft.notify[n.id]} label={n.label} onChange={(v) => set("notify", { ...draft.notify, [n.id]: v })} />
                   </li>
@@ -1671,13 +1692,29 @@ function SettingsView({ theme, onTheme, user, toast, onAvatarChange, onProfileSa
 
             <div aria-hidden="true" className="h-px bg-[var(--cb-line)]" />
 
+            <section aria-labelledby="settings-language">
+              <header className="mb-4 flex items-start gap-3.5">
+                <span className="grid size-10 flex-none place-items-center rounded-[13px] bg-[var(--cb-glass-2)] text-[var(--cb-muted)]">
+                  <Globe size={18} strokeWidth={1.8} aria-hidden="true" />
+                </span>
+                <div className="min-w-0 pt-0.5">
+                  <h2 id="settings-language" className="text-[15px] font-semibold tracking-[-.02em]">{text("Language", "Langue")}</h2>
+                  <p className="cb-faint mt-0.5 text-[12px]">{text("Choose the language used across SubWatch.", "Choisissez la langue utilisée dans SubWatch.")}</p>
+                </div>
+              </header>
+              <LanguagePicker value={language} onChange={onLanguage} />
+            </section>
+
+            <div aria-hidden="true" className="h-px bg-[var(--cb-line)]" />
+
             <section aria-labelledby="settings-appearance">
               <header className="mb-4">
-                <h2 id="settings-appearance" className="text-[15px] font-semibold tracking-[-.02em]">Appearance</h2>
-                <p className="cb-faint mt-0.5 text-[12px]">Choose your preferred theme.</p>
+                <h2 id="settings-appearance" className="text-[15px] font-semibold tracking-[-.02em]">{text("Appearance", "Apparence")}</h2>
+                <p className="cb-faint mt-0.5 text-[12px]">{text("Choose your preferred theme.", "Choisissez votre thème préféré.")}</p>
               </header>
               <ThemePicker
                 value={theme}
+                language={language}
                 onChange={(nextTheme) => onTheme(nextTheme, document.activeElement instanceof HTMLElement ? document.activeElement : null)}
               />
             </section>
@@ -2377,7 +2414,7 @@ function LockedView({ id }: { id: FullView }) {
 }
 
 /* ── The phone's More sheet ────────────────────────────────────────────── */
-function MoreSheet({ view, onGo, onClose, triggerRef }: { view: View; onGo: (v: View) => void; onClose: () => void; triggerRef: RefObject<HTMLButtonElement | null> }) {
+function MoreSheet({ view, onGo, onClose, triggerRef, language }: { view: View; onGo: (v: View) => void; onClose: () => void; triggerRef: RefObject<HTMLButtonElement | null>; language: AppLanguage }) {
   const ref = useRef<HTMLDivElement>(null);
   const close = useCallback(() => { onClose(); triggerRef.current?.focus(); }, [onClose, triggerRef]);
   useEffect(() => {
@@ -2402,7 +2439,7 @@ function MoreSheet({ view, onGo, onClose, triggerRef }: { view: View; onGo: (v: 
       <motion.button
         type="button"
         tabIndex={-1}
-        aria-label="Close more pages"
+        aria-label={tr(language, "Close more pages", "Fermer les autres pages")}
         onClick={close}
         className="fixed inset-0 z-[44] cursor-default bg-[rgba(10,16,20,.32)] backdrop-blur-[2px] lg:hidden"
         initial={{ opacity: 0 }}
@@ -2414,7 +2451,7 @@ function MoreSheet({ view, onGo, onClose, triggerRef }: { view: View; onGo: (v: 
         id="cb-more-sheet"
         role="dialog"
         aria-modal="true"
-        aria-label="More pages"
+        aria-label={tr(language, "More pages", "Autres pages")}
         className="cb-sidebar-motion cb-float cb-scroll fixed inset-x-3 bottom-[calc(max(12px,env(safe-area-inset-bottom))+68px)] z-[45] mx-auto max-h-[calc(100dvh-110px)] max-w-[380px] overflow-y-auto rounded-[24px] p-2 text-[var(--cb-text)] lg:hidden"
         initial={{ opacity: 0, y: 16, scale: 0.97 }}
         animate={{ opacity: 1, y: 0, scale: 1 }}
@@ -2423,14 +2460,14 @@ function MoreSheet({ view, onGo, onClose, triggerRef }: { view: View; onGo: (v: 
         style={{ transformOrigin: "bottom center" }}
       >
         <div className="flex items-center justify-between px-2.5 pb-0.5 pt-1">
-          <p className="text-[15px] font-bold">More</p>
+          <p className="text-[15px] font-bold">{tr(language, "More", "Plus")}</p>
           <button type="button" onClick={close} aria-label="Close" className="cb-muted grid h-9 w-9 place-items-center rounded-full hover:bg-[var(--cb-well)] hover:text-[var(--cb-text)]">
             <X size={18} aria-hidden="true" />
           </button>
         </div>
         {PHONE_MORE.map((g) => (
           <nav key={g.id} aria-labelledby={`cb-more-${g.id}`} className="mt-0.5">
-            <p id={`cb-more-${g.id}`} className="cb-faint px-3 pb-1 pt-2 text-[11px] font-semibold uppercase tracking-[0.06em]">{g.label}</p>
+            <p id={`cb-more-${g.id}`} className="cb-faint px-3 pb-1 pt-2 text-[11px] font-semibold uppercase tracking-[0.06em]">{tr(language, g.label, g.id === "tools" ? "Paramètres et aide" : "Pages")}</p>
             <ul className="m-0 grid list-none gap-0.5 p-0">
               {g.items.map(({ id, sub }) => {
                 const p = PAGES[id];
@@ -2445,7 +2482,7 @@ function MoreSheet({ view, onGo, onClose, triggerRef }: { view: View; onGo: (v: 
                       className={`flex h-11 w-full items-center gap-3 rounded-[14px] pr-3 text-left text-[14.5px] font-semibold transition-colors ${sub ? "pl-9" : "pl-3"} ${on ? "bg-[var(--cb-pill)] text-[var(--cb-on-pill)]" : "hover:bg-[var(--cb-well)]"}`}
                     >
                       <p.icon size={sub ? 16 : 18} aria-hidden="true" className={on ? "" : "cb-muted"} />
-                      {p.label}
+                      {tr(language, p.label, ({ dashboard: "Vue d’ensemble", orders: "Commandes", products: "Produits", customers: "Clients", feedback: "Avis", messages: "Messages", email: "E-mail", analytics: "Analyses", automations: "Automatisations", integrations: "Intégrations", workspace: "Espace de travail", settings: "Paramètres", help: "Centre d’aide" } as const)[id])}
                       {p.full ? <><Lock size={13} strokeWidth={2.2} aria-hidden="true" className="ml-auto opacity-55" /><span className="sr-only">, full template page</span></> : null}
                     </button>
                   </li>
@@ -2489,6 +2526,14 @@ export default function CorbelDashboard({
       return themeProp;
     }
   });
+  const [language, setLanguage] = useState<AppLanguage>(() => {
+    try { return window.localStorage.getItem("subwatch-language") === "fr" ? "fr" : "en"; }
+    catch { return "en"; }
+  });
+  useEffect(() => {
+    document.documentElement.lang = language;
+    try { window.localStorage.setItem("subwatch-language", language); } catch { /* storage may be unavailable */ }
+  }, [language]);
   useEffect(() => {
     document.documentElement.dataset.theme = theme;
     document.documentElement.style.colorScheme = theme;
@@ -2834,11 +2879,11 @@ export default function CorbelDashboard({
 
   /* phones: the pages that are not on the dock live behind More */
   const dockBtns: { id: string; label: string; icon: LucideIcon; onClick: (el: HTMLButtonElement) => void; current?: boolean; expanded?: boolean; count?: number; bell?: boolean; locked?: boolean; className?: string }[] = [
-    { id: "home", label: "Home", icon: House, onClick: () => go("dashboard"), current: view === "dashboard" && activeTab === "overview" },
-    { id: "settings", label: "Settings", icon: Settings, onClick: () => go("settings"), current: view === "settings" },
-    { id: "help", label: "Help center", icon: CircleHelp, onClick: () => go("help"), current: view === "help", locked: true },
-    { id: "bell", label: "Notifications", icon: Bell, onClick: () => setBell((b) => !b), expanded: bell, bell: true },
-    { id: "theme", label: theme === "dark" ? "Switch to light theme" : "Switch to dark theme", icon: theme === "dark" ? Sun : Moon, onClick: (el) => toggleTheme(el) },
+    { id: "home", label: tr(language, "Home", "Accueil"), icon: House, onClick: () => go("dashboard"), current: view === "dashboard" && activeTab === "overview" },
+    { id: "settings", label: tr(language, "Settings", "Paramètres"), icon: Settings, onClick: () => go("settings"), current: view === "settings" },
+    { id: "help", label: tr(language, "Help center", "Centre d’aide"), icon: CircleHelp, onClick: () => go("help"), current: view === "help", locked: true },
+    { id: "bell", label: tr(language, "Notifications", "Notifications"), icon: Bell, onClick: () => setBell((b) => !b), expanded: bell, bell: true },
+    { id: "theme", label: theme === "dark" ? tr(language, "Switch to light theme", "Passer au thème clair") : tr(language, "Switch to dark theme", "Passer au thème sombre"), icon: theme === "dark" ? Sun : Moon, onClick: (el) => toggleTheme(el) },
   ];
 
   return (
@@ -2873,7 +2918,7 @@ export default function CorbelDashboard({
               transition={{ duration: 0.7, ease: EXPO, delay: 0.2 }}
             >
               <Plus size={18} strokeWidth={2.2} aria-hidden="true" />
-              <span className="cb-tipr">Add subscription</span>
+              <span className="cb-tipr">{tr(language, "Add subscription", "Ajouter un abonnement")}</span>
             </motion.button>
             <motion.nav
               aria-label="Workspace and tools"
@@ -2905,7 +2950,7 @@ export default function CorbelDashboard({
                     {b.count ? <span className="absolute right-px top-0.5 h-[18px] min-w-[18px] rounded-full bg-[var(--cb-coral)] px-[5px] text-center text-[11px] font-bold leading-[18px] text-[#14202a]">{b.count}</span> : null}
                     {b.bell && unreadN > 0 && <span className="absolute right-[11px] top-[10px] h-2 w-2 rounded-full bg-[var(--cb-down)] shadow-[0_0_0_2px_var(--cb-dock)]" aria-hidden="true" />}
                     {b.locked && <Lock size={9} strokeWidth={2.6} aria-hidden="true" className="absolute bottom-[8px] right-[8px] opacity-60" />}
-                    <span className="cb-tipr">{b.id === "theme" ? "Theme" : b.label}</span>
+                    <span className="cb-tipr">{b.id === "theme" ? tr(language, "Theme", "Thème") : b.label}</span>
                   </button>
                 </div>
               ))}
@@ -2950,7 +2995,7 @@ export default function CorbelDashboard({
                   <span className="grid h-7 w-7 place-items-center overflow-hidden rounded-full bg-white/15 text-[10px] font-bold text-white ring-1 ring-white/25">
                     {user?.avatarUrl ? <img src={user.avatarUrl} alt="" referrerPolicy="no-referrer" className="h-full w-full object-cover" /> : initialsOf(user?.name || ownerName) || <UserRound size={15} />}
                   </span>
-                  <span className="cb-tipr">Account</span>
+                  <span className="cb-tipr">{tr(language, "Account", "Compte")}</span>
                 </button>
                 <AnimatePresence>
                   {profileMenu && (
@@ -2975,7 +3020,7 @@ export default function CorbelDashboard({
                         className="mt-1 flex w-full items-center gap-2.5 rounded-[10px] px-3 py-2.5 text-left text-[13px] font-semibold transition-colors hover:bg-[var(--cb-well)] disabled:cursor-wait disabled:opacity-60"
                       >
                         <LogOut size={15} aria-hidden="true" />
-                        {isSigningOut ? "Signing out…" : "Sign out"}
+                        {isSigningOut ? tr(language, "Signing out…", "Déconnexion…") : tr(language, "Sign out", "Se déconnecter")}
                       </button>
                     </motion.div>
                   )}
@@ -3078,7 +3123,7 @@ export default function CorbelDashboard({
 
             <AnimatePresence mode="wait" initial={false}>
               <motion.div key={view === "dashboard" ? activeTab : view} className={locked || view === "settings" ? "flex flex-col lg:flex-1" : undefined} exit={{ opacity: 0, y: -8, transition: { duration: 0.2 } }}>
-                {view === "dashboard" && activeTab === "overview" && <DashboardView onAddSubscription={openAddSubscription} subscriptions={subscriptions} />}
+                {view === "dashboard" && activeTab === "overview" && <DashboardView onAddSubscription={openAddSubscription} subscriptions={subscriptions} language={language} />}
                 {view === "dashboard" && onSubscriptionsPath && <SubscriptionsView subscriptions={subscriptions} loading={loadingSubs} onAdd={openAddSubscription} onSetRenewal={handleSetRenewal} onEdit={setEditTarget} onDelete={(sub) => { setConfirmText(""); setDeleteTarget(sub); }} />}
                 {view === "dashboard" && onCalendarPath && <CalendarView subscriptions={subscriptions} loading={loadingSubs} onAdd={openAddSubscription} onSetRenewal={handleSetRenewal} onEdit={setEditTarget} />}
                 {view === "orders" && <OrdersView orders={orders} onOpen={setOpenOrder} />}
@@ -3086,6 +3131,8 @@ export default function CorbelDashboard({
                   <SettingsView
                     theme={theme}
                     onTheme={setThemeTo}
+                    language={language}
+                    onLanguage={setLanguage}
                     user={user}
                     toast={toast}
                     onAvatarChange={updateAvatar}
@@ -3099,7 +3146,7 @@ export default function CorbelDashboard({
         </div>
 
         <AnimatePresence>
-          {moreSheet && <MoreSheet view={view} onGo={go} onClose={closeSheet} triggerRef={sheetBtnRef} />}
+          {moreSheet && <MoreSheet view={view} onGo={go} onClose={closeSheet} triggerRef={sheetBtnRef} language={language} />}
         </AnimatePresence>
 
         <OrderSheet order={orders.find((o) => o.id === openOrder) ?? null} onClose={() => setOpenOrder(null)} onAdvance={advance} />
