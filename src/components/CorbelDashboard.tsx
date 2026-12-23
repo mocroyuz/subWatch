@@ -970,8 +970,40 @@ function OverviewPanels({ onAdd, subscriptions, language }: { onAdd: () => void;
 }
 
 function DashboardView({ onAddSubscription, subscriptions, language }: { onAddSubscription: () => void; subscriptions: TrackedSubscription[]; language: AppLanguage }) {
-  // Retain the original sample KPI visuals while the subscription panels use the signed-in user's data.
   const scope: Scope = "all";
+  const activeSubscriptions = subscriptions.filter((sub) => sub.status === "active" || sub.status === "trial");
+  const monthlyByCurrency = new Map<string, number>();
+  for (const sub of activeSubscriptions) {
+    const factor = MONTHLY_FACTOR[sub.frequency];
+    if (factor !== null) monthlyByCurrency.set(sub.currency, (monthlyByCurrency.get(sub.currency) ?? 0) + sub.amount * factor);
+  }
+  const monthlyTotals = [...monthlyByCurrency.entries()].sort((a, b) => b[1] - a[1]);
+  const monthlyPrimary = monthlyTotals[0] ?? (["EUR", 0] as [string, number]);
+
+  const today = new Date();
+  today.setHours(0, 0, 0, 0);
+  const nextWeek = new Date(today);
+  nextWeek.setDate(nextWeek.getDate() + 7);
+  const upcomingPayments = activeSubscriptions.flatMap((sub) => {
+    if (!sub.nextRenewal) return [];
+    const date = new Date(`${sub.nextRenewal}T00:00:00`);
+    return !Number.isNaN(date.getTime()) && date >= today && date <= nextWeek ? [{ sub, date }] : [];
+  });
+  const upcomingByCurrency = new Map<string, number>();
+  for (const payment of upcomingPayments) {
+    upcomingByCurrency.set(payment.sub.currency, (upcomingByCurrency.get(payment.sub.currency) ?? 0) + payment.sub.amount);
+  }
+  const upcomingTotals = [...upcomingByCurrency.entries()].sort((a, b) => b[1] - a[1]);
+  const upcomingPrimary = upcomingTotals[0] ?? (["EUR", 0] as [string, number]);
+  const monthlyMeta = monthlyTotals.length > 1
+    ? monthlyTotals.map(([currency, amount]) => costFmt(amount, currency, 2, language) + tr(language, " / month", " / mois")).join(" · ")
+    : monthlyTotals.length === 1
+      ? costFmt(monthlyPrimary[1] * 12, monthlyPrimary[0], 2, language) + tr(language, " / year", " / an")
+      : tr(language, "No active subscriptions yet", "Aucun abonnement actif");
+  const upcomingMeta = upcomingPayments.length
+    ? `${upcomingPayments.length} ${tr(language, upcomingPayments.length === 1 ? "payment in the next 7 days" : "payments in the next 7 days", upcomingPayments.length === 1 ? "paiement dans les 7 prochains jours" : "paiements dans les 7 prochains jours")}`
+    : tr(language, "No payments in the next 7 days", "Aucun paiement dans les 7 prochains jours");
+
   return (
     <div className="flex flex-col gap-4">
       <motion.div className="flex items-center justify-end gap-2.5" initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.6, delay: 0.15 }}>
@@ -982,9 +1014,9 @@ function DashboardView({ onAddSubscription, subscriptions, language }: { onAddSu
         <div className="grid grid-cols-12 gap-4 max-sm:gap-3">
           <section aria-label={tr(language, "Subscription overview", "Vue d’ensemble des abonnements")} className="col-span-12 grid grid-cols-2 gap-4 max-sm:gap-2.5 @[760px]:grid-cols-3">
             {[
-              { label: tr(language, "Monthly spending", "Dépenses mensuelles"), target: "overview-spending", tip: tr(language, "Total cost of your active subscriptions per month.", "Coût total mensuel de vos abonnements actifs."), value: 124.9, format: (n: number) => new Intl.NumberFormat(language === "fr" ? "fr-FR" : "en-GB", { style: "currency", currency: "EUR" }).format(n), meta: tr(language, "€1,498.80 / year", `${new Intl.NumberFormat("fr-FR", { style: "currency", currency: "EUR" }).format(1498.8)} / an`), tone: "sky" as const, chart: <MiniBars values={[92, 108, 124.9]} delay={0.45} /> },
-              { label: tr(language, "Active subscriptions", "Abonnements actifs"), target: "overview-active", tip: tr(language, "Subscriptions that are currently active.", "Abonnements actuellement actifs."), value: 12, format: num, meta: tr(language, "Currently active", "Actuellement actifs"), tone: "mint" as const, chart: <MiniRing share={0.75} delay={0.45} /> },
-              { label: tr(language, "Upcoming payments", "Paiements à venir"), target: "overview-upcoming", tip: tr(language, "Payments scheduled over the next seven days.", "Paiements prévus au cours des sept prochains jours."), value: 48.9, format: (n: number) => new Intl.NumberFormat(language === "fr" ? "fr-FR" : "en-GB", { style: "currency", currency: "EUR" }).format(n), meta: tr(language, "Next 7 days", "7 prochains jours"), tone: "lemon" as const, chart: <Spark scope={scope} delay={0.45} /> },
+              { label: tr(language, "Monthly spending", "Dépenses mensuelles"), target: "overview-spending", tip: tr(language, "Monthly equivalent of your active and trial subscriptions, grouped by currency.", "Équivalent mensuel de vos abonnements actifs et en essai, regroupés par devise."), value: monthlyPrimary[1], format: (n: number) => costFmt(n, monthlyPrimary[0], 2, language), meta: monthlyMeta, tone: "sky" as const, chart: <MiniRing share={monthlyPrimary[1] > 0 ? 1 : 0} delay={0.45} /> },
+              { label: tr(language, "Active subscriptions", "Abonnements actifs"), target: "overview-active", tip: tr(language, "Subscriptions that are currently active, including trials.", "Abonnements actuellement actifs, y compris les périodes d’essai."), value: activeSubscriptions.length, format: num, meta: tr(language, "Currently active", "Actuellement actifs"), tone: "mint" as const, chart: <MiniRing share={activeSubscriptions.length > 0 ? 1 : 0} delay={0.45} /> },
+              { label: tr(language, "Upcoming payments", "Paiements à venir"), target: "overview-upcoming", tip: tr(language, "Payments with a recorded renewal date over the next seven days.", "Paiements dont la date de renouvellement renseignée tombe dans les sept prochains jours."), value: upcomingPrimary[1], format: (n: number) => costFmt(n, upcomingPrimary[0], 2, language), meta: upcomingMeta, tone: "lemon" as const, chart: <MiniRing share={upcomingPayments.length > 0 ? 1 : 0} delay={0.45} /> },
             ].map((item, i) => (
               <motion.article
                 key={item.label}
