@@ -279,14 +279,3 @@ html[data-theme="dark"] .help {
   --help-field: #121212;
   --help-note: rgb(247 209 30 / 16%);
 }
-
-
-/* Landing hero: each glass band lets the light behind it drift, one after the other. */
-@keyframes boltDrift {
-  from { transform: translateX(-2.6%); }
-  to { transform: translateX(2.6%); }
-}
-.bolt-drift { animation: boltDrift 7s ease-in-out infinite alternate; }
-@media (prefers-reduced-motion: reduce) {
-  .bolt-drift { animation: none; }
-}
