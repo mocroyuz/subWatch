@@ -266,3 +266,22 @@ html[data-theme="dark"] .auth-page {
   --au-err-line: #5c2326;
   --au-err-bg: #1f0d0e;
 }
+
+
+/* Help center, inside the app and on the public site. */
+.help {
+  --help-ink: #171717;
+  --help-paper: #ffffff;
+  --help-muted: #5f5f66;
+  --help-line: rgb(23 23 23 / 14%);
+  --help-field: #ffffff;
+  --help-note: rgb(247 209 30 / 24%);
+}
+html[data-theme="dark"] .help {
+  --help-ink: #f5f5f5;
+  --help-paper: #111111;
+  --help-muted: #a3a3aa;
+  --help-line: rgb(255 255 255 / 18%);
+  --help-field: #121212;
+  --help-note: rgb(247 209 30 / 16%);
+}

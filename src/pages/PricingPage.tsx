@@ -230,6 +230,7 @@ export function PricingPage() {
               <img src="/banana_logo.png" alt="" draggable={false} className="h-8 w-auto" />
             </Link>
           )}
+          <Link to="/help" className="ml-auto text-[13px] font-medium text-white/85 underline-offset-4 hover:text-white hover:underline">{text("Help", "Aide")}</Link>
           <div role="group" aria-label={text("Language", "Langue")} className="flex gap-1 rounded-full bg-black/70 p-1 text-[13px] font-medium">
             {([["fr", "Français"], ["en", "English"]] as const).map(([id, label]) => (
               <button key={id} type="button" lang={id} aria-pressed={language === id} onClick={() => setLanguage(id)}

@@ -171,7 +171,7 @@ export default function App() {
               <Route path="about" element={<InfoPage {...aboutContent} />} />
               <Route path="terms" element={<TermsPage />} />
               <Route path="privacy" element={<PrivacyPage />} />
-              <Route path="help" element={<HelpPage />} />
+              <Route path="help/:articleId?" element={<HelpPage />} />
               <Route path="legal-notice" element={<LegalNoticePage />} />
               <Route path="sales-terms" element={<SalesTermsPage />} />
               <Route path="cancel-subscription" element={<PlanRequestPage key="cancellation" kind="cancellation" />} />
@@ -193,6 +193,7 @@ export default function App() {
               <Route path="price-history" element={<Navigate to="/app" replace />} />
               <Route path="price-radar" element={<Navigate to="/app" replace />} />
               <Route path="calendar" element={<CorbelPage />} />
+              <Route path="help/:articleId?" element={<CorbelPage />} />
               {/* Other product pages keep their existing app layout. */}
               <Route element={<AppLayout />}>
                 <Route path="alternatives" element={<Navigate to="/app/subscriptions" replace />} />

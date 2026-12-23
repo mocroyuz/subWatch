@@ -9,6 +9,7 @@ import { CalendarView } from "./subscriptions/CalendarView";
 import { SubscriptionsView } from "./SubscriptionViews";
 import { AccountData } from "./AccountData";
 import { PlanSettings } from "./PlanSettings";
+import { HelpCenter } from "./help/HelpCenter";
 import { STYLE } from "./corbelStyle";
 import { useAccess } from "../context/AccessContext";
 import { isTourDone } from "../lib/access";
@@ -1676,7 +1677,7 @@ function SettingsView({ theme, onTheme, language, onLanguage, user, toast, onAva
 type View =
   | "dashboard" | "orders" | "products" | "customers" | "feedback" | "messages" | "email"
   | "analytics" | "automations" | "integrations" | "workspace" | "settings" | "help";
-type FullView = Exclude<View, "dashboard" | "orders" | "settings">;
+type FullView = Exclude<View, "dashboard" | "orders" | "settings" | "help">;
 
 interface NavItem { id: View; label: string; icon: LucideIcon; full?: boolean }
 /** Labels and icons as the template names them. */
@@ -1693,7 +1694,7 @@ const PAGES: Record<View, NavItem> = {
   integrations: { id: "integrations", label: "Integrations", icon: Plug, full: true },
   workspace: { id: "workspace", label: "Workspace", icon: Kanban, full: true },
   settings: { id: "settings", label: "Settings", icon: Settings },
-  help: { id: "help", label: "Help center", icon: CircleHelp, full: true },
+  help: { id: "help", label: "Help center", icon: CircleHelp },
 };
 const isFull = (v: View): v is FullView => PAGES[v].full === true;
 const TITLES: Record<View, string> = Object.fromEntries(Object.values(PAGES).map((p) => [p.id, p.label])) as Record<View, string>;
@@ -1777,12 +1778,6 @@ const FULL: Record<FullView, string[]> = {
     "Four columns, To do, In progress, Review and Done: drag cards between them, or move them from a card's menu with the keyboard.",
     "Each card shows its tag, assignee, checklist progress, comments and a due date that turns amber when close and red when late.",
     "Show one teammate's cards, add a card to any column, and open a card to tick off its checklist.",
-  ],
-  help: [
-    "One search box filters the articles and the FAQ as you type, with the matches marked.",
-    "Six topic cards, from Getting started to Integrations, and a frequently asked questions accordion.",
-    "Contact support and the system status with 90-day uptime bars.",
-    "Each article is a readable page with steps, a tip, Was this helpful? and related articles.",
   ],
 };
 
@@ -2177,64 +2172,6 @@ function IntegrationsSketch() {
   );
 }
 
-function HelpSketch() {
-  return (
-    <div className="flex flex-1 flex-col gap-2.5">
-      <div className="cb-ocean grid gap-2.5 p-4">
-        <Bone className="h-4 w-2/5 bg-[var(--cb-text)] opacity-80" />
-        <Bone className="h-2 w-1/2" />
-        <span className="mt-1 flex h-10 items-center gap-2 rounded-full bg-white/90 px-3.5 [.cb[data-theme=dark]_&]:bg-white/15">
-          <span className="h-3.5 w-3.5 rounded-full shadow-[inset_0_0_0_1.5px_rgba(20,32,42,.35)] [.cb[data-theme=dark]_&]:shadow-[inset_0_0_0_1.5px_rgba(255,255,255,.4)]" />
-          <span className="h-2 w-1/3 rounded-full bg-[rgba(20,32,42,.2)] [.cb[data-theme=dark]_&]:bg-white/25" />
-        </span>
-      </div>
-      <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3">
-        {[208, 30, 45, 190, 160, 330].map((h, i) => (
-          <Blk key={h} className={`flex items-center gap-2.5 p-2.5 ${i > 3 ? "max-sm:hidden" : ""}`}>
-            <span className="cb-thumb h-8 w-8 rounded-[10px]" style={hue(h)} />
-            <span className="grid flex-1 gap-1.5"><Bone className="h-2 w-4/5" /><Bone className="h-1.5 w-1/2" /></span>
-          </Blk>
-        ))}
-      </div>
-      <div className="grid flex-1 gap-2.5 sm:grid-cols-3">
-        <Blk className="flex flex-col p-3.5 sm:col-span-2">
-          <Bone className={`h-2.5 w-1/3 ${VAL}`} />
-          <div className="mt-2 grid flex-1 content-evenly gap-2">
-            {[78, 64, 84, 58, 70, 62].map((w, i) => (
-              <span key={w} className={`flex items-center gap-3 border-t border-[var(--cb-line)] pt-2 ${i > 3 ? "hidden sm:flex" : ""}`}>
-                <span className="h-2.5 rounded-full bg-[var(--cb-line-2)]" style={{ width: `${w}%` }} />
-                <span className="ml-auto h-6 w-6 flex-none rounded-full bg-[var(--cb-well)]" />
-              </span>
-            ))}
-          </div>
-        </Blk>
-        <div className="hidden grid-rows-[auto_1fr] gap-2.5 sm:grid">
-          <Blk className="grid gap-2 p-3.5">
-            <Bone className={`h-2.5 w-1/2 ${VAL}`} />
-            <Bone className="h-1.5 w-4/5" />
-            <span className={`mt-1 h-8 rounded-full ${INK}`} />
-          </Blk>
-          <Blk className="flex flex-col p-3.5">
-            <span className="flex items-center gap-2"><span className="h-2 w-2 rounded-full bg-[var(--cb-up)]" /><Bone className="h-2 w-1/2" /></span>
-            <div className="mt-3 grid flex-1 content-evenly gap-2.5">
-              {[0, 1, 2].map((r) => (
-                <span key={r} className="grid gap-1.5">
-                  <Bone className="h-1.5 w-1/3" />
-                  <span className="flex h-5 gap-[2px]">
-                    {Array.from({ length: 24 }, (_, i) => (
-                      <span key={i} className="flex-1 rounded-[2px]" style={{ background: (i * 7 + r * 5) % 23 === 4 ? "var(--cb-c5)" : "var(--cb-up)", opacity: 0.75 }} />
-                    ))}
-                  </span>
-                </span>
-              ))}
-            </div>
-          </Blk>
-        </div>
-      </div>
-    </div>
-  );
-}
-
 const WS_COLS: { dot: string; cards: number; tags: string[] }[] = [
   { dot: "var(--cb-faint)", cards: 3, tags: ["var(--cb-c2)", "var(--cb-c3)", "var(--cb-c5)"] },
   { dot: "var(--cb-primary)", cards: 2, tags: ["var(--cb-c1)", "var(--cb-c4)"] },
@@ -2300,7 +2237,6 @@ const SKETCH: Record<FullView, () => ReactNode> = {
   analytics: AnalyticsSketch,
   automations: AutomationsSketch,
   integrations: IntegrationsSketch,
-  help: HelpSketch,
 };
 
 const FULL_FR: Record<FullView, string[]> = {
@@ -2358,18 +2294,12 @@ const FULL_FR: Record<FullView, string[]> = {
     "Chaque carte affiche son étiquette, son responsable, l’avancement de sa liste, les commentaires et une échéance signalée à l’approche ou en retard.",
     "Affichez les cartes d’un membre, ajoutez une carte à une colonne et ouvrez-la pour cocher sa liste.",
   ],
-  help: [
-    "Une recherche filtre les articles et la FAQ au fur et à mesure de la saisie, avec les correspondances mises en évidence.",
-    "Six catégories, de Premiers pas à Intégrations, ainsi qu’une liste de questions fréquentes.",
-    "Contactez l’assistance et consultez l’état du service avec un historique de disponibilité sur 90 jours.",
-    "Chaque article est une page lisible avec des étapes, un conseil, la question « Cet article vous a-t-il aidé ? » et des articles associés.",
-  ],
 };
 
 function LockedView({ id, language }: { id: FullView; language: AppLanguage }) {
   const text = (english: string, french: string) => tr(language, english, french);
   const page = PAGES[id];
-  const pageLabel = text(page.label, ({ products: "Produits", customers: "Clients", feedback: "Avis", messages: "Messages", email: "E-mail", analytics: "Analyses", automations: "Automatisations", integrations: "Intégrations", workspace: "Espace de travail", help: "Centre d’aide" } as const)[id]);
+  const pageLabel = text(page.label, ({ products: "Produits", customers: "Clients", feedback: "Avis", messages: "Messages", email: "E-mail", analytics: "Analyses", automations: "Automatisations", integrations: "Intégrations", workspace: "Espace de travail" } as const)[id]);
   const Icon = page.icon;
   const Sketch = SKETCH[id];
   return (
@@ -2511,6 +2441,7 @@ export default function CorbelDashboard({
   const onSettingsPath = /\/app\/settings\/?$/.test(location.pathname);
   /* Subscriptions and Calendar are tabs with their own address. */
   const onSubscriptionsPath = /\/app\/subscriptions\/?$/.test(location.pathname);
+  const onHelpPath = /\/app\/help(\/|$)/.test(location.pathname);
   const onCalendarPath = /\/app\/calendar\/?$/.test(location.pathname);
   const activeTab: TabId = onSubscriptionsPath ? "subscriptions" : onCalendarPath ? "calendar" : "overview";
   const openTab = (id: TabId) => navigate(id === "overview" ? "/app" : `/app/${id}`);
@@ -2593,9 +2524,9 @@ export default function CorbelDashboard({
   };
   const [storeName, setStoreName] = useState(storeProp);
   useEffect(() => { setStoreName(storeProp); }, [storeProp]);
-  const [view, setView] = useState<View>(onSettingsPath ? "settings" : "dashboard");
+  const [view, setView] = useState<View>(onSettingsPath ? "settings" : onHelpPath ? "help" : "dashboard");
   /* the address decides: /app/settings opens Settings, /app leaves it (also on back and forward) */
-  useEffect(() => { setView(onSettingsPath ? "settings" : "dashboard"); }, [onSettingsPath]);
+  useEffect(() => { setView(onSettingsPath ? "settings" : onHelpPath ? "help" : "dashboard"); }, [onSettingsPath, onHelpPath]);
   /* Hide the native page scrollbar on Overview without disabling scrolling. */
   useEffect(() => {
     const shouldHide = view === "dashboard";
@@ -2797,14 +2728,15 @@ export default function CorbelDashboard({
   const go = useCallback((v: View) => {
     setView(v);
     if (v === "settings") navigate("/app/settings");
-    else if (onSettingsPath || activeTab !== "overview") navigate("/app");
+    else if (v === "help") navigate("/app/help");
+    else if (onSettingsPath || onHelpPath || activeTab !== "overview") navigate("/app");
     setBell(false);
     mainRef.current?.scrollTo({ top: 0 });
     if (typeof window !== "undefined" && window.matchMedia("(max-width: 1023.98px)").matches) {
       const top = rootRef.current?.getBoundingClientRect().top ?? 0;
       if (top < 0) window.scrollBy({ top, behavior: reduce ? "auto" : "smooth" });
     }
-  }, [reduce, navigate, onSettingsPath, activeTab]);
+  }, [reduce, navigate, onSettingsPath, onHelpPath, activeTab]);
 
   const toggleTheme = (btn: HTMLElement | null) => setThemeTo(theme === "dark" ? "light" : "dark", btn);
   const setThemeTo = (next: CorbelTheme, btn?: HTMLElement | null) => {
@@ -2899,7 +2831,7 @@ export default function CorbelDashboard({
   const dockBtns: { id: string; label: string; icon: LucideIcon; onClick: (el: HTMLButtonElement) => void; current?: boolean; expanded?: boolean; count?: number; bell?: boolean; locked?: boolean; className?: string }[] = [
     { id: "home", label: tr(language, "Home", "Accueil"), icon: House, onClick: () => go("dashboard"), current: view === "dashboard" && activeTab === "overview" },
     { id: "settings", label: tr(language, "Settings", "Paramètres"), icon: Settings, onClick: () => go("settings"), current: view === "settings" },
-    { id: "help", label: tr(language, "Help center", "Centre d’aide"), icon: CircleHelp, onClick: () => go("help"), current: view === "help", locked: true },
+    { id: "help", label: tr(language, "Help center", "Centre d’aide"), icon: CircleHelp, onClick: () => go("help"), current: view === "help" },
     { id: "bell", label: tr(language, "Notifications", "Notifications"), icon: Bell, onClick: () => setBell((b) => !b), expanded: bell, bell: true },
     { id: "theme", label: theme === "dark" ? tr(language, "Switch to light theme", "Passer au thème clair") : tr(language, "Switch to dark theme", "Passer au thème sombre"), icon: theme === "dark" ? Sun : Moon, onClick: (el) => toggleTheme(el) },
   ];
@@ -3128,7 +3060,7 @@ export default function CorbelDashboard({
 
           <main ref={mainRef} className={`cb-scroll ${view === "dashboard" ? "cb-noscroll" : ""} min-w-0 flex-1 px-4 pb-[120px] sm:px-6 lg:overflow-y-auto lg:pb-10 lg:pl-[104px] lg:pr-7 ${locked || view === "settings" ? "lg:flex lg:flex-col" : ""}`}>
             {/* page heading (none on the home screen or in Settings) */}
-            {view !== "settings" && view !== "dashboard" && (
+            {view !== "settings" && view !== "help" && view !== "dashboard" && (
               <div className="mb-5 flex min-h-12 w-full flex-wrap items-center gap-x-[clamp(20px,2.4vw,36px)] gap-y-3 max-md:mb-4">
                 <RiseTitle key={view} text={tr(language, TITLES[view], ({ dashboard: "Vue d’ensemble", orders: "Commandes", products: "Produits", customers: "Clients", feedback: "Avis", messages: "Messages", email: "E-mail", analytics: "Analyses", automations: "Automatisations", integrations: "Intégrations", workspace: "Espace de travail", settings: "Paramètres", help: "Centre d’aide" } as const)[view])} />
               </div>
@@ -3146,6 +3078,7 @@ export default function CorbelDashboard({
                 {view === "dashboard" && onSubscriptionsPath && <SubscriptionsView language={language} subscriptions={subscriptions} loading={loadingSubs} onAdd={openAddSubscription} onSetRenewal={handleSetRenewal} onEdit={setEditTarget} onDelete={(sub) => { setConfirmText(""); setDeleteTarget(sub); }} />}
                 {view === "dashboard" && onCalendarPath && <CalendarView language={language} subscriptions={subscriptions} loading={loadingSubs} onAdd={openAddSubscription} onSetRenewal={handleSetRenewal} onSetPeriod={handleSetPeriod} onEdit={setEditTarget} />}
                 {view === "orders" && <OrdersView orders={orders} onOpen={setOpenOrder} />}
+                {view === "help" && <HelpCenter base="/app/help" onOpenPage={() => mainRef.current?.scrollTo({ top: 0 })} />}
                 {view === "settings" && (
                   <SettingsView
                     theme={theme}
