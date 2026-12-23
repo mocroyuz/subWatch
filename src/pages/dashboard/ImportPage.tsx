@@ -1,11 +1,10 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { AlertCircle, Check, LoaderCircle, RefreshCw } from "lucide-react";
-import { PageHeader } from "../../components/ui/PageHeader";
-import { Panel } from "../../components/ui/Panel";
+import { useCallback, useEffect, useMemo, useState, type DragEvent } from "react";
+import { FileUp } from "lucide-react";
+import { SubscriptionLogo } from "../../components/dashboard/subscriptionLogos";
+import { Empty, Field, Headline, Row, Rows, Section, ToolPage, inkButton, inputStyle, lineButton, quietButton, showDate, useText } from "../../components/tools/kit";
 import { listTrackedSubscriptions, saveTrackedSubscription } from "../../services/subscriptionService";
 import { createSubscriptionPriceChangeAlert } from "../../services/notificationService";
 import type { TrackedSubscription } from "../../types";
-import { useLanguage } from "../../context/LanguageContext";
 import {
   listImportedTransactions,
   saveImportedTransactions,
@@ -238,11 +237,10 @@ function money(amount: number, currency: string, language: "en" | "fr") {
 }
 
 export function ImportPage() {
-  const { language } = useLanguage();
-  const fr = language === "fr";
-  const text = (english: string, french: string) => fr ? french : english;
-  const cycleName = (value: Candidate["frequency"]) => text(({ weekly: "Weekly", monthly: "Monthly", quarterly: "Quarterly", yearly: "Yearly" } as const)[value], ({ weekly: "Hebdomadaire", monthly: "Mensuel", quarterly: "Trimestriel", yearly: "Annuel" } as const)[value]);
-  const inputRef = useRef<HTMLInputElement>(null);
+  const { language, text } = useText();
+  const cycleName = (value: Candidate["frequency"]) => text(({ weekly: "every week", monthly: "every month", quarterly: "every 3 months", yearly: "every year" } as const)[value], ({ weekly: "chaque semaine", monthly: "chaque mois", quarterly: "tous les 3 mois", yearly: "chaque année" } as const)[value]);
+  const [file, setFile] = useState<File | null>(null);
+  const [dragging, setDragging] = useState(false);
   const [defaultCurrency, setDefaultCurrency] = useState("EUR");
   const [positiveAreExpenses, setPositiveAreExpenses] = useState(true);
   const [preview, setPreview] = useState<ParsedTransaction[]>([]);
@@ -267,28 +265,39 @@ export function ImportPage() {
 
   const candidates = useMemo(() => detectRecurring(saved), [saved]);
 
-  async function handleFile(file?: File) {
+  // Read again when an option changes: the currency and the sign of the amounts decide what each line means.
+  useEffect(() => {
     if (!file) return;
-    setError(""); setMessage(""); setPreview([]);
-    try {
-      const fileContent = await file.text();
-      const transactions = /\.(ofx|qfx)$/i.test(file.name)
-        ? parseOfxTransactions(fileContent, defaultCurrency)
-        : parseCsvTransactions(fileContent, positiveAreExpenses, defaultCurrency);
-      setPreview(transactions);
-      setMessage(text(transactions.length + " transaction(s) recognized. Review them before saving.", transactions.length + " opération(s) reconnue(s). Vérifiez-les avant de les enregistrer."));
-    } catch (cause) {
-      setError(cause instanceof Error ? cause.message : text("Unable to read this file.", "Impossible de lire ce fichier."));
-    }
+    let active = true;
+    setError(""); setMessage("");
+    void file.text()
+      .then((content) => /\.(ofx|qfx)$/i.test(file.name) ? parseOfxTransactions(content, defaultCurrency) : parseCsvTransactions(content, positiveAreExpenses, defaultCurrency))
+      .then((transactions) => {
+        if (!active) return;
+        setPreview(transactions);
+        if (!transactions.length) setError(text("No payment was found in this file.", "Aucune opération n’a été trouvée dans ce fichier."));
+      })
+      .catch((cause) => { if (active) { setPreview([]); setError(cause instanceof Error ? cause.message : text("Unable to read this file.", "Impossible de lire ce fichier.")); } });
+    return () => { active = false; };
+  }, [file, defaultCurrency, positiveAreExpenses]);
+
+  function drop(event: DragEvent) {
+    event.preventDefault();
+    setDragging(false);
+    const dropped = event.dataTransfer.files[0];
+    if (dropped) setFile(dropped);
   }
+
+  const forget = () => { setFile(null); setPreview([]); setError(""); };
 
   async function importPreview() {
     setBusy(true); setError(""); setMessage("");
     try {
       const inserted = await saveImportedTransactions(preview);
       setPreview([]);
+      setFile(null);
       await refresh();
-      setMessage(text(inserted + " new transaction(s) saved. Duplicates were skipped.", inserted + " nouvelle(s) opération(s) enregistrée(s). Les doublons ont été ignorés."));
+      setMessage(inserted === 0 ? text("Nothing new: these payments were already imported.", "Rien de nouveau : ces opérations étaient déjà importées.") : text(`${inserted} new ${inserted === 1 ? "payment" : "payments"} imported.`, inserted === 1 ? "1 nouvelle opération importée." : `${inserted} nouvelles opérations importées.`));
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : text("Import failed.", "L’import a échoué."));
     } finally { setBusy(false); }
@@ -331,57 +340,59 @@ export function ImportPage() {
     } finally { setBusy(false); }
   }
 
-  const debitCount = saved.filter((row) => row.direction === "debit").length;
+  const latest = saved.reduce((last, row) => row.transaction_date > last ? row.transaction_date : last, "");
+  const isTable = file && !/\.(ofx|qfx)$/i.test(file.name);
 
   return (
-    <>
-      <PageHeader title={text("Bank import", "Import bancaire")} description={text("Import a bank export locally, spot recurring payments and review them before adding subscriptions.", "Importez un relevé bancaire localement, repérez les paiements récurrents et vérifiez-les avant de créer des abonnements.")} />
-      <div className="mb-5 grid gap-3 sm:grid-cols-3">
-        <div className="rounded-xl border border-line bg-white/70 p-4"><p className="text-xs text-ink-3">{text("Imported transactions", "Opérations importées")}</p><p className="mt-1 text-2xl font-semibold text-ink">{loading ? "…" : saved.length}</p></div>
-        <div className="rounded-xl border border-line bg-white/70 p-4"><p className="text-xs text-ink-3">{text("Expenses analysed", "Dépenses analysées")}</p><p className="mt-1 text-2xl font-semibold text-ink">{loading ? "…" : debitCount}</p></div>
-        <div className="rounded-xl border border-line bg-white/70 p-4"><p className="text-xs text-ink-3">{text("Recurring patterns", "Récurrences détectées")}</p><p className="mt-1 text-2xl font-semibold text-ink">{loading ? "…" : candidates.length}</p></div>
-      </div>
-      {error && <p role="alert" className="mb-4 flex gap-2 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700"><AlertCircle className="size-4 shrink-0" />{error}</p>}
-      {message && <p role="status" className="mb-4 rounded-xl border border-[#d4d4d4] bg-[#fdf9e9] px-4 py-3 text-sm text-[#3c3c3c]">{message}</p>}
-      <Panel title={text("Import a bank file", "Importer un fichier bancaire")} description={text("Supported formats: CSV and OFX/QFX. Your file is read in this browser; the app stores transaction date, label, amount and currency only.", "Formats acceptés : CSV et OFX/QFX. Le fichier est lu dans ce navigateur ; l’application ne conserve que la date, le libellé, le montant et la devise des opérations.")}>
-        <div className="grid gap-4 md:grid-cols-3">
-          <label className="block text-[13px] font-medium text-ink">{text("Default currency", "Devise par défaut")}
-            <select value={defaultCurrency} onChange={(event) => setDefaultCurrency(event.target.value)} className="mt-1.5 block h-10 w-full rounded-md border border-line-strong bg-white px-3 text-sm">
-              <option value="EUR">EUR · €</option><option value="USD">USD · $</option><option value="GBP">GBP · £</option><option value="CHF">CHF</option><option value="CAD">CAD · CA$</option>
-            </select>
-          </label>
-          <label className="flex items-center gap-2 self-end pb-2 text-[13px] text-ink-2">
-            <input type="checkbox" checked={positiveAreExpenses} onChange={(event) => setPositiveAreExpenses(event.target.checked)} className="size-4 accent-[#2e2e2e]" />
-            {text("Positive amounts are expenses", "Les montants positifs correspondent à des dépenses")}
-          </label>
-          <div className="flex items-end">
-            <input ref={inputRef} type="file" accept=".csv,.ofx,.qfx,.txt,text/csv,application/x-ofx" onChange={(event) => void handleFile(event.target.files?.[0])} className="block w-full text-xs text-ink-3 file:mr-3 file:rounded-full file:border-0 file:bg-[#2e2e2e] file:px-4 file:py-2.5 file:text-xs file:font-semibold file:text-white" />
+    <ToolPage title={text("Bank import", "Import bancaire")} description={text("Give us a file from your bank: we find the payments that come back.", "Donnez-nous un fichier de votre banque : nous trouvons les paiements qui reviennent.")} loading={loading} error={error} message={message}>
+      {saved.length > 0 && !file && (
+        <Headline label={text("Recurring payments found", "Paiements récurrents trouvés")} value={String(candidates.length)} note={text(`Last payment read: ${showDate(latest, language)}`, `Dernière opération lue : ${showDate(latest, language)}`)}
+          others={[{ label: text("Payments imported", "Opérations importées"), value: String(saved.length) }]} />
+      )}
+
+      {!file ? (
+        <label onDragOver={(event) => { event.preventDefault(); setDragging(true); }} onDragLeave={() => setDragging(false)} onDrop={drop}
+          className={`mt-8 grid cursor-pointer justify-items-center rounded-[22px] border-[1.5px] border-dashed px-6 py-12 text-center transition-colors has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 ${dragging ? "border-[var(--cb-text)] bg-[var(--cb-well)]" : "border-[var(--cb-line-2)] hover:border-[var(--cb-muted)] hover:bg-[var(--cb-well)]"}`}>
+          <input type="file" accept=".csv,.ofx,.qfx,.txt,text/csv,application/x-ofx" onChange={(event) => setFile(event.target.files?.[0] ?? null)} className="sr-only" />
+          <FileUp size={26} strokeWidth={1.7} aria-hidden="true" />
+          <span className="mt-4 text-[18px] font-semibold tracking-[-.02em]">{text("Choose a file, or drop it here", "Choisissez un fichier, ou déposez-le ici")}</span>
+          <span className="cb-muted mt-1.5 max-w-[52ch] text-[15px] leading-6">{text("CSV, OFX or QFX, downloaded from your bank’s website. The file stays on your device: only the date, label, amount and currency are saved.", "CSV, OFX ou QFX, à télécharger sur le site de votre banque. Le fichier reste sur votre appareil : seuls la date, le libellé, le montant et la devise sont enregistrés.")}</span>
+        </label>
+      ) : (
+        <Section title={file.name} hint={preview.length ? text(`${preview.length} payments read. Check them before importing.`, `${preview.length} opérations lues. Vérifiez-les avant d’importer.`) : undefined}
+          action={<span className="flex gap-1.5"><button type="button" disabled={busy} onClick={forget} className={quietButton}>{text("Change file", "Changer de fichier")}</button>{preview.length > 0 && <button type="button" disabled={busy} onClick={() => void importPreview()} className={inkButton}>{busy ? text("Importing…", "Import en cours…") : text("Import", "Importer")}</button>}</span>}>
+          <div className="mb-6 mt-5 grid items-end gap-x-6 gap-y-4 sm:grid-cols-[200px_1fr]">
+            <Field label={text("Default currency", "Devise par défaut")}><select value={defaultCurrency} onChange={(event) => setDefaultCurrency(event.target.value)} className={inputStyle}>{["EUR", "USD", "GBP", "CHF", "CAD"].map((code) => <option key={code}>{code}</option>)}</select></Field>
+            {isTable && <label className="flex min-h-12 cursor-pointer items-center gap-3 text-[15px]"><input type="checkbox" checked={positiveAreExpenses} onChange={(event) => setPositiveAreExpenses(event.target.checked)} className="size-5 shrink-0 accent-[var(--cb-text)]" />{text("Amounts without a minus sign are expenses", "Les montants sans signe moins sont des dépenses")}</label>}
           </div>
-        </div>
-        <div className="mt-4 rounded-lg bg-[#f4f4f4] px-3 py-3 text-xs leading-5 text-ink-2">
-          {text("Privacy: do not import account numbers or data you do not need. The system does not connect to your bank and does not keep the original file.", "Confidentialité : n’importez pas de numéros de compte ni de données inutiles. Le système ne se connecte pas à votre banque et ne conserve pas le fichier original.")}
-        </div>
-        {preview.length > 0 && <div className="mt-5">
-          <div className="mb-3 flex flex-wrap items-center justify-between gap-2"><h3 className="text-sm font-semibold text-ink">{text("Import preview", "Aperçu de l’import")} · {preview.length} {text("rows", "lignes")}</h3><button type="button" disabled={busy} onClick={() => void importPreview()} className="inline-flex h-9 items-center gap-2 rounded-full bg-[#2e2e2e] px-4 text-xs font-semibold text-white disabled:opacity-50">{busy ? <LoaderCircle className="size-3.5 animate-spin" /> : <Check className="size-3.5" />} {text("Save transactions", "Enregistrer les opérations")}</button></div>
-          <div className="max-h-72 overflow-auto rounded-lg border border-line">
-            <table className="w-full min-w-[560px] text-left text-xs"><thead className="sticky top-0 bg-[#f0f0f0] text-ink-3"><tr><th className="px-3 py-2">{text("Date", "Date")}</th><th className="px-3 py-2">{text("Description", "Description")}</th><th className="px-3 py-2">{text("Direction", "Type")}</th><th className="px-3 py-2 text-right">{text("Amount", "Montant")}</th></tr></thead><tbody className="divide-y divide-line">{preview.slice(0, 100).map((row, index) => <tr key={row.fingerprint + index}><td className="px-3 py-2 whitespace-nowrap">{row.transaction_date}</td><td className="max-w-[230px] truncate px-3 py-2">{row.description}</td><td className="px-3 py-2">{row.direction === "debit" ? text("Expense", "Dépense") : text("Income", "Revenu")}</td><td className="px-3 py-2 text-right tabular-nums">{money(row.amount, row.currency, language)}</td></tr>)}</tbody></table>
-          </div>
-          {preview.length > 100 && <p className="mt-2 text-xs text-ink-3">{text("Preview limited to first 100 rows; all parsed rows will be saved.", "Aperçu limité aux 100 premières lignes ; toutes les opérations analysées seront enregistrées.")}</p>}
-        </div>}
-      </Panel>
-      <Panel title={text("Recurring payments detected", "Paiements récurrents détectés")} description={text("Patterns are inferred from repeated dates and similar amounts. Check every suggestion before saving.", "Les récurrences sont déduites de dates répétées et de montants similaires. Vérifiez chaque suggestion avant de l’enregistrer.")} className="mt-6" flush>
-        {loading ? <p className="px-5 py-8 text-sm text-ink-3">{text("Analysing transactions…", "Analyse des opérations…")}</p> : candidates.length === 0 ? <p className="px-5 py-10 text-center text-sm text-ink-3">{text("No recurring pattern detected yet. Import at least two matching transactions, ideally over multiple billing periods.", "Aucune récurrence détectée pour le moment. Importez au moins deux opérations similaires, idéalement sur plusieurs périodes de facturation.")}</p> : (
-          <ul className="divide-y divide-line">{candidates.map((candidate) => {
-            const already = subscriptions.some((sub) => normalize(sub.name) === normalize(candidate.merchant));
-            return <li key={candidate.merchant + candidate.currency} className="flex flex-wrap items-center gap-3 px-4 py-4 sm:px-5">
-              <span className="inline-grid size-9 shrink-0 place-items-center rounded-xl bg-[#ececec] text-[#424242]"><RefreshCw className="size-4" /></span>
-              <div className="min-w-0 flex-1"><p className="truncate text-sm font-semibold text-ink">{candidate.merchant}</p><p className="mt-0.5 text-xs text-ink-3">{candidate.count} {text("payments", "paiements")} · {cycleName(candidate.frequency)} · {text("last payment", "dernier paiement")} {candidate.lastPaymentDate}</p></div>
-              <div className="text-right"><p className="text-sm font-semibold tabular-nums text-ink">{money(candidate.amount, candidate.currency, language)}</p><p className="text-[11px] text-ink-3">{candidate.confidence}% {text("pattern confidence", "de confiance dans la récurrence")}</p></div>
-              <button type="button" disabled={busy} onClick={() => void addCandidate(candidate)} className="inline-flex h-9 items-center gap-1.5 rounded-full border border-line-strong bg-white px-3 text-xs font-semibold text-ink hover:bg-[#f2f2f2] disabled:opacity-40">{already ? text("Update subscription", "Actualiser l’abonnement") : text("Add subscription", "Ajouter l’abonnement")}</button>
-            </li>;
-          })}</ul>
-        )}
-      </Panel>
-    </>
+          {preview.length > 0 && <>
+            <div className="cb-scroll max-h-[380px] overflow-auto border-y border-[var(--cb-line-2)]">
+              <table className="w-full min-w-[520px] border-collapse text-left text-[14.5px]">
+                <thead className="sticky top-0 bg-[var(--cb-bg)]"><tr>{[text("Date", "Date"), text("Label", "Libellé"), text("Type", "Type"), text("Amount", "Montant")].map((name, index) => <th key={name} scope="col" className={`cb-muted py-2.5 pr-4 font-medium last:pr-1 ${index === 3 ? "text-right" : ""}`}>{name}</th>)}</tr></thead>
+                <tbody>{preview.slice(0, 100).map((row, index) => <tr key={row.fingerprint + index} className="border-t border-[var(--cb-line)]"><td className="cb-muted whitespace-nowrap py-2.5 pr-4">{showDate(row.transaction_date, language, { day: "numeric", month: "short", year: "numeric" })}</td><td className="max-w-[300px] truncate py-2.5 pr-4 font-semibold">{row.description}</td><td className="cb-muted py-2.5 pr-4">{row.direction === "debit" ? text("Expense", "Dépense") : text("Income", "Revenu")}</td><td className="whitespace-nowrap py-2.5 pr-1 text-right">{money(row.amount, row.currency, language)}</td></tr>)}</tbody>
+              </table>
+            </div>
+            {preview.length > 100 && <p className="cb-muted mt-3 text-[14px]">{text("The first 100 are shown. All of them will be imported.", "Les 100 premières sont affichées. Toutes seront importées.")}</p>}
+          </>}
+        </Section>
+      )}
+
+      {saved.length > 0 && !file && (
+        <Section title={text("Payments that come back", "Les paiements qui reviennent")} hint={candidates.length ? text("Found from similar dates and amounts. Check each one before adding it.", "Repérés grâce à des dates et des montants proches. Vérifiez chacun avant de l’ajouter.") : undefined}>
+          {candidates.length === 0 ? <Empty title={text("None found yet", "Aucun pour le moment")}>{text("At least two similar payments are needed. Import several months to find more.", "Il faut au moins deux paiements semblables. Importez plusieurs mois pour en trouver davantage.")}</Empty> : (
+            <Rows>{candidates.map((candidate) => {
+              const already = subscriptions.some((sub) => normalize(sub.name) === normalize(candidate.merchant));
+              return (
+                <Row key={candidate.merchant + candidate.currency} leading={<SubscriptionLogo name={normalizeMerchant(candidate.merchant)} className="!h-12 !w-12 !rounded-[14px]" />} title={candidate.merchant}
+                  meta={text(`${candidate.count} payments, last on ${showDate(candidate.lastPaymentDate, language)}`, `${candidate.count} paiements, le dernier le ${showDate(candidate.lastPaymentDate, language)}`)}
+                  value={money(candidate.amount, candidate.currency, language)} valueMeta={cycleName(candidate.frequency)}>
+                  <button type="button" disabled={busy} onClick={() => void addCandidate(candidate)} className={lineButton}>{already ? text("Update", "Actualiser") : text("Add", "Ajouter")}</button>
+                </Row>
+              );
+            })}</Rows>
+          )}
+        </Section>
+      )}
+    </ToolPage>
   );
 }

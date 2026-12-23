@@ -22,6 +22,9 @@ export const listUsage = async (since: string) =>
   unwrap<UsageDay[]>(await supabase.from('service_usage').select('service_name,day,visits').gte('day', since).limit(5000))
 export const saveUsage = async (rows: UsageDay[]) =>
   unwrap(await supabase.from('service_usage').upsert(rows, { onConflict: 'user_id,service_name,day' }))
+/** The database keeps no day with zero visits: taking back the last one removes the day. */
+export const removeUsageDay = async (userId: string, service: string, day: string) =>
+  unwrap(await supabase.from('service_usage').delete().eq('user_id', userId).eq('service_name', service).eq('day', day))
 export const clearUsage = async (userId: string) => unwrap(await supabase.from('service_usage').delete().eq('user_id', userId))
 
 export const listRotation = async () => unwrap<RotationRow[]>(await supabase.from('rotation_services').select('subscription_id,active_months'))

@@ -1,22 +1,15 @@
 import { useEffect, useMemo, useState } from 'react'
-import { Download, FileText, TrendingUp } from 'lucide-react'
-import { PageHeader } from '../../components/ui/PageHeader'
-import { Panel } from '../../components/ui/Panel'
-import { StatCard } from '../../components/ui/StatCard'
+import { Download } from 'lucide-react'
+import { Link } from 'react-router-dom'
+import { SubscriptionLogo } from '../../components/dashboard/subscriptionLogos'
+import { Empty, Headline, Row, Rows, Section, ToolPage, inkButton, lineButton, showDate, useText } from '../../components/tools/kit'
+import { formatMoney } from '../../lib/pro'
+import { daysBetween, inDays, isBilled, iso, nextCharge, startOfToday } from '../../lib/schedule'
 import { listTrackedSubscriptions } from '../../services/subscriptionService'
 import type { TrackedSubscription } from '../../types'
-import { useLanguage } from '../../context/LanguageContext'
 
-const monthlyFactor: Record<TrackedSubscription['frequency'], number> = {
-  weekly: 52 / 12,
-  monthly: 1,
-  quarterly: 1 / 3,
-  yearly: 1 / 12,
-  one_time: 0,
-}
-
-const formatMoney = (amount: number, currency: string, language: 'en' | 'fr') =>
-  new Intl.NumberFormat(language === 'fr' ? 'fr-FR' : 'en-GB', { style: 'currency', currency }).format(amount)
+const monthlyFactor: Record<TrackedSubscription['frequency'], number> = { weekly: 52 / 12, monthly: 1, quarterly: 1 / 3, yearly: 1 / 12, one_time: 0 }
+const monthly = (sub: TrackedSubscription) => sub.amount * monthlyFactor[sub.frequency]
 
 function downloadCsv(subscriptions: TrackedSubscription[]) {
   const columns = ['Service', 'Amount', 'Currency', 'Billing frequency', 'Status', 'Last payment', 'Next renewal', 'Notes']
@@ -44,9 +37,7 @@ function downloadCsv(subscriptions: TrackedSubscription[]) {
 }
 
 export function AnalyticsPage() {
-  const { language } = useLanguage()
-  const fr = language === 'fr'
-  const text = (english: string, french: string) => fr ? french : english
+  const { language, text } = useText()
   const [subscriptions, setSubscriptions] = useState<TrackedSubscription[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
@@ -55,81 +46,56 @@ export function AnalyticsPage() {
     let alive = true
     listTrackedSubscriptions()
       .then((items) => { if (alive) setSubscriptions(items) })
-      .catch((cause) => { if (alive) setError(cause instanceof Error ? cause.message : 'Unable to load your subscriptions.') })
+      .catch(() => { if (alive) setError(text('Your subscriptions could not be loaded. Reload the page.', 'Vos abonnements n’ont pas pu être chargés. Rechargez la page.')) })
       .finally(() => { if (alive) setLoading(false) })
     return () => { alive = false }
   }, [])
 
-  const active = useMemo(() => subscriptions.filter((sub) => sub.status === 'active' || sub.status === 'trial').sort((a, b) => b.amount * monthlyFactor[b.frequency] - a.amount * monthlyFactor[a.frequency]), [subscriptions])
-  const totalsByCurrency = useMemo(() => {
-    const totals = new Map<string, number>()
-    for (const sub of active) totals.set(sub.currency, (totals.get(sub.currency) ?? 0) + sub.amount * monthlyFactor[sub.frequency])
-    return [...totals.entries()].sort((a, b) => b[1] - a[1])
+  const active = useMemo(() => subscriptions.filter((sub) => (sub.status === 'active' || sub.status === 'trial') && sub.frequency !== 'one_time').sort((a, b) => monthly(b) - monthly(a)), [subscriptions])
+  const totals = useMemo(() => {
+    const sums = new Map<string, number>()
+    for (const sub of active) sums.set(sub.currency, (sums.get(sub.currency) ?? 0) + monthly(sub))
+    return sums
   }, [active])
-  const trials = active.filter((sub) => sub.status === 'trial')
-  const upcoming = active.filter((sub) => sub.nextRenewal).sort((a, b) => (a.nextRenewal ?? '').localeCompare(b.nextRenewal ?? ''))
-  const monthlyEstimate = totalsByCurrency.map(([currency, amount]) => formatMoney(amount, currency, language)).join(' + ') || '—'
-
-  const report = useMemo(() => {
-    if (!active.length) return text('Add your first subscription to generate a spending report from your own data.', 'Ajoutez votre premier abonnement pour générer un rapport de dépenses à partir de vos données.')
-    const highest = [...active].sort((a, b) => b.amount * monthlyFactor[b.frequency] - a.amount * monthlyFactor[a.frequency])[0]
-    const trialText = trials.length ? (fr ? ` Vous avez également ${trials.length} période${trials.length === 1 ? '' : 's'} d’essai à vérifier avant leur conversion en abonnement payant.` : ` You also have ${trials.length} trial subscription${trials.length === 1 ? '' : 's'} to review before they convert.`) : ''
-    return fr ? `Vous suivez actuellement ${active.length} abonnement${active.length === 1 ? '' : 's'} actif${active.length === 1 ? '' : 's'}. Vos dépenses mensuelles récurrentes estimées s’élèvent à ${monthlyEstimate}. ${highest ? `${highest.name} est votre abonnement le plus coûteux, avec un équivalent mensuel de ${formatMoney(highest.amount * monthlyFactor[highest.frequency], highest.currency, language)}.` : ''}${trialText}` : `You currently track ${active.length} active subscription${active.length === 1 ? '' : 's'}. Your estimated recurring monthly spend is ${monthlyEstimate}. ${highest ? `${highest.name} is your largest monthly-equivalent subscription at ${formatMoney(highest.amount * monthlyFactor[highest.frequency], highest.currency, language)}.` : ''}${trialText}`
-  }, [active, monthlyEstimate, trials.length])
+  const total = (months: number) => [...totals].map(([currency, amount]) => formatMoney(amount * months, currency, language)).join(' + ')
+  const share = (sub: TrackedSubscription) => { const sum = totals.get(sub.currency) ?? 0; return sum > 0 ? monthly(sub) / sum * 100 : 0 }
+  const trials = active.filter((sub) => sub.status === 'trial').length
+  const today = startOfToday()
+  const upcoming = subscriptions.filter((sub) => isBilled(sub, today)).flatMap((sub) => { const date = nextCharge(sub, today); return date ? [{ sub, date }] : [] }).sort((a, b) => a.date.getTime() - b.date.getTime()).slice(0, 5)
+  const top = active[0]
 
   return (
-    <>
-      <PageHeader
-        title={text("Analytics", "Analyses")}
-        description={text("A clear view of your recurring costs, calculated from your saved subscriptions.", "Une vue claire de vos dépenses récurrentes, calculées à partir de vos abonnements enregistrés.")}
-      />
-      <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
-        <p className="text-xs text-ink-3">{text("Based on your account data · no sample figures", "Basé sur les données de votre compte · aucun chiffre fictif")}</p>
-        <button type="button" onClick={() => downloadCsv(subscriptions)} disabled={!subscriptions.length}
-          className="inline-flex h-10 items-center gap-2 rounded-full bg-[#171717] px-4 text-sm font-semibold text-white transition hover:bg-[#333333] disabled:cursor-not-allowed disabled:opacity-40">
-          <Download className="size-4" /> {text("Export CSV", "Exporter en CSV")}
-        </button>
-      </div>
-      {error && <p role="alert" className="mb-4 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">{error}</p>}
-      <div className="grid gap-3 sm:grid-cols-3">
-        <StatCard label={text("Active subscriptions", "Abonnements actifs")} value={loading ? '…' : String(active.length)} />
-        <StatCard label={text("Monthly estimate", "Estimation mensuelle")} value={loading ? '…' : monthlyEstimate} />
-        <StatCard label={text("Free trials", "Périodes d’essai")} value={loading ? '…' : String(trials.length)} />
-      </div>
-      <div className="mt-6 grid gap-6 lg:grid-cols-2">
-        <Panel title={text("Spending by subscription", "Dépenses par abonnement")} description={text("Monthly equivalent, grouped by currency", "Équivalent mensuel, regroupé par devise")}>
-          {loading ? <p className="text-sm text-ink-3">{text("Loading your subscriptions…", "Chargement de vos abonnements…")}</p> : active.length === 0 ? (
-            <p className="text-sm text-ink-3">{text("No active subscriptions yet. Your report will appear here when you add one.", "Aucun abonnement actif pour le moment. Votre rapport apparaîtra ici après l’ajout d’un abonnement.")}</p>
-          ) : (
-            <ul className="space-y-4">
-              {active.map((sub) => {
-                const amount = sub.amount * monthlyFactor[sub.frequency]
-                const currencyTotal = totalsByCurrency.find(([currency]) => currency === sub.currency)?.[1] ?? amount
-                const share = currencyTotal > 0 ? amount / currencyTotal * 100 : 0
-                return <li key={sub.id}>
-                  <div className="mb-1.5 flex items-baseline justify-between gap-3 text-[13px]">
-                    <span className="truncate text-ink">{sub.name}</span>
-                    <span className="shrink-0 tabular-nums text-ink-2">{formatMoney(amount, sub.currency, language)}</span>
+    <ToolPage title={text('Analytics', 'Analyses')} description={text('Where your money goes, from the subscriptions you follow.', 'Où part votre argent, d’après les abonnements que vous suivez.')} loading={loading} error={error}
+      action={subscriptions.length > 0 && <button type="button" onClick={() => downloadCsv(subscriptions)} className={`${lineButton} !h-11`}><Download size={16} aria-hidden="true" />{text('Export (CSV)', 'Exporter (CSV)')}</button>}>
+      {active.length > 0 && top ? <>
+        <Headline label={text('Per month, on average', 'Par mois, en moyenne')} value={total(1)}
+          note={active.length > 1 ? text(`${top.name} alone takes ${Math.round(share(top))}%`, `${top.name} en représente ${Math.round(share(top))} % à lui seul`) : undefined}
+          others={[{ label: text('Per year', 'Par an'), value: total(12) }, { label: text('Subscriptions', 'Abonnements'), value: String(active.length) }, ...(trials ? [{ label: text('Free trials', 'Essais'), value: String(trials) }] : [])]} />
+        <Section title={text('By subscription', 'Par abonnement')} hint={text('Monthly average, and share of your spending.', 'Moyenne par mois, et part dans vos dépenses.')}>
+          <ul className="m-0 grid list-none gap-5 border-t border-[var(--cb-line-2)] p-0 pt-5">
+            {active.map((sub) => (
+              <li key={sub.id} className="grid grid-cols-[40px_minmax(0,1fr)] items-center gap-4">
+                <SubscriptionLogo name={sub.name} className="!h-10 !w-10 !rounded-[12px]" />
+                <div>
+                  <div className="flex items-baseline gap-3 text-[16px]">
+                    <span className="min-w-0 flex-1 truncate font-semibold">{sub.name}</span>
+                    <span className="cb-muted text-[14px]">{Math.round(share(sub))}{language === 'fr' ? '\u00a0' : ''}%</span>
+                    <span className="min-w-[76px] text-right font-semibold">{formatMoney(monthly(sub), sub.currency, language)}</span>
                   </div>
-                  <div className="h-1.5 overflow-hidden rounded-full bg-sunken">
-                    <div className="h-full rounded-full bg-ink" style={{ width: `${share}%` }} />
-                  </div>
-                </li>
-              })}
-            </ul>
-          )}
-        </Panel>
-        <Panel title={text("Your subscription report", "Votre rapport d’abonnements")} description={text("A summary generated from the information you entered", "Un résumé généré à partir des informations que vous avez saisies")}>
-          <div className="flex items-start gap-3">
-            <span className="inline-flex size-9 shrink-0 items-center justify-center rounded-xl bg-[#f2f2f2] text-[#171717]"><FileText className="size-4" /></span>
-            <p className="text-sm leading-6 text-ink-2">{loading ? text("Preparing your report…", "Préparation de votre rapport…") : report}</p>
-          </div>
-          <div className="mt-5 border-t border-line pt-4">
-            <div className="mb-2 flex items-center gap-2 text-xs font-semibold uppercase tracking-wide text-ink-3"><TrendingUp className="size-3.5" /> {text("Next renewals entered", "Prochains renouvellements renseignés")}</div>
-            {upcoming.length ? <ul className="space-y-2">{upcoming.slice(0, 5).map((sub) => <li key={sub.id} className="flex justify-between gap-3 text-sm"><span className="truncate text-ink">{sub.name}</span><span className="shrink-0 text-ink-3">{sub.nextRenewal}</span></li>)}</ul> : <p className="text-sm text-ink-3">{text("No renewal dates recorded yet.", "Aucune date de renouvellement enregistrée pour le moment.")}</p>}
-          </div>
-        </Panel>
-      </div>
-    </>
+                  <div aria-hidden="true" className="mt-2 h-1.5 overflow-hidden rounded-full bg-[var(--cb-well)]"><div className="h-full rounded-full bg-[var(--cb-text)]" style={{ width: `${Math.max(1, share(sub))}%` }} /></div>
+                </div>
+              </li>
+            ))}
+          </ul>
+        </Section>
+        {upcoming.length > 0 && (
+          <Section title={text('Next payments', 'Prochains paiements')}>
+            <Rows>{upcoming.map(({ sub, date }) => <Row key={sub.id} title={sub.name} meta={showDate(iso(date), language, { weekday: 'long', day: 'numeric', month: 'long' })} value={formatMoney(sub.amount, sub.currency, language)} valueMeta={inDays(daysBetween(today, date), language)} />)}</Rows>
+          </Section>
+        )}
+      </> : !error && (
+        <div className="mt-9"><Empty title={text('No active subscription', 'Aucun abonnement actif')} action={<Link to="/app/subscriptions" className={inkButton}>{text('Go to my subscriptions', 'Aller à mes abonnements')}</Link>}>{text('Add one and your spending appears here.', 'Ajoutez-en un et vos dépenses apparaîtront ici.')}</Empty></div>
+      )}
+    </ToolPage>
   )
 }

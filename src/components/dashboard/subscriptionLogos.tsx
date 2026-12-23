@@ -79,7 +79,10 @@ export function SubscriptionLogo({ name, className = "" }: { name: string; class
                 ? "relative z-10 h-full w-full object-cover"
                 : "relative z-10 h-[68%] w-[68%] object-contain";
 
-  const tileClass = logoKey === "fitnesspark" ? "bg-[#3D4147]" : logoKey === "canva" ? "bg-transparent" : "bg-white";
+  const tileClass = logoKey === "fitnesspark" ? "bg-[#3D4147]" : logoKey === "canva" ? "bg-transparent"
+    // Black or navy marks: the tile stays white in the dark theme, or they would vanish.
+    : source && (["notion", "chatgpt", "obsidian", "playstation"].includes(logoKey) || source.includes("simple-icons")) ? "bg-[#ffffff]"
+      : "bg-white";
 
   return (
     <span
@@ -87,6 +90,8 @@ export function SubscriptionLogo({ name, className = "" }: { name: string; class
       aria-label={`Logo ${name}`}
       className={`relative grid h-11 w-11 flex-none place-items-center overflow-hidden rounded-[13px] ring-1 ring-black/[.06] ${tileClass} ${className}`}
     >
+      {/* No known logo, or none that loads: the first letter. */}
+      {!source && <span aria-hidden="true" className="text-[15px] font-semibold text-[#171717]">{name.trim().charAt(0).toUpperCase()}</span>}
       {source && (
         <img
           key={`${name}:${source}`}

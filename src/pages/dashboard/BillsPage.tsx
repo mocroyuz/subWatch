@@ -1,17 +1,13 @@
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from "react";
-import { CalendarClock, Check, Plus, ReceiptText, Trash2, X } from "lucide-react";
-import { PageHeader } from "../../components/ui/PageHeader";
-import { useLanguage } from "../../context/LanguageContext";
-import { Panel } from "../../components/ui/Panel";
+import { Check, Plus } from "lucide-react";
+import { ConfirmButton, Dialog, Empty, Field, Headline, Row, Rows, Section, ToolPage, inkButton, inputStyle, lineButton, quietButton, showDate, useText } from "../../components/tools/kit";
+import { formatMoney } from "../../lib/pro";
+import { daysBetween, inDays, parseISO, startOfToday } from "../../lib/schedule";
 import { deleteBill, listBills, saveBill, type Bill, type BillCycle } from "../../services/financeService";
 
-const CYCLES: { value: BillCycle; label: string }[] = [
-  { value: "weekly", label: "Weekly" }, { value: "monthly", label: "Monthly" },
-  { value: "quarterly", label: "Every 3 months" }, { value: "yearly", label: "Yearly" },
-];
+const CYCLES: BillCycle[] = ["weekly", "monthly", "quarterly", "yearly"];
 const MONTHLY_FACTOR: Record<BillCycle, number> = { weekly: 52 / 12, monthly: 1, quarterly: 1 / 3, yearly: 1 / 12 };
-const blank = () => ({ title: "", provider: "", amount: "", currency: "EUR", billing_cycle: "monthly" as BillCycle, due_date: "", category: "Household", website_url: "", notes: "" });
-const money = (amount: number, currency: string, language: "en" | "fr") => new Intl.NumberFormat(language === "fr" ? "fr-FR" : "en-GB", { style: "currency", currency }).format(amount);
+const blank = (category = "") => ({ title: "", provider: "", amount: "", currency: "EUR", billing_cycle: "monthly" as BillCycle, due_date: "", category, website_url: "", notes: "" });
 
 function addCycle(dateValue: string, cycle: BillCycle) {
   const date = new Date(dateValue + "T12:00:00");
@@ -29,10 +25,8 @@ function addCycle(dateValue: string, cycle: BillCycle) {
 }
 
 export function BillsPage() {
-  const { language } = useLanguage();
-  const fr = language === "fr";
-  const text = (english: string, french: string) => fr ? french : english;
-  const cycleName = (cycle: BillCycle) => text(({ weekly: "Weekly", monthly: "Monthly", quarterly: "Every 3 months", yearly: "Yearly" } as const)[cycle], ({ weekly: "Hebdomadaire", monthly: "Mensuel", quarterly: "Tous les 3 mois", yearly: "Annuel" } as const)[cycle]);
+  const { language, text } = useText();
+  const cycleName = (cycle: BillCycle) => text(({ weekly: "Every week", monthly: "Every month", quarterly: "Every 3 months", yearly: "Every year" } as const)[cycle], ({ weekly: "Chaque semaine", monthly: "Chaque mois", quarterly: "Tous les 3 mois", yearly: "Chaque année" } as const)[cycle]);
   const [bills, setBills] = useState<Bill[]>([]);
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
@@ -40,10 +34,10 @@ export function BillsPage() {
   const [editing, setEditing] = useState<Bill | null>(null);
   const [form, setForm] = useState(blank());
   const [formOpen, setFormOpen] = useState(false);
+  const [formError, setFormError] = useState("");
 
   const refresh = useCallback(async () => {
     try {
-      setError("");
       setBills(await listBills());
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : text("Unable to load bills.", "Impossible de charger les factures."));
@@ -51,135 +45,121 @@ export function BillsPage() {
   }, []);
   useEffect(() => { void refresh(); }, [refresh]);
 
-  const recurringTotals = useMemo(() => {
-    const totals = new Map<string, number>();
-    for (const bill of bills.filter((item) => item.status === "active")) {
-      totals.set(bill.currency, (totals.get(bill.currency) ?? 0) + bill.amount * MONTHLY_FACTOR[bill.billing_cycle]);
-    }
-    return [...totals.entries()].map(([currency, amount]) => money(amount, currency, language)).join(" + ") || "—";
-  }, [bills]);
+  const active = bills.filter((bill) => bill.status === "active").sort((a, b) => (a.due_date ?? "9999").localeCompare(b.due_date ?? "9999"));
+  const paused = bills.filter((bill) => bill.status !== "active");
+  const total = (factor: number) => {
+    const sums = new Map<string, number>();
+    for (const bill of active) sums.set(bill.currency, (sums.get(bill.currency) ?? 0) + bill.amount * MONTHLY_FACTOR[bill.billing_cycle] * factor);
+    return [...sums].map(([currency, amount]) => formatMoney(amount, currency, language)).join(" + ");
+  };
+  const next = useMemo(() => active.find((bill) => bill.due_date && parseISO(bill.due_date) >= startOfToday()), [bills]);
 
-  function openCreate() {
-    setEditing(null); setForm(blank()); setFormOpen(true);
-  }
-  function openEdit(bill: Bill) {
-    setFormOpen(true);
+  function open(bill: Bill | null) {
     setEditing(bill);
-    setForm({
+    setFormError("");
+    setForm(bill ? {
       title: bill.title, provider: bill.provider ?? "", amount: String(bill.amount),
       currency: bill.currency, billing_cycle: bill.billing_cycle, due_date: bill.due_date ?? "",
       category: bill.category, website_url: bill.website_url ?? "", notes: bill.notes ?? "",
-    });
+    } : blank(text("Household", "Foyer")));
+    setFormOpen(true);
+  }
+
+  /** Runs a change, then reloads. Resolves to false when it failed, with the reason on the page or in the form. */
+  async function run(change: () => Promise<unknown>, failure: string, inForm = false) {
+    setBusy(true); setError(""); setFormError("");
+    try { await change(); await refresh(); return true; }
+    catch (cause) { (inForm ? setFormError : setError)(cause instanceof Error ? cause.message : failure); return false; }
+    finally { setBusy(false); }
   }
 
   async function submit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault(); setBusy(true); setError("");
-    try {
-      await saveBill({
-        id: editing?.id,
-        title: form.title,
-        provider: form.provider || null,
-        amount: Number(form.amount.replace(",", ".")),
-        currency: form.currency,
-        billing_cycle: form.billing_cycle,
-        due_date: form.due_date || null,
-        category: form.category,
-        website_url: form.website_url || null,
-        status: editing?.status ?? "active",
-        notes: form.notes || null,
-      });
-      setEditing(null); setForm(blank()); setFormOpen(false); await refresh();
-    } catch (cause) {
-      setError(cause instanceof Error ? cause.message : text("Unable to save this bill.", "Impossible d’enregistrer cette facture."));
-    } finally { setBusy(false); }
+    event.preventDefault();
+    const saved = await run(() => saveBill({
+      id: editing?.id, title: form.title, provider: form.provider || null, amount: Number(form.amount.replace(",", ".")),
+      currency: form.currency, billing_cycle: form.billing_cycle, due_date: form.due_date || null, category: form.category,
+      website_url: form.website_url || null, status: editing?.status ?? "active", notes: form.notes || null,
+    }), text("Unable to save this bill.", "Impossible d’enregistrer cette facture."), true);
+    if (saved) setFormOpen(false);
   }
 
-  async function markPaid(bill: Bill) {
-    if (!bill.due_date) return;
-    setBusy(true); setError("");
-    try {
-      await saveBill({
-        id: bill.id, title: bill.title, provider: bill.provider, amount: bill.amount, currency: bill.currency,
-        billing_cycle: bill.billing_cycle, due_date: addCycle(bill.due_date, bill.billing_cycle),
-        category: bill.category, website_url: bill.website_url, status: bill.status, notes: bill.notes,
-      });
-      await refresh();
-    } catch (cause) {
-      setError(cause instanceof Error ? cause.message : text("Unable to update the next due date.", "Impossible de mettre à jour la prochaine échéance."));
-    } finally { setBusy(false); }
-  }
+  const update = (bill: Bill, change: Partial<Bill>) => {
+    const { id, title, provider, amount, currency, billing_cycle, due_date, category, website_url, status, notes } = { ...bill, ...change };
+    return saveBill({ id, title, provider, amount, currency, billing_cycle, due_date, category, website_url, status, notes });
+  };
+  const markPaid = (bill: Bill) => void run(() => update(bill, { due_date: addCycle(bill.due_date!, bill.billing_cycle) }), text("Unable to update the next due date.", "Impossible de mettre à jour la prochaine échéance."));
+  const setStatus = (bill: Bill, status: Bill["status"]) => run(() => update(bill, { status }), text("Unable to update this bill.", "Impossible de mettre à jour cette facture."), formOpen);
 
-  async function remove(bill: Bill) {
-    if (!window.confirm(text("Delete this bill?", "Supprimer cette facture ?"))) return;
-    setBusy(true); setError("");
-    try { await deleteBill(bill.id); await refresh(); }
-    catch (cause) { setError(cause instanceof Error ? cause.message : text("Unable to delete this bill.", "Impossible de supprimer cette facture.")); }
-    finally { setBusy(false); }
-  }
-
-  async function toggleStatus(bill: Bill) {
-    setBusy(true); setError("");
-    try {
-      await saveBill({
-        id: bill.id, title: bill.title, provider: bill.provider, amount: bill.amount, currency: bill.currency,
-        billing_cycle: bill.billing_cycle, due_date: bill.due_date, category: bill.category,
-        website_url: bill.website_url, status: bill.status === "cancelled" ? "active" : "cancelled", notes: bill.notes,
-      });
-      await refresh();
-    } catch (cause) { setError(cause instanceof Error ? cause.message : text("Unable to update bill status.", "Impossible de mettre à jour le statut de la facture.")); }
-    finally { setBusy(false); }
-  }
+  const dueText = (bill: Bill) => {
+    if (!bill.due_date) return text("No due date", "Pas d’échéance");
+    const days = daysBetween(startOfToday(), parseISO(bill.due_date));
+    return days < 0 ? text("Due date passed", "Échéance passée") : text(`Due ${inDays(days, language)}`, `À payer ${inDays(days, language)}`);
+  };
+  const row = (bill: Bill) => (
+    <Row key={bill.id} actionsWidth="sm:w-[212px]" dim={bill.status !== "active"} title={bill.title}
+      leading={<span aria-hidden="true" className="grid size-12 shrink-0 place-content-center rounded-[14px] bg-[var(--cb-well)] text-center">
+        {bill.due_date ? <><b className="text-[17px] font-semibold leading-none">{Number(bill.due_date.slice(8))}</b><span className="cb-muted mt-0.5 text-[11.5px] leading-none">{showDate(bill.due_date, language, { month: "short" })}</span></> : <span className="cb-muted">–</span>}
+      </span>}
+      meta={[dueText(bill), bill.provider || (bill.category === "Household" ? text("Household", "Foyer") : bill.category)].filter(Boolean).join(", ")}
+      value={formatMoney(bill.amount, bill.currency, language)} valueMeta={cycleName(bill.billing_cycle)}>
+      {bill.status === "active"
+        ? bill.due_date && <button type="button" disabled={busy} onClick={() => markPaid(bill)} aria-label={text(`Mark ${bill.title} as paid`, `Marquer ${bill.title} comme payée`)} className={lineButton}><Check size={15} aria-hidden="true" />{text("Paid", "Payée")}</button>
+        : <button type="button" disabled={busy} onClick={() => void setStatus(bill, "active")} className={lineButton}>{text("Resume", "Reprendre")}</button>}
+      <button type="button" disabled={busy} onClick={() => open(bill)} aria-label={text(`Edit ${bill.title}`, `Modifier ${bill.title}`)} className={quietButton}>{text("Edit", "Modifier")}</button>
+    </Row>
+  );
+  const addButton = <button type="button" onClick={() => open(null)} className={inkButton}><Plus size={17} aria-hidden="true" />{text("Add a bill", "Ajouter une facture")}</button>;
 
   return (
-    <>
-      <PageHeader title={text("Bills & household expenses", "Factures et dépenses du foyer")} description={text("Keep recurring household costs such as rent, utilities, insurance and memberships alongside your subscriptions.", "Regroupez vos dépenses récurrentes du foyer — loyer, énergie, assurances et adhésions — avec vos abonnements.")}
-        action={<button type="button" onClick={openCreate} className="inline-flex h-10 items-center gap-2 rounded-full bg-[#171717] px-4 text-sm font-semibold text-white"><Plus className="size-4" /> {text("Add a bill", "Ajouter une facture")}</button>} />
-      <div className="mb-6 grid gap-3 sm:grid-cols-3">
-        <div className="flex min-h-[112px] flex-col justify-between rounded-[17px] border border-[#e6e6e6] bg-white px-4 py-4 shadow-[0_8px_26px_-24px_rgba(0,0,0,.4)] sm:px-5">
-          <p className="text-[11px] font-medium text-ink-3">{text("Active bills", "Factures actives")}</p>
-          <p className="text-[26px] font-semibold leading-tight tracking-[-.04em] tabular-nums text-ink">{loading ? "…" : bills.filter((bill) => bill.status === "active").length}</p>
-        </div>
-        <div className="flex min-h-[112px] min-w-0 flex-col justify-between rounded-[17px] border border-[#e6e6e6] bg-white px-4 py-4 shadow-[0_8px_26px_-24px_rgba(0,0,0,.4)] sm:px-5">
-          <p className="text-[11px] font-medium text-ink-3">{text("Estimated monthly total", "Total mensuel estimé")}</p>
-          <p className="break-words text-[19px] font-semibold leading-tight tracking-[-.03em] tabular-nums text-ink">{loading ? "…" : recurringTotals}</p>
-        </div>
-        <div className="flex min-h-[112px] flex-col justify-between rounded-[17px] border border-[#e6e6e6] bg-white px-4 py-4 shadow-[0_8px_26px_-24px_rgba(0,0,0,.4)] sm:px-5">
-          <p className="text-[11px] font-medium text-ink-3">{text("Due dates saved", "Échéances enregistrées")}</p>
-          <p className="text-[26px] font-semibold leading-tight tracking-[-.04em] tabular-nums text-ink">{loading ? "…" : bills.filter((bill) => bill.status === "active" && bill.due_date).length}</p>
-        </div>
-      </div>
-      {error && <p role="alert" className="mb-4 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">{error}</p>}
-      {formOpen && (
-        <Panel title={editing ? text("Edit bill", "Modifier la facture") : text("New recurring bill", "Nouvelle facture récurrente")} className="mb-6">
-          <form onSubmit={(event) => void submit(event)} className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-            <label className="text-[13px] font-medium text-ink">{text("Bill name", "Nom de la facture")}<input required maxLength={120} value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} placeholder={text("Electricity, rent…", "Électricité, loyer…")} className="mt-1.5 h-10 w-full rounded-md border border-line-strong bg-white px-3 text-sm" /></label>
-            <label className="text-[13px] font-medium text-ink">{text("Provider", "Fournisseur")}<input value={form.provider} onChange={(e) => setForm({ ...form, provider: e.target.value })} placeholder={text("Provider name", "Nom du fournisseur")} className="mt-1.5 h-10 w-full rounded-md border border-line-strong bg-white px-3 text-sm" /></label>
-            <label className="text-[13px] font-medium text-ink">{text("Amount", "Montant")}<input required type="number" min="0.01" step="0.01" value={form.amount} onChange={(e) => setForm({ ...form, amount: e.target.value })} placeholder={fr ? "0,00" : "0.00"} className="mt-1.5 h-10 w-full rounded-md border border-line-strong bg-white px-3 text-sm" /></label>
-            <label className="text-[13px] font-medium text-ink">{text("Currency", "Devise")}<select value={form.currency} onChange={(e) => setForm({ ...form, currency: e.target.value })} className="mt-1.5 h-10 w-full rounded-md border border-line-strong bg-white px-3 text-sm"><option>EUR</option><option>USD</option><option>GBP</option><option>CHF</option><option>CAD</option></select></label>
-            <label className="text-[13px] font-medium text-ink">{text("Billing cycle", "Fréquence de facturation")}<select value={form.billing_cycle} onChange={(e) => setForm({ ...form, billing_cycle: e.target.value as BillCycle })} className="mt-1.5 h-10 w-full rounded-md border border-line-strong bg-white px-3 text-sm">{CYCLES.map((cycle) => <option key={cycle.value} value={cycle.value}>{cycleName(cycle.value)}</option>)}</select></label>
-            <label className="text-[13px] font-medium text-ink">{text("Next due date", "Prochaine échéance")}<input type="date" value={form.due_date} onChange={(e) => setForm({ ...form, due_date: e.target.value })} className="mt-1.5 h-10 w-full rounded-md border border-line-strong bg-white px-3 text-sm" /></label>
-            <label className="text-[13px] font-medium text-ink">{text("Category", "Catégorie")}<input value={form.category} onChange={(e) => setForm({ ...form, category: e.target.value })} placeholder={text("Household, utility…", "Foyer, énergie…")} className="mt-1.5 h-10 w-full rounded-md border border-line-strong bg-white px-3 text-sm" /></label>
-            <label className="text-[13px] font-medium text-ink">{text("Website", "Site web")}<input type="url" value={form.website_url} onChange={(e) => setForm({ ...form, website_url: e.target.value })} placeholder="https://" className="mt-1.5 h-10 w-full rounded-md border border-line-strong bg-white px-3 text-sm" /></label>
-            <label className="text-[13px] font-medium text-ink sm:col-span-2 lg:col-span-3">{text("Notes", "Notes")}<textarea rows={2} value={form.notes} onChange={(e) => setForm({ ...form, notes: e.target.value })} className="mt-1.5 w-full rounded-md border border-line-strong bg-white px-3 py-2 text-sm" /></label>
-            <div className="flex items-center gap-2 sm:col-span-2 lg:col-span-3"><button disabled={busy} className="h-10 rounded-full bg-[#171717] px-5 text-sm font-semibold text-white disabled:opacity-50">{busy ? text("Saving…", "Enregistrement…") : text("Save bill", "Enregistrer la facture")}</button><button type="button" onClick={() => { setEditing(null); setForm(blank()); setFormOpen(false); }} className="inline-flex h-10 items-center gap-2 rounded-full px-4 text-sm text-ink-2"><X className="size-4" /> {text("Cancel", "Annuler")}</button></div>
-          </form>
-        </Panel>
+    <ToolPage title={text("Bills", "Factures")} description={text("Rent, energy, insurance: your household costs, next to your subscriptions.", "Loyer, énergie, assurances : les charges de votre foyer, à côté de vos abonnements.")}
+      action={bills.length > 0 && addButton} error={error} loading={loading}>
+      {active.length > 0 && (
+        <Headline label={text("Per month, on average", "Par mois, en moyenne")} value={total(1)}
+          note={next?.due_date ? text(`Next: ${next.title}, ${showDate(next.due_date, language, { day: "numeric", month: "long" })}`, `Prochaine : ${next.title}, le ${showDate(next.due_date, language, { day: "numeric", month: "long" })}`) : undefined}
+          others={[{ label: text("Per year", "Par an"), value: total(12) }, { label: text("Bills", "Factures"), value: String(active.length) }]} />
       )}
-      <Panel title={text("Your bills", "Vos factures")} description={text("Marking a bill as paid moves its next due date forward by one billing period.", "Le fait de marquer une facture comme payée décale la prochaine échéance d’une période de facturation.")} flush>
-        {loading ? <p className="px-5 py-10 text-sm text-ink-3">{text("Loading bills…", "Chargement des factures…")}</p> : bills.length === 0 ? (
-          <div className="px-5 py-12 text-center"><ReceiptText className="mx-auto size-8 text-ink-3" /><p className="mt-3 text-sm font-medium text-ink">{text("No bills saved yet", "Aucune facture enregistrée")}</p><p className="mt-1 text-xs text-ink-3">{text("Add household expenses to get a complete view of recurring costs.", "Ajoutez les dépenses du foyer pour obtenir une vue complète de vos coûts récurrents.")}</p><button type="button" onClick={openCreate} className="mt-4 h-9 rounded-full bg-[#171717] px-4 text-xs font-semibold text-white">{text("Add your first bill", "Ajouter votre première facture")}</button></div>
-        ) : (
-          <ul className="divide-y divide-line">{bills.map((bill) => <li key={bill.id} className="flex flex-wrap items-center gap-3 px-4 py-4 sm:px-5">
-            <span className="inline-grid size-10 shrink-0 place-items-center rounded-xl bg-[#f3f3f3] text-[#333333]"><CalendarClock className="size-4" /></span>
-            <div className="min-w-0 flex-1"><p className="truncate text-sm font-semibold text-ink">{bill.title}</p><p className="mt-0.5 text-xs text-ink-3">{bill.provider || bill.category} · {cycleName(bill.billing_cycle)} · {bill.due_date ? text("Due ", "Échéance : ") + bill.due_date : text("No due date", "Aucune échéance")}</p>{bill.status === "cancelled" && <span className="mt-1 inline-block text-[11px] text-red-600">{text("Paused / cancelled", "En pause / résiliée")}</span>}</div>
-            <div className="text-right"><p className="text-sm font-semibold tabular-nums text-ink">{money(bill.amount, bill.currency, language)}</p><p className="text-[11px] text-ink-3">{text("per ", "par ") + cycleName(bill.billing_cycle).toLowerCase()}</p></div>
-            {bill.status === "active" && <button type="button" disabled={busy || !bill.due_date} onClick={() => void markPaid(bill)} title={text("Move next due date forward", "Décaler la prochaine échéance")} className="inline-flex h-8 items-center gap-1 rounded-full border border-line px-3 text-xs font-medium text-ink disabled:opacity-40"><Check className="size-3.5" /> {text("Paid", "Payée")}</button>}
-            <button type="button" disabled={busy} onClick={() => openEdit(bill)} className="h-8 rounded-full px-3 text-xs font-medium text-ink-2 hover:bg-[#f2f2f2]">{text("Edit", "Modifier")}</button>
-            <button type="button" disabled={busy} onClick={() => void toggleStatus(bill)} className="h-8 rounded-full px-3 text-xs font-medium text-ink-2 hover:bg-[#f2f2f2]">{bill.status === "cancelled" ? text("Reactivate", "Réactiver") : text("Pause", "Mettre en pause")}</button>
-            <button type="button" disabled={busy} onClick={() => void remove(bill)} aria-label={text("Delete ", "Supprimer ") + bill.title} className="grid size-8 place-items-center rounded-full text-red-600 hover:bg-red-50"><Trash2 className="size-4" /></button>
-          </li>)}</ul>
-        )}
-      </Panel>
-    </>
+      {bills.length === 0 && (
+        <div className="mt-9"><Empty title={text("No bill yet", "Aucune facture pour le moment")} action={addButton}>{text("Add the first one to see what your household costs each month and what is due next.", "Ajoutez la première pour voir ce que coûte votre foyer chaque mois et ce qu’il faut payer ensuite.")}</Empty></div>
+      )}
+      {active.length > 0 && <Section title={text("To pay", "À payer")} hint={text("“Paid” moves the bill to its next due date.", "« Payée » fait passer la facture à l’échéance suivante.")}><Rows>{active.map(row)}</Rows></Section>}
+      {paused.length > 0 && <Section title={text("Paused", "En pause")}><Rows>{paused.map(row)}</Rows></Section>}
+
+      {formOpen && (
+        <Dialog title={editing ? text("Edit the bill", "Modifier la facture") : text("New bill", "Nouvelle facture")} onClose={() => setFormOpen(false)}>
+          <form onSubmit={(event) => void submit(event)}>
+            <div className="grid gap-x-4 gap-y-5 sm:grid-cols-2">
+              <Field wide label={text("Name", "Nom")}><input required autoFocus maxLength={120} value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} placeholder={text("Electricity, rent…", "Électricité, loyer…")} className={inputStyle} /></Field>
+              <Field label={text("Amount", "Montant")}>
+                <span className="flex gap-2">
+                  <input required type="number" min="0.01" step="0.01" inputMode="decimal" value={form.amount} onChange={(e) => setForm({ ...form, amount: e.target.value })} className={inputStyle} />
+                  <select aria-label={text("Currency", "Devise")} value={form.currency} onChange={(e) => setForm({ ...form, currency: e.target.value })} className={`${inputStyle} !w-[92px] shrink-0`}>{["EUR", "USD", "GBP", "CHF", "CAD"].map((code) => <option key={code}>{code}</option>)}</select>
+                </span>
+              </Field>
+              <Field label={text("How often", "Fréquence")}><select value={form.billing_cycle} onChange={(e) => setForm({ ...form, billing_cycle: e.target.value as BillCycle })} className={inputStyle}>{CYCLES.map((cycle) => <option key={cycle} value={cycle}>{cycleName(cycle)}</option>)}</select></Field>
+              <Field label={text("Next due date", "Prochaine échéance")}><input type="date" value={form.due_date} onChange={(e) => setForm({ ...form, due_date: e.target.value })} className={inputStyle} /></Field>
+              <Field label={text("Provider", "Fournisseur")}><input value={form.provider} onChange={(e) => setForm({ ...form, provider: e.target.value })} className={inputStyle} /></Field>
+            </div>
+            <details className="mt-5" open={Boolean(editing && (editing.website_url || editing.notes))}>
+              <summary className="cb-muted inline-flex min-h-11 cursor-pointer items-center text-[14.5px] font-semibold underline decoration-[var(--cb-line-2)] underline-offset-4 hover:text-[var(--cb-text)]">{text("Category, website and notes", "Catégorie, site web et notes")}</summary>
+              <div className="mt-2 grid gap-x-4 gap-y-5 sm:grid-cols-2">
+                <Field label={text("Category", "Catégorie")}><input value={form.category} onChange={(e) => setForm({ ...form, category: e.target.value })} className={inputStyle} /></Field>
+                <Field label={text("Website", "Site web")}><input type="url" value={form.website_url} onChange={(e) => setForm({ ...form, website_url: e.target.value })} placeholder="https://" className={inputStyle} /></Field>
+                <Field wide label={text("Notes", "Notes")}><textarea rows={3} value={form.notes} onChange={(e) => setForm({ ...form, notes: e.target.value })} className="cb-input !h-auto !py-3 !text-[15px]" /></Field>
+              </div>
+            </details>
+            {formError && <p role="alert" className="mt-4 text-[14.5px] text-[var(--cb-down)]">{formError}</p>}
+            <div className="mt-6 flex flex-wrap items-center gap-2">
+              <button type="submit" disabled={busy} className={inkButton}>{busy ? text("Saving…", "Enregistrement…") : text("Save", "Enregistrer")}</button>
+              {editing && (
+                <span className="ml-auto flex flex-wrap gap-1">
+                  {editing.status === "active" && <button type="button" disabled={busy} onClick={() => void setStatus(editing, "cancelled").then((done) => { if (done) setFormOpen(false); })} className={quietButton}>{text("Pause", "Mettre en pause")}</button>}
+                  <ConfirmButton label={text("Delete", "Supprimer")} disabled={busy} onConfirm={() => void run(() => deleteBill(editing.id), text("Unable to delete this bill.", "Impossible de supprimer cette facture."), true).then((done) => { if (done) setFormOpen(false); })} />
+                </span>
+              )}
+            </div>
+          </form>
+        </Dialog>
+      )}
+    </ToolPage>
   );
 }

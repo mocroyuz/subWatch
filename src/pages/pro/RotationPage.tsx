@@ -1,41 +1,48 @@
-import { Panel } from '../../components/ui/Panel'
-import { Button } from '../../components/ui/Button'
+import { useState } from 'react'
+import { Link } from 'react-router-dom'
+import { CalendarPlus } from 'lucide-react'
+import { SubscriptionLogo } from '../../components/dashboard/subscriptionLogos'
+import { Empty, Headline, Rows, Section, ToolPage, inkButton, showDate, useText } from '../../components/tools/kit'
 import { buildIcs, monthlyAmount, nextMonths, rotationSavings, type Cycle } from '../../lib/insights'
-import { downloadFile, sumByCurrency, today } from '../../lib/pro'
+import { downloadFile, formatMoney, sumByCurrency, today } from '../../lib/pro'
 import { listTrackedSubscriptions } from '../../services/subscriptionService'
-import { listRotation, saveRotation } from '../../services/proService'
-import { ProPage, useData } from './shared'
-import { useLanguage } from '../../context/LanguageContext'
+import { listRotation, saveRotation, type RotationRow } from '../../services/proService'
+import type { TrackedSubscription } from '../../types'
+import { useData } from './shared'
 
 async function load() {
   const [subscriptions, rows] = await Promise.all([listTrackedSubscriptions(), listRotation()])
   return { subscriptions, rows }
 }
 
-const label = (month: string, language: 'en' | 'fr') => new Date(`${month}-01T00:00:00`).toLocaleDateString(language === 'fr' ? 'fr-FR' : 'en-GB', { month: 'short', year: '2-digit' })
-
 export function RotationPage() {
-  const { language } = useLanguage()
-  const fr = language === 'fr'
-  const text = (english: string, french: string) => fr ? french : english
-  const { data, error, loading, run } = useData(load, { subscriptions: [], rows: [] })
+  const { language, text } = useText()
+  const { data, error, loading, run } = useData(load, { subscriptions: [] as TrackedSubscription[], rows: [] as RotationRow[] })
+  /** What was just ticked, shown at once: several months can be changed in a row. */
+  const [draft, setDraft] = useState<Record<string, string[]>>({})
   const months = nextMonths(today(), 6)
+  const monthName = (month: string, style: 'short' | 'long') => showDate(`${month}-01`, language, style === 'short' ? { month: 'short' } : { month: 'long', year: 'numeric' })
   const services = data.subscriptions
     .filter((s) => s.status !== 'cancelled' && s.frequency !== 'one_time')
-    .map((s) => ({
-      id: s.id, name: s.name, currency: s.currency,
-      monthly: monthlyAmount(s.amount, s.frequency as Cycle),
-      planned: data.rows.some((r) => r.subscription_id === s.id),
-      // A service that was never planned stays on every month.
-      activeMonths: data.rows.find((r) => r.subscription_id === s.id)?.active_months ?? months,
-    }))
-
+    .map((s) => {
+      const saved = data.rows.find((r) => r.subscription_id === s.id)?.active_months
+      return {
+        id: s.id, name: s.name, currency: s.currency, monthly: monthlyAmount(s.amount, s.frequency as Cycle),
+        planned: Boolean(saved || draft[s.id]),
+        // A service that was never planned stays on every month.
+        activeMonths: draft[s.id] ?? saved ?? months,
+      }
+    })
   const savings = services.map((s) => ({ currency: s.currency, amount: rotationSavings([s], months) }))
+  const saving = savings.some((s) => s.amount > 0)
 
-  function toggle(id: string, month: string, active: string[]) {
-    const next = active.includes(month) ? active.filter((m) => m !== month) : [...active, month]
+  async function toggle(id: string, month: string, active: string[]) {
     // Past months are dropped so the list cannot grow without limit.
-    void run(() => saveRotation({ subscription_id: id, active_months: next.filter((m) => months.includes(m)).sort() }))
+    const next = (active.includes(month) ? active.filter((m) => m !== month) : [...active, month]).filter((m) => months.includes(m)).sort()
+    setDraft((current) => ({ ...current, [id]: next }))
+    if (!await run(() => saveRotation({ subscription_id: id, active_months: next }))) {
+      setDraft((current) => { const { [id]: _failed, ...rest } = current; return rest })
+    }
   }
 
   function exportReminders() {
@@ -45,39 +52,47 @@ export function RotationPage() {
       if (before === now) return []
       // Remind a few days before the month changes.
       const day = new Date(Date.parse(`${month}-01T00:00:00Z`) - 3 * 86_400_000).toISOString().slice(0, 10)
-      return [{ date: day, title: `${now ? (fr ? 'Réactiver' : 'Resume') : (fr ? 'Suspendre' : 'Cancel')} ${s.name}` }]
+      return [{ date: day, title: `${now ? text('Resume', 'Réactiver') : text('Cancel', 'Suspendre')} ${s.name}` }]
     }))
     downloadFile('rotation-reminders.ics', buildIcs(events, today()), 'text/calendar')
   }
 
   return (
-    <ProPage title={text("Rotation planner", "Planificateur de rotation")} loading={loading} error={error}
-      description={text("Keep a service only in the months you will use it. Untick the others and export the reminders.", "Conservez un service uniquement pendant les mois où vous l’utilisez. Décochez les autres mois et exportez les rappels.")}>
-      <Panel title={text("Planned savings over 6 months: ", "Économies prévues sur 6 mois : ") + sumByCurrency(savings, language)} flush>
-        <div className="overflow-x-auto">
-          <table className="w-full min-w-[560px] text-left text-[13px]">
-            <thead><tr className="border-b border-line text-[11px] text-ink-3">
-              <th scope="col" className="px-5 py-3 font-medium">{text("Service", "Service")}</th>
-              {months.map((m) => <th scope="col" key={m} className="px-2 py-3 text-center font-medium">{label(m, language)}</th>)}
-            </tr></thead>
-            <tbody className="divide-y divide-line">
-              {services.map((s) => (
-                <tr key={s.id}>
-                  <th scope="row" className="px-5 py-3 font-medium">{s.name}</th>
-                  {months.map((m) => (
-                    <td key={m} className="px-2 py-3 text-center">
-                      <input type="checkbox" aria-label={text(`${s.name} in ${label(m, language)}`, `${s.name} en ${label(m, language)}`)} className="size-5 accent-[#f7d11e]"
-                        checked={s.activeMonths.includes(m)} onChange={() => toggle(s.id, m, s.activeMonths)} />
-                    </td>
-                  ))}
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-        {services.length === 0 && <p className="p-5 text-[13px] text-ink-3">{text("Add a subscription first.", "Ajoutez d’abord un abonnement.")}</p>}
-      </Panel>
-      <Button onClick={exportReminders} disabled={!services.some((s) => s.planned)}>{text("Export reminders (.ics)", "Exporter les rappels (.ics)")}</Button>
-    </ProPage>
+    <ToolPage title={text('Rotation planner', 'Planificateur de rotation')} loading={loading} error={error}
+      description={text('Pay for a service only in the months you use it. Switch the others off.', 'Ne payez un service que les mois où vous l’utilisez. Désactivez les autres.')}>
+      {services.length === 0 && !error && <div className="mt-9"><Empty title={text('No active subscription', 'Aucun abonnement actif')} action={<Link to="/app/subscriptions" className={inkButton}>{text('Go to my subscriptions', 'Aller à mes abonnements')}</Link>}>{text('Add one to plan its months.', 'Ajoutez-en un pour planifier ses mois.')}</Empty></div>}
+      {services.length > 0 && <>
+        <Headline label={text('Saved over 6 months', 'Économisé sur 6 mois')} value={saving ? sumByCurrency(savings.filter((s) => s.amount > 0), language) : formatMoney(0, services[0]!.currency, language)}
+          note={saving ? undefined : text('Switch a month off below to start.', 'Désactivez un mois ci-dessous pour commencer.')} />
+        <Section title={text('Your months', 'Vos mois')} hint={text('The app does not cancel for you: export the reminders to do it on time.', 'L’app ne résilie pas à votre place : exportez les rappels pour le faire à temps.')}
+          action={<button type="button" onClick={exportReminders} disabled={!saving} className={inkButton}><CalendarPlus size={16} aria-hidden="true" />{text('Export reminders', 'Exporter les rappels')}</button>}>
+          <Rows>{services.map((s) => {
+            const saved = rotationSavings([s], months)
+            return (
+              <li key={s.id} className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3 border-b border-[var(--cb-line-2)] py-4">
+                <div className="flex min-w-0 items-center gap-4">
+                  <SubscriptionLogo name={s.name} className="!h-12 !w-12 !rounded-[14px]" />
+                  <div className="min-w-0">
+                    <p className="text-[16px] font-semibold tracking-[-.01em]">{s.name}</p>
+                    <p className="cb-muted mt-0.5 text-[14px]">{saved > 0 ? text(`${formatMoney(saved, s.currency, language)} saved`, `${formatMoney(saved, s.currency, language)} économisés`) : `${formatMoney(s.monthly, s.currency, language)} ${text('per month', 'par mois')}`}</p>
+                  </div>
+                </div>
+                <div role="group" aria-label={s.name} className="grid w-full grid-cols-6 gap-1.5 sm:w-auto sm:grid-cols-[repeat(6,60px)]">
+                  {months.map((m) => {
+                    const on = s.activeMonths.includes(m)
+                    return (
+                      <button key={m} type="button" role="checkbox" aria-checked={on} aria-label={text(`${s.name} in ${monthName(m, 'long')}`, `${s.name} en ${monthName(m, 'long')}`)} onClick={() => void toggle(s.id, m, s.activeMonths)}
+                        className={`h-11 rounded-[13px] text-[14px] font-semibold ${on ? 'bg-[var(--cb-pill)] text-[var(--cb-on-pill)] hover:opacity-85' : 'cb-muted line-through shadow-[inset_0_0_0_1px_var(--cb-line-2)] hover:bg-[var(--cb-well)]'}`}>
+                        {monthName(m, 'short')}
+                      </button>
+                    )
+                  })}
+                </div>
+              </li>
+            )
+          })}</Rows>
+        </Section>
+      </>}
+    </ToolPage>
   )
 }

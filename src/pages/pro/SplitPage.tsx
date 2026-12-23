@@ -1,11 +1,13 @@
 import { useState, type FormEvent } from 'react'
-import { Panel } from '../../components/ui/Panel'
-import { Button } from '../../components/ui/Button'
+import { Link } from 'react-router-dom'
+import { Check, Copy, Plus } from 'lucide-react'
+import { ConfirmButton, Dialog, Empty, Field, Headline, Row, Rows, Section, ToolPage, inkButton, inputStyle, lineButton, quietButton, showDate, useText } from '../../components/tools/kit'
+import { monthlyAmount, type Cycle } from '../../lib/insights'
 import { formatMoney, sumByCurrency, today } from '../../lib/pro'
 import { listTrackedSubscriptions } from '../../services/subscriptionService'
 import { addSplit, listSplits, removeSplit, setPaidMonths, type SplitMember } from '../../services/proService'
-import { Field, ProPage, inputClass, useData } from './shared'
-import { useLanguage } from '../../context/LanguageContext'
+import type { TrackedSubscription } from '../../types'
+import { useData } from './shared'
 
 async function load() {
   const [subscriptions, members] = await Promise.all([listTrackedSubscriptions(), listSplits()])
@@ -13,71 +15,85 @@ async function load() {
 }
 
 export function SplitPage() {
-  const { language } = useLanguage()
-  const fr = language === 'fr'
-  const text = (english: string, french: string) => fr ? french : english
-  const { data, error, loading, run } = useData(load, { subscriptions: [], members: [] as SplitMember[] })
+  const { language, text } = useText()
+  const { data, error, loading, run } = useData(load, { subscriptions: [] as TrackedSubscription[], members: [] as SplitMember[] })
+  const [open, setOpen] = useState(false)
   const [form, setForm] = useState({ subscription: '', name: '', share: '' })
   const [copied, setCopied] = useState('')
+  const [toCopy, setToCopy] = useState('')
   const month = today().slice(0, 7)
+  const monthName = showDate(`${month}-01`, language, { month: 'long' })
   const currencyOf = (id: string) => data.subscriptions.find((s) => s.id === id)?.currency ?? 'EUR'
-  const owed = data.members.filter((m) => !m.paid_months.includes(month)).map((m) => ({ amount: m.share_amount, currency: currencyOf(m.subscription_id) }))
+  const share = (m: SplitMember) => ({ amount: m.share_amount, currency: currencyOf(m.subscription_id) })
+  const unpaid = data.members.filter((m) => !m.paid_months.includes(month))
+  const chosen = data.subscriptions.find((s) => s.id === form.subscription)
 
   async function submit(event: FormEvent) {
     event.preventDefault()
     if (await run(() => addSplit({ subscription_id: form.subscription, name: form.name.trim(), share_amount: Number(form.share) }))) {
-      setForm({ ...form, name: '', share: '' })
+      setForm({ subscription: '', name: '', share: '' })
+      setOpen(false)
     }
   }
 
   async function copyReminder(member: SplitMember, service: string) {
-    const reminder = fr ? `Bonjour ${member.name}, ta part de ${service} pour ${month} est de ${formatMoney(member.share_amount, currencyOf(member.subscription_id), language)}. Peux-tu me l’envoyer quand tu peux ? Merci !` : `Hi ${member.name}, your share of ${service} for ${month} is ${formatMoney(member.share_amount, currencyOf(member.subscription_id), language)}. Could you send it when you can? Thanks!`
-    try {
-      await navigator.clipboard.writeText(reminder)
-      setCopied(member.id)
-    } catch {
-      window.prompt(text("Copy this reminder:", "Copiez ce rappel :"), reminder)
-    }
+    const amount = formatMoney(member.share_amount, currencyOf(member.subscription_id), language)
+    const reminder = text(`Hi ${member.name}, your share of ${service} for ${monthName} is ${amount}. Could you send it when you can? Thanks!`, `Bonjour ${member.name}, ta part de ${service} pour ${monthName} est de ${amount}. Peux-tu me l’envoyer quand tu peux ? Merci !`)
+    setToCopy('')
+    try { await navigator.clipboard.writeText(reminder); setCopied(member.id) } catch { setToCopy(reminder) }
   }
 
+  const addButton = <button type="button" onClick={() => setOpen(true)} className={inkButton}><Plus size={17} aria-hidden="true" />{text('Add a person', 'Ajouter une personne')}</button>
+
   return (
-    <ProPage title={text("Split and get paid back", "Partager les frais et être remboursé")} loading={loading} error={error} description={text("Set each person's share, track who has paid this month and send a reminder.", "Définissez la part de chacun, suivez les paiements du mois et envoyez des rappels.")}>
-      <Panel title={text(`Still owed for ${month}: ${sumByCurrency(owed, language)}`, `Reste à payer pour ${month} : ${sumByCurrency(owed, language)}`)} flush>
-        {data.members.length === 0 && <p className="p-5 text-[13px] text-ink-3">{text("No one added yet.", "Aucune personne ajoutée pour le moment.")}</p>}
-        <ul className="divide-y divide-line">
-          {data.members.map((member) => {
-            const service = data.subscriptions.find((s) => s.id === member.subscription_id)?.name ?? 'Subscription'
+    <ToolPage title={text('Split costs', 'Partage des coûts')} loading={loading} error={error} action={data.members.length > 0 && addButton}
+      description={text('Who owes you what, and who has paid this month.', 'Qui vous doit quoi, et qui a payé ce mois-ci.')}>
+      {data.members.length === 0 && !error && (
+        <div className="mt-9">{data.subscriptions.length
+          ? <Empty title={text('You share with no one yet', 'Vous ne partagez avec personne pour le moment')} action={addButton}>{text('Add the people who use one of your subscriptions, with their share.', 'Ajoutez les personnes qui profitent d’un de vos abonnements, avec leur part.')}</Empty>
+          : <Empty title={text('No subscription yet', 'Aucun abonnement pour le moment')} action={<Link to="/app/subscriptions" className={inkButton}>{text('Go to my subscriptions', 'Aller à mes abonnements')}</Link>}>{text('Add one, then split its cost here.', 'Ajoutez-en un, puis partagez son coût ici.')}</Empty>}</div>
+      )}
+      {data.members.length > 0 && <>
+        <Headline label={text(`Still to receive for ${monthName}`, `Reste à recevoir pour ${monthName}`)} value={unpaid.length ? sumByCurrency(unpaid.map(share), language) : formatMoney(0, share(data.members[0]!).currency, language)}
+          note={unpaid.length ? undefined : text('Everyone has paid.', 'Tout le monde a payé.')}
+          others={[{ label: text('Per month', 'Par mois'), value: sumByCurrency(data.members.map(share), language) }, { label: text('Paid', 'Ont payé'), value: text(`${data.members.length - unpaid.length} of ${data.members.length}`, `${data.members.length - unpaid.length} sur ${data.members.length}`) }]} />
+        <Section title={text('This month', 'Ce mois-ci')}>
+          <Rows>{data.members.map((member) => {
+            const service = data.subscriptions.find((s) => s.id === member.subscription_id)?.name ?? text('Subscription', 'Abonnement')
             const paid = member.paid_months.includes(month)
             return (
-              <li key={member.id} className="flex flex-wrap items-center gap-3 px-5 py-4">
-                <div className="min-w-0 flex-1">
-                  <p className="text-sm font-semibold">{member.name} · {service}</p>
-                  <p className="text-[12px] text-ink-3">{formatMoney(member.share_amount, currencyOf(member.subscription_id), language)} {text("per month", "par mois")} · {member.paid_months.length} {text("months paid", "mois payés")}</p>
-                </div>
-                <Button size="sm" variant={paid ? 'secondary' : 'primary'} aria-pressed={paid}
+              <Row key={member.id} actionsWidth="sm:w-[330px]" title={member.name} meta={service} value={formatMoney(member.share_amount, currencyOf(member.subscription_id), language)}
+                leading={<span aria-hidden="true" className="grid size-12 shrink-0 place-items-center rounded-full bg-[var(--cb-well)] text-[16px] font-semibold">{member.name.charAt(0).toUpperCase()}</span>}>
+                {!paid && <button type="button" onClick={() => void copyReminder(member, service)} className={quietButton}><Copy size={15} aria-hidden="true" />{copied === member.id ? text('Copied', 'Copié') : text('Reminder', 'Rappel')}</button>}
+                <button type="button" aria-pressed={paid} className={paid ? 'cb-btn cb-btn-ink !h-10' : lineButton}
                   onClick={() => void run(() => setPaidMonths(member.id, paid ? member.paid_months.filter((m) => m !== month) : [...member.paid_months, month].slice(-120)))}>
-                  {paid ? text('Paid ✓', 'Payé ✓') : text('Mark paid', 'Marquer comme payé')}
-                </Button>
-                {!paid && <Button size="sm" variant="secondary" onClick={() => void copyReminder(member, service)}>{copied === member.id ? text('Copied', 'Copié') : text('Copy reminder', 'Copier le rappel')}</Button>}
-                <Button size="sm" variant="ghost" onClick={() => { if (window.confirm(text(`Remove ${member.name}?`, `Retirer ${member.name} ?`))) void run(() => removeSplit(member.id)) }}>{text("Remove", "Retirer")}</Button>
-              </li>
+                  {paid && <Check size={15} aria-hidden="true" />}{paid ? text('Paid', 'Payé') : text('Mark as paid', 'Marquer payé')}
+                </button>
+                <ConfirmButton label={text('Remove', 'Retirer')} onConfirm={() => void run(() => removeSplit(member.id))} />
+              </Row>
             )
-          })}
-        </ul>
-      </Panel>
-      <Panel title={text("Add a person", "Ajouter une personne")}>
-        <form onSubmit={submit} className="grid items-end gap-3 sm:grid-cols-[1fr_1fr_140px_auto]">
-          <Field label={text("Subscription", "Abonnement")}>
-            <select required className={inputClass} value={form.subscription} onChange={(e) => setForm({ ...form, subscription: e.target.value })}>
-              <option value="">{text("Choose…", "Choisir…")}</option>
-              {data.subscriptions.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
-            </select>
-          </Field>
-          <Field label={text("Name", "Nom")}><input required maxLength={80} className={inputClass} value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} /></Field>
-          <Field label={text("Monthly share", "Part mensuelle")}><input required type="number" step="0.01" min="0.01" className={inputClass} value={form.share} onChange={(e) => setForm({ ...form, share: e.target.value })} /></Field>
-          <Button type="submit">{text("Add", "Ajouter")}</Button>
-        </form>
-      </Panel>
-    </ProPage>
+          })}</Rows>
+          {toCopy && <div role="status" className="mt-4"><p className="cb-muted text-[14px]">{text('Your browser blocks copying. Select this message:', 'Votre navigateur bloque la copie. Sélectionnez ce message :')}</p><p className="mt-2 select-all rounded-[14px] bg-[var(--cb-well)] p-4 text-[15px]">{toCopy}</p></div>}
+        </Section>
+      </>}
+      {open && (
+        <Dialog title={text('Add a person', 'Ajouter une personne')} onClose={() => setOpen(false)}>
+          <form onSubmit={(event) => void submit(event)} className="grid gap-5">
+            <Field label={text('Name', 'Prénom')}><input required autoFocus maxLength={80} className={inputStyle} value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} /></Field>
+            <Field label={text('Subscription', 'Abonnement')}>
+              <select required className={inputStyle} value={form.subscription} onChange={(e) => setForm({ ...form, subscription: e.target.value })}>
+                <option value="">{text('Choose…', 'Choisir…')}</option>
+                {data.subscriptions.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
+              </select>
+            </Field>
+            <Field label={text('Share per month', 'Part par mois')} hint={chosen && chosen.frequency !== 'one_time' ? text(`${chosen.name} costs ${formatMoney(monthlyAmount(chosen.amount, chosen.frequency as Cycle), chosen.currency, language)} per month.`, `${chosen.name} coûte ${formatMoney(monthlyAmount(chosen.amount, chosen.frequency as Cycle), chosen.currency, language)} par mois.`) : undefined}>
+              <input required type="number" inputMode="decimal" step="0.01" min="0.01" className={inputStyle} value={form.share} onChange={(e) => setForm({ ...form, share: e.target.value })} />
+            </Field>
+            {error && <p role="alert" className="text-[14.5px] text-[var(--cb-down)]">{error}</p>}
+            <div><button type="submit" className={inkButton}>{text('Add', 'Ajouter')}</button></div>
+          </form>
+        </Dialog>
+      )}
+    </ToolPage>
   )
 }

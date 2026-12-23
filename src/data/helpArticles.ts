@@ -162,13 +162,13 @@ export const helpArticles: HelpArticle[] = [
     keywords: 'bank csv ofx qfx statement import transactions connect relevé banque importer fichier opérations connexion récurrent format',
     steps: [
       ['On your bank’s website, download your transactions as CSV, OFX or QFX. Two or three months or more give better results.', 'Sur le site de votre banque, téléchargez vos opérations au format CSV, OFX ou QFX. Deux ou trois mois au minimum donnent de meilleurs résultats.'],
-      ['Open Bank import and choose the file. Check the default currency.', 'Ouvrez « Import bancaire » et choisissez le fichier. Vérifiez la devise par défaut.'],
-      ['Read the preview, then select Save transactions. Lines imported before are skipped.', 'Relisez l’aperçu, puis cliquez sur « Enregistrer les opérations ». Les lignes déjà importées sont ignorées.'],
-      ['Under Recurring payments detected, add the ones that really are subscriptions.', 'Dans « Paiements récurrents détectés », ajoutez ceux qui sont vraiment des abonnements.'],
+      ['Open Bank import and choose the file. Check the currency.', 'Ouvrez « Import bancaire » et choisissez le fichier. Vérifiez la devise.'],
+      ['Read the preview, then select Import. Lines imported before are skipped.', 'Relisez l’aperçu, puis cliquez sur « Importer ». Les lignes déjà importées sont ignorées.'],
+      ['Under Payments that come back, add the ones that really are subscriptions.', 'Dans « Les paiements qui reviennent », ajoutez ceux qui sont vraiment des abonnements.'],
     ],
     details: [
       ['File refused? It needs at least a date, a label and an amount (or debit and credit) column.', 'Fichier refusé ? Il doit contenir au moins une colonne date, une colonne libellé et une colonne montant (ou débit et crédit).'],
-      ['Expenses shown as income? Tick “Positive amounts are expenses”.', 'Vos dépenses apparaissent comme des revenus ? Cochez « Les montants positifs correspondent à des dépenses ».'],
+      ['Expenses shown as income? Tick “Amounts without a minus sign are expenses”.', 'Vos dépenses apparaissent comme des revenus ? Cochez « Les montants sans signe moins sont des dépenses ».'],
       ['Banana Sub never connects to your bank. The file is read in your browser, and only the date, label, amount and currency are saved.', 'Banana Sub ne se connecte jamais à votre banque. Le fichier est lu dans votre navigateur, et seuls la date, le libellé, le montant et la devise sont enregistrés.'],
     ],
     action: { to: '/app/import', label: ['Open Bank import', 'Ouvrir Import bancaire'] },
@@ -226,8 +226,8 @@ export const helpArticles: HelpArticle[] = [
     summary: ['See the cost of each use, and plan the months when you can do without.', 'Voyez le coût de chaque utilisation, et prévoyez les mois où vous pouvez vous en passer.'],
     keywords: 'cost per use rotation pause months unused streaming coût par utilisation rotation inutilisé mois planificateur ics',
     steps: [
-      ['Open Cost per use and enter how many times you used a service today. After a few weeks, you see what each use costs you over 30 days.', 'Ouvrez « Coût par utilisation » et saisissez combien de fois vous avez utilisé un service aujourd’hui. Après quelques semaines, vous voyez ce que vous coûte chaque utilisation sur 30 jours.'],
-      ['Open Rotation planner and untick the months when you will not need a service. The saving over six months updates.', 'Ouvrez « Planificateur de rotation » et décochez les mois où vous n’aurez pas besoin d’un service. L’économie sur six mois se met à jour.'],
+      ['Open Cost per use and select + each time you use a service. After a few weeks, you see what each use costs you over 30 days.', 'Ouvrez « Coût par utilisation » et cliquez sur + à chaque utilisation d’un service. Après quelques semaines, vous voyez ce que vous coûte chaque utilisation sur 30 jours.'],
+      ['Open Rotation planner and switch off the months when you will not need a service. The saving over six months updates.', 'Ouvrez « Planificateur de rotation » et désactivez les mois où vous n’aurez pas besoin d’un service. L’économie sur six mois se met à jour.'],
       ['Select Export reminders and open the file with your usual calendar app.', 'Cliquez sur « Exporter les rappels » et ouvrez le fichier avec votre agenda habituel.'],
     ],
     warning: ['The planner only reminds you. You pause or cancel each service with its provider.', 'Le planificateur ne fait que vous le rappeler. C’est à vous de suspendre ou de résilier chaque service chez son fournisseur.'],
@@ -243,7 +243,7 @@ export const helpArticles: HelpArticle[] = [
     keywords: 'family household invite member link premium famille foyer inviter membre lien partager couple colocation',
     steps: [
       ['Open Family sharing and create your household.', 'Ouvrez « Partage familial » et créez votre foyer.'],
-      ['Enter the person’s email address and select Create invite.', 'Saisissez l’adresse e-mail de la personne et cliquez sur « Créer l’invitation ».'],
+      ['Select Invite someone, enter the person’s email address and create the link.', 'Cliquez sur « Inviter quelqu’un », saisissez l’adresse e-mail de la personne et créez le lien.'],
       ['Copy the link and send it to them yourself: Banana Sub does not email it.', 'Copiez le lien et envoyez-le-lui vous-même : Banana Sub ne l’envoie pas par e-mail.'],
       ['Choose the subscriptions to share with the Share button.', 'Choisissez les abonnements à partager avec le bouton « Partager ».'],
     ],
@@ -261,8 +261,8 @@ export const helpArticles: HelpArticle[] = [
     keywords: 'split share owe friend roommate payback partage frais rembourser part ami colocataire doit rappel',
     steps: [
       ['Open Split costs and add a person, the subscription and their monthly share.', 'Ouvrez « Partage des coûts » et ajoutez une personne, l’abonnement et sa part mensuelle.'],
-      ['Select Copy reminder to get a ready-made message, and send it the way you like.', 'Cliquez sur « Copier le rappel » pour obtenir un message tout prêt, et envoyez-le comme vous voulez.'],
-      ['Select Mark paid once the money has arrived.', 'Cliquez sur « Marquer comme payé » quand l’argent est arrivé.'],
+      ['Select Reminder to copy a ready-made message, and send it the way you like.', 'Cliquez sur « Rappel » pour copier un message tout prêt, et envoyez-le comme vous voulez.'],
+      ['Select Mark as paid once the money has arrived.', 'Cliquez sur « Marquer payé » quand l’argent est arrivé.'],
     ],
     details: [['No money goes through Banana Sub: it only keeps track. The person does not need an account.', 'Aucun argent ne passe par Banana Sub : l’app garde seulement le compte. La personne n’a pas besoin d’avoir un compte.']],
     action: { to: '/app/split', label: ['Open Split costs', 'Ouvrir Partage des coûts'] },
@@ -276,7 +276,7 @@ export const helpArticles: HelpArticle[] = [
     steps: [
       ['Open Bills and select Add a bill.', 'Ouvrez « Factures » et cliquez sur « Ajouter une facture ».'],
       ['Enter its name, amount, frequency and next due date. The due date is what creates the alert.', 'Saisissez son nom, son montant, sa fréquence et sa prochaine échéance. C’est l’échéance qui crée l’alerte.'],
-      ['Mark the bill as paid when it is done: the due date moves on to the next period.', 'Marquez la facture comme payée une fois réglée : l’échéance passe à la période suivante.'],
+      ['Select Paid when it is done: the due date moves on to the next period.', 'Cliquez sur « Payée » une fois la facture réglée : l’échéance passe à la période suivante.'],
     ],
     details: [['Marking a bill as paid pays nothing. You still pay it the usual way.', 'Marquer une facture comme payée ne paie rien. Vous la réglez toujours comme d’habitude.']],
     action: { to: '/app/bills', label: ['Open Bills', 'Ouvrir Factures'] },

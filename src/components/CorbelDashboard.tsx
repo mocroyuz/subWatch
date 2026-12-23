@@ -2898,7 +2898,7 @@ export default function CorbelDashboard({
         ref={rootRef}
         data-theme={theme}
         data-palette="mono"
-        className={`cb relative isolate w-full min-w-0 overflow-x-clip lg:h-[100dvh] lg:overflow-hidden ${className}`}
+        className={`cb relative isolate min-h-[100dvh] w-full min-w-0 overflow-x-clip lg:h-[100dvh] lg:overflow-hidden ${className}`}
       >
         <style>{STYLE}</style>
 

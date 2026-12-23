@@ -1,9 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
-import { ArrowDown, ArrowUp, Bell, CheckCheck, Clock, Sparkles, TriangleAlert } from 'lucide-react'
-import { PageHeader } from '../../components/ui/PageHeader'
-import { useLanguage } from '../../context/LanguageContext'
+import { ArrowDown, ArrowUp, Bell, Clock, Sparkles, TriangleAlert } from 'lucide-react'
+import { Empty, Row, Rows, ToolPage, lineButton, quietButton, useText } from '../../components/tools/kit'
 import { localizeNotification } from '../../lib/localization'
-import { Panel } from '../../components/ui/Panel'
 import {
   listNotifications,
   markAllNotificationsRead,
@@ -27,9 +25,7 @@ function relativeDate(value: string, language: 'en' | 'fr') {
 }
 
 export function NotificationsPage() {
-  const { language } = useLanguage()
-  const fr = language === 'fr'
-  const text = (english: string, french: string) => fr ? french : english
+  const { language, text } = useText()
   const [items, setItems] = useState<AppNotification[]>([])
   const [loading, setLoading] = useState(true)
   const [busy, setBusy] = useState(false)
@@ -77,47 +73,22 @@ export function NotificationsPage() {
   const unread = items.filter((item) => !item.read_at).length
 
   return (
-    <>
-      <PageHeader
-        title={text("Notifications", "Notifications")}
-        description={text("Renewal reminders, trial alerts and important account updates.", "Rappels de renouvellement, alertes de période d’essai et mises à jour importantes du compte.")}
-      />
-      <div className="mb-5 flex items-center justify-between gap-3">
-        <p className="text-sm text-ink-3">{fr ? `${unread} notification${unread === 1 ? '' : 's'} non lue${unread === 1 ? '' : 's'}` : `${unread} unread notification${unread === 1 ? '' : 's'}`}</p>
-        <button type="button" onClick={() => void markAllRead()} disabled={!unread || busy}
-          className="inline-flex h-9 items-center gap-2 rounded-full border border-line bg-white/70 px-3 text-xs font-semibold text-ink disabled:opacity-40">
-          <CheckCheck className="size-3.5" /> {text("Mark all as read", "Tout marquer comme lu")}
-        </button>
+    <ToolPage title={text('Notifications', 'Notifications')} loading={loading} error={error}
+      description={text('Payments to come, trials that end and cheaper offers.', 'Paiements à venir, essais qui se terminent et offres moins chères.')}
+      action={unread > 0 && <button type="button" onClick={() => void markAllRead()} disabled={busy} className={lineButton}>{text('Mark all as read', 'Tout marquer comme lu')}</button>}>
+      <div className="mt-9">
+        {items.length === 0 && !error && <Empty title={text('You are up to date', 'Vous êtes à jour')}>{text('New alerts will appear here.', 'Les nouvelles alertes apparaîtront ici.')}</Empty>}
+        {items.length > 0 && <Rows>{items.map((item) => {
+          const Icon = alertIcon(item.alert_type)
+          const copy = localizeNotification(item, language)
+          return (
+            <Row key={item.id} dim={Boolean(item.read_at)} title={copy.title} meta={<>{copy.message && <span className="block">{copy.message}</span>}{relativeDate(item.created_at, language)}</>}
+              leading={<span className="relative grid size-12 shrink-0 place-items-center rounded-[14px] bg-[var(--cb-well)]"><Icon size={18} aria-hidden="true" />{!item.read_at && <span role="img" aria-label={text('Unread', 'Non lue')} className="absolute -right-0.5 -top-0.5 size-3 rounded-full bg-[#f7d11e]" />}</span>}>
+              {!item.read_at && <button type="button" onClick={() => void markRead(item)} disabled={busy} className={quietButton}>{text('Mark as read', 'Marquer comme lue')}</button>}
+            </Row>
+          )
+        })}</Rows>}
       </div>
-      {error && <p role="alert" className="mb-4 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">{error}</p>}
-      <Panel title={text("Recent alerts", "Alertes récentes")} flush>
-        {loading ? <p className="px-5 py-10 text-sm text-ink-3">{text("Loading notifications…", "Chargement des notifications…")}</p> : items.length === 0 ? (
-          <p className="px-5 py-12 text-center text-sm text-ink-3">{text("You’re all caught up. New account alerts will appear here.", "Vous êtes à jour. Les nouvelles alertes du compte apparaîtront ici.")}</p>
-        ) : (
-          <ul className="divide-y divide-line">
-            {items.map((item) => {
-              const Icon = alertIcon(item.alert_type)
-              const notificationCopy = localizeNotification(item, language)
-              return (
-                <li key={item.id} className={`flex gap-3 px-4 py-4 sm:px-5 ${item.read_at ? '' : 'bg-[#f5f5f5]'}`}>
-                  <span className="mt-0.5 inline-flex size-9 shrink-0 items-center justify-center rounded-xl border border-line bg-white text-ink-2">
-                    <Icon className="size-4" />
-                  </span>
-                  <div className="min-w-0 flex-1">
-                    <div className="flex flex-wrap items-center gap-2">
-                      <p className="text-sm font-semibold text-ink">{notificationCopy.title}</p>
-                      {!item.read_at && <span className="size-1.5 rounded-full bg-[#555555]" aria-label={text("Unread", "Non lue")} />}
-                    </div>
-                    {notificationCopy.message && <p className="mt-1 text-[13px] leading-5 text-ink-2">{notificationCopy.message}</p>}
-                    <p className="mt-1.5 text-[11px] text-ink-3">{relativeDate(item.created_at, language)}</p>
-                  </div>
-                  {!item.read_at && <button type="button" onClick={() => void markRead(item)} disabled={busy} className="self-center text-xs font-semibold text-[#333333] hover:underline disabled:opacity-40">{text("Mark read", "Marquer comme lue")}</button>}
-                </li>
-              )
-            })}
-          </ul>
-        )}
-      </Panel>
-    </>
+    </ToolPage>
   )
 }
