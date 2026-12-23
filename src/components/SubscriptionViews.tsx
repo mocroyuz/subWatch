@@ -746,7 +746,7 @@ function SubscriptionGrid({ sub, todayISO, onEdit, onboardingTarget, language }:
         <div className="subscription-faint flex shrink-0 flex-col gap-3 text-[10px]" aria-hidden="true">
           {Array.from({ length: blocks }, (_, b) => (
             <div key={b} className="grid pt-5" style={{ gridTemplateRows: `repeat(7, ${cell}px)`, rowGap: GAP }}>
-              {(language === "fr" ? ["Lun", "", "Mer", "", "Ven", "", ""] : ["Mon", "", "Wed", "", "Fri", "", ""]).map((d, i) => <span key={i} style={{ lineHeight: `${cell}px` }}>{d}</span>)}
+              {(language === "fr" ? ["L", "M", "M", "J", "V", "S", "D"] : ["M", "T", "W", "T", "F", "S", "S"]).map((d, i) => <span key={i} className="w-3 text-center" style={{ lineHeight: `${cell}px` }}>{d}</span>)}
             </div>
           ))}
         </div>
