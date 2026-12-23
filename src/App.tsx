@@ -154,9 +154,7 @@ export default function App() {
         <Suspense fallback={<RouteLoading />}>
           <Routes>
             <Route element={<GuestOnly />}>
-              <Route element={<SiteLayout />}>
-                <Route index element={<LandingPage />} />
-              </Route>
+              <Route index element={<LandingPage />} />
 
               <Route path="login" element={<AuthPage mode="login" />} />
               <Route path="signup" element={<AuthPage mode="signup" />} />

@@ -110,7 +110,7 @@ const groups: FaqGroup[] = [
         question: 'How do I change or cancel my plan?',
         answer: (
           <p>
-            Plans and prices are in the Pricing section of the home page. Paid plans are billed monthly through{' '}
+            Plans and prices are on the Pricing page, once you are signed in. Paid plans are billed monthly through{' '}
             {legal.paymentProvider} and you can cancel at any time; the cancellation takes effect at the end of the period
             you have paid for. For help with billing, write to us. Details are in the{' '}
             <LegalLink to="/terms#plans">Terms of Service</LegalLink>.

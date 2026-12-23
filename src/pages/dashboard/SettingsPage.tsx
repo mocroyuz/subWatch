@@ -40,7 +40,7 @@ export function SettingsPage() {
               <p className="text-sm font-medium text-ink">Free</p>
               <p className="text-[13px] text-ink-2">Up to 5 subscriptions</p>
             </div>
-            <a href="/#pricing" className="text-[13px] font-medium text-ink underline underline-offset-4">
+            <a href="/pricing" className="text-[13px] font-medium text-ink underline underline-offset-4">
               Compare plans
             </a>
           </div>

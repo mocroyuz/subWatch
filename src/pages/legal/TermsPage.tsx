@@ -85,7 +85,7 @@ const sections: LegalSectionDef[] = [
       <>
         <p>
           Using {productName} requires a paid plan: Pro, Premium or Custom. The features and monthly price in euros of each
-          plan are shown in the Pricing section of our website. Features announced on our roadmap are not part of a plan
+          plan are shown on our Pricing page, before you pay. Features announced on our roadmap are not part of a plan
           until they are released.
         </p>
         {PAYMENTS_ENABLED ? (

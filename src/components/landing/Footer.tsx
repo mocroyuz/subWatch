@@ -1,11 +1,6 @@
 import { Link } from 'react-router-dom'
 import { Logo } from '../ui/Logo'
 
-const hashLinks = [
-  { label: 'Product', href: '/#product' },
-  { label: 'Pricing', href: '/#pricing' },
-]
-
 const pageLinks = [
   { label: 'Features', to: '/features' },
   { label: 'About', to: '/about' },
@@ -31,11 +26,6 @@ export function Footer() {
             <p className="mt-3 max-w-xs text-[13px] text-ink-3">Subscription management and price monitoring.</p>
           </div>
           <nav aria-label="Footer" className="grid grid-cols-2 gap-x-16 gap-y-2 sm:grid-cols-3 md:gap-x-12">
-            {hashLinks.map((link) => (
-              <a key={link.href} href={link.href} className={linkClass}>
-                {link.label}
-              </a>
-            ))}
             {pageLinks.map((link) => (
               <Link key={link.to} to={link.to} className={linkClass}>
                 {link.label}

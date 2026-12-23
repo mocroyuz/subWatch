@@ -6,10 +6,7 @@ import { buttonStyles } from '../ui/buttonStyles'
 import { Logo } from '../ui/Logo'
 
 const links = [
-  { label: 'Product', href: '/#product' },
   { label: 'Features', href: '/features' },
-  { label: 'How it works', href: '/#how-it-works' },
-  { label: 'Pricing', href: '/#pricing' },
 ]
 
 export function Navbar() {
