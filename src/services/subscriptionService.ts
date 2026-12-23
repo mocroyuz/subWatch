@@ -31,12 +31,14 @@ const SELECT_COLUMNS = "id,user_id,service_name,amount,currency,billing_cycle,no
 const SUBSCRIPTION_CACHE_TTL_MS = 20_000;
 
 export class SubscriptionLimitError extends Error {
-  constructor(
-    public readonly planKey: "free" | "pro",
-    public readonly limit: number,
-  ) {
+  public readonly planKey: "free" | "pro";
+  public readonly limit: number;
+
+  constructor(planKey: "free" | "pro", limit: number) {
     super("SUBSCRIPTION_LIMIT_REACHED");
     this.name = "SubscriptionLimitError";
+    this.planKey = planKey;
+    this.limit = limit;
   }
 }
 
