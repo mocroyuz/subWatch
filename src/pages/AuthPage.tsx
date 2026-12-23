@@ -192,9 +192,27 @@ export function AuthPage({ mode }: { mode: Mode }) {
               </p>
             </div>
 
+            <div className="mb-4">
+              <label className="flex cursor-pointer items-start gap-2 text-[11px] leading-4 text-[var(--au-ink-2)]">
+                <input
+                  type="checkbox"
+                  checked={form.accepted}
+                  onChange={(event) => update('accepted', event.target.checked)}
+                  aria-invalid={Boolean(errors.accepted)}
+                  className="mt-0.5 size-3.5 flex-none rounded border-[var(--au-line-2)] bg-[var(--au-field)] accent-[var(--au-ink)]"
+                />
+                <span>I agree to the <LegalLinks />.</span>
+              </label>
+              {errors.accepted && (
+                <p role="alert" className="mt-1.5 text-[11px] text-[var(--au-err)]">
+                  {errors.accepted}
+                </p>
+              )}
+            </div>
+
             <button
               type="button"
-              disabled={submitting}
+              disabled={submitting || !form.accepted}
               onClick={() => void handleGoogleSignIn()}
               className="flex h-[44px] w-full cursor-pointer items-center justify-center gap-2 rounded-xl border border-[var(--au-line)] bg-[var(--au-bg)] text-[12px] font-medium text-[var(--au-ink)] transition-colors hover:bg-[var(--au-hover)] disabled:cursor-not-allowed disabled:opacity-60"
             >
@@ -257,28 +275,6 @@ export function AuthPage({ mode }: { mode: Mode }) {
                   </p>
                 )}
               </div>
-
-              {!isLogin && (
-                <div>
-                  <label className="flex cursor-pointer items-start gap-2 text-[11px] leading-4 text-[var(--au-ink-2)]">
-                    <input
-                      type="checkbox"
-                      checked={form.accepted}
-                      onChange={(event) => update('accepted', event.target.checked)}
-                      aria-invalid={Boolean(errors.accepted)}
-                      className="mt-0.5 size-3.5 flex-none rounded border-[var(--au-line-2)] bg-[var(--au-field)] accent-[var(--au-ink)]"
-                    />
-                    <span>
-                      I agree to the <LegalLinks />.
-                    </span>
-                  </label>
-                  {errors.accepted && (
-                    <p role="alert" className="mt-1.5 text-[11px] text-[var(--au-err)]">
-                      {errors.accepted}
-                    </p>
-                  )}
-                </div>
-              )}
 
               {isLogin && (
                 <div className="flex items-center justify-between text-[11px] text-[var(--au-ink-2)]">
