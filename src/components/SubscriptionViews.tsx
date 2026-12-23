@@ -690,9 +690,29 @@ function SubscriptionGrid({ sub, todayISO, onEdit, onboardingTarget, language }:
   const slots: (Date | null)[] = [...Array<null>(offset).fill(null), ...days];
   const columns = Math.ceil(slots.length / 7);
 
+  const charges = new Set(chargesBetween(sub, from, to).map(iso).filter((d) => isBilled(sub) || isPaid(sub, d)));
+  const color = subscriptionColor(sub);
+
+  // Keep all 12 months in one horizontal line. Every four week-columns
+  // receive a slightly larger gap, while the cells remain the same size.
+  const [width, setWidth] = useState(0);
+  useEffect(() => {
+    const el = gridRef.current;
+    if (!el) return;
+    const observer = new ResizeObserver(([entry]) => setWidth(entry!.contentRect.width));
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, []);
+  const usable = width || 600;
+  const separatorGap = 9;
+  const separatorCount = Math.floor(Math.max(0, columns - 1) / 4);
+  const cell = Math.max(5, Math.min(19, Math.floor((usable - (columns - 1) * GAP - separatorCount * separatorGap) / Math.max(1, columns))));
+  const gridWidth = columns * cell + Math.max(0, columns - 1) * GAP + separatorCount * separatorGap;
+  const weekOffset = (week: number) => week * (cell + GAP) + Math.floor(week / 4) * separatorGap;
+
   // Center each month label over the exact week-columns occupied by that month.
   // The timeline remains continuous, with its existing divider every four weeks.
-  const labels: { startCol: number; endCol: number; text: string }[] = [];
+  const labels: { center: number; text: string }[] = [];
   for (let month = new Date(from.getFullYear(), from.getMonth(), 1); month <= to; month = new Date(month.getFullYear(), month.getMonth() + 1, 1)) {
     const monthStart = month < from ? from : month;
     const calendarMonthEnd = new Date(month.getFullYear(), month.getMonth() + 1, 0);
@@ -716,25 +736,6 @@ function SubscriptionGrid({ sub, todayISO, onEdit, onboardingTarget, language }:
     });
   }
 
-  const charges = new Set(chargesBetween(sub, from, to).map(iso).filter((d) => isBilled(sub) || isPaid(sub, d)));
-  const color = subscriptionColor(sub);
-
-  // Keep all 12 months in one horizontal line. Every four week-columns
-  // receive a slightly larger gap, while the cells remain the same size.
-  const [width, setWidth] = useState(0);
-  useEffect(() => {
-    const el = gridRef.current;
-    if (!el) return;
-    const observer = new ResizeObserver(([entry]) => setWidth(entry!.contentRect.width));
-    observer.observe(el);
-    return () => observer.disconnect();
-  }, []);
-  const usable = width || 600;
-  const separatorGap = 9;
-  const separatorCount = Math.floor(Math.max(0, columns - 1) / 4);
-  const cell = Math.max(5, Math.min(19, Math.floor((usable - (columns - 1) * GAP - separatorCount * separatorGap) / Math.max(1, columns))));
-  const gridWidth = columns * cell + Math.max(0, columns - 1) * GAP + separatorCount * separatorGap;
-  const weekOffset = (week: number) => week * (cell + GAP) + Math.floor(week / 4) * separatorGap;
 
   let headline = start <= today ? duration(start, today, language) : text(`In ${daysBetween(today, start)} d`, `Dans ${daysBetween(today, start)} j`);
   let caption = sub.lastPaymentDate ? text("since last payment", "depuis le dernier paiement") : text("until next payment", "avant le prochain paiement");
