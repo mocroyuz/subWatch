@@ -397,21 +397,22 @@ export function SubscriptionsView({ language, subscriptions, loading, onAdd, onS
                 </div>
 
                 <div className="flex h-[9px] w-full overflow-hidden rounded-full bg-[var(--cb-well)]" aria-label={text("Payment distribution by subscription", "Répartition des paiements par abonnement")}>
-                  {group.entries.map((entry) => (
+                  {group.entries.map((entry, index) => (
                     <span
                       key={entry.sub.id}
                       title={entry.sub.name + " · " + money(entry.amount, group.currency, language)}
-                      style={{ width: group.total > 0 ? `${(entry.amount / group.total) * 100}%` : "0%", background: subscriptionColor(entry.sub) }}
+                      style={{ width: group.total > 0 ? `${(entry.amount / group.total) * 100}%` : "0%", background: meterTone(index) }}
                     />
                   ))}
                 </div>
 
                 <div className="mt-4 grid gap-2.5">
-                  {group.entries.map((entry) => {
+                  {group.entries.map((entry, index) => {
                     const share = group.total > 0 ? Math.round((entry.amount / group.total) * 100) : 0;
                     return (
                       <div key={entry.sub.id} className="grid min-w-0 grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3">
                         <div className="flex min-w-0 items-center gap-2.5">
+                          <span className="size-2 shrink-0 rounded-full" style={{ background: meterTone(index) }} aria-hidden="true" />
                           <SubscriptionLogo name={entry.sub.name} className="size-7 shrink-0 rounded-[9px]" />
                           <div className="min-w-0">
                             <p className="truncate text-[12px] font-semibold">{entry.sub.name}</p>
