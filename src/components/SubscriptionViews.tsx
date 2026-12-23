@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { ChevronLeft, ChevronRight, CalendarDays, CalendarClock, Clock3, Pencil, Plus, Search, Trash2, TrendingUp, Wallet, ArrowUpRight } from "lucide-react";
+import { ChevronLeft, ChevronRight, Pencil, Plus, Search, Trash2, ArrowUpRight } from "lucide-react";
 import { SubscriptionLogo } from "./dashboard/subscriptionLogos";
 import { Calendar } from "./ui/Calendar";
 import type { TrackedSubscription } from "../types";
@@ -232,8 +232,11 @@ export function SubscriptionsView({ language, subscriptions, loading, onAdd, onS
   const [filter, setFilter] = useState<Filter>("all");
   const [query, setQuery] = useState("");
 
+  const [period, setPeriod] = useState<"thisMonth" | "lastMonth" | "7days">("thisMonth");
+  const [filter, setFilter] = useState<Filter>("all");
+  const [query, setQuery] = useState("");
+
   const today = startOfToday();
-  const next30Days = new Date(today.getFullYear(), today.getMonth(), today.getDate() + 30);
   const billed = subscriptions.filter(isBilled);
   const recurring = billed.filter((sub) => sub.frequency !== "one_time");
   const monthlyByCurrency = sumByCurrency(
@@ -242,33 +245,15 @@ export function SubscriptionsView({ language, subscriptions, loading, onAdd, onS
       currency: sub.currency,
     })),
   );
-  const annualByCurrency = new Map(
-    [...monthlyByCurrency.entries()].map(([currency, amount]) => [currency, amount * 12]),
-  );
-
-  const nextPayments = billed
+  const activeCount = billed.length;
+  const trialCount = subscriptions.filter((sub) => sub.status === "trial").length;
+  const pausedCount = subscriptions.filter((sub) => sub.status === "paused").length;
+  const nextPayment = billed
     .flatMap((sub) => {
       const date = nextCharge(sub);
       return date ? [{ sub, date }] : [];
     })
-    .sort((a, b) => a.date.getTime() - b.date.getTime());
-
-  const dueSoon = billed
-    .flatMap((sub) =>
-      chargesBetween(sub, today, next30Days)
-        .filter((date) => !isPaid(sub, iso(date)))
-        .map((date) => ({ sub, date })),
-    )
-    .sort((a, b) => a.date.getTime() - b.date.getTime());
-
-  const dueSoonByCurrency = sumByCurrency(
-    dueSoon.map(({ sub }) => ({ amount: sub.amount, currency: sub.currency })),
-  );
-
-  const missingDates = recurring.filter((sub) => !nextCharge(sub));
-  const activeCount = subscriptions.filter((sub) => sub.status === "active").length;
-  const trialCount = subscriptions.filter((sub) => sub.status === "trial").length;
-  const nextPayment = nextPayments[0] ?? null;
+    .sort((a, b) => a.date.getTime() - b.date.getTime())[0] ?? null;
 
   const filterCount = (id: Filter) => {
     if (id === "all") return subscriptions.length;
@@ -296,52 +281,69 @@ export function SubscriptionsView({ language, subscriptions, loading, onAdd, onS
       return aDate - bDate || a.name.localeCompare(b.name);
     });
 
-  const spendGroups = [...monthlyByCurrency.keys()].map((currency) => {
-    const entries = recurring
-      .filter((sub) => sub.currency === currency)
-      .map((sub) => ({
-        sub,
-        monthly: sub.amount * PER_MONTH[sub.frequency],
-      }))
-      .sort((a, b) => b.monthly - a.monthly);
-    return { currency, entries: entries.slice(0, 5), max: Math.max(1, ...entries.map((entry) => entry.monthly)) };
+  const periodStart = period === "thisMonth"
+    ? new Date(today.getFullYear(), today.getMonth(), 1)
+    : period === "lastMonth"
+      ? new Date(today.getFullYear(), today.getMonth() - 1, 1)
+      : today;
+  const periodEnd = period === "thisMonth"
+    ? new Date(today.getFullYear(), today.getMonth() + 1, 0)
+    : period === "lastMonth"
+      ? new Date(today.getFullYear(), today.getMonth(), 0)
+      : new Date(today.getFullYear(), today.getMonth(), today.getDate() + 6);
+  const periodDays = Array.from({ length: daysBetween(periodStart, periodEnd) + 1 }, (_, index) =>
+    new Date(periodStart.getFullYear(), periodStart.getMonth(), periodStart.getDate() + index));
+  const periodPayments = billed
+    .flatMap((sub) => chargesBetween(sub, periodStart, periodEnd).map((date) => ({
+      sub,
+      date,
+      paid: isPaid(sub, iso(date)),
+    })))
+    .sort((a, b) => a.date.getTime() - b.date.getTime());
+
+  const periodGroups = [...new Set(periodPayments.map(({ sub }) => sub.currency))].map((currency) => {
+    const bySubscription = new Map<string, { sub: TrackedSubscription; amount: number; count: number }>();
+    for (const payment of periodPayments.filter((item) => item.sub.currency === currency)) {
+      const previous = bySubscription.get(payment.sub.id);
+      if (previous) {
+        previous.amount += payment.sub.amount;
+        previous.count += 1;
+      } else {
+        bySubscription.set(payment.sub.id, { sub: payment.sub, amount: payment.sub.amount, count: 1 });
+      }
+    }
+    const entries = [...bySubscription.values()].sort((a, b) => b.amount - a.amount);
+    const total = entries.reduce((sum, item) => sum + item.amount, 0);
+    const daily = periodDays.map((date) => periodPayments
+      .filter((payment) => payment.sub.currency === currency && iso(payment.date) === iso(date))
+      .reduce((sum, payment) => sum + payment.sub.amount, 0));
+    return {
+      currency,
+      entries,
+      total,
+      daily,
+      maxDaily: Math.max(0, ...daily),
+    };
   });
 
-  const stats = [
-    {
-      label: text("Monthly recurring", "Dépenses mensuelles récurrentes"),
-      value: formatCurrencyMap(monthlyByCurrency, language),
-      note: text("Estimated equivalent · one-time payments excluded", "Équivalent estimé · hors paiements uniques"),
-      icon: Wallet,
-    },
-    {
-      label: text("Annual projection", "Projection annuelle"),
-      value: formatCurrencyMap(annualByCurrency, language),
-      note: text("Based on your current recurring prices", "Calculée à partir de vos tarifs récurrents actuels"),
-      icon: TrendingUp,
-    },
-    {
-      label: text("Due in the next 30 days", "À payer dans les 30 prochains jours"),
-      value: formatCurrencyMap(dueSoonByCurrency, language),
-      note: language === "fr" ? `${dueSoon.length} paiement${dueSoon.length > 1 ? "s" : ""} prévu${dueSoon.length > 1 ? "s" : ""}` : `${dueSoon.length} scheduled payment${dueSoon.length === 1 ? "" : "s"}`,
-      icon: CalendarClock,
-    },
-    {
-      label: text("Next payment", "Prochain paiement"),
-      value: nextPayment ? shortDate(nextPayment.date, language) : "—",
-      note: nextPayment
-        ? nextPayment.sub.name + " · " + money(nextPayment.sub.amount, nextPayment.sub.currency, language)
-        : text("No upcoming payment date", "Aucune date de paiement à venir"),
-      icon: Clock3,
-    },
-  ];
-
+  const missingDates = recurring.filter((sub) => !nextCharge(sub));
+  const periodLabel = period === "thisMonth"
+    ? text("This month", "Ce mois-ci")
+    : period === "lastMonth"
+      ? text("Last month", "Le mois dernier")
+      : text("7 days", "7 jours");
+  const periodHeading = period === "thisMonth"
+    ? text("Payments this month", "Paiements ce mois-ci")
+    : period === "lastMonth"
+      ? text("Payments last month", "Paiements du mois dernier")
+      : text("Payments in the next 7 days", "Paiements dans les 7 prochains jours");
+  const monthlyEquivalent = formatCurrencyMap(monthlyByCurrency, language);
   return (
     <div className="flex min-w-0 flex-col gap-5 pb-2">
       <header className="flex flex-wrap items-end justify-between gap-4">
         <div className="min-w-0">
           <h1 className="text-[30px] font-semibold leading-tight tracking-[-0.045em] max-sm:text-[25px]">{text("Subscriptions", "Abonnements")}</h1>
-          <p className="cb-muted mt-1 text-[13px]">{text("See what you pay, what is coming next, and where your money goes.", "Suivez vos dépenses, vos prochains paiements et la répartition de votre budget.")}</p>
+          <p className="cb-muted mt-1 text-[13px]">{text("A clear view of your recurring payments and upcoming renewals.", "Une vue claire de vos paiements récurrents et de vos prochains renouvellements.")}</p>
         </div>
         <button type="button" onClick={onAdd} className="cb-btn cb-btn-ink !h-10 !px-4">
           <Plus size={16} aria-hidden="true" />
@@ -349,114 +351,250 @@ export function SubscriptionsView({ language, subscriptions, loading, onAdd, onS
         </button>
       </header>
 
-      <section data-onboarding-target="subscriptions-summary" className="grid min-w-0 grid-cols-1 gap-3 sm:grid-cols-2 2xl:grid-cols-4" aria-label={text("Subscription summary", "Résumé des abonnements")}>
-        {stats.map((stat) => {
-          const Icon = stat.icon;
-          return (
-            <article key={stat.label} className="cb-pane min-w-0 p-4 sm:p-[18px]">
-              <div className="flex items-center justify-between gap-3">
-                <p className="cb-muted text-[12px] font-semibold">{stat.label}</p>
-                <span className="cb-well grid h-8 w-8 shrink-0 place-items-center rounded-xl">
-                  <Icon size={15} aria-hidden="true" />
-                </span>
+      <section data-onboarding-target="subscriptions-summary" className="cb-pane min-w-0 overflow-hidden p-4 sm:p-5" aria-label={text("Subscription payment overview", "Vue d’ensemble des paiements d’abonnement")}>
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div className="min-w-0">
+            <p className="cb-muted text-[12px] font-semibold">{periodHeading}</p>
+            <p className="mt-2 text-[clamp(30px,4vw,42px)] font-semibold leading-none tracking-[-0.055em] tabular-nums">
+              {periodGroups.length
+                ? periodGroups.map((group) => money(group.total, group.currency, language)).join(" · ")
+                : money(0, "EUR", language)}
+            </p>
+            <p className="cb-faint mt-2 text-[11.5px]">
+              {periodPayments.length} {text(periodPayments.length === 1 ? "payment" : "payments", periodPayments.length === 1 ? "paiement" : "paiements")}
+              <span className="mx-1.5">·</span>
+              {text("Monthly recurring estimate", "Estimation mensuelle récurrente")} : {monthlyEquivalent}
+            </p>
+          </div>
+          <div className="subscription-well inline-flex shrink-0 rounded-full p-1" role="group" aria-label={text("Payment period", "Période des paiements")}>
+            {([
+              ["thisMonth", text("This month", "Ce mois-ci")],
+              ["lastMonth", text("Last month", "Mois dernier")],
+              ["7days", text("7 days", "7 jours")],
+            ] as const).map(([id, label]) => (
+              <button
+                key={id}
+                type="button"
+                aria-pressed={period === id}
+                onClick={() => setPeriod(id)}
+                className={"h-8 rounded-full px-3 text-[11px] font-semibold transition-colors " + (period === id ? "bg-[var(--cb-pill)] text-[var(--cb-on-pill)] shadow-sm" : "cb-muted hover:bg-[var(--cb-glass-3)]")}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        {periodGroups.length === 0 ? (
+          <div className="cb-well mt-5 rounded-xl px-4 py-6 text-center">
+            <p className="text-[12.5px] font-semibold">{text("No payments in this period", "Aucun paiement sur cette période")}</p>
+            <p className="cb-faint mt-1 text-[11px]">{text("Payments will appear here based on your saved billing dates.", "Les paiements apparaîtront ici selon les dates de facturation enregistrées.")}</p>
+          </div>
+        ) : (
+          <div className="mt-5 space-y-6">
+            {periodGroups.map((group) => (
+              <div key={group.currency} className="min-w-0">
+                <div className="mb-2 flex items-center justify-between gap-3">
+                  <p className="cb-faint text-[10px] font-bold uppercase tracking-[0.13em]">{group.currency}</p>
+                  <p className="cb-muted text-[10.5px]">{group.entries.length} {text("services", "services")}</p>
+                </div>
+
+                <div className="flex h-[9px] w-full overflow-hidden rounded-full bg-[var(--cb-well)]" aria-label={text("Payment distribution by subscription", "Répartition des paiements par abonnement")}>
+                  {group.entries.map((entry) => (
+                    <span
+                      key={entry.sub.id}
+                      title={entry.sub.name + " · " + money(entry.amount, group.currency, language)}
+                      style={{ width: group.total > 0 ? `${(entry.amount / group.total) * 100}%` : "0%", background: subscriptionColor(entry.sub) }}
+                    />
+                  ))}
+                </div>
+
+                <div className="mt-4 grid gap-2.5">
+                  {group.entries.map((entry) => {
+                    const share = group.total > 0 ? Math.round((entry.amount / group.total) * 100) : 0;
+                    return (
+                      <div key={entry.sub.id} className="grid min-w-0 grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3">
+                        <div className="flex min-w-0 items-center gap-2.5">
+                          <SubscriptionLogo name={entry.sub.name} className="size-7 shrink-0 rounded-[9px]" />
+                          <div className="min-w-0">
+                            <p className="truncate text-[12px] font-semibold">{entry.sub.name}</p>
+                            <p className="cb-faint mt-0.5 text-[10px]">
+                              {entry.count} {text(entry.count === 1 ? "payment" : "payments", entry.count === 1 ? "paiement" : "paiements")}
+                              <span className="mx-1">·</span>{share}%
+                            </p>
+                          </div>
+                        </div>
+                        <p className="text-right text-[12px] font-semibold tabular-nums">{money(entry.amount, group.currency, language)}</p>
+                      </div>
+                    );
+                  })}
+                </div>
+
+                <div className="mt-5 border-t border-[var(--cb-line)] pt-4">
+                  <div className="mb-3 flex items-center justify-between gap-3">
+                    <div>
+                      <p className="text-[12px] font-semibold">{text("Per day", "Par jour")}</p>
+                      <p className="cb-faint mt-0.5 text-[10px]">{periodDays.length} {text("days", "jours")}</p>
+                    </div>
+                    <p className="cb-muted text-[11px] tabular-nums">
+                      {text("Avg.", "Moy.")} {money(group.total / Math.max(1, periodDays.length), group.currency, language)} / {text("day", "jour")}
+                    </p>
+                  </div>
+                  <div className="flex h-[66px] items-end gap-[3px]" role="img" aria-label={text("Daily payment amounts", "Montants des paiements par jour")}>
+                    {group.daily.map((amount, index) => {
+                      const ratio = group.maxDaily > 0 ? amount / group.maxDaily : 0;
+                      return (
+                        <span
+                          key={index}
+                          title={shortDate(periodDays[index]!, language) + " · " + money(amount, group.currency, language)}
+                          className="min-w-[3px] flex-1 rounded-t-[2px] transition-all"
+                          style={{
+                            height: amount > 0 ? `${Math.max(12, ratio * 100)}%` : "4px",
+                            background: amount > 0 ? "var(--cb-primary)" : "var(--cb-well)",
+                            opacity: amount > 0 ? 0.82 : 1,
+                          }}
+                        />
+                      );
+                    })}
+                  </div>
+                  <div className="cb-faint mt-1 flex justify-between text-[9px]">
+                    <span>{shortDate(periodStart, language)}</span>
+                    <span>{shortDate(periodEnd, language)}</span>
+                  </div>
+                </div>
               </div>
-              <p className="mt-3 break-words text-[clamp(20px,2vw,25px)] font-semibold leading-tight tracking-[-0.04em]">{stat.value}</p>
-              <p className="cb-faint mt-2 text-[11px] leading-5">{stat.note}</p>
-            </article>
-          );
-        })}
+            ))}
+          </div>
+        )}
+
+        <div className="mt-5 grid grid-cols-3 divide-x divide-[var(--cb-line)] border-t border-[var(--cb-line)] pt-4">
+          <div className="min-w-0 pr-2">
+            <p className="cb-faint text-[10px]">{text("Active", "Actifs")}</p>
+            <p className="mt-1 text-[20px] font-semibold leading-none tabular-nums">{activeCount}</p>
+          </div>
+          <div className="min-w-0 px-3">
+            <p className="cb-faint text-[10px]">{text("Payments", "Paiements")}</p>
+            <p className="mt-1 text-[20px] font-semibold leading-none tabular-nums">{periodPayments.length}</p>
+          </div>
+          <div className="min-w-0 pl-3">
+            <p className="cb-faint text-[10px]">{text("Paused", "En pause")}</p>
+            <p className="mt-1 text-[20px] font-semibold leading-none tabular-nums">{pausedCount}</p>
+          </div>
+        </div>
       </section>
 
-      <div className="grid min-w-0 gap-4 xl:grid-cols-[minmax(0,1.12fr)_minmax(320px,.88fr)]">
-        <section data-onboarding-target="subscriptions-cost-breakdown" className="cb-pane min-w-0 p-4 sm:p-5" aria-labelledby="subscription-spend-title">
-          <div className="flex flex-wrap items-start justify-between gap-2">
-            <div>
-              <h2 id="subscription-spend-title" className="text-[15px] font-semibold tracking-[-0.02em]">{text("Monthly cost by service", "Coût mensuel par service")}</h2>
-              <p className="cb-faint mt-1 text-[11.5px]">{text("The most expensive recurring plans, converted to a monthly equivalent.", "Les abonnements récurrents les plus coûteux, ramenés à un coût mensuel.")}</p>
-            </div>
-            <span className="cb-well rounded-full px-2.5 py-1 text-[10.5px] font-semibold">{recurring.length} {text("recurring", "récurrents")}</span>
+      <section className="cb-pane min-w-0 overflow-hidden" aria-labelledby="subscription-list-title">
+        <div className="flex flex-wrap items-end justify-between gap-3 border-b border-[var(--cb-line)] px-4 py-4 sm:px-5">
+          <div>
+            <h2 id="subscription-list-title" className="text-[15px] font-semibold tracking-[-0.02em]">{text("All subscriptions", "Tous les abonnements")}</h2>
+            <p className="cb-faint mt-1 text-[11px]">
+              {subscriptions.length} {text("saved subscriptions", "abonnements enregistrés")}
+              <span className="mx-1">·</span>{activeCount} {text("active", "actifs")}
+              {trialCount > 0 ? <><span className="mx-1">·</span>{trialCount} {text("trials", "essais")}</> : null}
+            </p>
           </div>
-
-          {spendGroups.length === 0 ? (
-            <div className="cb-well mt-5 rounded-2xl px-4 py-7 text-center">
-              <p className="text-[12.5px] font-semibold">{text("No recurring costs yet", "Aucun coût récurrent pour le moment")}</p>
-              <p className="cb-faint mt-1 text-[11.5px]">{text("Add a monthly, quarterly, yearly or weekly subscription to see the breakdown.", "Ajoutez un abonnement mensuel, trimestriel, annuel ou hebdomadaire pour voir le détail.")}</p>
-            </div>
-          ) : (
-            <div className="mt-5 grid gap-5">
-              {spendGroups.map((group) => (
-                <div key={group.currency} className="min-w-0">
-                  <div className="mb-3 flex items-center justify-between gap-3">
-                    <p className="cb-muted text-[11px] font-bold uppercase tracking-[0.12em]">{group.currency}</p>
-                    <p className="text-[12px] font-semibold">{money(monthlyByCurrency.get(group.currency) ?? 0, group.currency, language)} {text("/ mo", "/ mois")}</p>
-                  </div>
-                  <div className="grid gap-3">
-                    {group.entries.map(({ sub, monthly }) => (
-                      <div key={sub.id} className="grid min-w-0 grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1">
-                        <div className="flex min-w-0 items-center gap-2.5">
-                          <SubscriptionLogo name={sub.name} className="h-7 w-7 shrink-0 rounded-[9px]" />
-                          <span className="truncate text-[12px] font-semibold">{sub.name}</span>
-                        </div>
-                        <span className="text-[11.5px] font-semibold">{money(monthly, group.currency, language)}</span>
-                        <div className="col-span-2 h-[5px] overflow-hidden rounded-full bg-[var(--cb-well)]">
-                          <div className="h-full rounded-full bg-[var(--cb-primary)]" style={{ width: ((monthly / group.max) * 100) + "%" }} />
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                  {recurring.filter((sub) => sub.currency === group.currency).length > group.entries.length && (
-                    <p className="cb-faint mt-2 text-[10.5px]">{text(`Showing the top ${group.entries.length} of ${recurring.filter((sub) => sub.currency === group.currency).length} plans in this currency.`, `Affichage des ${group.entries.length} offres les plus coûteuses sur ${recurring.filter((sub) => sub.currency === group.currency).length} dans cette devise.`)}</p>
-                  )}
-                </div>
-              ))}
-            </div>
-          )}
-          <p className="cb-faint mt-4 border-t border-[var(--cb-line)] pt-3 text-[10.5px] leading-5">
-            {text("Weekly prices are multiplied by 52 and divided by 12. Quarterly and yearly prices are spread over their billing period. Different currencies are never added together.", "Les prix hebdomadaires sont multipliés par 52 puis divisés par 12. Les prix trimestriels et annuels sont répartis sur leur période de facturation. Les devises différentes ne sont jamais additionnées entre elles.")}
-          </p>
-        </section>
-
-        <section data-onboarding-target="subscriptions-upcoming" className="cb-pane min-w-0 p-4 sm:p-5" aria-labelledby="upcoming-payments-title">
-          <div className="flex items-start justify-between gap-2">
-            <div>
-              <h2 id="upcoming-payments-title" className="text-[15px] font-semibold tracking-[-0.02em]">{text("Upcoming payments", "Paiements à venir")}</h2>
-              <p className="cb-faint mt-1 text-[11.5px]">{text("The next 30 days, based on your saved payment dates.", "Les 30 prochains jours, selon les dates de paiement enregistrées.")}</p>
-            </div>
-            <span className="cb-well grid h-8 w-8 shrink-0 place-items-center rounded-xl"><CalendarDays size={15} aria-hidden="true" /></span>
+          <label className="relative block w-full sm:w-[250px]">
+            <Search size={14} className="cb-faint pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2" aria-hidden="true" />
+            <input
+              type="search"
+              value={query}
+              onChange={(event) => setQuery(event.target.value)}
+              placeholder={text("Search subscriptions", "Rechercher un abonnement")}
+              aria-label={text("Search subscriptions", "Rechercher un abonnement")}
+              className="h-10 w-full rounded-xl border border-[var(--cb-line-2)] bg-[var(--cb-glass-2)] pl-9 pr-3 text-[12px] text-[var(--cb-text)] outline-none placeholder:text-[var(--cb-faint)] focus:border-[var(--cb-text)]"
+            />
+          </label>
+          <div className="flex w-full items-center gap-1 overflow-x-auto sm:w-auto" role="group" aria-label={text("Filter by subscription status", "Filtrer par statut d’abonnement")}>
+            {FILTERS.map((item) => (
+              <button
+                key={item.id}
+                type="button"
+                aria-pressed={filter === item.id}
+                onClick={() => setFilter(item.id)}
+                className={"inline-flex h-8 shrink-0 items-center gap-1.5 rounded-full px-3 text-[11px] font-semibold transition-colors " + (filter === item.id ? "bg-[var(--cb-pill)] text-[var(--cb-on-pill)]" : "cb-muted hover:bg-[var(--cb-well)]")}
+              >
+                {text(item.label, ({ All: "Tous", Active: "Actifs", Paused: "En pause", Cancelled: "Résiliés" } as const)[item.label as "All" | "Active" | "Paused" | "Cancelled"])}
+                <span className={filter === item.id ? "opacity-70" : "cb-faint"}>{filterCount(item.id)}</span>
+              </button>
+            ))}
           </div>
+        </div>
 
-          {dueSoon.length === 0 ? (
-            <div className="cb-well mt-5 rounded-2xl px-4 py-7 text-center">
-              <p className="text-[12.5px] font-semibold">{text("Nothing scheduled in the next 30 days", "Aucun paiement prévu dans les 30 prochains jours")}</p>
-              <p className="cb-faint mt-1 text-[11.5px]">{text("New payment dates will appear here when they are available.", "Les prochaines dates de paiement apparaîtront ici.")}</p>
-            </div>
-          ) : (
-            <ul className="mt-3 m-0 list-none divide-y divide-[var(--cb-line)] p-0">
-              {dueSoon.slice(0, 6).map(({ sub, date }, index) => {
-                const remaining = daysBetween(today, date);
-                const when = remaining === 0 ? text("Today", "Aujourd’hui") : remaining === 1 ? text("Tomorrow", "Demain") : text(`In ${remaining} days`, `Dans ${remaining} jours`);
-                return (
-                  <li key={sub.id + "-" + iso(date) + "-" + index} className="flex min-w-0 items-center gap-3 py-3">
-                    <div className="cb-well grid h-10 w-10 shrink-0 content-center justify-items-center rounded-xl">
-                      <span className="text-[14px] font-bold leading-none">{date.getDate()}</span>
-                      <span className="cb-faint mt-1 text-[9px] font-semibold uppercase">{date.toLocaleDateString(language === "fr" ? "fr-FR" : "en-GB", { month: "short" })}</span>
-                    </div>
-                    <SubscriptionLogo name={sub.name} className="h-8 w-8 shrink-0 rounded-[10px]" />
+        {shown.length === 0 ? (
+          <div className="px-5 py-12 text-center">
+            <p className="text-[13px] font-semibold">
+              {loading ? text("Loading subscriptions…", "Chargement des abonnements…") : subscriptions.length === 0 ? text("No subscriptions yet", "Aucun abonnement") : text("No matching subscriptions", "Aucun abonnement correspondant")}
+            </p>
+            <p className="cb-faint mt-1 text-[11.5px]">
+              {loading ? text("Your saved subscriptions will appear here.", "Vos abonnements enregistrés apparaîtront ici.") : subscriptions.length === 0 ? text("Add your first plan to start tracking costs and renewals.", "Ajoutez votre premier abonnement pour suivre les coûts et les renouvellements.") : text("Try another search or status filter.", "Essayez une autre recherche ou un autre filtre.")}
+            </p>
+            {!loading && subscriptions.length === 0 && (
+              <button type="button" onClick={onAdd} className="cb-btn cb-btn-ink mt-4 !h-9 !px-4">
+                <Plus size={14} aria-hidden="true" /> {text("Add subscription", "Ajouter un abonnement")}
+              </button>
+            )}
+          </div>
+        ) : (
+          <ul className="m-0 list-none divide-y divide-[var(--cb-line)] p-0">
+            {shown.map((sub) => {
+              const monthly = sub.frequency === "one_time" ? null : sub.amount * PER_MONTH[sub.frequency];
+              const statusLabel = sub.status === "trial" ? text("Trial", "Essai") : text(({ active: "Active", paused: "Paused", cancelled: "Cancelled" } as const)[sub.status as "active" | "paused" | "cancelled"] ?? sub.status, ({ active: "Actif", paused: "En pause", cancelled: "Résilié" } as const)[sub.status as "active" | "paused" | "cancelled"] ?? sub.status);
+              return (
+                <li key={sub.id} className="flex min-w-0 flex-col gap-3 px-4 py-4 sm:grid sm:grid-cols-[minmax(0,1.45fr)_minmax(115px,.7fr)_minmax(150px,.9fr)_auto] sm:items-center sm:gap-4 sm:px-5">
+                  <div className="flex min-w-0 items-center gap-3">
+                    <SubscriptionLogo name={sub.name} className="h-10 w-10 shrink-0 rounded-[12px]" />
                     <div className="min-w-0 flex-1">
-                      <p className="truncate text-[12px] font-semibold">{sub.name}</p>
-                      <p className="cb-faint mt-0.5 text-[10.5px]">{when} · {text(CYCLE_LABEL[sub.frequency], ({ weekly: "Hebdomadaire", monthly: "Mensuel", quarterly: "Trimestriel", yearly: "Annuel", one_time: "Unique" } as const)[sub.frequency])}</p>
+                      <div className="flex flex-wrap items-center gap-2">
+                        <p className="truncate text-[12.5px] font-semibold">{sub.name}</p>
+                        <span className="cb-well rounded-full px-2 py-0.5 text-[9.5px] font-semibold">{statusLabel}</span>
+                      </div>
+                      <p className="cb-faint mt-1 truncate text-[10.5px]">{text(CYCLE_LABEL[sub.frequency], ({ weekly: "Hebdomadaire", monthly: "Mensuel", quarterly: "Trimestriel", yearly: "Annuel", one_time: "Unique" } as const)[sub.frequency])}{sub.note ? " · " + sub.note : ""}</p>
                     </div>
-                    <p className="shrink-0 text-[12px] font-semibold">{money(sub.amount, sub.currency, language)}</p>
-                  </li>
-                );
-              })}
-            </ul>
-          )}
-          {dueSoon.length > 6 && (
-            <p className="cb-faint mt-2 text-[10.5px]">{text(`And ${dueSoon.length - 6} more scheduled payment${dueSoon.length - 6 === 1 ? "" : "s"}.`, `Et ${dueSoon.length - 6} autre${dueSoon.length - 6 === 1 ? "" : "s"} paiement${dueSoon.length - 6 === 1 ? "" : "s"} prévu${dueSoon.length - 6 === 1 ? "" : "s"}.`)}</p>
-          )}
-        </section>
-      </div>
+                  </div>
+
+                  <div className="flex items-baseline justify-between gap-2 sm:block">
+                    <span className="cb-faint text-[10px] sm:hidden">{text("Price", "Prix")}</span>
+                    <div>
+                      <p className="text-[12.5px] font-semibold">{money(sub.amount, sub.currency, language)}</p>
+                      <p className="cb-faint mt-0.5 text-[10px]">{monthly === null ? text("One-time", "Paiement unique") : money(monthly, sub.currency, language) + text(" / mo est.", " / mois estimés")}</p>
+                    </div>
+                  </div>
+
+                  <div className="flex items-center justify-between gap-2 sm:block">
+                    <span className="cb-faint text-[10px] sm:hidden">{isBilled(sub) ? text("Next payment", "Prochain paiement") : text("Status", "Statut")}</span>
+                    {isBilled(sub) ? (
+                      <RenewalInput sub={sub} onSetRenewal={onSetRenewal} language={language} />
+                    ) : (
+                      <span className="cb-muted text-[11px]">{statusLabel}</span>
+                    )}
+                  </div>
+
+                  <div className="flex items-center justify-end gap-1 border-t border-[var(--cb-line)] pt-2 sm:border-0 sm:pt-0">
+                    <button
+                      type="button"
+                      onClick={() => onEdit(sub)}
+                      aria-label={text("Edit ", "Modifier ") + sub.name}
+                      title={text("Edit subscription", "Modifier l’abonnement")}
+                      className="cb-well grid h-9 w-9 place-items-center rounded-full hover:bg-[var(--cb-glass-3)]"
+                    >
+                      <Pencil size={14} aria-hidden="true" />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => onDelete(sub)}
+                      aria-label={text("Delete ", "Supprimer ") + sub.name}
+                      title={text("Delete subscription", "Supprimer l’abonnement")}
+                      className="grid h-9 w-9 place-items-center rounded-full text-red-500 hover:bg-red-500/10"
+                    >
+                      <Trash2 size={14} aria-hidden="true" />
+                    </button>
+                  </div>
+                </li>
+              );
+            })}
+          </ul>
+        )}
+      </section>
 
       {missingDates.length > 0 && (
         <aside className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[var(--cb-line-2)] bg-[var(--cb-well)] px-4 py-3.5" aria-label={text("Subscriptions missing payment dates", "Abonnements sans date de paiement")}>
