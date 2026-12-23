@@ -82,10 +82,10 @@ function nextCharge(sub: TrackedSubscription): Date | null {
 }
 
 /** Sums per currency: different currencies are never added together. */
-function totals(items: { amount: number; currency: string }[]) {
+function totals(items: { amount: number; currency: string }[], language: "en" | "fr" = "en") {
   const sums = new Map<string, number>();
   for (const item of items) sums.set(item.currency, (sums.get(item.currency) ?? 0) + item.amount);
-  return sums.size ? [...sums].map(([currency, amount]) => money(amount, currency)).join(" + ") : money(0, "EUR");
+  return sums.size ? [...sums].map(([currency, amount]) => money(amount, currency, language)).join(" + ") : money(0, "EUR", language);
 }
 
 function RenewalInput({ sub, onSetRenewal, language = "en" }: { sub: TrackedSubscription; onSetRenewal: ViewProps["onSetRenewal"]; language?: "en" | "fr" }) {
@@ -396,7 +396,7 @@ export function SubscriptionsView({ language, subscriptions, loading, onAdd, onS
                           <SubscriptionLogo name={sub.name} className="h-7 w-7 shrink-0 rounded-[9px]" />
                           <span className="truncate text-[12px] font-semibold">{sub.name}</span>
                         </div>
-                        <span className="text-[11.5px] font-semibold">{money(monthly, group.currency)}</span>
+                        <span className="text-[11.5px] font-semibold">{money(monthly, group.currency, language)}</span>
                         <div className="col-span-2 h-[5px] overflow-hidden rounded-full bg-[var(--cb-well)]">
                           <div className="h-full rounded-full bg-[var(--cb-primary)]" style={{ width: ((monthly / group.max) * 100) + "%" }} />
                         </div>
@@ -464,7 +464,7 @@ export function SubscriptionsView({ language, subscriptions, loading, onAdd, onS
             <p className="cb-muted mt-0.5 text-[11px]">{text(`Add the next renewal date to include ${missingDates.length === 1 ? "it" : "them"} in your upcoming payment forecast.`, "Ajoutez la prochaine date de renouvellement pour inclure ces abonnements dans les prévisions de paiement.")}</p>
           </div>
           <button type="button" onClick={() => { setFilter("active"); setQuery(""); }} className="cb-btn !h-9 !px-3 text-[11.5px]">
-            Review subscriptions
+            {text("Review subscriptions", "Vérifier les abonnements")}
             <ArrowUpRight size={14} aria-hidden="true" />
           </button>
         </aside>
@@ -474,7 +474,7 @@ export function SubscriptionsView({ language, subscriptions, loading, onAdd, onS
         <div className="flex flex-wrap items-end justify-between gap-3 border-b border-[var(--cb-line)] px-4 py-4 sm:px-5">
           <div>
             <h2 id="subscription-list-title" className="text-[15px] font-semibold tracking-[-0.02em]">{text("All subscriptions", "Tous les abonnements")}</h2>
-            <p className="cb-faint mt-1 text-[11px]">{subscriptions.length} saved plan{subscriptions.length === 1 ? "" : "s"} · {activeCount} active{trialCount ? " · " + trialCount + " trial" + (trialCount === 1 ? "" : "s") : ""}</p>
+            <p className="cb-faint mt-1 text-[11px]">{language === "fr" ? `${subscriptions.length} abonnement${subscriptions.length === 1 ? "" : "s"} enregistré${subscriptions.length === 1 ? "" : "s"} · ${activeCount} actif${activeCount === 1 ? "" : "s"}${trialCount ? ` · ${trialCount} essai${trialCount === 1 ? "" : "s"}` : ""}` : `${subscriptions.length} saved plan${subscriptions.length === 1 ? "" : "s"} · ${activeCount} active${trialCount ? " · " + trialCount + " trial" + (trialCount === 1 ? "" : "s") : ""}}</p>
           </div>
           <label className="relative block w-full sm:w-[250px]">
             <Search size={14} className="cb-faint pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2" aria-hidden="true" />
@@ -604,11 +604,16 @@ function addMonths(d: Date, n: number) {
   const last = new Date(d.getFullYear(), d.getMonth() + n + 1, 0).getDate();
   return new Date(d.getFullYear(), d.getMonth() + n, Math.min(d.getDate(), last));
 }
-function duration(from: Date, to: Date) {
+function duration(from: Date, to: Date, language: "en" | "fr" = "en") {
   let months = (to.getFullYear() - from.getFullYear()) * 12 + to.getMonth() - from.getMonth();
   if (addMonths(from, months) > to) months--;
   const days = daysBetween(addMonths(from, months), to);
   const y = Math.floor(months / 12), m = months % 12;
+  if (language === "fr") {
+    if (y) return m ? `${y} an${y > 1 ? "s" : ""} ${m} mois` : `${y} an${y > 1 ? "s" : ""}`;
+    if (m) return days ? `${m} mois ${days} j` : `${m} mois`;
+    return days === 1 ? "1 jour" : `${days} jours`;
+  }
   if (y) return m ? `${y} yr ${m} mo` : `${y} yr`;
   if (m) return days ? `${m} mo ${days} d` : `${m} mo`;
   return days === 1 ? "1 day" : `${days} days`;
@@ -688,11 +693,11 @@ function SubscriptionGrid({ sub, todayISO, onEdit, onboardingTarget, language }:
   const step = cell + GAP;
   const slots: (Date | null)[] = [...Array<null>(offset).fill(null), ...days];
 
-  let headline = start <= today ? duration(start, today) : `In ${daysBetween(today, start)} d`;
+  let headline = start <= today ? duration(start, today, language) : text(`In ${daysBetween(today, start)} d`, `Dans ${daysBetween(today, start)} j`);
   let caption = sub.lastPaymentDate ? text("since last payment", "depuis le dernier paiement") : text("until next payment", "avant le prochain paiement");
   if (halted) {
     headline = text("Stopped", "Arrêté");
-    caption = sub.status;
+    caption = text(({ paused: "Paused", cancelled: "Cancelled" } as const)[sub.status as "paused" | "cancelled"] ?? sub.status, ({ paused: "En pause", cancelled: "Résilié" } as const)[sub.status as "paused" | "cancelled"] ?? sub.status);
   }
 
   const passedShare = Math.round((days.filter((d) => d < today).length / days.length) * 100);
@@ -766,7 +771,7 @@ function SubscriptionGrid({ sub, todayISO, onEdit, onboardingTarget, language }:
                   return (
                     <span
                       key={key}
-                      title={`${shortDate(d)}${charges.has(key) ? `, charge ${money(sub.amount, sub.currency, language)}` : ""}`}
+                      title={`${shortDate(d, language)}${charges.has(key) ? `, ${text("charge", "paiement")} ${money(sub.amount, sub.currency, language)}` : ""}`}
                       onClick={() => setSelected(selected === key ? null : key)}
                       className="cursor-pointer transition-transform hover:scale-125"
                       style={{
@@ -789,9 +794,9 @@ function SubscriptionGrid({ sub, todayISO, onEdit, onboardingTarget, language }:
         <p className="subscription-muted" aria-live="polite">
           {picking ? (
             <>
-              <b>{shortDate(parseISO(picking), language)}</b>: day {daysBetween(start, parseISO(picking)) + 1},{" "}
+              <b>{shortDate(parseISO(picking), language)}</b>: {text("day", "jour")} {daysBetween(start, parseISO(picking)) + 1},{" "}
               {halted || picking < todayISO ? text("passed", "écoulé") : picking === todayISO ? text("today", "aujourd’hui") : text("remaining", "restant")}
-              {charges.has(picking) && `, charge of ${money(sub.amount, sub.currency, language)}`}
+              {charges.has(picking) && `, ${text("charge of", "paiement de")} ${money(sub.amount, sub.currency, language)}`}
             </>
           ) : halted ? text("Stopped", "Arrêté") : start > today ? text("Not started yet", "Pas encore commencé") : `${passedShare}% ${text("of this year passed", "de l’année écoulée")}`}
         </p>
@@ -841,7 +846,7 @@ export function CalendarView({ language, subscriptions, loading, onEdit }: ViewP
 
       <dl data-onboarding-target="calendar-summary" className="subscription-pane m-0 grid divide-[var(--subscription-line)] max-sm:divide-y sm:grid-cols-3 sm:divide-x">
         {[
-          { label: text("Per month", "Par mois"), value: totals(active.map((s) => ({ amount: s.amount * PER_MONTH[s.frequency], currency: s.currency }))), meta: `${active.length} ${text("active", "actifs")}` },
+          { label: text("Per month", "Par mois"), value: totals(active.map((s) => ({ amount: s.amount * PER_MONTH[s.frequency], currency: s.currency })), language), meta: `${active.length} ${text("active", "actifs")}` },
           { label: text("Next charge", "Prochain paiement"), value: first ? capital(inDays(daysBetween(today, first.date), language)) : "—", meta: first ? `${first.sub.name}, ${money(first.sub.amount, first.sub.currency, language)}` : text("No payment date yet", "Aucune date de paiement") },
           { label: text("Active subscriptions", "Abonnements actifs"), value: String(active.length), meta: text("Currently active", "Actuellement actifs") },
         ].map((f) => (
@@ -877,6 +882,7 @@ export function CalendarView({ language, subscriptions, loading, onEdit }: ViewP
               todayISO={todayISO}
               onEdit={onEdit}
               onboardingTarget={index === 0 ? "calendar-content" : undefined}
+              language={language}
             />
           ))}
           {shown.length === 0 && <p data-onboarding-target={undated.length ? undefined : "calendar-content"} className="subscription-muted py-8 text-center text-[13px]">{text("Nothing to show here.", "Rien à afficher.")}</p>}
