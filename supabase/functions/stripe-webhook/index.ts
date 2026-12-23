@@ -13,12 +13,6 @@ const SERVICE_ROLE_KEY =
 const STRIPE_SECRET_KEY = Deno.env.get("STRIPE_SECRET_KEY") ?? "";
 const STRIPE_WEBHOOK_SECRET = Deno.env.get("STRIPE_WEBHOOK_SECRET") ?? "";
 
-const PRICE_TO_PLAN: Record<string, { planKey: "pro" | "premium" | "custom"; productId: string }> = {
-  price_1UpcPk2OkPSJs9IwT5NhdYSg: { planKey: "pro", productId: "prod_VrL5W9NzNTk4x1" },
-  price_1UpcPn2OkPSJs9IwgnrKPjS9: { planKey: "premium", productId: "prod_VrL5Lpi36nqGrJ" },
-  price_1UpcPo2OkPSJs9Iwd7SSGNFH: { planKey: "custom", productId: "prod_VrL5JVh0kW88tC" },
-};
-
 function json(body: unknown, status = 200) {
   return new Response(JSON.stringify(body), {
     status,
@@ -122,10 +116,11 @@ Deno.serve(async (req: Request) => {
       subscriptionId = typeof sub === "string" ? sub : sub?.id ?? null;
       fallbackUserId = object.client_reference_id ?? object.metadata?.subwatch_user_id ?? null;
     } else if (event.type === "checkout.session.expired") {
-      await admin
+      const { error: expiredOperationError } = await admin
         .from("billing_test_checkout_operations")
         .update({ status: "expired", updated_at: new Date().toISOString() })
         .eq("stripe_checkout_session_id", object.id);
+      if (expiredOperationError) throw expiredOperationError;
     } else if (
       event.type === "customer.subscription.created" ||
       event.type === "customer.subscription.updated" ||
@@ -136,16 +131,21 @@ Deno.serve(async (req: Request) => {
       subscriptionId = subscriptionIdFromInvoice(object);
     }
 
+    if (event.type === "checkout.session.completed" && !subscriptionId) {
+      throw new Error("The completed SubWatch Sandbox checkout has no Stripe subscription ID.");
+    }
+
     if (subscriptionId) {
       const subscription = await stripeGet("subscriptions/" + subscriptionId);
       const item = subscription?.items?.data?.[0];
       const price = item?.price;
       const priceId = typeof price === "string" ? price : price?.id;
-      const priceMapping = priceId ? PRICE_TO_PLAN[priceId] : undefined;
       const productValue = typeof price?.product === "string" ? price.product : price?.product?.id;
       const planFromMetadata = subscription?.metadata?.plan_key;
-      const planKey = priceMapping?.planKey ??
-        (planFromMetadata === "pro" || planFromMetadata === "premium" || planFromMetadata === "custom" ? planFromMetadata : null);
+      /* Checkout writes the plan on the subscription. */
+      const planKey = planFromMetadata === "pro" || planFromMetadata === "premium" || planFromMetadata === "custom"
+        ? planFromMetadata
+        : null;
       const userId =
         subscription?.metadata?.subwatch_user_id ??
         fallbackUserId ??
@@ -156,7 +156,7 @@ Deno.serve(async (req: Request) => {
           .maybeSingle()).data?.user_id;
 
       if (planKey && userId && priceId) {
-        const productId = productValue ?? priceMapping?.productId;
+        const productId = productValue;
         if (!productId) throw new Error("The Stripe subscription has no product reference.");
 
         const status = subscription.status;
@@ -202,7 +202,7 @@ Deno.serve(async (req: Request) => {
 
     return json({ received: true });
   } catch (error) {
-    console.error("SubWatch test webhook processing error:", error instanceof Error ? error.message : "unknown");
+    console.error("SubWatch Sandbox webhook processing error:", error instanceof Error ? error.message : "unknown");
     return json({ error: "Webhook processing failed. Stripe can retry this event." }, 500);
   }
 });
