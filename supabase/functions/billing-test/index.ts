@@ -22,14 +22,12 @@ const PLANS = {
 const BASE_CUSTOM_AMOUNT = 699;
 const CUSTOM_FEATURES = {
   cheaper_alternatives: { name: "Cheaper alternatives", amount: 30 },
-  savings_recommendations: { name: "Savings recommendations", amount: 30 },
+  savings_calculations: { name: "Savings calculations from saved alternatives", amount: 30 },
   spending_analytics: { name: "Spending analytics", amount: 50 },
   verified_cancellation: { name: "Verified cancellation with claim file", amount: 75 },
   cost_per_use_rotation: { name: "Cost per use and rotation planner", amount: 50 },
   cost_splitting_report: { name: "Cost splitting and savings report", amount: 50 },
-  unlimited_subscriptions: { name: "Unlimited subscriptions", amount: 100 },
   shared_household_workspace: { name: "Shared household workspace", amount: 75 },
-  priority_support: { name: "Priority support", amount: 40 },
 } as const;
 
 type CustomFeatureKey = keyof typeof CUSTOM_FEATURES;
@@ -239,9 +237,7 @@ Deno.serve(async (req: Request) => {
       params.set("mode", "subscription");
       params.set("line_items[0][quantity]", "1");
       if (planKey === "custom") {
-        const baseSubscriptionLimit = customFeatureKeys.includes("unlimited_subscriptions")
-          ? "Unlimited subscriptions"
-          : "Up to 5 subscriptions";
+        const baseSubscriptionLimit = "Up to 5 subscriptions";
         const selectedNames = customFeatureKeys.map((key) => CUSTOM_FEATURES[key].name);
         const description = [
           baseSubscriptionLimit,
