@@ -4,6 +4,7 @@ import { PageHeader } from "../../components/ui/PageHeader";
 import { Panel } from "../../components/ui/Panel";
 import { listTrackedSubscriptions, saveTrackedSubscription } from "../../services/subscriptionService";
 import type { TrackedSubscription } from "../../types";
+import { useLanguage } from "../../context/LanguageContext";
 import {
   listImportedTransactions,
   saveImportedTransactions,
@@ -231,11 +232,15 @@ function detectRecurring(rows: ImportedTransaction[]): Candidate[] {
   return candidates.sort((a, b) => b.confidence - a.confidence);
 }
 
-function money(amount: number, currency: string) {
-  return new Intl.NumberFormat("fr-FR", { style: "currency", currency }).format(amount);
+function money(amount: number, currency: string, language: "en" | "fr") {
+  return new Intl.NumberFormat(language === "fr" ? "fr-FR" : "en-GB", { style: "currency", currency }).format(amount);
 }
 
 export function ImportPage() {
+  const { language } = useLanguage();
+  const fr = language === "fr";
+  const text = (english: string, french: string) => fr ? french : english;
+  const cycleName = (value: Candidate["frequency"]) => text(({ weekly: "Weekly", monthly: "Monthly", quarterly: "Quarterly", yearly: "Yearly" } as const)[value], ({ weekly: "Hebdomadaire", monthly: "Mensuel", quarterly: "Trimestriel", yearly: "Annuel" } as const)[value]);
   const inputRef = useRef<HTMLInputElement>(null);
   const [defaultCurrency, setDefaultCurrency] = useState("EUR");
   const [positiveAreExpenses, setPositiveAreExpenses] = useState(true);
@@ -253,7 +258,7 @@ export function ImportPage() {
       setSaved(transactions);
       setSubscriptions(currentSubscriptions);
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "Impossible de charger les opérations importées.");
+      setError(cause instanceof Error ? cause.message : text("Unable to load imported transactions.", "Impossible de charger les opérations importées."));
     } finally { setLoading(false); }
   }, []);
 
@@ -270,9 +275,9 @@ export function ImportPage() {
         ? parseOfxTransactions(text, defaultCurrency)
         : parseCsvTransactions(text, positiveAreExpenses, defaultCurrency);
       setPreview(transactions);
-      setMessage(transactions.length + " transaction(s) reconnue(s). Vérifie les opérations avant de les enregistrer.");
+      setMessage(text(transactions.length + " transaction(s) recognized. Review them before saving.", transactions.length + " opération(s) reconnue(s). Vérifiez-les avant de les enregistrer."));
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "Impossible de lire ce fichier.");
+      setError(cause instanceof Error ? cause.message : text("Unable to read this file.", "Impossible de lire ce fichier."));
     }
   }
 
@@ -282,9 +287,9 @@ export function ImportPage() {
       const inserted = await saveImportedTransactions(preview);
       setPreview([]);
       await refresh();
-      setMessage(inserted + " nouvelle(s) opération(s) enregistrée(s). Les doublons ont été ignorés.");
+      setMessage(text(inserted + " new transaction(s) saved. Duplicates were skipped.", inserted + " nouvelle(s) opération(s) enregistrée(s). Les doublons ont été ignorés."));
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "L'import a échoué.");
+      setError(cause instanceof Error ? cause.message : text("Import failed.", "L’import a échoué."));
     } finally { setBusy(false); }
   }
 
@@ -297,14 +302,14 @@ export function ImportPage() {
         name: match?.name ?? candidate.merchant,
         amount: candidate.amount,
         currency: candidate.currency,
-        note: "Suggested from " + candidate.count + " imported transactions. Check the detected billing cycle and renewal date.",
+        note: text("Suggested from " + candidate.count + " imported transactions. Check the detected billing cycle and renewal date.", "Suggéré à partir de " + candidate.count + " opérations importées. Vérifiez la fréquence de facturation détectée et la date de renouvellement."),
         frequency: candidate.frequency,
         lastPaymentDate: candidate.lastPaymentDate,
       });
-      setMessage(candidate.merchant + " a été ajouté ou actualisé dans tes abonnements.");
+      setMessage(candidate.merchant + text(" was added or updated in your subscriptions.", " a été ajouté ou actualisé dans vos abonnements."));
       await refresh();
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "Impossible d'ajouter cet abonnement.");
+      setError(cause instanceof Error ? cause.message : text("Unable to add this subscription.", "Impossible d’ajouter cet abonnement."));
     } finally { setBusy(false); }
   }
 
@@ -312,49 +317,49 @@ export function ImportPage() {
 
   return (
     <>
-      <PageHeader title="Bank import" description="Import a bank export locally, spot recurring payments and review them before adding subscriptions." />
+      <PageHeader title={text("Bank import", "Import bancaire")} description={text("Import a bank export locally, spot recurring payments and review them before adding subscriptions.", "Importez un relevé bancaire localement, repérez les paiements récurrents et vérifiez-les avant de créer des abonnements.")} />
       <div className="mb-5 grid gap-3 sm:grid-cols-3">
-        <div className="rounded-xl border border-line bg-white/70 p-4"><p className="text-xs text-ink-3">Imported transactions</p><p className="mt-1 text-2xl font-semibold text-ink">{loading ? "…" : saved.length}</p></div>
-        <div className="rounded-xl border border-line bg-white/70 p-4"><p className="text-xs text-ink-3">Expenses analysed</p><p className="mt-1 text-2xl font-semibold text-ink">{loading ? "…" : debitCount}</p></div>
-        <div className="rounded-xl border border-line bg-white/70 p-4"><p className="text-xs text-ink-3">Recurring patterns</p><p className="mt-1 text-2xl font-semibold text-ink">{loading ? "…" : candidates.length}</p></div>
+        <div className="rounded-xl border border-line bg-white/70 p-4"><p className="text-xs text-ink-3">{text("Imported transactions", "Opérations importées")}</p><p className="mt-1 text-2xl font-semibold text-ink">{loading ? "…" : saved.length}</p></div>
+        <div className="rounded-xl border border-line bg-white/70 p-4"><p className="text-xs text-ink-3">{text("Expenses analysed", "Dépenses analysées")}</p><p className="mt-1 text-2xl font-semibold text-ink">{loading ? "…" : debitCount}</p></div>
+        <div className="rounded-xl border border-line bg-white/70 p-4"><p className="text-xs text-ink-3">{text("Recurring patterns", "Récurrences détectées")}</p><p className="mt-1 text-2xl font-semibold text-ink">{loading ? "…" : candidates.length}</p></div>
       </div>
       {error && <p role="alert" className="mb-4 flex gap-2 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700"><AlertCircle className="size-4 shrink-0" />{error}</p>}
       {message && <p role="status" className="mb-4 rounded-xl border border-[#d4d4d4] bg-[#fdf9e9] px-4 py-3 text-sm text-[#3c3c3c]">{message}</p>}
-      <Panel title="Import a bank file" description="Supported formats: CSV and OFX/QFX. Your file is read in this browser; the app stores transaction date, label, amount and currency only.">
+      <Panel title={text("Import a bank file", "Importer un fichier bancaire")} description={text("Supported formats: CSV and OFX/QFX. Your file is read in this browser; the app stores transaction date, label, amount and currency only.", "Formats acceptés : CSV et OFX/QFX. Le fichier est lu dans ce navigateur ; l’application ne conserve que la date, le libellé, le montant et la devise des opérations.")}>
         <div className="grid gap-4 md:grid-cols-3">
-          <label className="block text-[13px] font-medium text-ink">Default currency
+          <label className="block text-[13px] font-medium text-ink">{text("Default currency", "Devise par défaut")}
             <select value={defaultCurrency} onChange={(event) => setDefaultCurrency(event.target.value)} className="mt-1.5 block h-10 w-full rounded-md border border-line-strong bg-white px-3 text-sm">
               <option value="EUR">EUR · €</option><option value="USD">USD · $</option><option value="GBP">GBP · £</option><option value="CHF">CHF</option><option value="CAD">CAD · CA$</option>
             </select>
           </label>
           <label className="flex items-center gap-2 self-end pb-2 text-[13px] text-ink-2">
             <input type="checkbox" checked={positiveAreExpenses} onChange={(event) => setPositiveAreExpenses(event.target.checked)} className="size-4 accent-[#2e2e2e]" />
-            Positive amounts are expenses
+            {text("Positive amounts are expenses", "Les montants positifs correspondent à des dépenses")}
           </label>
           <div className="flex items-end">
             <input ref={inputRef} type="file" accept=".csv,.ofx,.qfx,.txt,text/csv,application/x-ofx" onChange={(event) => void handleFile(event.target.files?.[0])} className="block w-full text-xs text-ink-3 file:mr-3 file:rounded-full file:border-0 file:bg-[#2e2e2e] file:px-4 file:py-2.5 file:text-xs file:font-semibold file:text-white" />
           </div>
         </div>
         <div className="mt-4 rounded-lg bg-[#f4f4f4] px-3 py-3 text-xs leading-5 text-ink-2">
-          Confidentialité : n'importe pas de numéros de compte ou de données dont tu n'as pas besoin. Le système ne se connecte pas à ta banque et ne conserve pas le fichier original.
+          {text("Privacy: do not import account numbers or data you do not need. The system does not connect to your bank and does not keep the original file.", "Confidentialité : n’importez pas de numéros de compte ni de données inutiles. Le système ne se connecte pas à votre banque et ne conserve pas le fichier original.")}
         </div>
         {preview.length > 0 && <div className="mt-5">
-          <div className="mb-3 flex flex-wrap items-center justify-between gap-2"><h3 className="text-sm font-semibold text-ink">Import preview · {preview.length} rows</h3><button type="button" disabled={busy} onClick={() => void importPreview()} className="inline-flex h-9 items-center gap-2 rounded-full bg-[#2e2e2e] px-4 text-xs font-semibold text-white disabled:opacity-50">{busy ? <LoaderCircle className="size-3.5 animate-spin" /> : <Check className="size-3.5" />} Save transactions</button></div>
+          <div className="mb-3 flex flex-wrap items-center justify-between gap-2"><h3 className="text-sm font-semibold text-ink">{text("Import preview", "Aperçu de l’import")} · {preview.length} {text("rows", "lignes")}</h3><button type="button" disabled={busy} onClick={() => void importPreview()} className="inline-flex h-9 items-center gap-2 rounded-full bg-[#2e2e2e] px-4 text-xs font-semibold text-white disabled:opacity-50">{busy ? <LoaderCircle className="size-3.5 animate-spin" /> : <Check className="size-3.5" />} {text("Save transactions", "Enregistrer les opérations")}</button></div>
           <div className="max-h-72 overflow-auto rounded-lg border border-line">
-            <table className="w-full min-w-[560px] text-left text-xs"><thead className="sticky top-0 bg-[#f0f0f0] text-ink-3"><tr><th className="px-3 py-2">Date</th><th className="px-3 py-2">Description</th><th className="px-3 py-2">Direction</th><th className="px-3 py-2 text-right">Amount</th></tr></thead><tbody className="divide-y divide-line">{preview.slice(0, 100).map((row, index) => <tr key={row.fingerprint + index}><td className="px-3 py-2 whitespace-nowrap">{row.transaction_date}</td><td className="max-w-[230px] truncate px-3 py-2">{row.description}</td><td className="px-3 py-2">{row.direction === "debit" ? "Expense" : "Income"}</td><td className="px-3 py-2 text-right tabular-nums">{money(row.amount, row.currency)}</td></tr>)}</tbody></table>
+            <table className="w-full min-w-[560px] text-left text-xs"><thead className="sticky top-0 bg-[#f0f0f0] text-ink-3"><tr><th className="px-3 py-2">{text("Date", "Date")}</th><th className="px-3 py-2">{text("Description", "Description")}</th><th className="px-3 py-2">{text("Direction", "Type")}</th><th className="px-3 py-2 text-right">{text("Amount", "Montant")}</th></tr></thead><tbody className="divide-y divide-line">{preview.slice(0, 100).map((row, index) => <tr key={row.fingerprint + index}><td className="px-3 py-2 whitespace-nowrap">{row.transaction_date}</td><td className="max-w-[230px] truncate px-3 py-2">{row.description}</td><td className="px-3 py-2">{row.direction === "debit" ? text("Expense", "Dépense") : text("Income", "Revenu")}</td><td className="px-3 py-2 text-right tabular-nums">{money(row.amount, row.currency)}</td></tr>)}</tbody></table>
           </div>
-          {preview.length > 100 && <p className="mt-2 text-xs text-ink-3">Preview limited to first 100 rows; all parsed rows will be saved.</p>}
+          {preview.length > 100 && <p className="mt-2 text-xs text-ink-3">{text("Preview limited to first 100 rows; all parsed rows will be saved.", "Aperçu limité aux 100 premières lignes ; toutes les opérations analysées seront enregistrées.")}</p>}
         </div>}
       </Panel>
-      <Panel title="Recurring payments detected" description="Patterns are inferred from repeated dates and similar amounts. Check every suggestion before saving." className="mt-6" flush>
-        {loading ? <p className="px-5 py-8 text-sm text-ink-3">Analysing transactions…</p> : candidates.length === 0 ? <p className="px-5 py-10 text-center text-sm text-ink-3">No recurring pattern detected yet. Import at least two matching transactions, ideally over multiple billing periods.</p> : (
+      <Panel title={text("Recurring payments detected", "Paiements récurrents détectés")} description={text("Patterns are inferred from repeated dates and similar amounts. Check every suggestion before saving.", "Les récurrences sont déduites de dates répétées et de montants similaires. Vérifiez chaque suggestion avant de l’enregistrer.")} className="mt-6" flush>
+        {loading ? <p className="px-5 py-8 text-sm text-ink-3">{text("Analysing transactions…", "Analyse des opérations…")}</p> : candidates.length === 0 ? <p className="px-5 py-10 text-center text-sm text-ink-3">{text("No recurring pattern detected yet. Import at least two matching transactions, ideally over multiple billing periods.", "Aucune récurrence détectée pour le moment. Importez au moins deux opérations similaires, idéalement sur plusieurs périodes de facturation.")}</p> : (
           <ul className="divide-y divide-line">{candidates.map((candidate) => {
             const already = subscriptions.some((sub) => normalize(sub.name) === normalize(candidate.merchant));
             return <li key={candidate.merchant + candidate.currency} className="flex flex-wrap items-center gap-3 px-4 py-4 sm:px-5">
               <span className="inline-grid size-9 shrink-0 place-items-center rounded-xl bg-[#ececec] text-[#424242]"><RefreshCw className="size-4" /></span>
-              <div className="min-w-0 flex-1"><p className="truncate text-sm font-semibold text-ink">{candidate.merchant}</p><p className="mt-0.5 text-xs text-ink-3">{candidate.count} payments · {candidate.frequency} · last payment {candidate.lastPaymentDate}</p></div>
-              <div className="text-right"><p className="text-sm font-semibold tabular-nums text-ink">{money(candidate.amount, candidate.currency)}</p><p className="text-[11px] text-ink-3">{candidate.confidence}% pattern confidence</p></div>
-              <button type="button" disabled={busy} onClick={() => void addCandidate(candidate)} className="inline-flex h-9 items-center gap-1.5 rounded-full border border-line-strong bg-white px-3 text-xs font-semibold text-ink hover:bg-[#f2f2f2] disabled:opacity-40">{already ? "Update subscription" : "Add subscription"}</button>
+              <div className="min-w-0 flex-1"><p className="truncate text-sm font-semibold text-ink">{candidate.merchant}</p><p className="mt-0.5 text-xs text-ink-3">{candidate.count} {text("payments", "paiements")} · {cycleName(candidate.frequency)} · {text("last payment", "dernier paiement")} {candidate.lastPaymentDate}</p></div>
+              <div className="text-right"><p className="text-sm font-semibold tabular-nums text-ink">{money(candidate.amount, candidate.currency, language)}</p><p className="text-[11px] text-ink-3">{candidate.confidence}% {text("pattern confidence", "de confiance dans la récurrence")}</p></div>
+              <button type="button" disabled={busy} onClick={() => void addCandidate(candidate)} className="inline-flex h-9 items-center gap-1.5 rounded-full border border-line-strong bg-white px-3 text-xs font-semibold text-ink hover:bg-[#f2f2f2] disabled:opacity-40">{already ? text("Update subscription", "Actualiser l’abonnement") : text("Add subscription", "Ajouter l’abonnement")}</button>
             </li>;
           })}</ul>
         )}
