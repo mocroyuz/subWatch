@@ -4,6 +4,7 @@ import { Link, useSearchParams } from "react-router-dom";
 import { SubscriptionLogo } from "../../components/dashboard/subscriptionLogos";
 import { PageHeader } from "../../components/ui/PageHeader";
 import { useAuth } from "../../context/AuthContext";
+import { useLanguage } from "../../context/LanguageContext";
 import { supabase } from "../../lib/supabase";
 import { listTrackedSubscriptions, updateTrackedSubscriptionStatus } from "../../services/subscriptionService";
 import type { TrackedSubscription } from "../../types";
@@ -49,13 +50,17 @@ const COUNTRIES: { value: Country; label: string }[] = [
   { value: "CA", label: "Canada" }, { value: "US", label: "United States" },
 ];
 const normalize = (value: string) => value.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim();
-const money = (amount: number, currency: string) => new Intl.NumberFormat("fr-FR", { style: "currency", currency, maximumFractionDigits: 2 }).format(amount);
-const cycleLabel = (frequency: TrackedSubscription["frequency"]) => ({ weekly: " / week", monthly: " / month", quarterly: " / quarter", yearly: " / year", one_time: " one-time" })[frequency];
-const displayDate = (date?: string | null) => date ? new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", year: "numeric" }).format(new Date(date + "T12:00:00")) : "Not set";
+const money = (amount: number, currency: string, language: "en" | "fr") => new Intl.NumberFormat(language === "fr" ? "fr-FR" : "en-GB", { style: "currency", currency, maximumFractionDigits: 2 }).format(amount);
+const cycleLabel = (frequency: TrackedSubscription["frequency"], language: "en" | "fr") => language === "fr" ? ({ weekly: " / semaine", monthly: " / mois", quarterly: " / trimestre", yearly: " / an", one_time: " paiement unique" })[frequency] : ({ weekly: " / week", monthly: " / month", quarterly: " / quarter", yearly: " / year", one_time: " one-time" })[frequency];
+const displayDate = (date: string | null | undefined, language: "en" | "fr") => date ? new Intl.DateTimeFormat(language === "fr" ? "fr-FR" : "en-GB", { day: "numeric", month: "short", year: "numeric" }).format(new Date(date + "T12:00:00")) : language === "fr" ? "Non renseignée" : "Not set";
 const safeOpen = (url: string) => window.open(url, "_blank", "noopener,noreferrer");
 
 export function CancellationAssistantPage() {
   const { user } = useAuth();
+  const { language } = useLanguage();
+  const fr = language === "fr";
+  const text = (english: string, french: string) => fr ? french : english;
+  const channelLabel = (value: Channel) => text(({ direct: "Direct billing", apple: "Apple App Store", "google-play": "Google Play", partner: "Operator / partner" } as const)[value], ({ direct: "Facturation directe", apple: "App Store d’Apple", "google-play": "Google Play", partner: "Opérateur / partenaire" } as const)[value]);
   const [params, setParams] = useSearchParams();
   const [subscriptions, setSubscriptions] = useState<TrackedSubscription[]>([]);
   const [guides, setGuides] = useState<Guide[]>([]);
