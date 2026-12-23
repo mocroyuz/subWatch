@@ -3,7 +3,8 @@ import { useLocation, useNavigate } from "react-router-dom";
 import { LogOut } from "lucide-react";
 import VitraPricing, { type VitraPlan } from "../components/VitraPricing";
 import { useAuth } from "../context/AuthContext";
-import { plans } from "../data/mock";
+import { useLanguage } from "../context/LanguageContext";
+import { plans, plansFr } from "../data/mock";
 import { PAYMENTS_ENABLED } from "../lib/pro";
 import { supabase } from "../lib/supabase";
 
@@ -76,6 +77,10 @@ const pageStyles = `
 }
 `;
 
+const STATUS_FR: Record<string, string> = {
+  active: "actif", trialing: "en période d’essai", past_due: "en retard de paiement", unpaid: "impayé", paused: "en pause",
+};
+
 type BillingSubscription = {
   plan_key: "pro" | "premium" | "custom";
   status: string;
@@ -85,6 +90,9 @@ type BillingSubscription = {
 
 export function PricingPage() {
   const { user, logout } = useAuth();
+  const { language, setLanguage } = useLanguage();
+  const fr = language === "fr";
+  const text = (english: string, french: string) => (fr ? french : english);
   const navigate = useNavigate();
   const location = useLocation();
   const testMode = true;
@@ -126,11 +134,11 @@ export function PricingPage() {
     const params = new URLSearchParams(location.search);
     const result = params.get("billing");
     if (result === "success") {
-      setBillingMessage("Checkout completed. Stripe is confirming your subscription.");
+      setBillingMessage(fr ? "Paiement terminé. Stripe confirme ton abonnement." : "Checkout completed. Stripe is confirming your subscription.");
     } else if (result === "cancelled") {
-      setBillingMessage("Checkout was cancelled. No subscription was started.");
+      setBillingMessage(fr ? "Paiement annulé. Aucun abonnement n’a été démarré." : "Checkout was cancelled. No subscription was started.");
     }
-  }, [location.search]);
+  }, [location.search, fr]);
 
   async function openBillingPortal() {
     setBillingBusy(true);
@@ -141,7 +149,7 @@ export function PricingPage() {
       });
       if (invokeError) throw new Error(await getFunctionErrorMessage(invokeError));
       if (data?.error) throw new Error(data.error);
-      if (!data?.url) throw new Error("Stripe did not return a billing portal link.");
+      if (!data?.url) throw new Error(text("Stripe did not return a billing portal link.", "Stripe n’a pas renvoyé de lien vers l’espace de facturation."));
       window.location.assign(data.url);
     } catch (cause) {
       setBillingMessage(getBillingErrorMessage(cause));
@@ -170,7 +178,7 @@ export function PricingPage() {
       });
       if (invokeError) throw new Error(await getFunctionErrorMessage(invokeError));
       if (data?.error) throw new Error(data.error);
-      if (!data?.url) throw new Error("Stripe did not return a Checkout link.");
+      if (!data?.url) throw new Error(text("Stripe did not return a Checkout link.", "Stripe n’a pas renvoyé de lien de paiement."));
       window.location.assign(data.url);
     } catch (cause) {
       setBillingMessage(getBillingErrorMessage(cause));
@@ -185,7 +193,7 @@ export function PricingPage() {
       await logout();
       navigate("/", { replace: true });
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "Impossible de te déconnecter. Réessaie.");
+      setError(cause instanceof Error ? cause.message : text("Could not log you out. Please try again.", "Impossible de te déconnecter. Réessaie."));
       setSigningOut(false);
     }
   }
@@ -195,22 +203,22 @@ export function PricingPage() {
     ...visiblePlans.map((plan) => ({
       id: plan.id,
       name: plan.name,
-      description: plan.description,
+      description: fr ? plansFr[plan.id].description : plan.description,
       monthly: plan.price,
-      features: plan.features,
+      features: fr ? plansFr[plan.id].features : plan.features,
       popular: Boolean(plan.highlighted),
     })),
     {
       id: "custom",
       name: "Custom",
-      description: "A tailored setup with flexible features and pricing.",
+      description: text("A tailored setup with flexible features and pricing.", "Une offre sur mesure, avec les fonctions et le prix qui te conviennent."),
       monthly: 6.99,
       startingAt: true,
       features: [
-        "A plan tailored to your needs",
-        "Choose the features you need",
-        "Flexible configuration",
-        "Personalised pricing",
+        text("A plan tailored to your needs", "Une offre adaptée à tes besoins"),
+        text("Choose the features you need", "Tu choisis les fonctions utiles"),
+        text("Flexible configuration", "Configuration flexible"),
+        text("Personalised pricing", "Prix personnalisé"),
       ],
     },
   ];
@@ -223,20 +231,34 @@ export function PricingPage() {
       <div className="relative z-10 mx-auto w-full max-w-6xl px-4 pb-2 pt-10 sm:px-6 sm:pt-14">
         {testMode && (
           <div role="status" className="mx-auto mb-6 max-w-2xl rounded-xl border border-amber-400/35 bg-amber-300/10 px-4 py-3 text-center text-xs font-semibold tracking-wide text-amber-100">
-            TEST MODE — Sandbox Stripe. No real payment will be collected.
+            {text("TEST MODE — Sandbox Stripe. No real payment will be collected.", "MODE TEST — Stripe Sandbox. Aucun paiement réel ne sera prélevé.")}
           </div>
         )}
+        <div role="group" aria-label={text("Language", "Langue")} className="mb-6 flex justify-end gap-1 text-xs font-semibold">
+          {([["fr", "Français"], ["en", "English"]] as const).map(([id, label]) => (
+            <button
+              key={id}
+              type="button"
+              lang={id}
+              aria-pressed={language === id}
+              onClick={() => setLanguage(id)}
+              className={`h-9 rounded-full px-3 focus-visible:outline focus-visible:outline-2 focus-visible:outline-white ${language === id ? "bg-white/15 text-white" : "text-white/60 hover:text-white"}`}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
         <header className="relative mx-auto flex max-w-3xl flex-col items-center text-center">
           <h1 className="text-4xl font-semibold leading-[1.05] tracking-[-0.06em] sm:text-5xl md:text-[72px]">
             <span className="sw-line">
-              <span style={delay(100)}>Every subscription.</span>
+              <span style={delay(100)}>{text("Every subscription.", "Tes abonnements.")}</span>
             </span>
             <span className="sw-line">
-              <span className="sw-shine" style={delay(220)}>Under control.</span>
+              <span className="sw-shine" style={delay(220)}>{text("Under control.", "Sous contrôle.")}</span>
             </span>
           </h1>
           <p style={delay(360)} className="sw-rise mt-5 max-w-xl text-sm leading-7 text-white/55 sm:text-[15px]">
-            Choose the level of control that fits the way you manage your subscriptions.
+            {text("Choose the level of control that fits the way you manage your subscriptions.", "Choisis l’offre qui correspond à ta façon de gérer tes abonnements.")}
           </p>
 
           {user && (
@@ -249,7 +271,7 @@ export function PricingPage() {
                 className="inline-flex h-8 items-center gap-1.5 rounded-full border border-white/10 bg-white/10 px-3 text-[11px] font-semibold text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-white disabled:pointer-events-none disabled:opacity-50"
               >
                 <LogOut size={13} aria-hidden="true" />
-                {signingOut ? "Signing out…" : "Log out"}
+                {signingOut ? text("Signing out…", "Déconnexion…") : text("Log out", "Se déconnecter")}
               </button>
             </div>
           )}
@@ -258,23 +280,23 @@ export function PricingPage() {
         {pending && (
           <div style={delay(540)} className="sw-rise mx-auto mt-8 flex max-w-2xl flex-wrap items-center justify-between gap-3 rounded-2xl border border-white/15 bg-white/[0.07] p-4 text-left text-sm text-white/80 shadow-[0_16px_50px_rgba(0,0,0,0.22)] backdrop-blur-2xl">
             <p>
-              <span className="block text-xs text-white/50">Your first subscription</span>
+              <span className="block text-xs text-white/50">{text("Your first subscription", "Ton premier abonnement")}</span>
               <span className="font-semibold text-white">{pending.name}</span>
             </p>
             <p className="text-lg font-semibold tabular-nums text-white">
-              {new Intl.NumberFormat("fr-FR", { style: "currency", currency: pending.currency }).format(pending.amount)}
+              {new Intl.NumberFormat(fr ? "fr-FR" : "en-GB", { style: "currency", currency: pending.currency }).format(pending.amount)}
             </p>
           </div>
         )}
         {currentSubscription && (
           <div style={delay(560)} className="sw-rise mx-auto mt-6 flex w-full max-w-2xl flex-wrap items-center justify-between gap-4 rounded-2xl border border-white/15 bg-white/[0.07] p-4 text-left shadow-[0_16px_50px_rgba(0,0,0,0.22)] backdrop-blur-2xl">
             <div>
-              <p className="text-xs text-white/50">Your current plan</p>
+              <p className="text-xs text-white/50">{text("Your current plan", "Ton offre actuelle")}</p>
               <p className="mt-1 text-sm font-semibold capitalize text-white">{currentSubscription.plan_key}</p>
               <p className="mt-1 text-xs text-white/50">
                 {currentSubscription.cancel_at_period_end
-                  ? "Scheduled to end at the current billing period."
-                  : "Your subscription is " + currentSubscription.status + "."}
+                  ? text("Scheduled to end at the current billing period.", "Prend fin au terme de la période de facturation en cours.")
+                  : text("Your subscription is " + currentSubscription.status + ".", "Ton abonnement est " + (STATUS_FR[currentSubscription.status] ?? currentSubscription.status) + ".")}
               </p>
             </div>
             <button
@@ -283,7 +305,7 @@ export function PricingPage() {
               disabled={billingBusy}
               className="rounded-full border border-white/20 px-4 py-2 text-xs font-semibold text-white transition-colors hover:bg-white/10 disabled:opacity-50"
             >
-              Manage subscription
+              {text("Manage subscription", "Gérer mon abonnement")}
             </button>
           </div>
         )}
@@ -294,7 +316,8 @@ export function PricingPage() {
           plans={vitraPlans}
           image="/banana-pricing.png"
           currency="€"
-          ctaLabel={billingBusy ? "Please wait…" : currentSubscription ? "Manage billing" : "Subscribe"}
+          ctaLabel={billingBusy ? text("Please wait…", "Un instant…") : currentSubscription ? text("Manage billing", "Gérer la facturation") : text("Subscribe", "S’abonner")}
+          language={language}
           disabled={!PAYMENTS_ENABLED || billingBusy}
           onSelect={handlePlanSelect}
           className="subwatch-vitra-pricing"
@@ -304,7 +327,7 @@ export function PricingPage() {
       <div className="relative z-10 mx-auto flex w-full max-w-6xl flex-col items-center gap-5 px-4 pb-10 pt-1 sm:px-6">
         {!PAYMENTS_ENABLED && (
           <p className="max-w-2xl text-center text-[11px] leading-5 text-white/40">
-            Plan selection and online payment will be available when checkout is connected.
+            {text("Plan selection and online payment will be available when checkout is connected.", "Le choix d’une offre et le paiement en ligne seront disponibles une fois le paiement connecté.")}
           </p>
         )}
         {billingMessage && (
@@ -318,9 +341,9 @@ export function PricingPage() {
           </p>
         )}
         <footer className="flex flex-wrap justify-center gap-x-6 gap-y-2 border-t border-white/10 pt-6 text-[10px] text-white/40">
-          <a className="sw-link px-3 py-1.5" href="/sales-terms">Terms of Sale</a>
-          <a className="sw-link px-3 py-1.5 hover:text-white/90" href="/cancel-subscription">Cancel your contract</a>
-          <a className="sw-link px-3 py-1.5 hover:text-white/90" href="/withdraw">Withdraw from contract</a>
+          <a className="sw-link px-3 py-1.5" href="/sales-terms">{text("Terms of Sale", "Conditions de vente")}</a>
+          <a className="sw-link px-3 py-1.5 hover:text-white/90" href="/cancel-subscription">{text("Cancel your contract", "Résilier votre contrat")}</a>
+          <a className="sw-link px-3 py-1.5 hover:text-white/90" href="/withdraw">{text("Withdraw from contract", "Se rétracter du contrat")}</a>
         </footer>
       </div>
     </main>

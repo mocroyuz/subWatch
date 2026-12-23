@@ -20,20 +20,21 @@ type Props = {
   className?: string;
   water?: boolean;
   disabled?: boolean;
+  language?: "en" | "fr";
 };
 
 const digits = ["0", "1", "2", "3", "4", "5", "6", "7", "8", "9"];
 const delay = (seconds: number) => ({ "--vt-d": `${seconds}s` }) as CSSProperties;
 
-function Odometer({ value, live, currency }: { value: number; live: boolean; currency: string }) {
-  if (value === 0) return <span className="vt-price">Free</span>;
+function Odometer({ value, live, currency, fr }: { value: number; live: boolean; currency: string; fr: boolean }) {
+  if (value === 0) return <span className="vt-price">{fr ? "Gratuit" : "Free"}</span>;
   const chars = value.toFixed(2).split("");
   return (
     <span className="vt-price" aria-hidden="true">
-      <span>{currency}</span>
+      {!fr && <span>{currency}</span>}
       {chars.map((char, i) =>
         char === "." ? (
-          <span key={i}>.</span>
+          <span key={i}>{fr ? "," : "."}</span>
         ) : (
           <span key={i} className="vt-odo">
             <span className="vt-odo-col" style={{ transform: `translateY(${live ? -Number(char) * 10 : 0}%)`, transitionDelay: `${i * 0.06}s` }}>
@@ -42,7 +43,8 @@ function Odometer({ value, live, currency }: { value: number; live: boolean; cur
           </span>
         ),
       )}
-      <span className="vt-per">/month</span>
+      {fr && <span>&nbsp;{currency}</span>}
+      <span className="vt-per">{fr ? "/mois" : "/month"}</span>
     </span>
   );
 }
@@ -56,11 +58,12 @@ type CardProps = {
   ctaLabel: string;
   filter?: string;
   disabled: boolean;
+  fr: boolean;
   onSelect: (plan: VitraPlan) => void;
 };
 
-function PlanCard({ plan, index, live, selected, currency, ctaLabel, filter, disabled, onSelect }: CardProps) {
-  const price = `${currency}${plan.monthly.toFixed(2)} per month`;
+function PlanCard({ plan, index, live, selected, currency, ctaLabel, filter, disabled, fr, onSelect }: CardProps) {
+  const price = fr ? `${plan.monthly.toFixed(2).replace(".", ",")} ${currency} par mois` : `${currency}${plan.monthly.toFixed(2)} per month`;
 
   return (
     <article className={`vt-slot${plan.popular ? " is-popular" : ""}${selected ? " is-selected" : ""}`}>
@@ -70,12 +73,12 @@ function PlanCard({ plan, index, live, selected, currency, ctaLabel, filter, dis
           <header className="vt-head">
             <div className="vt-top">
               <h3 className="vt-name">{plan.name}</h3>
-              {plan.popular && <span className="vt-pop">Most popular</span>}
+              {plan.popular && <span className="vt-pop">{fr ? "Le plus choisi" : "Most popular"}</span>}
             </div>
             {plan.description && <p className="vt-desc">{plan.description}</p>}
-            <p className="vt-from">{plan.startingAt ? "Starting at" : "Billed monthly"}</p>
+            <p className="vt-from">{plan.startingAt ? (fr ? "À partir de" : "Starting at") : fr ? "Facturé chaque mois" : "Billed monthly"}</p>
             <p className="vt-amount">
-              <Odometer value={plan.monthly} live={live} currency={currency} />
+              <Odometer value={plan.monthly} live={live} currency={currency} fr={fr} />
               <span className="vt-sr">{price}</span>
             </p>
           </header>
@@ -90,7 +93,7 @@ function PlanCard({ plan, index, live, selected, currency, ctaLabel, filter, dis
           </ul>
 
           <button type="button" className="vt-cta" disabled={disabled} onClick={() => onSelect(plan)}>
-            <span>{plan.id === "custom" ? "Customize plan" : ctaLabel}</span>
+            <span>{plan.id === "custom" ? (fr ? "Composer mon offre" : "Customize plan") : ctaLabel}</span>
             {!disabled && <ArrowRight size={15} aria-hidden="true" />}
             <span className="vt-sr"> ({plan.name})</span>
           </button>
@@ -100,7 +103,8 @@ function PlanCard({ plan, index, live, selected, currency, ctaLabel, filter, dis
   );
 }
 
-export default function VitraPricing({ plans, image, currency = "€", ctaLabel = "Get Started", onSelect, className = "", water = true, disabled = false }: Props) {
+export default function VitraPricing({ plans, image, currency = "€", ctaLabel = "Get Started", onSelect, className = "", water = true, disabled = false, language = "en" }: Props) {
+  const fr = language === "fr";
   const [live, setLive] = useState(false);
   const [selected, setSelected] = useState(plans.find((p) => p.popular)?.id ?? plans[0]?.id ?? "");
   const [message, setMessage] = useState("");
@@ -123,12 +127,12 @@ export default function VitraPricing({ plans, image, currency = "€", ctaLabel 
 
   const choose = useCallback((plan: VitraPlan) => {
     setSelected(plan.id);
-    setMessage(`${plan.name} selected.`);
+    setMessage(fr ? `Offre ${plan.name} sélectionnée.` : `${plan.name} selected.`);
     onSelect?.(plan, "monthly");
-  }, [onSelect]);
+  }, [onSelect, fr]);
 
   return (
-    <section className={`vt-stage ${className}`} aria-label="Pricing">
+    <section className={`vt-stage ${className}`} aria-label={fr ? "Tarifs" : "Pricing"}>
       <style>{css}</style>
       <img className="vt-photo" src={image} alt="" aria-hidden="true" draggable={false} />
       <div className="vt-shade" aria-hidden="true" />
@@ -144,7 +148,7 @@ export default function VitraPricing({ plans, image, currency = "€", ctaLabel 
       )}
       <div ref={grid} className="vt-grid">
         {plans.map((plan, i) => (
-          <PlanCard key={plan.id} plan={plan} index={i} live={live} selected={selected === plan.id} currency={currency} ctaLabel={ctaLabel} filter={water ? `url(#${filterId}) brightness(1.04)` : undefined} disabled={disabled} onSelect={choose} />
+          <PlanCard key={plan.id} plan={plan} index={i} live={live} selected={selected === plan.id} currency={currency} ctaLabel={ctaLabel} filter={water ? `url(#${filterId}) brightness(1.04)` : undefined} disabled={disabled} fr={fr} onSelect={choose} />
         ))}
       </div>
       <p className="vt-sr" aria-live="polite">{message}</p>

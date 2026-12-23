@@ -193,3 +193,27 @@ export const plans: Plan[] = [
     ],
   },
 ]
+
+/** French text of the plans. Features keep the same order as in `plans`. */
+export const plansFr: Record<Plan['id'], Pick<Plan, 'description' | 'features'>> = {
+  free: {
+    description: 'Pour commencer avec quelques abonnements.',
+    features: ['Jusqu’à 5 abonnements', 'Totaux mensuels et annuels', 'Calendrier des renouvellements', 'Alertes de renouvellement dans l’application'],
+  },
+  pro: {
+    description: 'Pour garder un œil sur ce que tu paies.',
+    features: [
+      'Jusqu’à 3 abonnements gérés',
+      'Alternatives moins chères',
+      'Conseils d’économies',
+      'Analyse des dépenses',
+      'Résiliation vérifiée avec dossier de preuve',
+      'Coût par utilisation et planificateur de rotation',
+      'Répartition des coûts et rapport d’économies',
+    ],
+  },
+  premium: {
+    description: 'Pour les foyers qui gèrent leurs abonnements ensemble.',
+    features: ['Tout ce que contient Pro', 'Abonnements illimités', 'Espace partagé pour le foyer', 'Assistance prioritaire'],
+  },
+}
