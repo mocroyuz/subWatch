@@ -728,8 +728,8 @@ function MiniRing({ share, delay }: { share: number; delay: number }) {
 const MONTHLY_FACTOR: Record<TrackedSubscription["frequency"], number | null> = {
   weekly: 52 / 12, monthly: 1, quarterly: 1 / 3, yearly: 1 / 12, one_time: null,
 };
-const costFmt = (n: number, currency: string, digits = 2) =>
-  new Intl.NumberFormat("en-US", { style: "currency", currency, minimumFractionDigits: 0, maximumFractionDigits: digits }).format(n);
+const costFmt = (n: number, currency: string, digits = 2, language: AppLanguage = "en") =>
+  new Intl.NumberFormat(language === "fr" ? "fr-FR" : "en-US", { style: "currency", currency, minimumFractionDigits: 0, maximumFractionDigits: digits }).format(n);
 const niceMax = (top: number) => {
   const target = top * 1.12;
   const mag = 10 ** Math.floor(Math.log10(target));
@@ -798,7 +798,7 @@ function SubscriptionCostChart({ subscriptions, onAdd, language }: { subscriptio
           {tr(language, "Spending forecast", "Prévision des dépenses")} <InfoDot text={tr(language, "What your active subscriptions add up to over the next 12 months, if nothing changes. Weekly, quarterly and yearly plans are converted to a monthly price.", "Estimation du coût total de vos abonnements actifs sur les 12 prochains mois, si rien ne change. Les forfaits hebdomadaires, trimestriels et annuels sont ramenés à un prix mensuel.")} />
         </h2>
         <span className="cb-faint text-[12.5px] max-sm:order-3 max-sm:w-full">
-          {costFmt(yearTotal, currency, 0)} {tr(language, "over 12 months · about", "sur 12 mois · environ")} {costFmt(perDay, currency)} {tr(language, "a day", "par jour")}
+          {costFmt(yearTotal, currency, 0, language)} {tr(language, "over 12 months · about", "sur 12 mois · environ")} {costFmt(perDay, currency, 2, language)} {tr(language, "a day", "par jour")}
         </span>
         {rows.length > 1 && <span className="cb-delta ml-auto">{top.sub.name} {tr(language, "is", "représente")} {topShare}%</span>}
       </header>
@@ -811,7 +811,7 @@ function SubscriptionCostChart({ subscriptions, onAdd, language }: { subscriptio
               <div key={i} className="relative h-0 pl-11 max-sm:pl-[38px]">
                 <i className="block border-t border-dashed border-[var(--cb-line-2)]" />
                 <span className="cb-faint absolute left-0 -top-2 w-9 text-right text-[11px] max-sm:w-8">
-                  {costFmt(max * (1 - i / 4), currency, digits)}
+                  {costFmt(max * (1 - i / 4), currency, digits, language)}
                 </span>
               </div>
             ))}
@@ -867,8 +867,8 @@ function SubscriptionCostChart({ subscriptions, onAdd, language }: { subscriptio
                 <div className="cb-tip absolute bottom-0 left-0 min-w-[176px] rounded-xl px-3 py-2.5 text-xs" style={{ transform: `translateX(-${tipShift}%)` }}>
                   <p className="mb-[7px] font-semibold">{months[shown]!.toLocaleDateString(language === "fr" ? "fr-FR" : "en-US", { month: "long", year: "numeric" })}</p>
                   <dl className="m-0 grid gap-1">
-                    <div className="flex justify-between gap-[18px]"><dt className="opacity-70">{tr(language, "Spent so far", "Dépensé à ce jour")}</dt><dd className="m-0 font-semibold">{costFmt(cum(shown), currency)}</dd></div>
-                    <div className="flex justify-between gap-[18px]"><dt className="opacity-70">{tr(language, "This month", "Ce mois-ci")}</dt><dd className="m-0 font-semibold">{costFmt(monthly, currency)}</dd></div>
+                    <div className="flex justify-between gap-[18px]"><dt className="opacity-70">{tr(language, "Spent so far", "Dépensé à ce jour")}</dt><dd className="m-0 font-semibold">{costFmt(cum(shown), currency, 2, language)}</dd></div>
+                    <div className="flex justify-between gap-[18px]"><dt className="opacity-70">{tr(language, "This month", "Ce mois-ci")}</dt><dd className="m-0 font-semibold">{costFmt(monthly, currency, 2, language)}</dd></div>
                     <div className="flex justify-between gap-[18px]"><dt className="opacity-70">{tr(language, "Biggest", "Le plus élevé")}</dt><dd className="m-0 truncate font-semibold">{top.sub.name}</dd></div>
                   </dl>
                 </div>
@@ -887,7 +887,7 @@ function SubscriptionCostChart({ subscriptions, onAdd, language }: { subscriptio
             </div>
           </div>
         </div>
-        <p className="sr-only" aria-live="polite">{months[shown]!.toLocaleDateString(language === "fr" ? "fr-FR" : "en-US", { month: "long", year: "numeric" })}: {costFmt(cum(shown), currency)} spent so far.</p>
+        <p className="sr-only" aria-live="polite">{months[shown]!.toLocaleDateString(language === "fr" ? "fr-FR" : "en-US", { month: "long", year: "numeric" })}: {costFmt(cum(shown), currency, 2, language)} {tr(language, "spent so far.", "dépensés à ce jour.")}</p>
         {mixed && <p className="cb-faint mt-2 text-[11px]">{tr(language, "Subscriptions in different currencies are not converted.", "Les abonnements dans des devises différentes ne sont pas convertis.")}</p>}
       </div>
     </div>
@@ -1010,9 +1010,9 @@ function DashboardView({ onAddSubscription, subscriptions, language }: { onAddSu
         <div className="grid grid-cols-12 gap-4 max-sm:gap-3">
           <section aria-label={tr(language, "Subscription overview", "Vue d’ensemble des abonnements")} className="col-span-12 grid grid-cols-2 gap-4 max-sm:gap-2.5 @[760px]:grid-cols-3">
             {[
-              { label: tr(language, "Monthly spending", "Dépenses mensuelles"), target: "overview-spending", tip: tr(language, "Total cost of your active subscriptions per month.", "Coût total mensuel de vos abonnements actifs."), value: 124.9, format: (n: number) => `€${n.toFixed(2)}`, meta: tr(language, "€1,498.80 / year", "1 498,80 € / an"), tone: "sky" as const, chart: <MiniBars values={[92, 108, 124.9]} delay={0.45} /> },
+              { label: tr(language, "Monthly spending", "Dépenses mensuelles"), target: "overview-spending", tip: tr(language, "Total cost of your active subscriptions per month.", "Coût total mensuel de vos abonnements actifs."), value: 124.9, format: (n: number) => new Intl.NumberFormat(language === "fr" ? "fr-FR" : "en-GB", { style: "currency", currency: "EUR" }).format(n), meta: tr(language, "€1,498.80 / year", `${new Intl.NumberFormat("fr-FR", { style: "currency", currency: "EUR" }).format(1498.8)} / an`), tone: "sky" as const, chart: <MiniBars values={[92, 108, 124.9]} delay={0.45} /> },
               { label: tr(language, "Active subscriptions", "Abonnements actifs"), target: "overview-active", tip: tr(language, "Subscriptions that are currently active.", "Abonnements actuellement actifs."), value: 12, format: num, meta: tr(language, "Currently active", "Actuellement actifs"), tone: "mint" as const, chart: <MiniRing share={0.75} delay={0.45} /> },
-              { label: tr(language, "Upcoming payments", "Paiements à venir"), target: "overview-upcoming", tip: tr(language, "Payments scheduled over the next seven days.", "Paiements prévus au cours des sept prochains jours."), value: 48.9, format: (n: number) => `€${n.toFixed(2)}`, meta: tr(language, "Next 7 days", "7 prochains jours"), tone: "lemon" as const, chart: <Spark scope={scope} delay={0.45} /> },
+              { label: tr(language, "Upcoming payments", "Paiements à venir"), target: "overview-upcoming", tip: tr(language, "Payments scheduled over the next seven days.", "Paiements prévus au cours des sept prochains jours."), value: 48.9, format: (n: number) => new Intl.NumberFormat(language === "fr" ? "fr-FR" : "en-GB", { style: "currency", currency: "EUR" }).format(n), meta: tr(language, "Next 7 days", "7 prochains jours"), tone: "lemon" as const, chart: <Spark scope={scope} delay={0.45} /> },
             ].map((item, i) => (
               <motion.article
                 key={item.label}
