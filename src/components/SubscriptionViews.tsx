@@ -6,7 +6,7 @@ import { Calendar } from "./ui/Calendar";
 import type { TrackedSubscription } from "../types";
 
 interface ViewProps {
-  language: "en" | "fr";
+  language?: "en" | "fr";
   subscriptions: TrackedSubscription[];
   loading: boolean;
   onAdd: () => void;
