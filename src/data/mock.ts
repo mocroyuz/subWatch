@@ -170,7 +170,7 @@ export const plans: Plan[] = [
     price: 4.99,
     description: 'For keeping a close eye on what you pay.',
     features: [
-      'Unlimited subscriptions',
+      'Up to 3 managed subscriptions',
       'Cheaper alternatives',
       'Savings recommendations',
       'Spending analytics',
@@ -184,10 +184,10 @@ export const plans: Plan[] = [
     id: 'premium',
     name: 'Premium',
     price: 8.99,
-    description: 'For households that want help acting on it.',
+    description: 'For households managing subscriptions together.',
     features: [
       'Everything in Pro',
-      'AI assistant for cancellations',
+      'Unlimited subscriptions',
       'Shared household workspace',
       'Priority support',
     ],
