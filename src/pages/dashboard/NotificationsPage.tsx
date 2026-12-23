@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
-import { Bell, CheckCheck, Clock, Sparkles, TriangleAlert } from 'lucide-react'
+import { ArrowDown, ArrowUp, Bell, CheckCheck, Clock, Sparkles, TriangleAlert } from 'lucide-react'
 import { PageHeader } from '../../components/ui/PageHeader'
 import { useLanguage } from '../../context/LanguageContext'
 import { localizeNotification } from '../../lib/localization'
@@ -12,6 +12,8 @@ import {
 } from '../../services/notificationService'
 
 function alertIcon(type: AppNotification['alert_type']) {
+  if (type === 'price_increase') return ArrowUp
+  if (type === 'price_decrease') return ArrowDown
   if (type === 'trial_ending') return TriangleAlert
   if (type === 'alternative_found') return Sparkles
   if (type === 'renewal') return Clock
