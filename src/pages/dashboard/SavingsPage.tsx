@@ -61,7 +61,7 @@ export function SavingsPage() {
     return [...byCurrency.entries()];
   }, [comparisons]);
   const monthlyValue = totals.map(([currency, value]) => formatCurrency(value, currency, language)).join(" + ") || "—";
-  const yearlyValue = totals.map(([currency, value]) => formatCurrency(value * 12, currency)).join(" + ") || "—";
+  const yearlyValue = totals.map(([currency, value]) => formatCurrency(value * 12, currency, language)).join(" + ") || "—";
 
   return (
     <>
