@@ -2499,6 +2499,9 @@ export default function CorbelDashboard({
     setOwnerName(user?.name?.trim() || ownerProp || "SubWatch user");
   }, [user?.name, ownerProp]);
 
+  /* `navigate` changes with every page: read it from a ref so changing tab does not restart the guide. */
+  const navigateRef = useRef(navigate);
+  navigateRef.current = navigate;
   useEffect(() => {
     if (!user?.id) {
       setTourStep(null);
@@ -2515,9 +2518,9 @@ export default function CorbelDashboard({
       // Continue with the guide when browser storage is unavailable.
     }
 
-    if (window.location.pathname !== "/app") navigate("/app", { replace: true });
+    if (window.location.pathname !== "/app") navigateRef.current("/app", { replace: true });
     setTourStep(0);
-  }, [user?.id, navigate]);
+  }, [user?.id]);
 
   const completeProductTour = () => {
     if (user?.id) {

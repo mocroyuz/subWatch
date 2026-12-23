@@ -1,69 +1,147 @@
-import { useId, useLayoutEffect, useState } from "react";
-import { ArrowRight, X } from "lucide-react";
+import { useLayoutEffect, useRef, useState, type ReactNode } from "react";
+import { Plus, X } from "lucide-react";
 
 type TourStep = 0 | 1 | 2 | 3;
+type Side = "bottom" | "top" | "right" | "center";
+
+/** Gap between the target and the card (the arrow sits inside it). */
+const GAP = 16;
+/** Minimum space kept between the card and the edges of the screen. */
+const EDGE = 12;
+
+const ROW = "flex h-8 items-center rounded-[10px] px-3";
+
+/* Rows: spending compared across months. */
+function OverviewArt() {
+  return (
+    <div className="grid w-full gap-3">
+      {[
+        { width: "62%", active: false },
+        { width: "84%", active: true },
+        { width: "48%", active: false },
+      ].map((bar, i) => (
+        <div key={i} className={`${ROW} ${bar.active ? "bg-[#171717]" : "bg-[#918ae6]"}`} style={{ width: bar.width }}>
+          <span className="text-[13px] font-bold text-white">€</span>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+/* A list of services, each with its price. */
+function SubscriptionsArt() {
+  return (
+    <div className="grid w-full gap-3">
+      {[false, true, false].map((active, i) => (
+        <div key={i} className={`${ROW} justify-between gap-3 ${active ? "bg-[#171717]" : "bg-[#918ae6]"}`}>
+          <span className="h-4 w-4 rounded-full bg-white" />
+          <span className="h-2 flex-1 rounded-full bg-white/35" />
+          <span className="h-4 w-12 rounded-full bg-white/70" />
+        </div>
+      ))}
+    </div>
+  );
+}
+
+/* A few weeks, with the payment days marked. */
+function CalendarArt() {
+  return (
+    <div className="grid w-full grid-cols-7 gap-2">
+      {Array.from({ length: 28 }, (_, day) => (
+        <span
+          key={day}
+          className={`h-7 rounded-[8px] ${day === 10 ? "bg-[#171717]" : day === 3 || day === 19 || day === 23 ? "bg-white" : "bg-[#918ae6]"}`}
+        />
+      ))}
+    </div>
+  );
+}
+
+/* The add button, with the new line it creates. */
+function AddArt() {
+  return (
+    <div className="flex w-full items-center gap-4">
+      <span className="grid h-16 w-16 shrink-0 place-items-center rounded-full bg-[#171717] text-white">
+        <Plus size={28} />
+      </span>
+      <div className="grid flex-1 gap-3">
+        <span className="h-8 rounded-[10px] bg-[#918ae6]" />
+        <span className="h-8 w-3/4 rounded-[10px] border-2 border-dashed border-[#918ae6]" />
+      </div>
+    </div>
+  );
+}
 
 const STEPS: Array<{
   title: string;
-  targets: string[];
-  tips: string[];
+  target: string;
+  text: string;
+  art: ReactNode;
   action: string;
 }> = [
   {
-    title: "Overview",
-    targets: [
-      '[data-onboarding-target="overview-spending"]',
-      '[data-onboarding-target="overview-active"]',
-      '[data-onboarding-target="overview-upcoming"]',
-    ],
-    tips: [
-      "Dépenses mensuelles : visualise le coût de tes abonnements.",
-      "Abonnements actifs : retrouve en un coup d’œil les services en cours.",
-      "Prochains paiements : repère les prélèvements prévus dans les prochains jours.",
-    ],
+    title: "Ta vue d’ensemble",
+    target: '[data-tab="overview"]',
+    text: "Suis tes dépenses mensuelles, tes abonnements actifs et tes prochains paiements.",
+    art: <OverviewArt />,
     action: "Suivant",
   },
   {
-    title: "Subscriptions",
-    targets: [
-      '[data-onboarding-target="subscriptions-summary"]',
-      '[data-onboarding-target="subscriptions-cost-breakdown"]',
-      '[data-onboarding-target="subscriptions-upcoming"]',
-    ],
-    tips: [
-      "Résumé : consulte tes dépenses mensuelles, annuelles et le prochain paiement.",
-      "Coût par service : identifie les abonnements qui pèsent le plus dans ton budget.",
-      "Paiements à venir : anticipe les prélèvements des 30 prochains jours.",
-    ],
+    title: "Tes abonnements",
+    target: '[data-tab="subscriptions"]',
+    text: "Repère les services qui pèsent le plus et anticipe les prélèvements à venir.",
+    art: <SubscriptionsArt />,
     action: "Suivant",
   },
   {
-    title: "Calendar",
-    targets: [
-      '[data-onboarding-target="calendar-title"]',
-      '[data-onboarding-target="calendar-summary"]',
-      '[data-onboarding-target="calendar-content"]',
-    ],
-    tips: [
-      "Calendar : retrouve ici la vue de tes paiements et de leurs périodes.",
-      "Résumé : vérifie le total mensuel, le prochain prélèvement et tes abonnements actifs.",
-      "Contenu du calendrier : consulte la période de chaque abonnement ou ajoute une date de paiement manquante.",
-    ],
+    title: "Ton calendrier",
+    target: '[data-tab="calendar"]',
+    text: "Vois quand tombe chaque paiement et complète les dates manquantes.",
+    art: <CalendarArt />,
     action: "Suivant",
   },
   {
-    title: "Ajoute ton premier abonnement",
-    targets: ['[data-onboarding-target="add-subscription"]'],
-    tips: [
-      "Service : choisis une marque ou saisis un nom personnalisé.",
-      "Prix : indique le montant et la fréquence de facturation.",
-      "Date et note : ajoute la date de ton dernier paiement ; la note reste facultative.",
-    ],
+    title: "Ton premier abonnement",
+    target: '[data-onboarding-target="add-subscription"]',
+    text: "Choisis un service, son prix et la date de ton dernier paiement. C’est tout.",
+    art: <AddArt />,
     action: "Ouvrir le formulaire",
   },
 ];
 
-type Rect = { top: number; left: number; width: number; height: number };
+type Position = { side: Side; top: number; left: number; arrow: number };
+
+const clamp = (value: number, min: number, max: number) => Math.max(min, Math.min(value, max));
+
+/** Places the card under the target, above it, or beside the desktop dock, and aims the arrow. */
+function place(target: DOMRect | null, width: number, height: number): Position {
+  const viewW = document.documentElement.clientWidth;
+  const viewH = window.innerHeight;
+  const maxLeft = viewW - width - EDGE;
+  const maxTop = Math.max(EDGE, viewH - height - EDGE);
+
+  if (!target) {
+    return { side: "center", left: clamp((viewW - width) / 2, EDGE, maxLeft), top: clamp((viewH - height) / 2, EDGE, maxTop), arrow: 0 };
+  }
+
+  const centerX = target.left + target.width / 2;
+  const centerY = target.top + target.height / 2;
+  const fitsBelow = target.bottom + GAP + height + EDGE <= viewH;
+
+  if (target.left < 120 && target.right + GAP + width + EDGE <= viewW) {
+    const top = clamp(centerY - height / 2, EDGE, maxTop);
+    return { side: "right", left: target.right + GAP, top, arrow: clamp(centerY - top, 28, height - 28) };
+  }
+
+  const side: Side = fitsBelow || target.top < viewH / 2 ? "bottom" : "top";
+  const left = clamp(centerX - width / 2, EDGE, maxLeft);
+  return {
+    side,
+    left,
+    top: side === "bottom" ? target.bottom + GAP : target.top - GAP - height,
+    arrow: clamp(centerX - left, 28, width - 28),
+  };
+}
 
 export function GuidedProductTour({
   step,
@@ -76,172 +154,88 @@ export function GuidedProductTour({
   onSkip: () => void;
   locationKey: string;
 }) {
-  const [rects, setRects] = useState<Rect[]>([]);
+  const card = useRef<HTMLElement>(null);
+  const [position, setPosition] = useState<Position | null>(null);
   const current = STEPS[step];
-  const maskId = `guided-tour-mask-${useId().replace(/:/g, "")}`;
 
   useLayoutEffect(() => {
-    let observer: ResizeObserver | null = null;
+    let frame = 0;
 
+    /* The page animates in and scrolls, so the target is followed frame by frame. */
     const update = () => {
-      const nextRects = current.targets.flatMap((selector) => {
-        const element = document.querySelector<HTMLElement>(selector);
-        if (!element) return [];
-
-        const bounds = element.getBoundingClientRect();
-        const visible =
-          bounds.width > 0 &&
-          bounds.height > 0 &&
-          window.getComputedStyle(element).visibility !== "hidden" &&
-          bounds.bottom > 0 &&
-          bounds.top < window.innerHeight;
-
-        if (!visible) return [];
-        observer?.observe(element);
-        return [{
-          top: bounds.top,
-          left: bounds.left,
-          width: bounds.width,
-          height: bounds.height,
-        }];
-      });
-
-      setRects(nextRects);
-    };
-
-    if (typeof ResizeObserver !== "undefined") observer = new ResizeObserver(update);
-    const frame = window.requestAnimationFrame(update);
-    window.addEventListener("resize", update);
-    window.addEventListener("scroll", update, true);
-
-    const root = document.querySelector(".cb");
-    if (root) observer?.observe(root);
-
-    return () => {
-      window.cancelAnimationFrame(frame);
-      window.removeEventListener("resize", update);
-      window.removeEventListener("scroll", update, true);
-      observer?.disconnect();
-    };
-  }, [current.targets, locationKey, step]);
-
-  const bounds = rects.length
-    ? {
-        top: Math.min(...rects.map((rect) => rect.top)),
-        left: Math.min(...rects.map((rect) => rect.left)),
-        right: Math.max(...rects.map((rect) => rect.left + rect.width)),
-        bottom: Math.max(...rects.map((rect) => rect.top + rect.height)),
+      const element = card.current;
+      if (element) {
+        /* Tabs exist twice (desktop and phone): keep the one that is actually displayed. */
+        const target = Array.from(document.querySelectorAll<HTMLElement>(current.target))
+          .map((node) => node.getBoundingClientRect())
+          .find((bounds) => bounds.width > 0 && bounds.height > 0);
+        const next = place(target ?? null, element.offsetWidth, element.offsetHeight);
+        setPosition((previous) =>
+          previous && previous.side === next.side && previous.top === next.top && previous.left === next.left && previous.arrow === next.arrow
+            ? previous
+            : next,
+        );
       }
-    : null;
-  const tooltipWidth = Math.min(344, Math.max(260, window.innerWidth - 32));
-  const tooltipLeft = bounds
-    ? Math.max(16, Math.min((bounds.left + bounds.right) / 2 - tooltipWidth / 2, window.innerWidth - tooltipWidth - 16))
-    : Math.max(16, (window.innerWidth - tooltipWidth) / 2);
-  const roomBelow = bounds ? window.innerHeight - bounds.bottom : 0;
-  const tooltipTop = bounds
-    ? roomBelow > 250
-      ? Math.min(window.innerHeight - 230, bounds.bottom + 16)
-      : Math.max(16, bounds.top - 230)
-    : Math.max(24, window.innerHeight / 2 - 100);
+      frame = window.requestAnimationFrame(update);
+    };
+
+    update();
+    return () => window.cancelAnimationFrame(frame);
+  }, [current.target, locationKey]);
+
+  const arrow =
+    position?.side === "bottom"
+      ? { top: -6, left: position.arrow - 8 }
+      : position?.side === "top"
+        ? { bottom: -6, left: position.arrow - 8 }
+        : position?.side === "right"
+          ? { left: -6, top: position.arrow - 8 }
+          : null;
 
   return (
-    <div className="pointer-events-none fixed inset-0 z-[130]" aria-label="Guide de démarrage">
-      {rects.length > 0 && (
-        <svg
-          aria-hidden="true"
-          className="pointer-events-none fixed inset-0 h-full w-full"
-          viewBox={`0 0 ${window.innerWidth} ${window.innerHeight}`}
-          preserveAspectRatio="none"
-        >
-          <defs>
-            <mask id={maskId} x="0" y="0" width="100%" height="100%" maskUnits="userSpaceOnUse" maskContentUnits="userSpaceOnUse">
-              <rect x="0" y="0" width={window.innerWidth} height={window.innerHeight} fill="white" />
-              {rects.map((rect, index) => (
-                <rect
-                  key={index}
-                  x={rect.left - 8}
-                  y={rect.top - 8}
-                  width={rect.width + 16}
-                  height={rect.height + 16}
-                  rx="14"
-                  fill="black"
-                />
-              ))}
-            </mask>
-          </defs>
-          <rect
-            x="0"
-            y="0"
-            width={window.innerWidth}
-            height={window.innerHeight}
-            fill="rgba(0,0,0,.68)"
-            mask={`url(#${maskId})`}
-          />
-          {rects.map((rect, index) => (
-            <rect
-              key={index}
-              x={rect.left - 8}
-              y={rect.top - 8}
-              width={rect.width + 16}
-              height={rect.height + 16}
-              rx="14"
-              fill="none"
-              stroke="#f7d11e"
-              strokeWidth="2"
-            />
-          ))}
-        </svg>
-      )}
+    <section
+      ref={card}
+      role="dialog"
+      aria-modal="false"
+      aria-labelledby="guided-tour-title"
+      aria-describedby="guided-tour-text"
+      className="fixed z-[130] w-[min(360px,calc(100vw-24px))] rounded-[20px] bg-[#171717] text-white shadow-[0_24px_60px_-12px_rgba(0,0,0,.45),0_0_0_1px_rgba(255,255,255,.08)]"
+      style={{ top: position?.top ?? 0, left: position?.left ?? 0, visibility: position ? "visible" : "hidden" }}
+    >
+      {arrow && <span aria-hidden="true" className="absolute h-4 w-4 rotate-45 rounded-[3px] bg-[#171717]" style={arrow} />}
 
-      <section
-        role="dialog"
-        aria-modal="false"
-        aria-labelledby="guided-tour-title"
-        className="pointer-events-auto fixed w-[min(344px,calc(100vw-32px))] rounded-[20px] border border-[var(--cb-line-2)] bg-[var(--cb-float)] p-4 text-[var(--cb-text)] shadow-[0_24px_70px_rgba(0,0,.28)]"
-        style={{ top: tooltipTop, left: tooltipLeft, width: tooltipWidth }}
-      >
-        <div className="flex items-start justify-between gap-3">
-          <div className="min-w-0">
-            <p className="cb-faint text-[10px] font-bold uppercase tracking-[0.16em]">
-              Guide de démarrage · {step + 1}/4
-            </p>
-            <h2 id="guided-tour-title" className="mt-1.5 text-[16px] font-semibold tracking-[-0.025em]">
-              {current.title}
-            </h2>
-          </div>
+      <div className="relative max-h-[calc(100dvh-24px)] overflow-y-auto p-5">
+        <div className="flex items-center justify-between gap-3">
+          <h2 id="guided-tour-title" className="text-[16px] font-semibold tracking-[-0.01em]">
+            {current.title}
+          </h2>
           <button
             type="button"
             onClick={onSkip}
             aria-label="Fermer le guide"
-            className="cb-well grid h-8 w-8 shrink-0 place-items-center rounded-full"
+            className="-mr-1.5 grid h-8 w-8 shrink-0 place-items-center rounded-full text-[#a3a3a3] transition-colors hover:bg-white/10 hover:text-white"
           >
-            <X size={15} aria-hidden="true" />
+            <X size={16} aria-hidden="true" />
           </button>
         </div>
 
-        <ul className="cb-muted mt-3 grid gap-2 text-[12px] leading-[1.55]">
-          {current.tips.map((tip) => (
-            <li key={tip} className="flex items-start gap-2">
-              <span className="mt-[7px] h-1.5 w-1.5 shrink-0 rounded-full bg-[#f7d11e]" aria-hidden="true" />
-              <span>{tip}</span>
-            </li>
-          ))}
-        </ul>
-
-        <div className="mt-4 flex items-center justify-between gap-3">
-          <button type="button" onClick={onSkip} className="cb-faint text-[11.5px] font-semibold hover:text-[var(--cb-text)]">
-            Passer
-          </button>
-          <button
-            type="button"
-            onClick={onNext}
-            className="inline-flex h-9 items-center gap-2 rounded-full bg-[#f7d11e] px-4 text-[12px] font-bold text-[#171717] transition hover:brightness-95"
-          >
-            {current.action}
-            <ArrowRight size={14} aria-hidden="true" />
-          </button>
+        <div aria-hidden="true" className="mt-3 flex h-[180px] items-center rounded-[14px] bg-[#bfb8fc] px-6 [@media(max-height:620px)]:hidden">
+          {current.art}
         </div>
-      </section>
-    </div>
+
+        <p id="guided-tour-text" className="mt-4 text-[14px] leading-[1.6] text-[#b4b4b4]">
+          {current.text}
+        </p>
+
+        <button
+          type="button"
+          onClick={onNext}
+          className="mt-4 flex h-12 w-full items-center justify-center gap-3 rounded-[12px] border border-[#474747] bg-[#2c2c2c] text-[14px] font-semibold transition-colors hover:bg-[#363636]"
+        >
+          {current.action}
+          <span className="font-medium text-[#a3a3a3]">{step + 1}/{STEPS.length}</span>
+        </button>
+      </div>
+    </section>
   );
 }
