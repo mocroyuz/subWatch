@@ -7,6 +7,7 @@ import { formatMoney, today } from '../../lib/pro'
 import { listTrackedSubscriptions } from '../../services/subscriptionService'
 import { clearUsage, listUsage, saveUsage } from '../../services/proService'
 import { useAuth } from '../../context/AuthContext'
+import { useLanguage } from '../../context/LanguageContext'
 import { Field, ProPage, inputClass, useData } from './shared'
 
 async function load() {
@@ -16,6 +17,9 @@ async function load() {
 
 export function UsagePage() {
   const { user } = useAuth()
+  const { language } = useLanguage()
+  const fr = language === 'fr'
+  const text = (english: string, french: string) => fr ? french : english
   const { hash } = useLocation()
   const navigate = useNavigate()
   const { data, error, loading, run } = useData(load, { subscriptions: [], usage: [] as UsageDay[] })
@@ -37,18 +41,18 @@ export function UsagePage() {
   }
 
   return (
-    <ProPage title="Cost per use" loading={loading} error={error} description="What each visit really cost you over the last 30 days.">
+    <ProPage title={text("Cost per use", "Coût par utilisation")} loading={loading} error={error} description={text("What each visit really cost you over the last 30 days.", "Découvrez le coût réel de chaque utilisation sur les 30 derniers jours.")}>
       {incoming.length > 0 && (
-        <Panel title="Data from your browser extension">
-          <p className="mb-3 text-[13px] text-ink-2">{incoming.length} daily counts for {[...new Set(incoming.map((u) => u.service_name))].join(', ')}. Nothing is saved until you confirm.</p>
+        <Panel title={text("Data from your browser extension", "Données de votre extension de navigateur")}>
+          <p className="mb-3 text-[13px] text-ink-2">{text(`${incoming.length} daily counts for ${[...new Set(incoming.map((u) => u.service_name))].join(', ')}. Nothing is saved until you confirm.`, `${incoming.length} relevés quotidiens pour ${[...new Set(incoming.map((u) => u.service_name))].join(', ')}. Rien n’est enregistré avant votre confirmation.`)}</p>
           <div className="flex gap-2">
-            <Button onClick={() => void importIncoming()}>Save to my account</Button>
-            <Button variant="ghost" onClick={() => navigate('/app/usage', { replace: true })}>Discard</Button>
+            <Button onClick={() => void importIncoming()}>{text("Save to my account", "Enregistrer dans mon compte")}</Button>
+            <Button variant="ghost" onClick={() => navigate('/app/usage', { replace: true })}>{text("Discard", "Ignorer")}</Button>
           </div>
         </Panel>
       )}
-      <Panel title="Last 30 days" flush>
-        {active.length === 0 && <p className="p-5 text-[13px] text-ink-3">Add a subscription first.</p>}
+      <Panel title={text("Last 30 days", "30 derniers jours")} flush>
+        {active.length === 0 && <p className="p-5 text-[13px] text-ink-3">{text("Add a subscription first.", "Ajoutez d’abord un abonnement.")}</p>}
         <ul className="divide-y divide-line">
           {active.map((sub) => {
             const cost = costPerUse({ name: sub.name, amount: sub.amount, frequency: sub.frequency as 'monthly' }, data.usage, today())
@@ -56,28 +60,28 @@ export function UsagePage() {
               <li key={sub.id} className="flex items-center justify-between gap-4 px-5 py-4">
                 <div>
                   <p className="text-sm font-semibold">{sub.name}</p>
-                  <p className="text-[12px] text-ink-3">{formatMoney(cost.monthly, sub.currency)} per month · {cost.visits} recorded visits</p>
+                  <p className="text-[12px] text-ink-3">{formatMoney(cost.monthly, sub.currency)} {text("per month", "par mois")} · {cost.visits} {text("recorded visits", "utilisations enregistrées")}</p>
                 </div>
-                <p className="text-right text-sm font-semibold">{cost.perVisit === null ? 'No visit recorded' : `${formatMoney(cost.perVisit, sub.currency)} / visit`}</p>
+                <p className="text-right text-sm font-semibold">{cost.perVisit === null ? text("No visit recorded", "Aucune utilisation enregistrée") : `${formatMoney(cost.perVisit, sub.currency)} / {text("visit", "utilisation")}`}</p>
               </li>
             )
           })}
         </ul>
       </Panel>
-      <Panel title="Add today's visits" description="For TV and mobile apps, which the browser extension cannot see.">
+      <Panel title={text("Add today's visits", "Ajouter les utilisations du jour")} description={text("For TV and mobile apps, which the browser extension cannot see.", "Pour les applications TV et mobiles, que l’extension de navigateur ne peut pas détecter.")}>
         <form onSubmit={submit} className="grid items-end gap-3 sm:grid-cols-[1fr_120px_auto]">
-          <Field label="Service">
+          <Field label={text("Service", "Service")}>
             <select required className={inputClass} value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })}>
-              <option value="">Choose…</option>
+              <option value="">{text("Choose…", "Choisir…")}</option>
               {active.map((s) => <option key={s.id} value={s.name}>{s.name}</option>)}
             </select>
           </Field>
-          <Field label="Visits"><input required type="number" min={1} max={100} className={inputClass} value={form.visits} onChange={(e) => setForm({ ...form, visits: e.target.value })} /></Field>
-          <Button type="submit">Add</Button>
+          <Field label={text("Visits", "Utilisations")}><input required type="number" min={1} max={100} className={inputClass} value={form.visits} onChange={(e) => setForm({ ...form, visits: e.target.value })} /></Field>
+          <Button type="submit">{text("Add", "Ajouter")}</Button>
         </form>
       </Panel>
       {data.usage.length > 0 && user && (
-        <Button variant="ghost" onClick={() => { if (window.confirm('Delete all recorded usage?')) void run(() => clearUsage(user.id)) }}>Delete my usage data</Button>
+        <Button variant="ghost" onClick={() => { if (window.confirm(text('Delete all recorded usage?', 'Supprimer toutes les utilisations enregistrées ?'))) void run(() => clearUsage(user.id)) }}>{text("Delete my usage data", "Supprimer mes données d’utilisation")}</Button>
       )}
     </ProPage>
   )
