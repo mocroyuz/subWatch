@@ -4,15 +4,16 @@ import { Footer } from '../landing/Footer'
 import { Navbar } from '../landing/Navbar'
 import { BootScreen } from '../ui/BootScreen'
 
-/** Public marketing shell: the pricing route uses its own full-screen layout. */
+/** Public shell with standalone layouts for pricing and help pages. */
 export function SiteLayout() {
   const { pathname } = useLocation()
   const isPricingPage = pathname === '/pricing'
   const isCustomPlanPage = pathname === '/pricing/customize'
-  const isStandalonePricingLayout = isPricingPage || isCustomPlanPage
+  const isHelpPage = pathname === '/help' || pathname.startsWith('/help/')
+  const isStandaloneLayout = isPricingPage || isCustomPlanPage || isHelpPage
 
   return (
-    <div className={isStandalonePricingLayout ? 'min-h-screen bg-black' : 'flex min-h-screen flex-col'}>
+    <div className={isStandaloneLayout ? 'min-h-screen bg-black' : 'flex min-h-screen flex-col'}>
       {!isStandalonePricingLayout && <Navbar />}
       <main className="flex-1">
         <Suspense fallback={<BootScreen />}>
