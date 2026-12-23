@@ -192,6 +192,7 @@ function RenewalInput({ sub, onSetRenewal, language = "en" }: { sub: TrackedSubs
             }}
             minDate="2000-01-01"
             maxDate="9999-12-31"
+            language={language}
           />
         </div>,
         portalTarget,
