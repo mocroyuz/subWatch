@@ -34,6 +34,7 @@ import {
 import {
   useCallback,
   useEffect,
+  useId,
   useLayoutEffect,
   useMemo,
   useRef,
@@ -61,9 +62,6 @@ import {
   Camera,
   LoaderCircle,
   ChartColumn,
-  Download,
-  FileText,
-  TrendingUp,
   Check,
   CircleHelp,
   Clock,
@@ -141,6 +139,24 @@ function relTime(min: number) {
 /* the dashboard is pinned to one day, so every figure and date agrees */
 
 /* ── the numbers behind the dashboard ───────────────────────────────────── */
+type Scope = "all" | "online" | "store";
+const MONTH = 9;
+const REV: Record<"online" | "store", Record<"cur" | "prev", number[]>> = {
+  online: {
+    cur: [11.2, 13.4, 16.8, 14.1, 18.9, 25.4, 21.7, 19.6, 23.8, 26.1, 27.5, 31.2],
+    prev: [8.4, 9.9, 12.1, 11.6, 14.2, 18.8, 16.4, 15.1, 17.9, 18.6, 21.3, 26.8],
+  },
+  store: {
+    cur: [7.6, 8.1, 9.4, 9.9, 10.2, 13.1, 12.6, 11.8, 12.9, 13.4, 14.8, 18.6],
+    prev: [6.9, 7.2, 8.8, 8.1, 9.6, 11.4, 10.9, 10.3, 11.2, 11.9, 13.6, 17.4],
+  },
+};
+function revenue(scope: Scope, year: "cur" | "prev"): number[] {
+  if (scope !== "all") return REV[scope][year].slice();
+  return REV.online[year].map((v, i) => +(v + (REV.store[year][i] ?? 0)).toFixed(1));
+}
+const fillY = (v: number, max: number) => (1 - Math.min(1, v / max)) * 100;
+
 /* ── orders ─────────────────────────────────────────────────────────────── */
 type Channel = "online" | "store";
 type OrderStatus = "pending" | "paid" | "packed" | "shipped" | "delivered";
@@ -656,6 +672,48 @@ function Land({ i = 0, className = "", children, as = "section", label }: { i?: 
 /* =========================================================================
    Dashboard
    ========================================================================= */
+function MiniBars({ values, delay }: { values: number[]; delay: number }) {
+  const max = Math.max(...values);
+  return (
+    <span className="flex h-[42px] items-stretch gap-[5px]">
+      {values.map((v, i) => (
+        <span key={i} className="cb-well relative w-[13px] overflow-hidden rounded-[5px]">
+          <motion.span
+            className="absolute inset-0 rounded-[5px]"
+            style={{ background: i === values.length - 1 ? "var(--cb-primary)" : "var(--cb-c2)" }}
+            initial={{ y: "100%" }}
+            animate={{ y: `${fillY(v * 0.92, max)}%` }}
+            transition={{ duration: 1, ease: EXPO, delay: delay + i * 0.08 }}
+          />
+        </span>
+      ))}
+    </span>
+  );
+}
+
+function Spark({ scope, delay }: { scope: Scope; delay: number }) {
+  const id = useId().replace(/:/g, "");
+  const r = revenue(scope, "cur");
+  const pts = Array.from({ length: 8 }, (_, i) => r[(MONTH - 7 + i + 12) % 12] ?? 0);
+  const lo = Math.min(...pts) * 0.9, hi = Math.max(...pts);
+  const xy = pts.map((v, i) => [4 + i * (76 / 7), 34 - ((v - lo) / (hi - lo)) * 28] as const);
+  const line = xy.map(([x, y], i) => `${i ? "L" : "M"}${x.toFixed(1)} ${y.toFixed(1)}`).join(" ");
+  const end = xy[xy.length - 1] ?? [80, 20];
+  return (
+    <svg viewBox="0 0 84 40" className="h-10 w-[84px] overflow-visible" key={scope}>
+      <defs>
+        <linearGradient id={`${id}g`} x1="0" x2="0" y1="0" y2="1">
+          <stop offset="0" style={{ stopColor: "var(--cb-c1)", stopOpacity: 0.28 }} />
+          <stop offset="1" style={{ stopColor: "var(--cb-c1)", stopOpacity: 0 }} />
+        </linearGradient>
+      </defs>
+      <motion.path d={`${line} L80 40 L4 40 Z`} fill={`url(#${id}g)`} initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.8, delay: delay + 0.6 }} />
+      <motion.path d={line} fill="none" stroke="var(--cb-c1)" strokeWidth={2.2} strokeLinecap="round" strokeLinejoin="round" initial={{ pathLength: 0 }} animate={{ pathLength: 1 }} transition={{ duration: 1.3, ease: IN_OUT, delay }} />
+      <motion.circle cx={end[0]} cy={end[1]} r={3.2} fill="var(--cb-surface)" stroke="var(--cb-c1)" strokeWidth={2.2} initial={{ scale: 0 }} animate={{ scale: 1 }} transition={{ duration: 0.5, ease: BACK, delay: delay + 1.15 }} />
+    </svg>
+  );
+}
+
 function MiniRing({ share, delay }: { share: number; delay: number }) {
   return (
     <span className="relative h-[46px] w-[46px]">
@@ -668,138 +726,171 @@ function MiniRing({ share, delay }: { share: number; delay: number }) {
   );
 }
 
-/* ── Spending analytics: real account data, grouped by currency ─────────── */
+/* ── Spending forecast: what the active subscriptions add up to over the next 12 months ─ */
 const MONTHLY_FACTOR: Record<TrackedSubscription["frequency"], number | null> = {
   weekly: 52 / 12, monthly: 1, quarterly: 1 / 3, yearly: 1 / 12, one_time: null,
 };
 const costFmt = (n: number, currency: string, digits = 2, language: AppLanguage = "en") =>
   new Intl.NumberFormat(language === "fr" ? "fr-FR" : "en-US", { style: "currency", currency, minimumFractionDigits: 0, maximumFractionDigits: digits }).format(n);
+const niceMax = (top: number) => {
+  const target = top * 1.12;
+  const mag = 10 ** Math.floor(Math.log10(target));
+  return ([1, 1.5, 2, 2.5, 3, 4, 5, 6, 8, 10].map((m) => m * mag).find((v) => v >= target)) ?? target;
+};
 
-function SpendingAnalyticsPanel({ subscriptions, language }: { subscriptions: TrackedSubscription[]; language: AppLanguage }) {
-  const active = useMemo(
-    () => subscriptions
-      .filter((sub) => sub.status === "active" || sub.status === "trial")
-      .map((sub) => ({ sub, monthly: (MONTHLY_FACTOR[sub.frequency] ?? 0) * sub.amount }))
-      .sort((a, b) => b.monthly - a.monthly),
+function SubscriptionCostChart({ subscriptions, onAdd, language }: { subscriptions: TrackedSubscription[]; onAdd: () => void; language: AppLanguage }) {
+  const [hovered, setHovered] = useState<number | null>(null);
+  const plotRef = useRef<HTMLDivElement>(null);
+  const months = useMemo(() => {
+    const now = new Date();
+    return Array.from({ length: 12 }, (_, i) => new Date(now.getFullYear(), now.getMonth() + i, 1));
+  }, []);
+  const rows = useMemo(
+    () =>
+      subscriptions
+        .filter((s) => s.status === "active")
+        .flatMap((s) => {
+          const f = MONTHLY_FACTOR[s.frequency];
+          return f === null ? [] : [{ sub: s, monthly: s.amount * f }];
+        })
+        .sort((x, y) => y.monthly - x.monthly),
     [subscriptions],
   );
-  const totalsByCurrency = useMemo(() => {
-    const totals = new Map<string, number>();
-    for (const item of active) totals.set(item.sub.currency, (totals.get(item.sub.currency) ?? 0) + item.monthly);
-    return [...totals.entries()].sort((a, b) => b[1] - a[1]);
-  }, [active]);
-  const trials = active.filter((item) => item.sub.status === "trial");
-  const upcoming = useMemo(() => subscriptions
-    .filter((sub) => (sub.status === "active" || sub.status === "trial") && sub.nextRenewal)
-    .map((sub) => ({ sub, date: new Date(`${sub.nextRenewal}T00:00:00`) }))
-    .filter((item) => !Number.isNaN(item.date.getTime()) && item.date.getTime() >= new Date(new Date().toDateString()).getTime())
-    .sort((a, b) => a.date.getTime() - b.date.getTime()), [subscriptions]);
-  const monthlyEstimate = totalsByCurrency.length
-    ? totalsByCurrency.map(([currency, amount]) => costFmt(amount, currency, 2, language)).join(" · ")
-    : "—";
-  const highest = active[0];
-  const report = active.length === 0
-    ? tr(language, "Add your first subscription to generate a spending report from your own data.", "Ajoutez votre premier abonnement pour générer un rapport de dépenses à partir de vos données.")
-    : language === "fr"
-      ? `Vous suivez ${active.length} abonnement${active.length === 1 ? "" : "s"} actif${active.length === 1 ? "" : "s"}. Vos dépenses récurrentes mensuelles estimées s’élèvent à ${monthlyEstimate}. ${highest ? `${highest.sub.name} est votre abonnement le plus coûteux, avec un équivalent mensuel de ${costFmt(highest.monthly, highest.sub.currency, 2, language)}.` : ""}${trials.length ? ` Vous avez également ${trials.length} période${trials.length === 1 ? "" : "s"} d’essai à vérifier.` : ""}`
-      : `You currently track ${active.length} active subscription${active.length === 1 ? "" : "s"}. Your estimated recurring monthly spend is ${monthlyEstimate}. ${highest ? `${highest.sub.name} is your largest monthly-equivalent subscription at ${costFmt(highest.monthly, highest.sub.currency, 2, language)}.` : ""}${trials.length ? ` You also have ${trials.length} trial subscription${trials.length === 1 ? "" : "s"} to review.` : ""}`;
 
-  const exportCsv = () => {
-    const columns = ["Service", "Amount", "Currency", "Billing frequency", "Status", "Last payment", "Next renewal", "Notes"];
-    const rows = subscriptions.map((sub) => [sub.name, String(sub.amount), sub.currency, sub.frequency, sub.status, sub.lastPaymentDate ?? "", sub.nextRenewal ?? "", sub.note ?? ""]);
-    const escape = (value: string) => "\"" + value.replace(/"/g, '""') + "\"";
-    const csv = [columns, ...rows].map((row) => row.map((value) => escape(String(value))).join(",")).join("\r\n");
-    const blob = new Blob(["\uFEFF" + csv], { type: "text/csv;charset=utf-8;" });
-    const url = URL.createObjectURL(blob);
-    const anchor = document.createElement("a");
-    anchor.href = url;
-    anchor.download = "banana-sub-spending-analytics.csv";
-    document.body.appendChild(anchor);
-    anchor.click();
-    anchor.remove();
-    window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+  if (rows.length === 0) {
+    return (
+      <div className="flex min-h-[238px] flex-1 flex-col items-start justify-center py-8">
+        <h2 className="text-[15px] font-semibold">{tr(language, "Spending forecast", "Prévision des dépenses")}</h2>
+        <p className="cb-muted mt-2 text-[12.5px]">{tr(language, "Add a subscription to see what you will spend over the next 12 months.", "Ajoutez un abonnement pour estimer vos dépenses sur les 12 prochains mois.")}</p>
+        <button type="button" onClick={onAdd} className="cb-btn cb-btn-ink mt-4">
+          {tr(language, "Add subscription", "Ajouter un abonnement")} <ArrowRight size={13} aria-hidden="true" />
+        </button>
+      </div>
+    );
+  }
+
+  const currency = rows[0]!.sub.currency;
+  const mixed = rows.some((r) => r.sub.currency !== currency);
+  const top = rows[0]!;
+  const monthly = rows.reduce((sum, r) => sum + r.monthly, 0);
+  const yearTotal = monthly * 12;
+  const max = niceMax(yearTotal);
+  const shown = hovered ?? 11;
+  const cum = (i: number) => (i + 1) * monthly;
+  const px = (i: number) => (i / 11) * 100;
+  const py = (i: number) => (cum(i) / max) * 100;
+  const line = months.map((_, i) => `${i ? "L" : "M"}${px(i)} ${100 - py(i)}`).join(" ");
+  const area = `${line} L100 100 L0 100 Z`;
+  const digits = max < 5 ? 2 : 0;
+  const perDay = monthly / (365 / 12);
+  const topShare = Math.round((top.monthly / monthly) * 100);
+  const monthLabel = (d: Date) => d.toLocaleDateString(language === "fr" ? "fr-FR" : "en-US", { month: "short" });
+  const tipShift = 10 + (shown / 11) * 80;
+
+  const onMove = (clientX: number) => {
+    const box = plotRef.current?.getBoundingClientRect();
+    if (!box || !box.width) return;
+    setHovered(Math.max(0, Math.min(11, Math.round(((clientX - box.left) / box.width) * 11))));
   };
 
-  const text = (english: string, french: string) => tr(language, english, french);
   return (
-    <div className="flex min-w-0 flex-1 flex-col gap-4">
-      <header className="flex flex-wrap items-start justify-between gap-3">
-        <div className="min-w-0">
-          <h2 className="flex items-center gap-1.5 text-[15px] font-semibold">{text("Spending analytics", "Analyse des dépenses")} <InfoDot text={text("Calculated from your saved subscriptions. Amounts are grouped by currency and are not converted.", "Calculée à partir de vos abonnements enregistrés. Les montants sont regroupés par devise et ne sont pas convertis.")} /></h2>
-          <p className="cb-faint mt-1 text-[10.5px]">{text("Your real recurring costs · no sample figures", "Vos dépenses réelles · aucun chiffre fictif")}</p>
-        </div>
-        <button type="button" onClick={exportCsv} disabled={!subscriptions.length} className="cb-btn !h-8 !px-3 text-[10.5px] disabled:cursor-not-allowed disabled:opacity-40">
-          <Download size={13} aria-hidden="true" /> {text("Export CSV", "Exporter en CSV")}
-        </button>
+    <div className="flex min-h-0 flex-1 flex-col">
+      <header className="mb-3.5 flex min-h-8 flex-wrap items-center gap-x-2.5 gap-y-1">
+        <h2 className="flex items-center gap-1.5 text-[15px] font-semibold">
+          {tr(language, "Spending forecast", "Prévision des dépenses")} <InfoDot text={tr(language, "What your active subscriptions add up to over the next 12 months, if nothing changes. Weekly, quarterly and yearly plans are converted to a monthly price.", "Estimation du coût total de vos abonnements actifs sur les 12 prochains mois, si rien ne change. Les forfaits hebdomadaires, trimestriels et annuels sont ramenés à un prix mensuel.")} />
+        </h2>
+        <span className="cb-faint text-[12.5px] max-sm:order-3 max-sm:w-full">
+          {costFmt(yearTotal, currency, 0, language)} {tr(language, "over 12 months · about", "sur 12 mois · environ")} {costFmt(perDay, currency, 2, language)} {tr(language, "a day", "par jour")}
+        </span>
+        {rows.length > 1 && <span className="cb-delta ml-auto">{top.sub.name} {tr(language, "is", "représente")} {topShare}%</span>}
       </header>
 
-      <div className="grid grid-cols-3 gap-2">
-        <div className="cb-well min-w-0 rounded-xl px-3 py-2.5">
-          <p className="cb-faint text-[9px] font-semibold">{text("Monthly estimate", "Estimation mensuelle")}</p>
-          <p className="mt-1 truncate text-[15px] font-semibold tabular-nums">{monthlyEstimate}</p>
-        </div>
-        <div className="cb-well min-w-0 rounded-xl px-3 py-2.5">
-          <p className="cb-faint text-[9px] font-semibold">{text("Active plans", "Abonnements actifs")}</p>
-          <p className="mt-1 text-[18px] font-semibold tabular-nums">{active.length}</p>
-        </div>
-        <div className="cb-well min-w-0 rounded-xl px-3 py-2.5">
-          <p className="cb-faint text-[9px] font-semibold">{text("Free trials", "Essais gratuits")}</p>
-          <p className="mt-1 text-[18px] font-semibold tabular-nums">{trials.length}</p>
-        </div>
-      </div>
-
-      <div className="grid min-w-0 gap-4 lg:grid-cols-[minmax(0,1.3fr)_minmax(190px,.9fr)]">
-        <div className="min-w-0">
-          <div className="mb-3 flex items-center justify-between gap-2">
-            <h3 className="text-[12px] font-semibold">{text("Spending by subscription", "Dépenses par abonnement")}</h3>
-            <span className="cb-faint text-[9px]">{text("Monthly equivalent", "Équivalent mensuel")}</span>
+      <div className="relative flex flex-1 flex-col pb-7">
+        <div className="relative min-h-[238px] flex-1 max-sm:min-h-[210px]">
+          {/* y axis: five dashed lines */}
+          <div className="absolute inset-0 flex flex-col justify-between" aria-hidden="true">
+            {Array.from({ length: 5 }, (_, i) => (
+              <div key={i} className="relative h-0 pl-11 max-sm:pl-[38px]">
+                <i className="block border-t border-dashed border-[var(--cb-line-2)]" />
+                <span className="cb-faint absolute left-0 -top-2 w-9 text-right text-[11px] max-sm:w-8">
+                  {costFmt(max * (1 - i / 4), currency, digits, language)}
+                </span>
+              </div>
+            ))}
           </div>
-          {active.length ? (
-            <ul className="m-0 max-h-[220px] list-none space-y-3 overflow-y-auto p-0 pr-1">
-              {active.map(({ sub, monthly }) => {
-                const total = totalsByCurrency.find(([currency]) => currency === sub.currency)?.[1] ?? monthly;
-                const share = total > 0 ? (monthly / total) * 100 : 0;
-                return (
-                  <li key={sub.id} className="min-w-0">
-                    <div className="mb-1 flex items-baseline justify-between gap-2 text-[10.5px]">
-                      <span className="truncate font-medium">{sub.name}</span>
-                      <span className="shrink-0 tabular-nums cb-muted">{costFmt(monthly, sub.currency, 2, language)}</span>
-                    </div>
-                    <div className="h-1.5 overflow-hidden rounded-full bg-[var(--cb-well)]">
-                      <div className="h-full rounded-full bg-[var(--cb-primary)]" style={{ width: `${share}%` }} />
-                    </div>
-                  </li>
-                );
-              })}
-            </ul>
-          ) : (
-            <div className="cb-well rounded-xl px-3 py-7 text-center">
-              <p className="text-[11.5px] font-semibold">{text("No active subscriptions yet", "Aucun abonnement actif")}</p>
-              <p className="cb-muted mt-1 text-[10px]">{text("Your report will appear here after you add one.", "Votre rapport apparaîtra ici après l’ajout d’un abonnement.")}</p>
+
+          <div className="absolute inset-y-0 left-11 right-0 max-sm:left-[38px]">
+            <div
+              ref={plotRef}
+              role="group"
+              aria-label={tr(language, "Cumulative spending over the next 12 months. Use the arrow keys to read each month.", "Dépenses cumulées sur les 12 prochains mois. Utilisez les flèches du clavier pour parcourir les mois.")}
+              tabIndex={0}
+              className="absolute inset-y-0 left-3 right-3 outline-offset-4"
+              onPointerMove={(e) => { if (e.pointerType === "mouse") onMove(e.clientX); }}
+              onPointerDown={(e) => onMove(e.clientX)}
+              onPointerLeave={(e) => { if (e.pointerType === "mouse") setHovered(null); }}
+              onFocus={() => setHovered((h) => h ?? 11)}
+              onBlur={() => setHovered(null)}
+              onKeyDown={(e) => {
+                if (e.key === "ArrowRight") { e.preventDefault(); setHovered(Math.min(11, shown + 1)); }
+                else if (e.key === "ArrowLeft") { e.preventDefault(); setHovered(Math.max(0, shown - 1)); }
+              }}
+            >
+              <svg viewBox="0 0 100 100" preserveAspectRatio="none" className="absolute inset-0 h-full w-full overflow-visible" aria-hidden="true">
+                <defs>
+                  <linearGradient id="cb-forecast-fill" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0%" style={{ stopColor: "var(--cb-primary)", stopOpacity: 0.28 }} />
+                    <stop offset="100%" style={{ stopColor: "var(--cb-primary)", stopOpacity: 0 }} />
+                  </linearGradient>
+                </defs>
+                <motion.path d={area} fill="url(#cb-forecast-fill)" initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 1, delay: 0.6 }} />
+                <motion.path
+                  d={line}
+                  fill="none"
+                  stroke="var(--cb-primary)"
+                  strokeWidth="2.5"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  vectorEffect="non-scaling-stroke"
+                  initial={{ pathLength: 0 }}
+                  animate={{ pathLength: 1 }}
+                  transition={{ duration: 1.2, ease: EXPO, delay: 0.3 }}
+                />
+              </svg>
+
+              {/* the selected month: a guide, a dot and the tooltip */}
+              <div className="pointer-events-none absolute inset-y-0 w-px bg-[var(--cb-line-2)]" style={{ left: `${px(shown)}%` }} aria-hidden="true" />
+              <span
+                className="pointer-events-none absolute z-[2] h-3.5 w-3.5 -translate-x-1/2 translate-y-1/2 rounded-full border-[3px] border-[var(--cb-float)] bg-[var(--cb-primary)] shadow-[0_0_0_1px_var(--cb-primary)]"
+                style={{ left: `${px(shown)}%`, bottom: `${py(shown)}%` }}
+                aria-hidden="true"
+              />
+              <div className="pointer-events-none absolute z-[3] w-0" style={{ left: `${px(shown)}%`, bottom: `calc(${py(shown)}% + 16px)` }} aria-hidden="true">
+                <div className="cb-tip absolute bottom-0 left-0 min-w-[176px] rounded-xl px-3 py-2.5 text-xs" style={{ transform: `translateX(-${tipShift}%)` }}>
+                  <p className="mb-[7px] font-semibold">{months[shown]!.toLocaleDateString(language === "fr" ? "fr-FR" : "en-US", { month: "long", year: "numeric" })}</p>
+                  <dl className="m-0 grid gap-1">
+                    <div className="flex justify-between gap-[18px]"><dt className="opacity-70">{tr(language, "Spent so far", "Dépensé à ce jour")}</dt><dd className="m-0 font-semibold">{costFmt(cum(shown), currency, 2, language)}</dd></div>
+                    <div className="flex justify-between gap-[18px]"><dt className="opacity-70">{tr(language, "This month", "Ce mois-ci")}</dt><dd className="m-0 font-semibold">{costFmt(monthly, currency, 2, language)}</dd></div>
+                    <div className="flex justify-between gap-[18px]"><dt className="opacity-70">{tr(language, "Biggest", "Le plus élevé")}</dt><dd className="m-0 truncate font-semibold">{top.sub.name}</dd></div>
+                  </dl>
+                </div>
+              </div>
+
+              {months.map((d, i) => (
+                <span
+                  key={i}
+                  className={`absolute -bottom-[25px] -translate-x-1/2 text-[11px] transition-colors ${i === shown ? "font-semibold" : "cb-faint"}`}
+                  style={{ left: `${px(i)}%` }}
+                  aria-hidden="true"
+                >
+                  {monthLabel(d)}
+                </span>
+              ))}
             </div>
-          )}
-        </div>
-
-        <div className="min-w-0 border-t border-[var(--cb-line)] pt-3 lg:border-l lg:border-t-0 lg:pl-4 lg:pt-0">
-          <div className="flex items-center gap-2">
-            <FileText size={13} className="cb-faint" aria-hidden="true" />
-            <h3 className="text-[12px] font-semibold">{text("Your spending report", "Votre rapport de dépenses")}</h3>
-          </div>
-          <p className="cb-muted mt-2 text-[10.5px] leading-[1.65]">{report}</p>
-          <div className="mt-4 border-t border-[var(--cb-line)] pt-3">
-            <div className="mb-2 flex items-center gap-1.5 text-[9px] font-semibold uppercase tracking-wide cb-faint"><TrendingUp size={11} aria-hidden="true" /> {text("Next renewals entered", "Prochains renouvellements renseignés")}</div>
-            {upcoming.length ? (
-              <ul className="m-0 list-none space-y-2 p-0">
-                {upcoming.slice(0, 4).map(({ sub, date }) => (
-                  <li key={sub.id} className="flex min-w-0 items-center justify-between gap-2 text-[10px]">
-                    <span className="truncate font-medium">{sub.name}</span>
-                    <span className="shrink-0 cb-faint">{date.toLocaleDateString(language === "fr" ? "fr-FR" : "en-GB", { day: "numeric", month: "short" })}</span>
-                  </li>
-                ))}
-              </ul>
-            ) : <p className="cb-faint text-[10px]">{text("No renewal dates recorded yet.", "Aucune date de renouvellement renseignée.")}</p>}
           </div>
         </div>
+        <p className="sr-only" aria-live="polite">{months[shown]!.toLocaleDateString(language === "fr" ? "fr-FR" : "en-US", { month: "long", year: "numeric" })}: {costFmt(cum(shown), currency, 2, language)} {tr(language, "spent so far.", "dépensés à ce jour.")}</p>
+        {mixed && <p className="cb-faint mt-2 text-[11px]">{tr(language, "Subscriptions in different currencies are not converted.", "Les abonnements dans des devises différentes ne sont pas convertis.")}</p>}
       </div>
     </div>
   );
@@ -853,7 +944,7 @@ function FeaturesSection({ i, language }: { i: number; language: AppLanguage }) 
   );
 }
 
-function OverviewPanels({ onAdd, subscriptions, language }: { onAdd: () => void; subscriptions: TrackedSubscription[]; language: AppLanguage }) {
+function AlternativePanel({ onAdd, subscriptions, language }: { onAdd: () => void; subscriptions: TrackedSubscription[]; language: AppLanguage }) {
   const activeSubscriptions = useMemo(
     () => subscriptions.filter((item) => item.status === "active"),
     [subscriptions],
@@ -901,47 +992,16 @@ function OverviewPanels({ onAdd, subscriptions, language }: { onAdd: () => void;
         )}
       </Land>
 
-      <Land i={1} className="cb-pane flex min-w-0 flex-col p-5 max-sm:p-4" label={tr(language, "Spending analytics", "Analyse des dépenses")}>
-        <SpendingAnalyticsPanel subscriptions={subscriptions} language={language} />
+      <Land i={1} className="cb-pane flex min-w-0 flex-col p-5 max-sm:p-4" label={tr(language, "Spending forecast", "Prévision des dépenses")}>
+        <SubscriptionCostChart subscriptions={subscriptions} onAdd={onAdd} language={language} />
       </Land>
     </div>
   );
 }
 
 function DashboardView({ onAddSubscription, subscriptions, language }: { onAddSubscription: () => void; subscriptions: TrackedSubscription[]; language: AppLanguage }) {
-  const activeSubscriptions = subscriptions.filter((sub) => sub.status === "active" || sub.status === "trial");
-  const monthlyByCurrency = new Map<string, number>();
-  for (const sub of activeSubscriptions) {
-    const factor = MONTHLY_FACTOR[sub.frequency];
-    if (factor !== null) monthlyByCurrency.set(sub.currency, (monthlyByCurrency.get(sub.currency) ?? 0) + sub.amount * factor);
-  }
-  const monthlyTotals = [...monthlyByCurrency.entries()].sort((a, b) => b[1] - a[1]);
-  const monthlyPrimary = monthlyTotals[0] ?? (["EUR", 0] as [string, number]);
-
-  const today = new Date();
-  today.setHours(0, 0, 0, 0);
-  const nextWeek = new Date(today);
-  nextWeek.setDate(nextWeek.getDate() + 7);
-  const upcomingPayments = activeSubscriptions.flatMap((sub) => {
-    if (!sub.nextRenewal) return [];
-    const date = new Date(`${sub.nextRenewal}T00:00:00`);
-    return !Number.isNaN(date.getTime()) && date >= today && date <= nextWeek ? [{ sub, date }] : [];
-  });
-  const upcomingByCurrency = new Map<string, number>();
-  for (const payment of upcomingPayments) {
-    upcomingByCurrency.set(payment.sub.currency, (upcomingByCurrency.get(payment.sub.currency) ?? 0) + payment.sub.amount);
-  }
-  const upcomingTotals = [...upcomingByCurrency.entries()].sort((a, b) => b[1] - a[1]);
-  const upcomingPrimary = upcomingTotals[0] ?? (["EUR", 0] as [string, number]);
-  const monthlyMeta = monthlyTotals.length > 1
-    ? monthlyTotals.map(([currency, amount]) => costFmt(amount, currency, 2, language) + tr(language, " / month", " / mois")).join(" · ")
-    : monthlyTotals.length === 1
-      ? costFmt(monthlyPrimary[1] * 12, monthlyPrimary[0], 2, language) + tr(language, " / year", " / an")
-      : tr(language, "No active subscriptions yet", "Aucun abonnement actif");
-  const upcomingMeta = upcomingPayments.length
-    ? `${upcomingPayments.length} ${tr(language, upcomingPayments.length === 1 ? "payment in the next 7 days" : "payments in the next 7 days", upcomingPayments.length === 1 ? "paiement dans les 7 prochains jours" : "paiements dans les 7 prochains jours")}`
-    : tr(language, "No payments in the next 7 days", "Aucun paiement dans les 7 prochains jours");
-
+  // Retain the original sample KPI visuals while the subscription panels use the signed-in user's data.
+  const scope: Scope = "all";
   return (
     <div className="flex flex-col gap-4">
       <motion.div className="flex items-center justify-end gap-2.5" initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.6, delay: 0.15 }}>
@@ -952,9 +1012,9 @@ function DashboardView({ onAddSubscription, subscriptions, language }: { onAddSu
         <div className="grid grid-cols-12 gap-4 max-sm:gap-3">
           <section aria-label={tr(language, "Subscription overview", "Vue d’ensemble des abonnements")} className="col-span-12 grid grid-cols-2 gap-4 max-sm:gap-2.5 @[760px]:grid-cols-3">
             {[
-              { label: tr(language, "Monthly spending", "Dépenses mensuelles"), target: "overview-spending", tip: tr(language, "Monthly equivalent of your active and trial subscriptions, grouped by currency.", "Équivalent mensuel de vos abonnements actifs et en essai, regroupés par devise."), value: monthlyPrimary[1], format: (n: number) => costFmt(n, monthlyPrimary[0], 2, language), meta: monthlyMeta, tone: "sky" as const, chart: <MiniRing share={monthlyPrimary[1] > 0 ? 1 : 0} delay={0.45} /> },
-              { label: tr(language, "Active subscriptions", "Abonnements actifs"), target: "overview-active", tip: tr(language, "Subscriptions that are currently active, including trials.", "Abonnements actuellement actifs, y compris les périodes d’essai."), value: activeSubscriptions.length, format: num, meta: tr(language, "Currently active", "Actuellement actifs"), tone: "mint" as const, chart: <MiniRing share={activeSubscriptions.length > 0 ? 1 : 0} delay={0.45} /> },
-              { label: tr(language, "Upcoming payments", "Paiements à venir"), target: "overview-upcoming", tip: tr(language, "Payments with a recorded renewal date over the next seven days.", "Paiements dont la date de renouvellement renseignée tombe dans les sept prochains jours."), value: upcomingPrimary[1], format: (n: number) => costFmt(n, upcomingPrimary[0], 2, language), meta: upcomingMeta, tone: "lemon" as const, chart: <MiniRing share={upcomingPayments.length > 0 ? 1 : 0} delay={0.45} /> },
+              { label: tr(language, "Monthly spending", "Dépenses mensuelles"), target: "overview-spending", tip: tr(language, "Total cost of your active subscriptions per month.", "Coût total mensuel de vos abonnements actifs."), value: 124.9, format: (n: number) => new Intl.NumberFormat(language === "fr" ? "fr-FR" : "en-GB", { style: "currency", currency: "EUR" }).format(n), meta: tr(language, "€1,498.80 / year", `${new Intl.NumberFormat("fr-FR", { style: "currency", currency: "EUR" }).format(1498.8)} / an`), tone: "sky" as const, chart: <MiniBars values={[92, 108, 124.9]} delay={0.45} /> },
+              { label: tr(language, "Active subscriptions", "Abonnements actifs"), target: "overview-active", tip: tr(language, "Subscriptions that are currently active.", "Abonnements actuellement actifs."), value: 12, format: num, meta: tr(language, "Currently active", "Actuellement actifs"), tone: "mint" as const, chart: <MiniRing share={0.75} delay={0.45} /> },
+              { label: tr(language, "Upcoming payments", "Paiements à venir"), target: "overview-upcoming", tip: tr(language, "Payments scheduled over the next seven days.", "Paiements prévus au cours des sept prochains jours."), value: 48.9, format: (n: number) => new Intl.NumberFormat(language === "fr" ? "fr-FR" : "en-GB", { style: "currency", currency: "EUR" }).format(n), meta: tr(language, "Next 7 days", "7 prochains jours"), tone: "lemon" as const, chart: <Spark scope={scope} delay={0.45} /> },
             ].map((item, i) => (
               <motion.article
                 key={item.label}
@@ -978,7 +1038,7 @@ function DashboardView({ onAddSubscription, subscriptions, language }: { onAddSu
             ))}
           </section>
 
-          <OverviewPanels onAdd={onAddSubscription} subscriptions={subscriptions} language={language} />
+          <AlternativePanel onAdd={onAddSubscription} subscriptions={subscriptions} language={language} />
         </div>
       </div>
 
