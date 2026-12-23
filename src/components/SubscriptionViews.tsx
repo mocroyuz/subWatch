@@ -699,9 +699,19 @@ function SubscriptionGrid({ sub, todayISO, onEdit, onboardingTarget, language }:
     const monthEnd = calendarMonthEnd > to ? to : calendarMonthEnd;
     const firstDayIndex = daysBetween(from, monthStart);
     const lastDayIndex = daysBetween(from, monthEnd);
+    const startDate = monthStart;
+    const endDate = monthEnd;
+    const startWeek = Math.floor((offset + firstDayIndex) / 7);
+    const endWeek = Math.floor((offset + lastDayIndex) / 7);
+    // Center against the actual first and last days of the month, not just
+    // the outer edges of whole week columns. This avoids visual drift when
+    // a month starts or ends part-way through a week.
+    const startDayInWeek = (startDate.getDay() + 6) % 7;
+    const endDayInWeek = (endDate.getDay() + 6) % 7;
+    const startX = weekOffset(startWeek) + ((startDayInWeek + 0.5) / 7) * cell;
+    const endX = weekOffset(endWeek) + ((endDayInWeek + 0.5) / 7) * cell;
     labels.push({
-      startCol: Math.floor((offset + firstDayIndex) / 7),
-      endCol: Math.floor((offset + lastDayIndex) / 7),
+      center: (startX + endX) / 2,
       text: month.toLocaleDateString(language === "fr" ? "fr-FR" : "en-GB", { month: "short" }),
     });
   }
@@ -789,14 +799,15 @@ function SubscriptionGrid({ sub, todayISO, onEdit, onboardingTarget, language }:
         >
           <div style={{ width: Math.max(gridWidth, 1) }}>
             <div className="subscription-muted relative h-5 text-[11px] font-medium" aria-hidden="true">
-              {labels.map((label, index) => {
-                const center = (weekOffset(label.startCol) + weekOffset(label.endCol) + cell) / 2;
-                return (
-                  <span key={index} className="absolute -translate-x-1/2 whitespace-nowrap" style={{ left: center }}>
-                    {label.text}
-                  </span>
-                );
-              })}
+              {labels.map((label, index) => (
+                <span
+                  key={index}
+                  className="absolute -translate-x-1/2 whitespace-nowrap text-center"
+                  style={{ left: label.center }}
+                >
+                  {label.text}
+                </span>
+              ))}
             </div>
             <div className="flex items-start">
               {Array.from({ length: columns }, (_, week) => (
