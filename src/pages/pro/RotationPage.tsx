@@ -53,7 +53,7 @@ export function RotationPage() {
   return (
     <ProPage title={text("Rotation planner", "Planificateur de rotation")} loading={loading} error={error}
       description={text("Keep a service only in the months you will use it. Untick the others and export the reminders.", "Conservez un service uniquement pendant les mois où vous l’utilisez. Décochez les autres mois et exportez les rappels.")}>
-      <Panel title={text("Planned savings over 6 months: ", "Économies prévues sur 6 mois : ") + sumByCurrency(savings)} flush>
+      <Panel title={text("Planned savings over 6 months: ", "Économies prévues sur 6 mois : ") + sumByCurrency(savings, language)} flush>
         <div className="overflow-x-auto">
           <table className="w-full min-w-[560px] text-left text-[13px]">
             <thead><tr className="border-b border-line text-[11px] text-ink-3">
