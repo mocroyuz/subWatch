@@ -17,7 +17,7 @@ export function localizeNotification(
   const message = notification.message ?? "";
 
   if (notification.alert_type === "trial_ending") {
-    const match = message.match(/^La période d'essai de (.+) se termine (aujourd'hui|dans (\\d+) jours)\\.?$/i);
+    const match = message.match(/^La période d'essai de (.+) se termine (aujourd'hui|dans (\d+) jours)\.?$/i);
     if (match) {
       const timing = match[2] === "aujourd'hui" ? "today" : `in ${match[3]} days`;
       return {
@@ -29,7 +29,7 @@ export function localizeNotification(
   }
 
   if (notification.alert_type === "renewal") {
-    const match = message.match(/^(.+) sera renouvelé (aujourd'hui|dans (\\d+) jours) pour (.+)\\.?$/i);
+    const match = message.match(/^(.+) sera renouvelé (aujourd'hui|dans (\d+) jours) pour (.+)\.?$/i);
     if (match) {
       const timing = match[2] === "aujourd'hui" ? "today" : `in ${match[3]} days`;
       return {
