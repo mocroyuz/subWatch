@@ -85,7 +85,7 @@ export const supabaseAuthService: AuthService = {
       email: email.trim(),
       password,
       // The sign-up form requires ticking the Terms: keep which version was accepted.
-      options: { data: { full_name: name.trim(), terms_version: legal.termsVersion }, emailRedirectTo: window.location.origin + '/login' },
+      options: { data: { full_name: name.trim(), terms_version: legal.termsVersion, terms_accepted_at: new Date().toISOString() }, emailRedirectTo: window.location.origin + '/login' },
     })
     if (error) throw error
     return data.session?.user ? mapUser(data.session.user) : null
