@@ -24,9 +24,11 @@ type SubscriptionRow = {
   status: TrackedSubscription["status"];
   next_renewal: string | null;
   last_payment_date: string | null;
+  subscription_start_date: string | null;
+  subscription_end_date: string | null;
 };
 
-const SELECT_COLUMNS = "id,user_id,service_name,amount,currency,billing_cycle,notes,status,next_renewal,last_payment_date";
+const SELECT_COLUMNS = "id,user_id,service_name,amount,currency,billing_cycle,notes,status,next_renewal,last_payment_date,subscription_start_date,subscription_end_date";
 
 const SUBSCRIPTION_CACHE_TTL_MS = 20_000;
 
@@ -96,6 +98,8 @@ function mapSubscription(row: SubscriptionRow): TrackedSubscription {
     status: row.status,
     nextRenewal: row.next_renewal,
     lastPaymentDate: row.last_payment_date,
+    startDate: row.subscription_start_date,
+    endDate: row.subscription_end_date,
   };
 }
 
@@ -155,6 +159,28 @@ export async function updateTrackedSubscriptionRenewal(
   const { data, error } = await supabase
     .from("subscriptions")
     .update({ next_renewal: nextRenewal })
+    .eq("id", id)
+    .eq("user_id", user.id)
+    .select(SELECT_COLUMNS)
+    .single();
+
+  if (error) throw error;
+  invalidateTrackedSubscriptionsCache(user.id);
+  return mapSubscription(data as SubscriptionRow);
+}
+
+/** Only the dates passed in are changed; null clears one. */
+export async function updateTrackedSubscriptionPeriod(
+  id: string,
+  dates: { startDate?: string | null; endDate?: string | null },
+): Promise<TrackedSubscription> {
+  const user = await getSignedInUser();
+  const { data, error } = await supabase
+    .from("subscriptions")
+    .update({
+      ...(dates.startDate !== undefined ? { subscription_start_date: dates.startDate } : {}),
+      ...(dates.endDate !== undefined ? { subscription_end_date: dates.endDate } : {}),
+    })
     .eq("id", id)
     .eq("user_id", user.id)
     .select(SELECT_COLUMNS)

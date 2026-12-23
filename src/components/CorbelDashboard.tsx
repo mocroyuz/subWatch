@@ -5,7 +5,8 @@
  */
 
 import { useLocation, useNavigate } from "react-router-dom";
-import { CalendarView, SubscriptionsView } from "./SubscriptionViews";
+import { CalendarView } from "./subscriptions/CalendarView";
+import { SubscriptionsView } from "./SubscriptionViews";
 import { useAuth } from "../context/AuthContext";
 import { useLanguage, type AppLanguage } from "../context/LanguageContext";
 import { localizeNotification } from "../lib/localization";
@@ -17,7 +18,7 @@ import { features } from "./landing/Features";
 import {
   deleteTrackedSubscription,
   listTrackedSubscriptions,
-  updateTrackedSubscriptionRenewal,
+  updateTrackedSubscriptionPeriod, updateTrackedSubscriptionRenewal,
   saveTrackedSubscription,
   SubscriptionLimitError,
   type NewTrackedSubscriptionInput,
@@ -2917,6 +2918,16 @@ export default function CorbelDashboard({
     }
   }, [toast]);
 
+  const handleSetPeriod = useCallback(async (id: string, dates: { startDate?: string | null; endDate?: string | null }) => {
+    try {
+      const saved = await updateTrackedSubscriptionPeriod(id, dates);
+      setSubscriptions((current) => current.map((item) => item.id === id ? saved : item));
+      toast(`${tr(language, "Dates saved for", "Dates enregistrées pour")} ${saved.name}`);
+    } catch (error) {
+      toast(error instanceof Error ? `${tr(language, "Could not save the date", "Impossible d’enregistrer la date")}: ${error.message}` : tr(language, "Could not save the date.", "Impossible d’enregistrer la date."));
+    }
+  }, [toast, language]);
+
   const handleSaveSubscription = useCallback(async (entry: NewTrackedSubscriptionInput) => {
     let result;
     try {
@@ -3314,7 +3325,7 @@ export default function CorbelDashboard({
               <motion.div key={view === "dashboard" ? activeTab : view} className={locked || view === "settings" ? "flex flex-col lg:flex-1" : undefined} exit={{ opacity: 0, y: -8, transition: { duration: 0.2 } }}>
                 {view === "dashboard" && activeTab === "overview" && <DashboardView onAddSubscription={openAddSubscription} subscriptions={subscriptions} language={language} />}
                 {view === "dashboard" && onSubscriptionsPath && <SubscriptionsView language={language} subscriptions={subscriptions} loading={loadingSubs} onAdd={openAddSubscription} onSetRenewal={handleSetRenewal} onEdit={setEditTarget} onDelete={(sub) => { setConfirmText(""); setDeleteTarget(sub); }} />}
-                {view === "dashboard" && onCalendarPath && <CalendarView language={language} subscriptions={subscriptions} loading={loadingSubs} onAdd={openAddSubscription} onSetRenewal={handleSetRenewal} onEdit={setEditTarget} />}
+                {view === "dashboard" && onCalendarPath && <CalendarView language={language} subscriptions={subscriptions} loading={loadingSubs} onAdd={openAddSubscription} onSetRenewal={handleSetRenewal} onSetPeriod={handleSetPeriod} onEdit={setEditTarget} />}
                 {view === "orders" && <OrdersView orders={orders} onOpen={setOpenOrder} />}
                 {view === "settings" && (
                   <SettingsView

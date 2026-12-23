@@ -50,15 +50,15 @@ export const TOUR_STEPS: Step[] = [
   {
     page: "calendar",
     target: '[data-onboarding-target="calendar-summary"]',
-    title: "Calendar · Le mois",
-    text: "Le total par mois, le prochain prélèvement et le nombre d’abonnements actifs.",
+    title: "Calendar · La frise",
+    text: "Une barre par abonnement, de son début à sa fin. Clique sur une ligne pour voir ou changer ses dates.",
     art: "calendar",
   },
   {
     page: "calendar",
     target: '[data-onboarding-target="calendar-content"]',
-    title: "Calendar · Les paiements",
-    text: "Les jours de paiement de chaque abonnement. S’il manque une date, tu peux l’ajouter ici.",
+    title: "Calendar · Les 7 prochains jours",
+    text: "Ce qui sera prélevé ou se terminera cette semaine, jour par jour.",
     art: "calendar",
   },
 ];

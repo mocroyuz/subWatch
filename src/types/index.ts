@@ -36,6 +36,10 @@ export interface TrackedSubscription {
   nextRenewal?: string | null
   /** ISO date of the last payment the user reported when saving the subscription */
   lastPaymentDate?: string | null
+  /** ISO date the user subscribed, when they told us */
+  startDate?: string | null
+  /** ISO date the subscription stops, or null when it renews until cancelled */
+  endDate?: string | null
   status: 'active' | 'paused' | 'cancelled' | 'trial'
 }
 

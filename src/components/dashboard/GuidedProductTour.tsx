@@ -159,8 +159,8 @@ export function GuidedProductTour({
     { title: "Overview · Your forecast", text: "This chart adds up what you are expected to spend over the next 12 months." },
     { title: "Subscriptions · Summary", text: "Your key figures: recurring costs and payments coming up soon." },
     { title: "Subscriptions · List", text: "All your subscriptions. Search, filter, edit or delete each one." },
-    { title: "Calendar · Monthly view", text: "Your monthly total, next payment and number of active subscriptions." },
-    { title: "Calendar · Payments", text: "Payment days for each subscription. Add a missing date here." },
+    { title: "Calendar · Timeline", text: "One bar per subscription, from its start to its end. Select a row to see or change its dates." },
+    { title: "Calendar · Next 7 days", text: "What will be charged or will end this week, day by day." },
   ][step]!;
   const copy = language === "fr" ? current : englishCopy;
   const action = creating ? (language === "fr" ? "Créer mon abonnement" : "Create my subscription") : step === TOUR_STEPS.length - 1 ? finishLabel : (language === "fr" ? "Suivant" : "Next");

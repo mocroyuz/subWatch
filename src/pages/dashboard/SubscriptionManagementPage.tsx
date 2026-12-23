@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { useLocation } from "react-router-dom";
-import { CalendarView, SubscriptionsView } from "../../components/SubscriptionViews";
+import { CalendarView } from "../../components/subscriptions/CalendarView";
+import { SubscriptionsView } from "../../components/SubscriptionViews";
 import { useAuth } from "../../context/AuthContext";
 import {
   deleteTrackedSubscription,
