@@ -1,4 +1,4 @@
-import { useEffect, useState, type FormEvent } from 'react'
+import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { AuthField } from '../components/auth/AuthField'
 import { AuthHeroPanel } from '../components/auth/AuthHeroPanel'
@@ -91,6 +91,7 @@ export function AuthPage({ mode }: { mode: Mode }) {
   const [errors, setErrors] = useState<Errors>({})
   const [submitting, setSubmitting] = useState(false)
   const [notice, setNotice] = useState<string | null>(null)
+  const acceptRef = useRef<HTMLInputElement>(null)
 
   // After Google redirects back, persist the version and time the user accepted.
   useEffect(() => {
@@ -128,7 +129,11 @@ export function AuthPage({ mode }: { mode: Mode }) {
     event.preventDefault()
     const found = validate(mode, form)
     setErrors(found)
-    if (Object.keys(found).length > 0) return
+    if (Object.keys(found).length > 0) {
+      // The box is under the button: bring it into view when it is all that is missing.
+      if (Object.keys(found).join() === 'accepted') acceptRef.current?.focus()
+      return
+    }
 
     setSubmitting(true)
     setNotice(null)
@@ -161,17 +166,21 @@ export function AuthPage({ mode }: { mode: Mode }) {
   }
 
   async function handleGoogleSignIn() {
-    if (!form.accepted) {
+    if (!isLogin && !form.accepted) {
+      acceptRef.current?.focus()
       setErrors((current) => ({ ...current, accepted: 'Please accept the Terms of Service and Privacy Policy to continue with Google.' }))
       return
     }
     setSubmitting(true)
     setNotice(null)
     try {
-      window.localStorage.setItem('subwatch.pending-legal-acceptance', JSON.stringify({
-        version: legal.termsVersion,
-        acceptedAt: new Date().toISOString(),
-      }))
+      // Only recorded when the box was really ticked, which is on the sign-up page.
+      if (!isLogin) {
+        window.localStorage.setItem('subwatch.pending-legal-acceptance', JSON.stringify({
+          version: legal.termsVersion,
+          acceptedAt: new Date().toISOString(),
+        }))
+      }
       await signInWithGoogle()
     } catch (error) {
       setNotice(error instanceof Error ? error.message : 'Unable to continue with Google. Please try again.')
@@ -228,27 +237,9 @@ export function AuthPage({ mode }: { mode: Mode }) {
               </p>
             </div>
 
-            <div className="mb-4">
-              <label className="flex cursor-pointer items-start gap-2 text-[11px] leading-4 text-[var(--au-ink-2)]">
-                <input
-                  type="checkbox"
-                  checked={form.accepted}
-                  onChange={(event) => update('accepted', event.target.checked)}
-                  aria-invalid={Boolean(errors.accepted)}
-                  className="mt-0.5 size-3.5 flex-none rounded border-[var(--au-line-2)] bg-[var(--au-field)] accent-[var(--au-ink)]"
-                />
-                <span>I agree to the <LegalLinks />.</span>
-              </label>
-              {errors.accepted && (
-                <p role="alert" className="mt-1.5 text-[11px] text-[var(--au-err)]">
-                  {errors.accepted}
-                </p>
-              )}
-            </div>
-
             <button
               type="button"
-              disabled={submitting || !form.accepted}
+              disabled={submitting}
               onClick={() => void handleGoogleSignIn()}
               className="flex h-[44px] w-full cursor-pointer items-center justify-center gap-2 rounded-xl border border-[var(--au-line)] bg-[var(--au-bg)] text-[12px] font-medium text-[var(--au-ink)] transition-colors hover:bg-[var(--au-hover)] disabled:cursor-not-allowed disabled:opacity-60"
             >
@@ -350,7 +341,28 @@ export function AuthPage({ mode }: { mode: Mode }) {
               </p>
             )}
 
-            <p className="mt-6 text-center text-[11px] text-[var(--au-ink-2)]">
+            {!isLogin && (
+              <div className="mt-6 text-center">
+                <label className="inline-flex cursor-pointer items-start gap-2 text-left text-[11px] leading-4 text-[var(--au-ink-2)]">
+                  <input
+                    ref={acceptRef}
+                    type="checkbox"
+                    checked={form.accepted}
+                    onChange={(event) => update('accepted', event.target.checked)}
+                    aria-invalid={Boolean(errors.accepted)}
+                    className="mt-px size-3.5 flex-none rounded border-[var(--au-line-2)] bg-[var(--au-field)] accent-[var(--au-ink)]"
+                  />
+                  <span>I agree to the <LegalLinks />.</span>
+                </label>
+                {errors.accepted && (
+                  <p role="alert" className="mt-1.5 text-[11px] text-[var(--au-err)]">
+                    {errors.accepted}
+                  </p>
+                )}
+              </div>
+            )}
+
+            <p className={`${isLogin ? 'mt-6' : 'mt-3'} text-center text-[11px] text-[var(--au-ink-2)]`}>
               {isLogin ? 'Don’t have an account? ' : 'Already have an account? '}
               <Link
                 to={isLogin ? '/signup' : '/login'}
