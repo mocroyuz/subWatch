@@ -341,8 +341,18 @@ export function AuthPage({ mode }: { mode: Mode }) {
               </p>
             )}
 
+            <p className="mt-6 text-center text-[11px] text-[var(--au-ink-2)]">
+              {isLogin ? 'Don’t have an account? ' : 'Already have an account? '}
+              <Link
+                to={isLogin ? '/signup' : '/login'}
+                className="cursor-pointer font-medium text-[var(--au-ink)] transition-colors duration-500 hover:text-[var(--au-ink-2)]"
+              >
+                {isLogin ? 'Sign up' : 'Log in'}
+              </Link>
+            </p>
+
             {!isLogin && (
-              <div className="mt-6 text-center">
+              <div className="mt-3 text-center">
                 <label className="inline-flex cursor-pointer items-start gap-2 text-left text-[11px] leading-4 text-[var(--au-ink-2)]">
                   <input
                     ref={acceptRef}
@@ -361,16 +371,6 @@ export function AuthPage({ mode }: { mode: Mode }) {
                 )}
               </div>
             )}
-
-            <p className={`${isLogin ? 'mt-6' : 'mt-3'} text-center text-[11px] text-[var(--au-ink-2)]`}>
-              {isLogin ? 'Don’t have an account? ' : 'Already have an account? '}
-              <Link
-                to={isLogin ? '/signup' : '/login'}
-                className="cursor-pointer font-medium text-[var(--au-ink)] transition-colors duration-500 hover:text-[var(--au-ink-2)]"
-              >
-                {isLogin ? 'Sign up' : 'Log in'}
-              </Link>
-            </p>
           </div>
         </section>
       </div>
