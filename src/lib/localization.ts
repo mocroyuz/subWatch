@@ -55,15 +55,23 @@ export function localizeNotification(
   }
 
   if (notification.alert_type === "alternative_found") {
-    const match = message.match(/^Alternative moins chère pour (.+) : (.+) revient à (.+)\/mois, soit (.+) d’économie estimée par mois\. Prix saisi manuellement, non vérifié\.$/i);
-    if (language === "en" && match) {
+    const automatic = message.match(/^Offre moins chère pour (.+) : (.+) revient à (.+)\/mois, économie estimée de (.+)\/mois\. Prix public en France relevé le (.+)\. Vérifiez les conditions et le prix final sur le site\.$/i);
+    if (language === "en" && automatic) {
+      return {
+        title: "Cheaper alternative available",
+        message: `A lower-cost offer for ${automatic[1]} is available: ${automatic[2]} averages ${automatic[3]}/month, with estimated savings of ${automatic[4]}/month. Public price in France checked on ${automatic[5]}. Verify terms and the final price on the provider’s site.`,
+      };
+    }
+
+    const manual = message.match(/^Alternative moins chère pour (.+) : (.+) revient à (.+)\/mois, soit (.+) d’économie estimée par mois\. Prix saisi manuellement, non vérifié\.$/i);
+    if (language === "en" && manual) {
       return {
         title: "Cheaper alternative saved",
-        message: `A lower-cost alternative for ${match[1]} was saved: ${match[2]} is estimated at ${match[3]}/month, around ${match[4]} less per month. Price entered manually and not verified.`,
+        message: `A lower-cost alternative for ${manual[1]} was saved: ${manual[2]} is estimated at ${manual[3]}/month, around ${manual[4]} less per month. Price entered manually and not verified.`,
       };
     }
     return {
-      title: language === "en" ? "Cheaper alternative saved" : "Alternative moins chère enregistrée",
+      title: language === "en" ? "Cheaper alternative available" : "Offre moins chère disponible",
       message: message || null,
     };
   }
