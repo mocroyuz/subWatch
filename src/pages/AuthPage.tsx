@@ -42,7 +42,7 @@ function validate(mode: Mode, form: FormState): Errors {
 
 /** Links to the legal texts. They open in a new tab so the form keeps what was typed. */
 function LegalLinks() {
-  const linkClass = 'text-white underline underline-offset-2 transition-colors hover:text-[#a6a6ac]'
+  const linkClass = 'text-[var(--au-ink)] underline underline-offset-2 transition-colors hover:text-[var(--au-ink-2)]'
   return (
     <>
       <Link to="/terms" target="_blank" rel="noopener noreferrer" className={linkClass}>
@@ -144,8 +144,8 @@ export function AuthPage({ mode }: { mode: Mode }) {
   }
 
   return (
-    <main className="min-h-screen bg-black p-2 sm:p-2.5 lg:p-3">
-      <div className="grid min-h-[calc(100vh-1.5rem)] w-full grid-cols-1 overflow-hidden rounded-[16px] bg-black md:grid-cols-[1fr_1fr]">
+    <main className="auth-page min-h-screen bg-[var(--au-bg)] p-2 sm:p-2.5 lg:p-3">
+      <div className="grid min-h-[calc(100vh-1.5rem)] w-full grid-cols-1 overflow-hidden rounded-[16px] bg-[var(--au-bg)] md:grid-cols-[1fr_1fr]">
         <AuthHeroPanel mode={mode} />
 
         <section className="relative flex min-h-full items-center justify-center px-4 pb-16 pt-8 sm:px-6 lg:px-8">
@@ -153,30 +153,30 @@ export function AuthPage({ mode }: { mode: Mode }) {
             to="/"
             aria-label="Return to landing page"
             title="Return to landing page"
-            className="absolute right-5 top-5 inline-flex size-9 items-center justify-center rounded-full border border-[#303034] text-[#a6a6ac] transition-colors duration-300 hover:border-[#55555b] hover:bg-[#151518] hover:text-white sm:right-7 sm:top-7"
+            className="absolute right-5 top-5 inline-flex size-9 items-center justify-center rounded-full border border-[var(--au-line)] text-[var(--au-ink-2)] transition-colors duration-300 hover:border-[var(--au-ink-2)] hover:bg-[var(--au-hover)] hover:text-[var(--au-ink)] sm:right-7 sm:top-7"
           >
             <span aria-hidden="true" className="text-lg leading-none">←</span>
           </Link>
 
           <nav
             aria-label="Legal links"
-            className="absolute bottom-5 right-5 z-10 flex items-center gap-3 text-[12px] text-white sm:bottom-6 sm:right-7 sm:text-[13px]"
+            className="absolute bottom-5 right-5 z-10 flex items-center gap-3 text-[12px] text-[var(--au-ink)] sm:bottom-6 sm:right-7 sm:text-[13px]"
           >
             <Link
               to="/terms"
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex items-center gap-1.5 underline underline-offset-4 transition-colors duration-300 hover:text-white/65"
+              className="inline-flex items-center gap-1.5 underline underline-offset-4 transition-colors duration-300 hover:text-[var(--au-ink-2)]"
             >
               Terms of Service
               <ExternalLink size={13} strokeWidth={1.8} aria-hidden="true" />
             </Link>
-            <span aria-hidden="true" className="text-white/35">·</span>
+            <span aria-hidden="true" className="text-[var(--au-line-2)]">·</span>
             <Link
               to="/privacy"
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex items-center gap-1.5 underline underline-offset-4 transition-colors duration-300 hover:text-white/65"
+              className="inline-flex items-center gap-1.5 underline underline-offset-4 transition-colors duration-300 hover:text-[var(--au-ink-2)]"
             >
               Privacy Policy
               <ExternalLink size={13} strokeWidth={1.8} aria-hidden="true" />
@@ -184,10 +184,10 @@ export function AuthPage({ mode }: { mode: Mode }) {
           </nav>
           <div className="w-full max-w-[340px]">
             <div className="mb-6 text-center">
-              <h1 className="text-[23px] font-semibold tracking-[-0.035em] text-white sm:text-[25px]">
+              <h1 className="text-[23px] font-semibold tracking-[-0.035em] text-[var(--au-ink)] sm:text-[25px]">
                 {copy[mode].title}
               </h1>
-              <p className="mt-1.5 text-[12px] text-[#929298]">
+              <p className="mt-1.5 text-[12px] text-[var(--au-ink-2)]">
                 {copy[mode].subtitle}
               </p>
             </div>
@@ -196,16 +196,16 @@ export function AuthPage({ mode }: { mode: Mode }) {
               type="button"
               disabled={submitting}
               onClick={() => void handleGoogleSignIn()}
-              className="flex h-[44px] w-full cursor-pointer items-center justify-center gap-2 rounded-xl border border-[#303034] bg-black text-[12px] font-medium text-white transition-colors hover:bg-[#151518] disabled:cursor-not-allowed disabled:opacity-60"
+              className="flex h-[44px] w-full cursor-pointer items-center justify-center gap-2 rounded-xl border border-[var(--au-line)] bg-[var(--au-bg)] text-[12px] font-medium text-[var(--au-ink)] transition-colors hover:bg-[var(--au-hover)] disabled:cursor-not-allowed disabled:opacity-60"
             >
               <GoogleIcon />
               Continue with Google
             </button>
 
-            <div className="my-5 flex items-center gap-3 text-[11px] text-[#8b8b91]">
-              <span className="h-px flex-1 bg-[#29292d]" />
+            <div className="my-5 flex items-center gap-3 text-[11px] text-[var(--au-ink-2)]">
+              <span className="h-px flex-1 bg-[var(--au-line)]" />
               <span>Or continue with email</span>
-              <span className="h-px flex-1 bg-[#29292d]" />
+              <span className="h-px flex-1 bg-[var(--au-line)]" />
             </div>
 
             <form onSubmit={handleSubmit} noValidate className="space-y-3.5">
@@ -252,7 +252,7 @@ export function AuthPage({ mode }: { mode: Mode }) {
                   placeholder={isLogin ? 'Enter your password' : 'Create a password'}
                 />
                 {!isLogin && !errors.password && (
-                  <p className="mt-1.5 text-[11px] text-[#8b8b91]">
+                  <p className="mt-1.5 text-[11px] text-[var(--au-ink-2)]">
                     Must be at least {MIN_PASSWORD_LENGTH} characters.
                   </p>
                 )}
@@ -260,20 +260,20 @@ export function AuthPage({ mode }: { mode: Mode }) {
 
               {!isLogin && (
                 <div>
-                  <label className="flex cursor-pointer items-start gap-2 text-[11px] leading-4 text-[#a6a6ac]">
+                  <label className="flex cursor-pointer items-start gap-2 text-[11px] leading-4 text-[var(--au-ink-2)]">
                     <input
                       type="checkbox"
                       checked={form.accepted}
                       onChange={(event) => update('accepted', event.target.checked)}
                       aria-invalid={Boolean(errors.accepted)}
-                      className="mt-0.5 size-3.5 flex-none rounded border-[#444] bg-[#1a1a1c] accent-white"
+                      className="mt-0.5 size-3.5 flex-none rounded border-[var(--au-line-2)] bg-[var(--au-field)] accent-[var(--au-ink)]"
                     />
                     <span>
                       I agree to the <LegalLinks />.
                     </span>
                   </label>
                   {errors.accepted && (
-                    <p role="alert" className="mt-1.5 text-[11px] text-[#ff8a80]">
+                    <p role="alert" className="mt-1.5 text-[11px] text-[var(--au-err)]">
                       {errors.accepted}
                     </p>
                   )}
@@ -281,19 +281,19 @@ export function AuthPage({ mode }: { mode: Mode }) {
               )}
 
               {isLogin && (
-                <div className="flex items-center justify-between text-[11px] text-[#a6a6ac]">
+                <div className="flex items-center justify-between text-[11px] text-[var(--au-ink-2)]">
                   <label className="flex cursor-pointer items-center gap-1.5">
                     <input
                       type="checkbox"
                       checked={form.remember}
                       onChange={(event) => update('remember', event.target.checked)}
-                      className="size-3.5 rounded border-[#444] bg-[#1a1a1c] accent-white"
+                      className="size-3.5 rounded border-[var(--au-line-2)] bg-[var(--au-field)] accent-[var(--au-ink)]"
                     />
                     Remember me
                   </label>
                   <Link
                     to="/forgot-password"
-                    className="cursor-pointer text-white transition-colors duration-500 hover:text-[#a6a6ac]"
+                    className="cursor-pointer text-[var(--au-ink)] transition-colors duration-500 hover:text-[var(--au-ink-2)]"
                   >
                     Forgot password?
                   </Link>
@@ -303,7 +303,7 @@ export function AuthPage({ mode }: { mode: Mode }) {
               <button
                 type="submit"
                 disabled={submitting}
-                className="mt-1 h-[44px] w-full cursor-pointer rounded-[8px] bg-white text-[12px] font-semibold text-[#111] transition-colors hover:bg-[#e9e9eb] disabled:cursor-not-allowed disabled:opacity-60"
+                className="mt-1 h-[44px] w-full cursor-pointer rounded-[8px] bg-[var(--au-btn)] text-[12px] font-semibold text-[var(--au-on-btn)] transition-colors hover:bg-[var(--au-btn-hover)] disabled:cursor-not-allowed disabled:opacity-60"
               >
                 {submitting ? copy[mode].busy : copy[mode].cta}
               </button>
@@ -312,17 +312,17 @@ export function AuthPage({ mode }: { mode: Mode }) {
             {notice && (
               <p
                 role="status"
-                className="mt-4 rounded-lg border border-[#383838] bg-[#161616] px-3 py-2.5 text-center text-[11px] text-[#f5d247]"
+                className="mt-4 rounded-lg border border-[var(--au-line)] bg-[var(--au-field)] px-3 py-2.5 text-center text-[11px] text-[var(--au-note)]"
               >
                 {notice}
               </p>
             )}
 
-            <p className="mt-6 text-center text-[11px] text-[#929298]">
+            <p className="mt-6 text-center text-[11px] text-[var(--au-ink-2)]">
               {isLogin ? 'Don’t have an account? ' : 'Already have an account? '}
               <Link
                 to={isLogin ? '/signup' : '/login'}
-                className="cursor-pointer font-medium text-white transition-colors duration-500 hover:text-[#a6a6ac]"
+                className="cursor-pointer font-medium text-[var(--au-ink)] transition-colors duration-500 hover:text-[var(--au-ink-2)]"
               >
                 {isLogin ? 'Sign up' : 'Log in'}
               </Link>

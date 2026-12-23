@@ -40,17 +40,17 @@ export function ForgotPasswordPage() {
   }
 
   return (
-    <main className="min-h-screen bg-black p-2 sm:p-2.5 lg:p-3">
-      <div className="grid min-h-[calc(100vh-1.5rem)] w-full grid-cols-1 overflow-hidden rounded-[16px] bg-black md:grid-cols-[1fr_1fr]">
+    <main className="auth-page min-h-screen bg-[var(--au-bg)] p-2 sm:p-2.5 lg:p-3">
+      <div className="grid min-h-[calc(100vh-1.5rem)] w-full grid-cols-1 overflow-hidden rounded-[16px] bg-[var(--au-bg)] md:grid-cols-[1fr_1fr]">
         <AuthHeroPanel mode="login" />
 
         <section className="flex items-center justify-center px-4 py-8 sm:px-6 lg:px-8">
           <div className="w-full max-w-[340px]">
             <div className="mb-6 text-center">
-              <h1 className="text-[23px] font-semibold tracking-[-0.035em] text-white sm:text-[25px]">
+              <h1 className="text-[23px] font-semibold tracking-[-0.035em] text-[var(--au-ink)] sm:text-[25px]">
                 Forgot Password?
               </h1>
-              <p className="mt-1.5 text-[12px] text-[#929298]">
+              <p className="mt-1.5 text-[12px] text-[var(--au-ink-2)]">
                 Enter the email linked to your SubWatch account and we’ll send you a reset link.
               </p>
             </div>
@@ -73,7 +73,7 @@ export function ForgotPasswordPage() {
               <button
                 type="submit"
                 disabled={submitting}
-                className="mt-1 h-[44px] w-full cursor-pointer rounded-[8px] bg-white text-[12px] font-semibold text-[#111] transition-colors hover:bg-[#e9e9eb] disabled:cursor-not-allowed disabled:opacity-60"
+                className="mt-1 h-[44px] w-full cursor-pointer rounded-[8px] bg-[var(--au-btn)] text-[12px] font-semibold text-[var(--au-on-btn)] transition-colors hover:bg-[var(--au-btn-hover)] disabled:cursor-not-allowed disabled:opacity-60"
               >
                 {submitting ? 'Sending…' : 'Send reset link'}
               </button>
@@ -82,17 +82,17 @@ export function ForgotPasswordPage() {
             {message && (
               <p
                 role="status"
-                className="mt-4 rounded-lg border border-[#383838] bg-[#161616] px-3 py-2.5 text-center text-[11px] leading-5 text-[#f5d247]"
+                className="mt-4 rounded-lg border border-[var(--au-line)] bg-[var(--au-field)] px-3 py-2.5 text-center text-[11px] leading-5 text-[var(--au-note)]"
               >
                 {message}
               </p>
             )}
 
-            <p className="mt-6 text-center text-[11px] text-[#929298]">
+            <p className="mt-6 text-center text-[11px] text-[var(--au-ink-2)]">
               Remember your password?{' '}
               <Link
                 to="/login"
-                className="cursor-pointer font-medium text-white transition-colors duration-500 hover:text-[#a6a6ac]"
+                className="cursor-pointer font-medium text-[var(--au-ink)] transition-colors duration-500 hover:text-[var(--au-ink-2)]"
               >
                 Log in
               </Link>

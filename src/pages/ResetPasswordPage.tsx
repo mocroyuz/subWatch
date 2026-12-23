@@ -43,41 +43,41 @@ export function ResetPasswordPage() {
   }
 
   return (
-    <main className="min-h-screen bg-black p-2 sm:p-2.5 lg:p-3">
-      <div className="grid min-h-[calc(100vh-1.5rem)] w-full grid-cols-1 overflow-hidden rounded-[16px] bg-black md:grid-cols-[1fr_1fr]">
+    <main className="auth-page min-h-screen bg-[var(--au-bg)] p-2 sm:p-2.5 lg:p-3">
+      <div className="grid min-h-[calc(100vh-1.5rem)] w-full grid-cols-1 overflow-hidden rounded-[16px] bg-[var(--au-bg)] md:grid-cols-[1fr_1fr]">
         <AuthHeroPanel mode="login" />
 
         <section className="flex items-center justify-center px-4 py-8 sm:px-6 lg:px-8">
           <div className="w-full max-w-[340px]">
             {isLoading ? (
-              <p className="text-center text-[12px] text-[#929298]">Checking your recovery link…</p>
+              <p className="text-center text-[12px] text-[var(--au-ink-2)]">Checking your recovery link…</p>
             ) : complete ? (
               <div className="text-center">
-                <h1 className="text-[23px] font-semibold tracking-[-0.035em] text-white">
+                <h1 className="text-[23px] font-semibold tracking-[-0.035em] text-[var(--au-ink)]">
                   Password updated
                 </h1>
-                <p className="mt-2 text-[12px] leading-5 text-[#929298]">
+                <p className="mt-2 text-[12px] leading-5 text-[var(--au-ink-2)]">
                   Your SubWatch password has been changed successfully.
                 </p>
                 <button
                   type="button"
                   onClick={() => navigate('/app', { replace: true })}
-                  className="mt-6 h-[44px] w-full cursor-pointer rounded-[8px] bg-white text-[12px] font-semibold text-[#111] transition-colors hover:bg-[#e9e9eb]"
+                  className="mt-6 h-[44px] w-full cursor-pointer rounded-[8px] bg-[var(--au-btn)] text-[12px] font-semibold text-[var(--au-on-btn)] transition-colors hover:bg-[var(--au-btn-hover)]"
                 >
                   Continue to SubWatch
                 </button>
               </div>
             ) : !isAuthenticated ? (
               <div className="text-center">
-                <h1 className="text-[23px] font-semibold tracking-[-0.035em] text-white">
+                <h1 className="text-[23px] font-semibold tracking-[-0.035em] text-[var(--au-ink)]">
                   Reset link unavailable
                 </h1>
-                <p className="mt-2 text-[12px] leading-5 text-[#929298]">
+                <p className="mt-2 text-[12px] leading-5 text-[var(--au-ink-2)]">
                   This password reset link is invalid or has expired. Request a new link to continue.
                 </p>
                 <Link
                   to="/forgot-password"
-                  className="mt-6 flex h-[44px] w-full cursor-pointer items-center justify-center rounded-[8px] bg-white text-[12px] font-semibold text-[#111] transition-colors hover:bg-[#e9e9eb]"
+                  className="mt-6 flex h-[44px] w-full cursor-pointer items-center justify-center rounded-[8px] bg-[var(--au-btn)] text-[12px] font-semibold text-[var(--au-on-btn)] transition-colors hover:bg-[var(--au-btn-hover)]"
                 >
                   Request a new link
                 </Link>
@@ -85,10 +85,10 @@ export function ResetPasswordPage() {
             ) : (
               <>
                 <div className="mb-6 text-center">
-                  <h1 className="text-[23px] font-semibold tracking-[-0.035em] text-white sm:text-[25px]">
+                  <h1 className="text-[23px] font-semibold tracking-[-0.035em] text-[var(--au-ink)] sm:text-[25px]">
                     Set a new password
                   </h1>
-                  <p className="mt-1.5 text-[12px] text-[#929298]">
+                  <p className="mt-1.5 text-[12px] text-[var(--au-ink-2)]">
                     Choose a new password for your SubWatch account.
                   </p>
                 </div>
@@ -103,7 +103,7 @@ export function ResetPasswordPage() {
                     onChange={(event) => setPassword(event.target.value)}
                     placeholder="Enter your new password"
                   />
-                  <p className="mt-1.5 text-[11px] text-[#8b8b91]">
+                  <p className="mt-1.5 text-[11px] text-[var(--au-ink-2)]">
                     Must be at least {MIN_PASSWORD_LENGTH} characters.
                   </p>
                   <AuthField
@@ -117,7 +117,7 @@ export function ResetPasswordPage() {
                   />
 
                   {error && (
-                    <p role="alert" className="rounded-lg border border-red-900/70 bg-red-950/30 px-3 py-2.5 text-[11px] leading-5 text-red-300">
+                    <p role="alert" className="rounded-lg border border-[var(--au-err-line)] bg-[var(--au-err-bg)] px-3 py-2.5 text-[11px] leading-5 text-[var(--au-err)]">
                       {error}
                     </p>
                   )}
@@ -125,7 +125,7 @@ export function ResetPasswordPage() {
                   <button
                     type="submit"
                     disabled={submitting}
-                    className="mt-1 h-[44px] w-full cursor-pointer rounded-[8px] bg-white text-[12px] font-semibold text-[#111] transition-colors hover:bg-[#e9e9eb] disabled:cursor-not-allowed disabled:opacity-60"
+                    className="mt-1 h-[44px] w-full cursor-pointer rounded-[8px] bg-[var(--au-btn)] text-[12px] font-semibold text-[var(--au-on-btn)] transition-colors hover:bg-[var(--au-btn-hover)] disabled:cursor-not-allowed disabled:opacity-60"
                   >
                     {submitting ? 'Updating password…' : 'Update password'}
                   </button>

@@ -239,3 +239,40 @@ html[data-theme="dark"] :focus-visible {
 .app-sidebar :where(a, button) svg {
   transition: color 280ms cubic-bezier(.22, 1, .36, 1), opacity 280ms cubic-bezier(.22, 1, .36, 1);
 }
+
+
+/* Sign-in, sign-up and password pages: light unless the visitor saved the dark theme. */
+.auth-page {
+  --au-bg: #ffffff;
+  --au-ink: #171717;
+  --au-ink-2: #66666c;
+  --au-line: #e2e2e4;
+  --au-line-2: #a8a8ae;
+  --au-field: #f6f6f7;
+  --au-hover: #f3f3f4;
+  --au-ring: rgb(23 23 23 / 10%);
+  --au-btn: #171717;
+  --au-btn-hover: #333333;
+  --au-on-btn: #ffffff;
+  --au-note: #3a3a3e;
+  --au-err: #c22d34;
+  --au-err-line: #f0c4c6;
+  --au-err-bg: #fdf3f3;
+}
+html[data-theme="dark"] .auth-page {
+  --au-bg: #000000;
+  --au-ink: #ffffff;
+  --au-ink-2: #a0a0a6;
+  --au-line: #303034;
+  --au-line-2: #55555b;
+  --au-field: #1b1b1d;
+  --au-hover: #151518;
+  --au-ring: rgb(255 255 255 / 12%);
+  --au-btn: #ffffff;
+  --au-btn-hover: #e9e9eb;
+  --au-on-btn: #111111;
+  --au-note: #f5d247;
+  --au-err: #ff8a80;
+  --au-err-line: #5c2326;
+  --au-err-bg: #1f0d0e;
+}
