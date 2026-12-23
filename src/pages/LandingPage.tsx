@@ -1,151 +1,85 @@
-import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
-import { motion, useReducedMotion } from 'motion/react'
-import { Check, Plus } from 'lucide-react'
+import Lenis from 'lenis'
+import 'lenis/dist/lenis.css'
+import { motion, useMotionValueEvent, useReducedMotion, useScroll, useSpring, useTransform, type MotionValue } from 'motion/react'
+import { ArrowRight, Check, Plus } from 'lucide-react'
 import { BANANA_GLOW } from '../components/auth/AuthHeroPanel'
-import { BananaLight } from '../components/landing/BananaLight'
-import { STYLE } from '../components/corbelStyle'
 import { SubscriptionLogo } from '../components/dashboard/subscriptionLogos'
-import { Row, Rows, showDate, useText, type Language } from '../components/tools/kit'
+import { useText } from '../components/tools/kit'
 import { useLanguage } from '../context/LanguageContext'
-import { findCancellationGuide } from '../data/cancellationGuides'
 import { plans, plansFr } from '../data/mock'
-import { bestSavings } from '../lib/alternatives'
 import { formatMoney } from '../lib/pro'
-import { addDays, inDays, iso, startOfToday } from '../lib/schedule'
 
-/** Example amounts: the visitor sees them as such, and types the real ones in the app. `day` spreads the payments. */
-const SERVICES = [
-  { name: 'Netflix', amount: 14.99, day: 4 },
-  { name: 'Spotify', amount: 12.14, day: 9 },
-  { name: 'Disney+', amount: 10.99, day: 17 },
-  { name: 'YouTube Premium', amount: 12.99, day: 22 },
-  { name: 'Deezer', amount: 11.99, day: 27 },
-  { name: 'Crunchyroll', amount: 7.99, day: 13 },
-  { name: 'ChatGPT Plus', amount: 23, day: 15 },
-  { name: 'iCloud+', amount: 2.99, day: 2 },
-  { name: 'Notion', amount: 11.5, day: 25 },
-  { name: 'Dropbox', amount: 11.99, day: 20 },
-  { name: 'Adobe Creative Cloud', amount: 67, day: 11 },
-  { name: 'Basic-Fit', amount: 24.99, day: 7 },
-]
-type Service = (typeof SERVICES)[number]
-const TOTAL = SERVICES.reduce((sum, service) => sum + service.amount, 0)
-
-const yellow = 'inline-flex h-12 items-center justify-center rounded-full bg-[#f7d11e] px-6 text-[15.5px] font-semibold text-[#111111] transition-colors hover:bg-[#ffdf45]'
-const shell = 'mx-auto w-full max-w-[1180px] px-4 sm:px-8'
+/** One look for every visitor, whatever theme they use in the app: these colours are not theme tokens. */
+const INK = '#111110'
+const shell = 'mx-auto w-full max-w-[1240px] px-5 sm:px-8'
+const button = 'inline-flex h-12 items-center justify-center gap-2 rounded-full px-6 text-[16px] font-semibold transition-colors duration-300'
+const dark = `${button} bg-[#111110] text-[#fffffe] hover:bg-[#33332f]`
+const outline = `${button} text-[#111110] shadow-[inset_0_0_0_1px_rgba(17,17,16,.2)] hover:bg-[rgba(17,17,16,.05)]`
+const yellow = `${button} bg-[#f7d11e] text-[#111110] hover:bg-[#ffe04d]`
+const display = 'font-semibold tracking-[-.05em] text-balance'
+const soft = 'text-[#5a5a56]'
+const EASE = [.22, 1, .36, 1] as const
 
 export function LandingPage() {
-  const { language, text } = useText()
-  const hold = useRef<HTMLDivElement>(null)
-  const [picked, setPicked] = useState(['Netflix', 'Spotify', 'ChatGPT Plus'])
-  const chosen = SERVICES.filter((service) => picked.includes(service.name))
-  const monthly = chosen.reduce((sum, service) => sum + service.amount, 0)
-  const savings = useMemo(() => bestSavings(
-    SERVICES.filter((service) => picked.includes(service.name)).map((service) => ({ id: service.name, name: service.name, amount: service.amount, currency: 'EUR', frequency: 'monthly' as const, status: 'active' })),
-    [], language,
-  ), [picked, language])
-  const toggle = (name: string) => setPicked((current) => current.includes(name) ? current.filter((item) => item !== name) : [...current, name])
-  // Black in both themes, down to the edge of the window when the page is pulled past its end.
+  const still = useReducedMotion() ?? false
+  useSmoothScroll(!still)
+
   useEffect(() => {
-    const before = document.body.style.background
-    document.body.style.setProperty('background', '#000000', 'important')
-    return () => { document.body.style.background = before }
+    // The app may be in its dark theme: the window around this page stays white.
+    const root = document.documentElement, scheme = root.style.colorScheme, theme = root.dataset.theme
+    document.body.style.setProperty('background', '#fffffe', 'important')
+    root.style.colorScheme = root.dataset.theme = 'light'
+    return () => { document.body.style.removeProperty('background'); root.style.colorScheme = scheme; root.dataset.theme = theme }
   }, [])
-  const euros = (amount: number) => formatMoney(amount, 'EUR', language)
 
   return (
-    <div className="cb min-h-dvh overflow-x-clip" data-theme="dark" data-palette="mono">
-      <style>{STYLE}</style>
-
+    <div className="overflow-x-clip bg-[#fffffe] text-[#111110] antialiased [&_:focus-visible]:outline-2 [&_:focus-visible]:outline-offset-4 [&_:focus-visible]:outline-[#111110]">
+      <Header />
       <main>
-        <section className="relative isolate">
-          <BananaLight around={hold} amount={Math.min(1, (monthly / TOTAL) ** .62)} />
-          <Header />
-          <div className={`${shell} pb-20 pt-6 sm:pb-28 lg:pt-4`}>
-            <div className="grid items-center gap-x-6 gap-y-6 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)]">
-              <div>
-                <h1 className="text-[clamp(40px,5.1vw,70px)] font-semibold leading-[1] tracking-[-.055em] text-balance">{text('What do your subscriptions really cost you?', 'Combien vous coûtent vraiment vos abonnements ?')}</h1>
-                <p className="cb-muted mt-6 max-w-[42ch] text-[18px] leading-8">{text('Tap the ones you pay for. Banana Sub does the sum, warns you before each payment and shows you where to save.', 'Touchez ceux que vous payez. Banana Sub fait le total, vous prévient avant chaque paiement et vous montre où économiser.')}</p>
-                <Link to="/signup" className={`${yellow} mt-8 max-lg:hidden`}>{text('Follow my subscriptions', 'Suivre mes abonnements')}</Link>
-              </div>
-              <div ref={hold} className="mx-auto grid aspect-square w-full max-w-[450px] place-content-center justify-items-center px-14 text-center">
-                <p className="cb-muted text-[16px]">{text('Per year', 'Par an')}</p>
-                <Counting value={monthly * 12} language={language} />
-                <p className="cb-muted mt-4 max-w-[24ch] text-balance text-[15.5px] leading-6">{savings.length
-                  ? text(`Up to ${euros(savings.reduce((sum, item) => sum + item.saving * 12, 0))} could stay with you`, `Jusqu’à ${euros(savings.reduce((sum, item) => sum + item.saving * 12, 0))} pourraient rester chez vous`)
-                  : chosen.length ? text(`${euros(monthly)} per month`, `${euros(monthly)} par mois`) : text('Choose at least one service', 'Choisissez au moins un service')}</p>
-              </div>
-            </div>
-
-            <div role="group" aria-label={text('Services you pay for', 'Services que vous payez')} className="mt-8 grid grid-cols-2 gap-2.5 min-[480px]:grid-cols-3 md:grid-cols-4 lg:mt-6 lg:grid-cols-6">
-              {SERVICES.map((service) => {
-                const on = picked.includes(service.name)
-                return (
-                  <button key={service.name} type="button" aria-pressed={on} onClick={() => toggle(service.name)}
-                    className={`relative flex min-h-[108px] flex-col justify-between rounded-[18px] p-3.5 text-left backdrop-blur-md transition-[background-color,box-shadow] ${on ? 'bg-[#2a2307]/80 shadow-[inset_0_0_0_1.5px_#f7d11e]' : 'bg-[#141414]/75 shadow-[inset_0_0_0_1px_rgba(255,255,255,.1)] hover:bg-[#202020]/85'}`}>
-                    <SubscriptionLogo name={service.name} className="!h-9 !w-9 !rounded-[11px]" />
-                    <span aria-hidden="true" className={`absolute right-3.5 top-3.5 grid size-6 place-items-center rounded-full ${on ? 'bg-[#f7d11e] text-[#111111]' : 'cb-muted shadow-[inset_0_0_0_1px_var(--cb-line-2)]'}`}>{on ? <Check size={14} strokeWidth={2.6} /> : <Plus size={14} />}</span>
-                    <span className="mt-3 block"><span className="block text-[15px] font-semibold leading-tight tracking-[-.01em]">{service.name}</span><span className="cb-muted mt-0.5 block text-[14px]">{euros(service.amount)}</span></span>
-                  </button>
-                )
-              })}
-            </div>
-            <p className="cb-muted mt-4 text-[14px] leading-6">{text('Example amounts. In the app, you enter yours.', 'Montants d’exemple. Dans l’app, vous entrez les vôtres.')}</p>
-            <Link to="/signup" className={`${yellow} mt-6 w-full sm:w-auto lg:hidden`}>{text('Follow my subscriptions', 'Suivre mes abonnements')}</Link>
-          </div>
-        </section>
-
-        <Feature id="features" title={text('You know before the money leaves', 'Vous le savez avant que l’argent parte')}
-          body={text('Every payment to come is on one line. When a subscription is about to renew, the app warns you three days before.', 'Tous les paiements à venir sont sur une ligne. Quand un abonnement va se renouveler, l’app vous prévient trois jours avant.')}>
-          <Days chosen={chosen} language={language} />
-        </Feature>
-
-        <Feature title={text('Cheaper, without searching', 'Moins cher, sans chercher')}
-          body={text('We compare what you pay with public prices in France. You see what changes before you switch.', 'Nous comparons ce que vous payez aux prix publics en France. Vous voyez ce qui change avant de décider.')}>
-          {savings.length ? (
-            <Rows>{savings.slice(0, 3).map((item) => (
-              <Row key={item.id} leading={<SubscriptionLogo name={item.subscription} className="!h-12 !w-12 !rounded-[14px]" />} title={item.subscription}
-                meta={<>{text(`Switch to ${item.provider}`, `Passer à ${item.provider}`)}<span className="block">{item.note}</span></>} value={`− ${euros(item.saving * 12)}`} valueMeta={text('per year', 'par an')} />
-            ))}</Rows>
-          ) : <Nothing>{text('No cheaper offer for this selection. Add another service at the top.', 'Pas d’offre moins chère pour cette sélection. Ajoutez un autre service en haut.')}</Nothing>}
-        </Feature>
-
-        <Feature title={text('Cancelling stops being a maze', 'Résilier n’est plus un labyrinthe')}
-          body={text('The right page, the steps in order and the last day to act. Then we check your statements to see that the payments really stopped.', 'La bonne page, les étapes dans l’ordre et le dernier jour pour agir. Ensuite, vos relevés permettent de vérifier que le prélèvement a bien cessé.')}>
-          <Guide chosen={chosen} />
-        </Feature>
-
-        <section className={`${shell} py-14 sm:py-20`}>
-          <div className="rounded-[28px] p-7 text-[#14100e] sm:p-12 lg:p-16" style={{ background: BANANA_GLOW }}>
-            <h2 className="max-w-[17ch] text-[clamp(32px,5vw,58px)] font-semibold leading-[1.04] tracking-[-.045em] text-balance">{text('We never ask for access to your bank', 'Nous ne demandons jamais l’accès à votre banque')}</h2>
-            <p className="mt-6 max-w-[52ch] text-[18px] leading-8 text-[#14100e]/85">{text('You type in your subscriptions, or drop a bank statement: the file is read on your device, and you choose what is kept. You can export everything or delete your account at any time.', 'Vous saisissez vos abonnements, ou vous déposez un relevé : le fichier est lu sur votre appareil, et vous choisissez ce qui est gardé. Vous pouvez tout exporter ou supprimer votre compte à tout moment.')}</p>
-          </div>
-        </section>
-
+        <Hero still={still} />
+        <Statement still={still} />
+        <Tour still={still} />
+        <Services still={still} />
+        <Promises still={still} />
         <Pricing />
         <Questions />
-
-        <section className={`${shell} pb-24 pt-10 sm:pb-32`}>
-          <h2 className="max-w-[18ch] text-[clamp(32px,5vw,58px)] font-semibold leading-[1.04] tracking-[-.045em] text-balance">{text('Start with your first subscription', 'Commencez par votre premier abonnement')}</h2>
-          <div className="mt-8 flex flex-wrap items-center gap-3">
-            <Link to="/signup" className={yellow}>{text('Create my account', 'Créer mon compte')}</Link>
-            <Link to="/login" className="cb-btn !h-12 !px-6 !text-[15.5px]">{text('Log in', 'Se connecter')}</Link>
-          </div>
-        </section>
       </main>
-      <Footer />
+      <Closing still={still} />
     </div>
   )
 }
 
-function LanguageSwitch() {
+/** Wheel and trackpad scrolling with a soft landing. Touch screens keep their own, which is already smooth. */
+function useSmoothScroll(on: boolean) {
+  useEffect(() => {
+    if (!on) return
+    const lenis = new Lenis({ autoRaf: true, lerp: .1, anchors: true })
+    return () => lenis.destroy()
+  }, [on])
+}
+
+/** Rises into place once, when it is reached. */
+function Rise({ children, delay = 0, className }: { children: ReactNode; delay?: number; className?: string }) {
+  const still = useReducedMotion()
+  return (
+    <motion.div className={className} initial={still ? false : { opacity: 0, y: 36 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true, margin: '0px 0px -12% 0px' }} transition={{ duration: .9, delay, ease: EASE }}>{children}</motion.div>
+  )
+}
+
+function Screen({ name, width, height, alt, eager, className = '' }: { name: string; width: number; height: number; alt: string; eager?: boolean; className?: string }) {
+  const { language } = useLanguage()
+  return <img src={`/screens/${name}-${language}.webp`} width={width} height={height} alt={alt} loading={eager ? 'eager' : 'lazy'} fetchPriority={eager ? 'high' : 'auto'} decoding="async" draggable={false} className={`block h-auto w-full ${className}`} />
+}
+
+function LanguageSwitch({ onDark }: { onDark?: boolean }) {
   const { language, setLanguage } = useLanguage()
   return (
-    <div role="group" aria-label={language === 'fr' ? 'Langue' : 'Language'} className="flex rounded-full bg-[var(--cb-glass)] p-1 shadow-[inset_0_0_0_1px_var(--cb-line)]">
+    <div role="group" aria-label={language === 'fr' ? 'Langue' : 'Language'} className="flex text-[14.5px] font-semibold">
       {(['fr', 'en'] as const).map((id) => (
         <button key={id} type="button" lang={id} aria-label={id === 'fr' ? 'Français' : 'English'} aria-pressed={language === id} onClick={() => setLanguage(id)}
-          className={`h-9 min-w-10 rounded-full px-2.5 text-[14px] font-semibold ${language === id ? 'bg-[var(--cb-pill)] text-[var(--cb-on-pill)]' : 'cb-muted hover:text-[var(--cb-text)]'}`}>{id.toUpperCase()}</button>
+          className={`h-11 min-w-10 rounded-full px-2 transition-opacity ${language === id ? '' : 'opacity-50 hover:opacity-100'} ${onDark ? 'text-[#fffffe]' : 'text-[#111110]'}`}>{id.toUpperCase()}</button>
       ))}
     </div>
   )
@@ -153,118 +87,184 @@ function LanguageSwitch() {
 
 function Header() {
   const { text } = useText()
+  const { scrollY } = useScroll()
+  const [compact, setCompact] = useState(false)
+  useMotionValueEvent(scrollY, 'change', (y) => setCompact(y > 40))
   return (
-    <header className="flex items-center justify-between gap-4 px-4 py-4 sm:px-6">
-      <Link to="/" className="flex items-center gap-2.5" aria-label="Banana Sub">
-        <img src="/banana_logo.png" alt="" width={53} height={32} draggable={false} className="h-7 w-auto sm:h-8" />
-        <span className="text-[16px] font-semibold tracking-[-.02em] max-[400px]:hidden">Banana Sub</span>
-      </Link>
-      <nav aria-label={text('Page sections', 'Sections de la page')} className="hidden rounded-full bg-[var(--cb-glass)] p-1 shadow-[inset_0_0_0_1px_var(--cb-rim)] md:flex">
-        {[['#features', text('Features', 'Fonctions')], ['#pricing', text('Pricing', 'Tarifs')], ['#questions', text('Questions', 'Questions')]].map(([href, label]) => (
-          <a key={href} href={href} className="flex h-10 items-center rounded-full px-5 text-[14.5px] font-semibold hover:bg-[var(--cb-well)]">{label}</a>
-        ))}
-      </nav>
-      <div className="flex items-center gap-2">
-        <span className="hidden sm:block"><LanguageSwitch /></span>
-        <Link to="/login" className="cb-btn cb-btn-ghost !h-11 !px-3.5 !text-[14.5px] sm:!px-4">{text('Log in', 'Connexion')}</Link>
-        <Link to="/signup" className="cb-btn cb-btn-ink !h-11 !px-5 !text-[14.5px]">{text('Get started', 'Commencer')}</Link>
+    <header className="fixed inset-x-0 top-0 z-50 px-3 pt-3 sm:px-5">
+      <div className={`mx-auto flex items-center justify-between gap-4 rounded-full py-2 pl-4 pr-2 transition-[max-width,background-color,box-shadow] duration-700 ease-[cubic-bezier(.22,1,.36,1)] sm:pl-5 ${compact ? 'max-w-[900px] bg-[rgba(255,255,254,.82)] shadow-[0_0_0_1px_rgba(17,17,16,.08),0_18px_40px_-24px_rgba(17,17,16,.35)] backdrop-blur-xl' : 'max-w-[1240px]'}`}>
+        <Link to="/" className="flex shrink-0 items-center gap-2.5" aria-label="Banana Sub">
+          <img src="/banana_logo.png" alt="" width={46} height={28} draggable={false} className="h-7 w-auto" />
+          <span className="text-[16.5px] font-semibold tracking-[-.03em] max-[430px]:hidden">Banana Sub</span>
+        </Link>
+        <nav aria-label={text('Page sections', 'Sections de la page')} className="hidden items-center gap-7 text-[15px] font-medium md:flex">
+          {[['#product', text('Product', 'Produit')], ['#pricing', text('Pricing', 'Tarifs')], ['#questions', text('Questions', 'Questions')]].map(([href, label]) => <a key={href} href={href} className="flex h-11 items-center opacity-70 transition-opacity hover:opacity-100">{label}</a>)}
+        </nav>
+        <div className="flex items-center gap-1 sm:gap-2">
+          <span className={compact ? 'hidden' : 'hidden sm:block'}><LanguageSwitch /></span>
+          <Link to="/login" className="flex h-11 items-center px-3 text-[15px] font-semibold opacity-75 transition-opacity hover:opacity-100">{text('Log in', 'Connexion')}</Link>
+          <Link to="/signup" className={`${dark} !h-11 !px-5 !text-[15px]`}>{text('Get started', 'Commencer')}</Link>
+        </div>
       </div>
     </header>
   )
 }
 
-/** The total runs to its new value when a service is added or removed, so the change is seen. */
-function Counting({ value, language }: { value: number; language: Language }) {
-  const [shown, setShown] = useState(value)
-  const current = useRef(value)
-  useEffect(() => {
-    const from = current.current
-    if (from === value) return
-    const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches
-    const start = performance.now()
-    let frame = 0
-    const step = (now: number) => {
-      const t = still ? 1 : Math.min(1, (now - start) / 520)
-      current.current = t === 1 ? value : from + (value - from) * (1 - (1 - t) ** 4)
-      setShown(current.current)
-      if (t < 1) frame = requestAnimationFrame(step)
-    }
-    frame = requestAnimationFrame(step)
-    return () => cancelAnimationFrame(frame)
-  }, [value])
+/** The app stands up as the page starts to move, with the phone catching up from below. */
+function Hero({ still }: { still: boolean }) {
+  const { text } = useText()
+  const stage = useRef<HTMLDivElement>(null)
+  const { scrollYProgress } = useScroll({ target: stage, offset: ['start end', 'end end'] })
+  const eased = useSpring(scrollYProgress, { stiffness: 120, damping: 30, mass: .4 })
+  const tilt = useTransform(eased, [.15, .95], [13, 0])
+  const scale = useTransform(eased, [.15, .95], [.93, 1])
+  const phone = useTransform(eased, [.3, 1], [150, 0])
   return (
-    <p className="mt-2.5 whitespace-nowrap text-[clamp(38px,3.9vw,50px)] font-semibold leading-none tracking-[-.055em]">
-      <span aria-hidden="true">{formatMoney(shown, 'EUR', language)}</span>
-      <span role="status" className="sr-only">{formatMoney(value, 'EUR', language)}</span>
-    </p>
-  )
-}
-
-function Feature({ id, title, body, children }: { id?: string; title: string; body: string; children: ReactNode }) {
-  return (
-    <section id={id} className={shell}>
-      <div className="grid items-start gap-x-16 gap-y-9 border-t border-[var(--cb-line-2)] py-14 sm:py-20 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
-        <div>
-          <h2 className="max-w-[14ch] text-[clamp(28px,3.6vw,42px)] font-semibold leading-[1.08] tracking-[-.04em] text-balance">{title}</h2>
-          <p className="cb-muted mt-5 max-w-[42ch] text-[17px] leading-8">{body}</p>
+    <section className="pt-32 sm:pt-36">
+      <div className={`${shell} text-center`}>
+        <Rise><h1 className={`${display} mx-auto max-w-[21ch] text-[clamp(44px,7.2vw,100px)] leading-[.97]`}>{text('All your subscriptions, under control', 'Tous vos abonnements, sous contrôle')}</h1></Rise>
+        <Rise delay={.08}><p className={`${soft} mx-auto mt-7 max-w-[50ch] text-[18px] leading-8 sm:text-[20px]`}>{text('Banana Sub shows what you pay, warns you before each payment and helps you cancel what you no longer use.', 'Banana Sub vous montre ce que vous payez, vous prévient avant chaque paiement et vous aide à résilier ce qui ne sert plus.')}</p></Rise>
+        <Rise delay={.16} className="mt-9 flex flex-wrap justify-center gap-3">
+          <Link to="/signup" className={dark}>{text('Create my account', 'Créer mon compte')}</Link>
+          <a href="#product" className={outline}>{text('See the app', 'Voir l’app')}</a>
+        </Rise>
+      </div>
+      <div ref={stage} className="mx-3 mt-12 rounded-[28px] sm:mx-5 sm:mt-14 sm:rounded-[36px]" style={{ background: BANANA_GLOW }}>
+        <div className="mx-auto max-w-[1240px] px-4 pb-10 pt-10 [perspective:1600px] sm:px-12 sm:pb-20 sm:pt-14">
+          <motion.div style={still ? undefined : { rotateX: tilt, scale }} className="relative origin-top">
+            <div className="overflow-hidden rounded-[14px] shadow-[0_0_0_1px_rgba(17,17,16,.08),0_60px_90px_-50px_rgba(82,56,0,.6)] sm:rounded-[22px]">
+              <Screen name="calendar" width={2040} height={1275} eager alt={text('Banana Sub calendar: each subscription on one line, with its next payment', 'Calendrier de Banana Sub : chaque abonnement sur une ligne, avec son prochain paiement')} />
+            </div>
+            <motion.div style={still ? undefined : { y: phone }} className="absolute -bottom-10 right-[4%] hidden w-[21%] overflow-hidden rounded-[clamp(18px,2.6vw,38px)] border-[clamp(4px,.55vw,8px)] border-[#111110] shadow-[0_40px_70px_-30px_rgba(60,40,0,.65)] sm:block">
+              <Screen name="phone" width={640} height={1313} eager alt={text('The same calendar on a phone', 'Le même calendrier sur téléphone')} />
+            </motion.div>
+          </motion.div>
         </div>
-        <div className="min-w-0">{children}</div>
       </div>
     </section>
   )
 }
 
-const Nothing = ({ children }: { children: ReactNode }) => <p className="cb-muted border-y border-[var(--cb-line-2)] py-9 text-[16px] leading-7">{children}</p>
-
-/** The next 30 days, with the services chosen at the top of the page. */
-function Days({ chosen, language }: { chosen: Service[]; language: Language }) {
+/** The sentence is read at the pace of the scroll. */
+function Statement({ still }: { still: boolean }) {
   const { text } = useText()
-  const still = useReducedMotion()
-  const today = startOfToday()
-  const next = [...chosen].sort((a, b) => a.day - b.day)
-  if (!next.length) return <Nothing>{text('Choose a service at the top to see its next payment.', 'Choisissez un service en haut pour voir son prochain paiement.')}</Nothing>
+  const block = useRef<HTMLParagraphElement>(null)
+  const { scrollYProgress } = useScroll({ target: block, offset: ['start 82%', 'end 45%'] })
+  const words = text('A €12 subscription is easy to forget. Eight of them take more than €1,100 a year from your account.', 'Un abonnement à 12 €, on l’oublie. Huit, c’est plus de 1 100 € par an qui quittent votre compte.').split(' ')
   return (
-    <div>
-      <div aria-hidden="true" className="relative mb-9 hidden h-[92px] sm:block">
-        <div className="absolute inset-x-0 bottom-0 flex items-end justify-between">
-          {Array.from({ length: 30 }, (_, day) => <motion.span key={day} initial={still ? false : { scaleY: .15 }} whileInView={{ scaleY: 1 }} viewport={{ once: true, amount: 'some' }} transition={{ duration: .5, delay: day * .018, ease: [.16, 1, .3, 1] }} className={`w-[3px] origin-bottom rounded-full ${next.some((service) => service.day === day) ? 'h-9 bg-[var(--cb-text)]' : day === 0 ? 'h-9 bg-[#f7d11e]' : 'h-4 bg-[var(--cb-line-2)]'}`} />)}
-        </div>
-        {next.map((service) => <span key={service.name} className="absolute top-0 -translate-x-1/2" style={{ left: `${service.day / 29 * 100}%` }}><SubscriptionLogo name={service.name} className="!h-10 !w-10 !rounded-[12px]" /></span>)}
-      </div>
-      <Rows>{next.slice(0, 3).map((service) => (
-        <Row key={service.name} leading={<SubscriptionLogo name={service.name} className="!h-12 !w-12 !rounded-[14px]" />} title={service.name}
-          meta={showDate(iso(addDays(today, service.day)), language, { weekday: 'long', day: 'numeric', month: 'long' })}
-          value={formatMoney(service.amount, 'EUR', language)} valueMeta={inDays(service.day, language)} />
-      ))}</Rows>
-    </div>
+    <section className={`${shell} py-32 sm:py-52`}>
+      <p ref={block} className={`${display} mx-auto max-w-[19ch] text-[clamp(34px,5.6vw,72px)] leading-[1.08]`}>
+        {words.map((word, index) => <Word key={`${word}-${index}`} progress={scrollYProgress} from={index / words.length} to={(index + 1.6) / words.length} still={still}>{word}</Word>)}
+      </p>
+    </section>
   )
 }
 
-/** The app's own cancellation guide for one of the chosen services. */
-function Guide({ chosen }: { chosen: Service[] }) {
-  const { language, text } = useText()
-  const [open, setOpen] = useState('')
-  const service = chosen.find((item) => item.name === open) ?? chosen[0]
-  const guide = service && findCancellationGuide(service.name)
-  if (!service || !guide) return <Nothing>{text('Choose a service at the top to see how to leave it.', 'Choisissez un service en haut pour voir comment le quitter.')}</Nothing>
-  const last = addDays(startOfToday(), Math.max(0, service.day - 1))
-  const late = (guide.noticeDays ?? 1) > service.day
+function Word({ children, progress, from, to, still }: { children: string; progress: MotionValue<number>; from: number; to: number; still: boolean }) {
+  const opacity = useTransform(progress, [from, Math.min(1, to)], [.16, 1])
+  return <><motion.span style={still ? undefined : { opacity }}>{children}</motion.span>{' '}</>
+}
+
+/** On a wide screen the app stays in view and changes with the text. On a phone each text has its own picture. */
+function Tour({ still }: { still: boolean }) {
+  const { text } = useText()
+  const list = useRef<HTMLDivElement>(null)
+  const { scrollYProgress } = useScroll({ target: list, offset: ['start center', 'end center'] })
+  const [active, setActive] = useState(0)
+  const steps = [
+    { id: 'subscriptions', title: text('See everything you pay', 'Voyez tout ce que vous payez'), body: text('Add a service in a few seconds: a name, a price, a date. The total for the month is up to date, with what is paid and what is still to come.', 'Ajoutez un service en quelques secondes : un nom, un prix, une date. Le total du mois est à jour, avec ce qui est réglé et ce qui reste à venir.') },
+    { id: 'savings', title: text('Pay less for the same thing', 'Payez moins pour la même chose'), body: text('Your prices are compared with public offers in France. You see the saving over a year, and what changes, before you decide.', 'Vos prix sont comparés aux offres publiques en France. Vous voyez l’économie sur un an, et ce qui change, avant de décider.') },
+    { id: 'cancel', title: text('Cancel without getting lost', 'Résiliez sans vous perdre'), body: text('The last day to act, the steps in order and the official page. 24 common services have their own guide.', 'Le dernier jour pour agir, les étapes dans l’ordre et la page officielle. 24 services courants ont leur propre guide.') },
+    { id: 'analytics', title: text('Know where your money goes', 'Sachez où part votre argent'), body: text('Each subscription, its share of your spending and the next payments. Export everything to a spreadsheet when you want.', 'Chaque abonnement, sa part dans vos dépenses et les prochains paiements. Exportez tout vers un tableur quand vous voulez.') },
+  ]
+  useMotionValueEvent(scrollYProgress, 'change', (value) => setActive(Math.min(steps.length - 1, Math.max(0, Math.floor(value * steps.length)))))
   return (
-    <div>
-      <div role="group" aria-label={text('Service to cancel', 'Service à résilier')} className="flex flex-wrap gap-2">
-        {chosen.map((item) => <button key={item.name} type="button" aria-pressed={item === service} onClick={() => setOpen(item.name)} className={`cb-btn !h-11 ${item === service ? 'cb-btn-ink' : ''}`}>{item.name}</button>)}
+    <section id="product" className="bg-[#efefed]">
+      <div className={`${shell} grid gap-x-16 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]`}>
+        <div ref={list} className="py-16 lg:py-0">
+          {steps.map((step, index) => (
+            <article key={step.id} className="flex flex-col justify-center py-10 lg:min-h-[86vh] lg:py-0">
+              <div className={`transition-opacity duration-500 ${index === active || still ? '' : 'lg:opacity-25'}`}>
+                <h2 className={`${display} max-w-[12ch] text-[clamp(34px,4.3vw,58px)] leading-[1.02]`}>{step.title}</h2>
+                <p className={`${soft} mt-6 max-w-[42ch] text-[18px] leading-8`}>{step.body}</p>
+              </div>
+              <Rise className="mt-8 overflow-hidden rounded-[18px] shadow-[0_0_0_1px_rgba(17,17,16,.08),0_30px_50px_-34px_rgba(17,17,16,.4)] lg:hidden"><Screen name={step.id} width={1360} height={1020} alt="" /></Rise>
+            </article>
+          ))}
+        </div>
+        <div className="hidden lg:block">
+          <div className="sticky top-0 flex h-screen items-center">
+            <div className="relative aspect-[4/3] w-full overflow-hidden rounded-[26px] bg-[#efefed] shadow-[0_0_0_1px_rgba(17,17,16,.09),0_60px_90px_-60px_rgba(17,17,16,.5)]">
+              {steps.map((step, index) => (
+                <motion.div key={step.id} aria-hidden={index !== active} className="absolute inset-0" initial={false}
+                  animate={{ clipPath: index <= active ? 'inset(0% 0% 0% 0%)' : 'inset(100% 0% 0% 0%)', scale: index < active ? .96 : 1 }} transition={still ? { duration: 0 } : { duration: .95, ease: [.65, 0, .35, 1] }}>
+                  <Screen name={step.id} width={1360} height={1020} alt={step.title} eager={index < 2} />
+                </motion.div>
+              ))}
+            </div>
+          </div>
+        </div>
       </div>
-      <p className="mt-7 text-[18px] leading-8">{late
-        ? text('Gyms ask for four weeks’ notice: the sooner you ask, the sooner it stops.', 'Les salles de sport demandent quatre semaines de préavis : plus tôt vous demandez, plus tôt cela s’arrête.')
-        : <>{text('Cancel by', 'Résiliez au plus tard le')} <strong className="rounded-[7px] bg-[var(--cb-accent-soft)] px-1.5 py-0.5 font-semibold">{showDate(iso(last), language, { day: 'numeric', month: 'long' })}</strong> {text(`to avoid the next ${formatMoney(service.amount, 'EUR', language)}.`, `pour éviter les ${formatMoney(service.amount, 'EUR', language)} suivants.`)}</>}</p>
-      <ol className="m-0 mt-6 grid list-none gap-5 p-0">
-        {guide.steps.map((step, index) => (
-          <li key={step[0]} className="flex gap-4">
-            <span aria-hidden="true" className="grid size-8 shrink-0 place-items-center rounded-full bg-[#f7d11e] text-[15px] font-semibold text-[#111111]">{index + 1}</span>
-            <p className="max-w-[54ch] pt-0.5 text-[16.5px] leading-7">{text(step[0], step[1])}</p>
-          </li>
-        ))}
-      </ol>
+    </section>
+  )
+}
+
+const FIRST = ['Netflix', 'Spotify', 'Disney+', 'YouTube Premium', 'iCloud+', 'Notion', 'Basic-Fit', 'Crunchyroll', 'Dropbox', 'Audible']
+const SECOND = ['ChatGPT Plus', 'Deezer', 'Amazon Prime', 'Adobe Creative Cloud', 'Claude Pro', 'Canva Pro', 'PlayStation Plus', 'Google One', 'Fitness Park', 'Xbox Game Pass']
+
+/** Two rows that slide against each other with the scroll. */
+function Services({ still }: { still: boolean }) {
+  const { text } = useText()
+  const section = useRef<HTMLElement>(null)
+  const { scrollYProgress } = useScroll({ target: section, offset: ['start end', 'end start'] })
+  const eased = useSpring(scrollYProgress, { stiffness: 90, damping: 28, mass: .5 })
+  const left = useTransform(eased, [0, 1], ['0%', '-32%'])
+  const right = useTransform(eased, [0, 1], ['-32%', '0%'])
+  return (
+    <section ref={section} className="overflow-hidden py-28 sm:py-44">
+      <div className={`${shell} mb-14 sm:mb-20`}>
+        <Rise><h2 className={`${display} max-w-[15ch] text-[clamp(34px,5.4vw,72px)] leading-[1.02]`}>{text('Works with everything you pay regularly', 'Pour tout ce que vous payez régulièrement')}</h2></Rise>
+        <Rise delay={.08}><p className={`${soft} mt-6 max-w-[50ch] text-[18px] leading-8`}>{text('Streaming, storage, gym, rent or insurance. If it comes back, you can follow it.', 'Streaming, stockage, salle de sport, loyer ou assurance. Si ça revient, vous pouvez le suivre.')}</p></Rise>
+      </div>
+      {[[FIRST, left], [SECOND, right]].map(([names, x], index) => (
+        <motion.ul key={index} style={still ? undefined : { x: x as MotionValue<string> }} className={`m-0 mb-4 flex w-max list-none gap-4 p-0 pl-5 sm:mb-5 sm:gap-5 ${still ? 'max-w-full flex-wrap' : ''}`}>
+          {(names as string[]).map((name) => (
+            <li key={name} className="flex items-center gap-4 rounded-full bg-[#efefed] py-3 pl-3 pr-7 sm:py-3.5 sm:pl-3.5 sm:pr-9">
+              <SubscriptionLogo name={name} className="!h-12 !w-12 !rounded-full !bg-[#ffffff] sm:!h-14 sm:!w-14" />
+              <span className="whitespace-nowrap text-[19px] font-semibold tracking-[-.03em] sm:text-[23px]">{name}</span>
+            </li>
+          ))}
+        </motion.ul>
+      ))}
+    </section>
+  )
+}
+
+/** Three cards that settle on top of one another. */
+function Promises({ still }: { still: boolean }) {
+  const { text } = useText()
+  const deck = useRef<HTMLDivElement>(null)
+  const { scrollYProgress } = useScroll({ target: deck, offset: ['start start', 'end end'] })
+  const cards = [
+    { title: text('No access to your bank', 'Aucun accès à votre banque'), body: text('You type in your subscriptions, or drop a statement. The file is read on your device, and you choose what is kept.', 'Vous saisissez vos abonnements, ou vous déposez un relevé. Le fichier est lu sur votre appareil, et vous choisissez ce qui est gardé.'), style: { background: BANANA_GLOW, color: INK } },
+    { title: text('You decide, always', 'C’est vous qui décidez'), body: text('Banana Sub never cancels, pays or changes anything for you. It gives you the date, the steps and the right page.', 'Banana Sub ne résilie, ne paie et ne change rien à votre place. Il vous donne la date, les étapes et la bonne page.'), style: { background: INK, color: '#fffffe' } },
+    { title: text('Your data leaves with you', 'Vos données partent avec vous'), body: text('Export everything whenever you like. Delete your account yourself, in Settings, without writing to anyone.', 'Exportez tout quand vous voulez. Supprimez votre compte vous-même, dans les paramètres, sans écrire à personne.'), style: { background: '#e3e3df', color: INK } },
+  ]
+  return (
+    <section ref={deck} className="px-3 sm:px-5">
+      {cards.map((card, index) => <PromiseCard key={card.title} index={index} count={cards.length} progress={scrollYProgress} still={still} {...card} />)}
+    </section>
+  )
+}
+
+function PromiseCard({ index, count, progress, still, title, body, style }: { index: number; count: number; progress: MotionValue<number>; still: boolean; title: string; body: string; style: { background: string; color: string } }) {
+  const scale = useTransform(progress, [index / count, 1], [1, 1 - (count - 1 - index) * .045])
+  return (
+    <div className="sticky mb-5" style={{ top: `calc(84px + ${index * 18}px)` }}>
+      <motion.article style={still ? style : { ...style, scale }} className="mx-auto flex min-h-[min(54vh,620px)] sm:min-h-[min(68vh,620px)] max-w-[1240px] origin-top flex-col justify-between gap-16 rounded-[28px] p-7 sm:rounded-[36px] sm:p-14">
+        <h2 className={`${display} max-w-[12ch] text-[clamp(38px,7vw,92px)] leading-[.98]`}>{title}</h2>
+        <p className="max-w-[46ch] text-[18px] leading-8 opacity-85 sm:self-end sm:text-[20px]">{body}</p>
+      </motion.article>
     </div>
   )
 }
@@ -276,21 +276,28 @@ function Pricing() {
     { id: 'custom', name: 'Custom', price: 6.99, from: true, features: [text('Up to 5 subscriptions', 'Jusqu’à 5 abonnements'), text('Monthly and yearly totals', 'Totaux mensuels et annuels'), text('Renewal calendar and alerts', 'Calendrier et alertes de renouvellement'), text('Then only the tools you choose', 'Puis seulement les outils que vous choisissez')] },
   ]
   return (
-    <section id="pricing" className={`${shell} py-14 sm:py-20`}>
-      <h2 className="text-[clamp(32px,5vw,58px)] font-semibold leading-[1.04] tracking-[-.045em] text-balance">{text('Three plans, no commitment', 'Trois offres, sans engagement')}</h2>
-      <p className="cb-muted mt-5 max-w-[52ch] text-[17px] leading-8">{text('Paid monthly. Change or cancel in Settings: you keep your access until the end of the month already paid.', 'Paiement chaque mois. Changez ou annulez dans les paramètres : vous gardez l’accès jusqu’à la fin du mois déjà payé.')}</p>
-      <div className="mt-10 grid gap-3 lg:grid-cols-3">
-        {offers.map((offer) => (
-          <article key={offer.id} className={`flex flex-col rounded-[24px] p-6 sm:p-8 ${offer.id === 'premium' ? 'cb-tile cb-sky !rounded-[24px]' : 'bg-[var(--cb-glass-2)] shadow-[inset_0_0_0_1px_var(--cb-line)]'}`}>
-            <h3 className="text-[20px] font-semibold tracking-[-.025em]">{offer.name}</h3>
-            <p className="mt-5 text-[46px] font-semibold leading-none tracking-[-.05em]">{offer.from && <span className="cb-muted mr-1.5 text-[16px] font-medium tracking-normal">{text('from', 'dès')}</span>}{formatMoney(offer.price, 'EUR', language)}</p>
-            <p className="cb-muted mt-2 text-[15px]">{text('per month', 'par mois')}</p>
-            <ul className="m-0 mb-9 mt-7 grid list-none gap-3 p-0">
-              {offer.features.map((feature) => <li key={feature} className="flex gap-3 text-[15.5px] leading-6"><Check size={17} strokeWidth={2.2} aria-hidden="true" className="mt-[3px] shrink-0" />{feature}</li>)}
-            </ul>
-            <Link to="/signup" className={`mt-auto ${offer.id === 'premium' ? yellow : 'cb-btn !h-12 !text-[15.5px]'}`}>{text(`Start with ${offer.name}`, `Commencer avec ${offer.name}`)}</Link>
-          </article>
-        ))}
+    <section id="pricing" className={`${shell} pb-24 pt-32 sm:pb-36 sm:pt-48`}>
+      <Rise className="grid items-end gap-x-16 gap-y-6 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)]">
+        <h2 className={`${display} text-[clamp(38px,6.4vw,84px)] leading-[.98]`}>{text('Simple prices, no commitment', 'Des prix simples, sans engagement')}</h2>
+        <p className={`${soft} max-w-[44ch] text-[18px] leading-8`}>{text('Paid monthly. Change or cancel in Settings: you keep your access until the end of the month already paid.', 'Paiement chaque mois. Changez ou annulez dans les paramètres : vous gardez l’accès jusqu’à la fin du mois déjà payé.')}</p>
+      </Rise>
+      <div className="mt-14 grid gap-4 lg:grid-cols-3">
+        {offers.map((offer, index) => {
+          const main = offer.id === 'premium'
+          return (
+            <Rise key={offer.id} delay={index * .08} className="flex">
+              <article className={`flex w-full flex-col rounded-[28px] p-7 sm:p-9 ${main ? 'bg-[#111110] text-[#fffffe]' : 'bg-[#efefed]'}`}>
+                <h3 className="text-[21px] font-semibold tracking-[-.03em]">{offer.name}</h3>
+                <p className="mt-7 text-[56px] font-semibold leading-none tracking-[-.06em]">{offer.from && <span className="mr-2 text-[17px] font-medium tracking-normal opacity-65">{text('from', 'dès')}</span>}{formatMoney(offer.price, 'EUR', language)}</p>
+                <p className="mt-2.5 text-[16px] opacity-65">{text('per month', 'par mois')}</p>
+                <ul className="m-0 mb-10 mt-9 grid list-none gap-3.5 p-0">
+                  {offer.features.map((feature) => <li key={feature} className="flex gap-3 text-[16px] leading-6"><Check size={18} strokeWidth={2.2} aria-hidden="true" className={`mt-[3px] shrink-0 ${main ? 'text-[#f7d11e]' : ''}`} />{feature}</li>)}
+                </ul>
+                <Link to="/signup" className={`mt-auto ${main ? yellow : outline}`}>{text(`Choose ${offer.name}`, `Choisir ${offer.name}`)}</Link>
+              </article>
+            </Rise>
+          )
+        })}
       </div>
     </section>
   )
@@ -299,45 +306,66 @@ function Pricing() {
 function Questions() {
   const { text } = useText()
   const list = [
-    [text('Is there a free plan?', 'Y a-t-il une offre gratuite ?'), text('No. A paid plan, from €4.99 per month, is needed to open the app. The simulation at the top of this page is free and saves nothing.', 'Non. Une offre payante, dès 4,99 € par mois, est nécessaire pour ouvrir l’app. La simulation en haut de cette page est libre et n’enregistre rien.')],
+    [text('Is there a free plan?', 'Y a-t-il une offre gratuite ?'), text('No. A paid plan, from €4.99 per month, is needed to open the app.', 'Non. Une offre payante, dès 4,99 € par mois, est nécessaire pour ouvrir l’app.')],
     [text('Do you cancel my subscriptions for me?', 'Résiliez-vous mes abonnements à ma place ?'), text('No. We show you the official page, the steps and the last day to act. You keep control of your accounts.', 'Non. Nous vous donnons la page officielle, les étapes et le dernier jour pour agir. Vous gardez la main sur vos comptes.')],
-    [text('Which services does it work with?', 'Avec quels services ça marche ?'), text('All of them: you can add anything you pay regularly. 24 common services come with a cancellation guide, written for France.', 'Tous : vous pouvez ajouter tout ce que vous payez régulièrement. 24 services courants ont un guide de résiliation, rédigé pour la France.')],
-    [text('What happens to my data if I leave?', 'Que deviennent mes données si je pars ?'), text('You can export it, then delete your account yourself in Settings. This also stops your Banana Sub plan.', 'Vous pouvez les exporter, puis supprimer vous-même votre compte dans les paramètres. Cela arrête aussi votre offre Banana Sub.')],
+    [text('What if I am still charged after cancelling?', 'Et si je suis encore prélevé après avoir résilié ?'), text('Import your next bank statement: the app checks that the payment has stopped. If not, it prepares a claim letter with the dates and amounts.', 'Importez votre relevé suivant : l’app vérifie que le prélèvement a cessé. Sinon, elle prépare une réclamation avec les dates et les montants.')],
+    [text('Can I use it on my phone?', 'Puis-je l’utiliser sur mon téléphone ?'), text('Yes. The site adapts to your phone, and you can add it to your home screen like an app.', 'Oui. Le site s’adapte à votre téléphone, et vous pouvez l’ajouter à l’écran d’accueil comme une application.')],
   ]
   return (
-    <section id="questions" className={`${shell} py-14 sm:py-20`}>
-      <div className="grid items-start gap-x-16 gap-y-8 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
-        <div>
-          <h2 className="text-[clamp(28px,3.6vw,42px)] font-semibold leading-[1.08] tracking-[-.04em] text-balance">{text('Before you start', 'Avant de commencer')}</h2>
-          <Link to="/help" className="cb-muted mt-4 inline-flex min-h-11 items-center text-[16px] font-semibold underline decoration-[var(--cb-line-2)] underline-offset-4 hover:text-[var(--cb-text)]">{text('Open the help center', 'Ouvrir le centre d’aide')}</Link>
-        </div>
-        <div className="border-t border-[var(--cb-line-2)]">
-          {list.map(([question, answer]) => (
-            <details key={question} className="group border-b border-[var(--cb-line-2)]">
-              <summary className="flex min-h-[68px] cursor-pointer list-none items-center justify-between gap-5 py-4 text-[18px] font-semibold tracking-[-.02em] [&::-webkit-details-marker]:hidden">{question}<Plus size={20} aria-hidden="true" className="shrink-0 transition-transform group-open:rotate-45" /></summary>
-              <p className="cb-muted max-w-[60ch] pb-6 text-[16.5px] leading-7">{answer}</p>
-            </details>
-          ))}
+    <section id="questions" className={`${shell} pb-28 sm:pb-44`}>
+      <div className="grid items-start gap-x-16 gap-y-10 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
+        <Rise>
+          <h2 className={`${display} text-[clamp(34px,4.6vw,60px)] leading-[1.02]`}>{text('Before you start', 'Avant de commencer')}</h2>
+          <Link to="/help" className={`${soft} mt-5 inline-flex min-h-11 items-center gap-2 text-[17px] font-semibold transition-colors hover:text-[#111110]`}>{text('Help center', 'Centre d’aide')}<ArrowRight size={18} aria-hidden="true" /></Link>
+        </Rise>
+        <div className="border-t border-[rgba(17,17,16,.16)]">
+          {list.map(([question, answer]) => <Question key={question} question={question!} answer={answer!} />)}
         </div>
       </div>
     </section>
   )
 }
 
-function Footer() {
+function Question({ question, answer }: { question: string; answer: string }) {
+  const [open, setOpen] = useState(false)
+  return (
+    <div className="border-b border-[rgba(17,17,16,.16)]">
+      <h3><button type="button" aria-expanded={open} onClick={() => setOpen(!open)} className="flex min-h-[80px] w-full items-center justify-between gap-6 py-5 text-left text-[20px] font-semibold tracking-[-.03em] sm:text-[22px]">{question}<Plus size={22} aria-hidden="true" className={`shrink-0 transition-transform duration-500 ${open ? 'rotate-45' : ''}`} /></button></h3>
+      <div inert={!open} className={`grid transition-[grid-template-rows,opacity] duration-500 ease-[cubic-bezier(.22,1,.36,1)] ${open ? 'grid-rows-[1fr]' : 'grid-rows-[0fr] opacity-0'}`}>
+        <div className="overflow-hidden"><p className={`${soft} max-w-[58ch] pb-7 text-[18px] leading-8`}>{answer}</p></div>
+      </div>
+    </div>
+  )
+}
+
+/** The last panel opens to the edges of the window. */
+function Closing({ still }: { still: boolean }) {
   const { text } = useText()
+  const panel = useRef<HTMLElement>(null)
+  const { scrollYProgress } = useScroll({ target: panel, offset: ['start end', 'start 25%'] })
+  const eased = useSpring(scrollYProgress, { stiffness: 120, damping: 30, mass: .4 })
+  const clipPath = useTransform(eased, [0, 1], ['inset(0% 7% 0% 7% round 48px 48px 0px 0px)', 'inset(0% 0% 0% 0% round 0px 0px 0px 0px)'])
   const links = [
     ['/help', text('Help', 'Aide')], ['/terms', text('Terms of Service', 'Conditions d’utilisation')], ['/sales-terms', text('Terms of Sale', 'Conditions de vente')], ['/privacy', text('Privacy', 'Confidentialité')],
     ['/legal-notice', text('Legal notice', 'Mentions légales')], ['/cancel-subscription', text('Cancel your contract', 'Résilier votre contrat')], ['/withdraw', text('Withdraw from contract', 'Se rétracter du contrat')],
   ]
   return (
-    <footer className={shell}>
-      <div className="flex flex-wrap items-center justify-between gap-x-10 gap-y-5 border-t border-[var(--cb-line-2)] py-8">
-        <nav aria-label={text('Legal and help', 'Aide et informations légales')} className="flex flex-wrap gap-x-6">
-          {links.map(([to, label]) => <Link key={to} to={to!} className="cb-muted inline-flex min-h-11 items-center text-[14.5px] hover:text-[var(--cb-text)]">{label}</Link>)}
-        </nav>
-        <LanguageSwitch />
+    <motion.footer ref={panel} style={still ? undefined : { clipPath }} className="bg-[#111110] text-[#fffffe] [&_:focus-visible]:outline-[#fffffe]">
+      <div className={`${shell} flex min-h-[92vh] flex-col justify-between gap-24 pb-8 pt-28 sm:pt-40`}>
+        <div className="text-center">
+          <Rise><h2 className={`${display} mx-auto max-w-[13ch] text-[clamp(44px,8.6vw,116px)] leading-[.95]`}>{text('Take back control of your money', 'Reprenez la main sur votre argent')}</h2></Rise>
+          <Rise delay={.1} className="mt-11 flex flex-wrap justify-center gap-3">
+            <Link to="/signup" className={yellow}>{text('Create my account', 'Créer mon compte')}</Link>
+            <Link to="/login" className={`${button} shadow-[inset_0_0_0_1px_rgba(255,255,254,.35)] hover:bg-[rgba(255,255,254,.1)]`}>{text('Log in', 'Se connecter')}</Link>
+          </Rise>
+        </div>
+        <div className="flex flex-wrap items-center justify-between gap-x-10 gap-y-4 border-t border-[rgba(255,255,254,.18)] pt-6">
+          <nav aria-label={text('Legal and help', 'Aide et informations légales')} className="flex flex-wrap gap-x-6">
+            {links.map(([to, label]) => <Link key={to} to={to!} className="inline-flex min-h-11 items-center text-[15px] opacity-65 transition-opacity hover:opacity-100">{label}</Link>)}
+          </nav>
+          <LanguageSwitch onDark />
+        </div>
       </div>
-    </footer>
+    </motion.footer>
   )
 }
