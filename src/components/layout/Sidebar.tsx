@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { NavLink, useNavigate } from 'react-router-dom'
 import { LogOut } from 'lucide-react'
 import { useAuth } from '../../context/AuthContext'
@@ -13,11 +13,35 @@ interface SidebarProps {
 export function Sidebar({ onNavigate }: SidebarProps) {
   const { user, logout } = useAuth()
   const navigate = useNavigate()
+  const profileRef = useRef<HTMLDivElement>(null)
+  const [profileMenuOpen, setProfileMenuOpen] = useState(false)
   const [loggingOut, setLoggingOut] = useState(false)
+
+  useEffect(() => {
+    if (!profileMenuOpen) return
+
+    const onPointerDown = (event: PointerEvent) => {
+      if (!(event.target instanceof Node) || !profileRef.current?.contains(event.target)) {
+        setProfileMenuOpen(false)
+      }
+    }
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setProfileMenuOpen(false)
+    }
+
+    document.addEventListener('pointerdown', onPointerDown)
+    document.addEventListener('keydown', onKeyDown)
+    return () => {
+      document.removeEventListener('pointerdown', onPointerDown)
+      document.removeEventListener('keydown', onKeyDown)
+    }
+  }, [profileMenuOpen])
 
   async function handleLogout() {
     if (loggingOut) return
     setLoggingOut(true)
+    setProfileMenuOpen(false)
+    onNavigate?.()
     try {
       await logout()
       navigate('/login', { replace: true })
@@ -62,27 +86,45 @@ export function Sidebar({ onNavigate }: SidebarProps) {
       </nav>
 
       <div className="shrink-0 border-t border-line bg-[#fbfbfb] p-3.5">
-        <div className="flex items-center gap-2.5 px-1">
-          <span
-            aria-hidden="true"
-            className="inline-flex size-8 shrink-0 items-center justify-center rounded-full bg-ink text-[11px] font-semibold text-white"
-          >
-            {initials(user?.name ?? 'U')}
-          </span>
-          <div className="min-w-0 flex-1">
-            <p className="truncate text-[13px] font-medium text-ink">{user?.name}</p>
-            <p className="truncate text-xs text-ink-3">{user?.email}</p>
-          </div>
+        <div ref={profileRef} className="relative">
           <button
             type="button"
-            onClick={handleLogout}
-            aria-label="Log out"
-            title="Log out"
-            disabled={loggingOut}
-            className="rounded-lg p-2 text-ink-3 transition-colors hover:bg-sunken hover:text-ink disabled:cursor-wait disabled:opacity-40"
+            onClick={() => setProfileMenuOpen((open) => !open)}
+            aria-label="Open profile menu"
+            aria-haspopup="menu"
+            aria-expanded={profileMenuOpen}
+            className="flex w-full items-center gap-2.5 rounded-xl px-1 py-1 text-left transition-colors duration-200 hover:bg-[#f0f0f0] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
           >
-            <LogOut className="size-4" />
+            <span
+              aria-hidden="true"
+              className="inline-flex size-8 shrink-0 items-center justify-center rounded-full bg-ink text-[11px] font-semibold text-white"
+            >
+              {initials(user?.name ?? 'U')}
+            </span>
+            <span className="min-w-0 flex-1">
+              <span className="block truncate text-[13px] font-medium text-ink">{user?.name}</span>
+              <span className="block truncate text-xs text-ink-3">{user?.email}</span>
+            </span>
           </button>
+
+          {profileMenuOpen && (
+            <div
+              role="menu"
+              aria-label="Profile actions"
+              className="absolute bottom-[calc(100%+9px)] left-0 right-0 z-40 overflow-hidden rounded-xl border border-line bg-white p-1.5 shadow-[0_12px_32px_rgba(0,0,0,0.12)]"
+            >
+              <button
+                type="button"
+                role="menuitem"
+                onClick={() => void handleLogout()}
+                disabled={loggingOut}
+                className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2.5 text-left text-[13px] font-semibold text-ink-2 transition-colors duration-200 hover:bg-[#f2f2f2] hover:text-ink disabled:cursor-wait disabled:opacity-50"
+              >
+                <LogOut className="size-4 shrink-0" />
+                {loggingOut ? 'Signing out…' : 'Sign out'}
+              </button>
+            </div>
+          )}
         </div>
       </div>
     </div>
