@@ -6,6 +6,7 @@ type CalendarProps = {
   onChange: (value: string) => void;
   minDate?: string;
   maxDate?: string;
+  language?: "en" | "fr";
 };
 
 const toIsoDate = (date: Date) =>
@@ -24,7 +25,10 @@ export function Calendar({
   onChange,
   minDate = "2000-01-01",
   maxDate = "9999-12-31",
+  language = "en",
 }: CalendarProps) {
+  const locale = language === "fr" ? "fr-FR" : "en-GB";
+  const text = (english: string, french: string) => language === "fr" ? french : english;
   const [visibleMonth, setVisibleMonth] = useState(() =>
     value ? monthStart(fromIsoDate(value)) : monthStart(new Date()),
   );
@@ -49,7 +53,7 @@ export function Calendar({
   const canGoPrevious = monthKey(visibleMonth) > monthKey(min);
   const canGoNext = monthKey(visibleMonth) < monthKey(max);
   const today = toIsoDate(new Date());
-  const monthLabel = visibleMonth.toLocaleDateString("fr-FR", {
+  const monthLabel = visibleMonth.toLocaleDateString(locale, {
     month: "long",
     year: "numeric",
   });
@@ -61,14 +65,14 @@ export function Calendar({
   return (
     <div
       className="mt-5 w-full max-w-none rounded-[16px] border border-[var(--cb-line)] bg-[var(--cb-well)]/35 p-3.5 sm:p-4"
-      aria-label="Calendrier de sélection de date"
+      aria-label={text("Date picker calendar", "Calendrier de sélection de date")}
     >
       <div className="mb-3 flex items-center justify-between gap-3">
         <button
           type="button"
           onClick={() => changeMonth(-1)}
           disabled={!canGoPrevious}
-          aria-label="Mois précédent"
+          aria-label={text("Previous month", "Mois précédent")}
           className="grid size-9 place-items-center rounded-full text-[var(--cb-muted)] transition-colors hover:bg-[var(--cb-well)] hover:text-[var(--cb-text)] disabled:pointer-events-none disabled:opacity-25"
         >
           <ChevronLeft size={17} strokeWidth={2} aria-hidden="true" />
@@ -78,7 +82,7 @@ export function Calendar({
           type="button"
           onClick={() => changeMonth(1)}
           disabled={!canGoNext}
-          aria-label="Mois suivant"
+          aria-label={text("Next month", "Mois suivant")}
           className="grid size-9 place-items-center rounded-full text-[var(--cb-muted)] transition-colors hover:bg-[var(--cb-well)] hover:text-[var(--cb-text)] disabled:pointer-events-none disabled:opacity-25"
         >
           <ChevronRight size={17} strokeWidth={2} aria-hidden="true" />
@@ -86,7 +90,7 @@ export function Calendar({
       </div>
 
       <div className="grid w-full grid-cols-7 gap-x-1 gap-y-1 sm:gap-x-2" role="grid" aria-label={monthLabel}>
-        {["lun.", "mar.", "mer.", "jeu.", "ven.", "sam.", "dim."].map((day) => (
+        {(language === "fr" ? ["lun.", "mar.", "mer.", "jeu.", "ven.", "sam.", "dim."] : ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"]).map((day) => (
           <span
             key={day}
             role="columnheader"
@@ -109,7 +113,7 @@ export function Calendar({
                 if (outside) setVisibleMonth(monthStart(date));
               }}
               disabled={disabled}
-              aria-label={date.toLocaleDateString("fr-FR", {
+              aria-label={date.toLocaleDateString(locale, {
                 weekday: "long",
                 day: "numeric",
                 month: "long",
