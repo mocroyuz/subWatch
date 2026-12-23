@@ -60,9 +60,9 @@ export function UsagePage() {
               <li key={sub.id} className="flex items-center justify-between gap-4 px-5 py-4">
                 <div>
                   <p className="text-sm font-semibold">{sub.name}</p>
-                  <p className="text-[12px] text-ink-3">{formatMoney(cost.monthly, sub.currency)} {text("per month", "par mois")} · {cost.visits} {text("recorded visits", "utilisations enregistrées")}</p>
+                  <p className="text-[12px] text-ink-3">{formatMoney(cost.monthly, sub.currency, language)} {text("per month", "par mois")} · {cost.visits} {text("recorded visits", "utilisations enregistrées")}</p>
                 </div>
-                <p className="text-right text-sm font-semibold">{cost.perVisit === null ? text("No visit recorded", "Aucune utilisation enregistrée") : `${formatMoney(cost.perVisit, sub.currency)} / {text("visit", "utilisation")}`}</p>
+                <p className="text-right text-sm font-semibold">{cost.perVisit === null ? text("No visit recorded", "Aucune utilisation enregistrée") : `${formatMoney(cost.perVisit, sub.currency, language)} / {text("visit", "utilisation")}`}</p>
               </li>
             )
           })}
