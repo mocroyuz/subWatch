@@ -803,7 +803,7 @@ function SubscriptionGrid({ sub, todayISO, onEdit, onboardingTarget, language }:
                   })}
                 </div>
               ))}
-            </div>            </div>
+            </div>
           </div>
         </div>
       </div>
