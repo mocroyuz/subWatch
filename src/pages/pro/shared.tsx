@@ -59,6 +59,6 @@ export function useData<T>(load: () => Promise<T>, initial: T) {
       } as Record<string, string>)[errorMessage(e)] ?? errorMessage(e) : errorMessage(e))
       return false
     }
-  }, [reload])
+  }, [reload, language])
   return { data, error, loading, run }
 }
