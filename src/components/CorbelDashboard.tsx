@@ -7,6 +7,7 @@
 import { useLocation, useNavigate } from "react-router-dom";
 import { CalendarView } from "./subscriptions/CalendarView";
 import { SubscriptionsView } from "./SubscriptionViews";
+import { AccountData } from "./AccountData";
 import { STYLE } from "./corbelStyle";
 import { useAccess } from "../context/AccessContext";
 import { useAuth } from "../context/AuthContext";
@@ -1641,6 +1642,10 @@ function SettingsView({ theme, onTheme, language, onLanguage, user, toast, onAva
               />
             </section>
 
+            <div aria-hidden="true" className="h-px bg-[var(--cb-line)]" />
+
+            <AccountData language={language} />
+
             <footer className="flex flex-wrap items-center justify-between gap-3 border-t border-[var(--cb-line)] pt-5">
               {dirty && (
                 <p className="cb-faint text-[11.5px]">
@@ -2771,7 +2776,7 @@ export default function CorbelDashboard({
   }, [handleSaveSubscription, user?.id]);
 
   const handleDeleteSubscription = useCallback(async () => {
-    if (!deleteTarget || deleting || confirmText.trim().toLowerCase() !== "confirm") return;
+    if (!deleteTarget || deleting || !["confirm", "confirmer"].includes(confirmText.trim().toLowerCase())) return;
     setDeleting(true);
     try {
       await deleteTrackedSubscription(deleteTarget.id);
@@ -3238,7 +3243,7 @@ export default function CorbelDashboard({
                 />
                 <div className="mt-5 flex justify-end gap-2">
                   <button type="button" className="cb-btn cb-btn-sm" disabled={deleting} onClick={closeManage}>{tr(language, "Cancel", "Annuler")}</button>
-                  <button type="submit" className="cb-btn cb-btn-sm !bg-red-600 !text-white hover:!bg-red-700 disabled:cursor-not-allowed disabled:opacity-40" disabled={deleting || confirmText.trim().toLowerCase() !== "confirm"}>
+                  <button type="submit" className="cb-btn cb-btn-sm !bg-red-600 !text-white hover:!bg-red-700 disabled:cursor-not-allowed disabled:opacity-40" disabled={deleting || !["confirm", "confirmer"].includes(confirmText.trim().toLowerCase())}>
                     {deleting ? <LoaderCircle size={14} className="animate-spin" aria-hidden="true" /> : <Trash2 size={14} aria-hidden="true" />}
                     {tr(language, "Delete", "Supprimer")}
                   </button>

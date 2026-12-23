@@ -187,7 +187,8 @@ Deno.serve(async (req: Request) => {
             current_period_end: periodEnd ? new Date(periodEnd * 1000).toISOString() : null,
             updated_at: new Date().toISOString(),
           }, { onConflict: "stripe_subscription_id" });
-        if (saveError) throw saveError;
+        // 23503: the account was deleted meanwhile, there is nobody left to update.
+        if (saveError && saveError.code !== "23503") throw saveError;
       } else if (event.type === "checkout.session.completed") {
         throw new Error("The completed SubWatch checkout could not be linked to a user and plan.");
       }

@@ -237,7 +237,7 @@ const sections: LegalSectionDef[] = [
         </LegalList>
         <p>
           You can already correct your name, email address and photo in <strong className="font-medium text-ink">Settings</strong>,
-          and remove any subscription from your dashboard. You can download your data or delete your account on the <LegalLink to="/app/data-privacy">Your data</LegalLink> page.
+          and remove any subscription from your dashboard. You can download your data or delete your account in your <LegalLink to="/app/settings">Settings</LegalLink>.
           For anything else, write to{' '}
           <ContactEmail subject="Data request" fallback={<LegalLink to="/help">the Help &amp; Support page</LegalLink>} />. We
           answer within one month, and the request is free.

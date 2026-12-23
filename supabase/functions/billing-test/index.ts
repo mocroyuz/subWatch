@@ -60,7 +60,7 @@ function getAppOrigin(req: Request) {
   return parsed.origin;
 }
 
-async function stripeRequest(path: string, method: "GET" | "POST", params?: URLSearchParams, idempotencyKey?: string) {
+async function stripeRequest(path: string, method: "GET" | "POST" | "DELETE", params?: URLSearchParams, idempotencyKey?: string) {
   if (!STRIPE_SECRET_KEY) {
     throw new Error("Stripe is not configured. Add the Stripe TEST key as STRIPE_SECRET_KEY in Supabase Edge Function Secrets.");
   }
@@ -106,6 +106,15 @@ async function getPriceId(planKey: keyof typeof PLANS) {
     lookup_key: lookupKey,
   }));
   return created.id as string;
+}
+
+/** Stops a subscription now. One that Stripe no longer knows is already stopped. */
+async function cancelSubscription(id: string) {
+  try {
+    await stripeRequest("subscriptions/" + encodeURIComponent(id), "DELETE");
+  } catch (error) {
+    if (!(error instanceof Error) || !/no such subscription/i.test(error.message)) throw error;
+  }
 }
 
 /** The billing portal needs a configuration; a new account has none yet. */
@@ -312,6 +321,42 @@ Deno.serve(async (req: Request) => {
       const session = await createPortalSession(params);
       if (!session?.url) throw new Error("Stripe did not return a billing portal URL.");
       return response({ url: session.url });
+    }
+
+    if (action === "delete_account") {
+      if (body?.confirmation !== "confirm") return response({ error: "Confirmation required." }, 400);
+
+      // Billing stops first. If Stripe refuses, the account stays, so nobody is charged without one.
+      const { data: plans, error: plansError } = await admin
+        .from("billing_test_subscriptions")
+        .select("stripe_subscription_id")
+        .eq("user_id", user.id)
+        .not("status", "in", "(canceled,incomplete_expired)");
+      if (plansError) throw plansError;
+      for (const plan of plans ?? []) await cancelSubscription(plan.stripe_subscription_id);
+
+      // A payment page left open could still be paid, or was just paid and not recorded yet.
+      const { data: checkouts, error: checkoutsError } = await admin
+        .from("billing_test_checkout_operations")
+        .select("stripe_checkout_session_id")
+        .eq("user_id", user.id)
+        .eq("status", "created")
+        .not("stripe_checkout_session_id", "is", null);
+      if (checkoutsError) throw checkoutsError;
+      for (const checkout of checkouts ?? []) {
+        const path = "checkout/sessions/" + checkout.stripe_checkout_session_id;
+        const session = await stripeRequest(path, "GET");
+        if (session.status === "open") await stripeRequest(path + "/expire", "POST");
+        const subscription = typeof session.subscription === "string" ? session.subscription : session.subscription?.id;
+        if (session.status === "complete" && subscription) await cancelSubscription(subscription);
+      }
+
+      const { data: photos } = await admin.storage.from("avatars").list(user.id);
+      if (photos?.length) await admin.storage.from("avatars").remove(photos.map((photo) => user.id + "/" + photo.name));
+
+      const { error: deleteError } = await admin.auth.admin.deleteUser(user.id);
+      if (deleteError) throw deleteError;
+      return response({ deleted: true });
     }
 
     return response({ error: "Unknown billing action." }, 400);
