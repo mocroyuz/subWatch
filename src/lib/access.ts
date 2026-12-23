@@ -34,6 +34,16 @@ export function parseAccess(value: unknown): PlanAccess | null {
   return { plan: row.plan, features: ALL_FEATURES.filter((feature) => listed.includes(feature)) }
 }
 
+/** The same answer worked out from the recorded Stripe subscription, while the database function is not installed. */
+export function accessFromSubscription(row: { plan_key?: unknown; custom_feature_keys?: unknown } | null): PlanAccess | null {
+  if (!row) return null
+  const features = row.plan_key === 'pro'
+    ? ALL_FEATURES.filter((feature) => feature !== 'shared_household_workspace')
+    // The options of a Custom plan are only recorded once the paywall migration has run.
+    : row.plan_key === 'custom' && Array.isArray(row.custom_feature_keys) ? row.custom_feature_keys : ALL_FEATURES
+  return parseAccess({ plan: row.plan_key, features })
+}
+
 export function canOpen(access: PlanAccess, path: string) {
   const needed = PAGE_FEATURES[clean(path)]
   return !needed || needed.some((feature) => access.features.includes(feature))
@@ -43,6 +53,8 @@ export function canOpen(access: PlanAccess, path: string) {
 export const openDuringTour = (path: string, tourDone: boolean) => !tourDone && TOUR_PAGES.includes(clean(path))
 
 export const tourKey = (userId: string) => `subwatch.guided-tour.v2:${userId}`
-export function isTourDone(userId: string) {
-  try { return window.localStorage.getItem(tourKey(userId)) === 'completed' } catch { return true }
+/** Remembered on the account, so it holds on every device, and in this browser. */
+export function isTourDone(user: { id: string; onboardingDone?: boolean }) {
+  if (user.onboardingDone) return true
+  try { return window.localStorage.getItem(tourKey(user.id)) === 'completed' } catch { return true }
 }

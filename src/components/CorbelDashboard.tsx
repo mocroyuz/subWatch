@@ -10,6 +10,8 @@ import { SubscriptionsView } from "./SubscriptionViews";
 import { AccountData } from "./AccountData";
 import { STYLE } from "./corbelStyle";
 import { useAccess } from "../context/AccessContext";
+import { isTourDone } from "../lib/access";
+import { supabase } from "../lib/supabase";
 import { useAuth } from "../context/AuthContext";
 import { useLanguage, type AppLanguage } from "../context/LanguageContext";
 import { localizeNotification } from "../lib/localization";
@@ -2527,14 +2529,9 @@ export default function CorbelDashboard({
       return;
     }
 
-    const key = `subwatch.guided-tour.v2:${user.id}`;
-    try {
-      if (window.localStorage.getItem(key) === "completed") {
-        setTourStep(null);
-        return;
-      }
-    } catch {
-      // Continue with the guide when browser storage is unavailable.
+    if (isTourDone(user)) {
+      setTourStep(null);
+      return;
     }
 
     if (window.location.pathname !== "/app") navigateRef.current("/app", { replace: true });
@@ -2546,6 +2543,8 @@ export default function CorbelDashboard({
     if (user?.id) {
       try { window.localStorage.setItem(`subwatch.guided-tour.v2:${user.id}`, "completed"); }
       catch { /* the guide can still be dismissed when storage is unavailable */ }
+      /* Kept on the account too, so the guide does not come back on another device. */
+      if (!user.onboardingDone) void supabase.auth.updateUser({ data: { onboarding_done: true } });
     }
     setTourStep(null);
     /* Without a plan, the visit always leads to the plan choice. */
@@ -2739,7 +2738,7 @@ export default function CorbelDashboard({
       if (error instanceof SubscriptionLimitError) {
         const message = error.planKey === "pro"
           ? tr(language, "The Pro plan allows up to 3 managed subscriptions. Upgrade to Premium to manage an unlimited number.", "L’offre Pro permet de gérer jusqu’à 3 abonnements. Passe à Premium pour en gérer un nombre illimité.")
-          : tr(language, "The Free plan allows up to 5 managed subscriptions. Remove an existing subscription or choose another plan.", "L’offre Free permet de gérer jusqu’à 5 abonnements. Supprime un abonnement existant ou choisis une autre offre.");
+          : tr(language, "Your plan allows up to 5 managed subscriptions. Remove an existing subscription or choose another plan.", "Ton offre permet de gérer jusqu’à 5 abonnements. Supprime un abonnement existant ou choisis une autre offre.");
         throw new Error(message);
       }
       throw error;

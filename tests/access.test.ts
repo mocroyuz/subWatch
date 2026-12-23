@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
-import { ALL_FEATURES, canOpen, openDuringTour, parseAccess, type Feature } from '../src/lib/access.ts'
+import { ALL_FEATURES, canOpen, accessFromSubscription, openDuringTour, parseAccess, type Feature } from '../src/lib/access.ts'
 
 test('each plan only opens its own pages', () => {
   const pro = { plan: 'pro' as const, features: ALL_FEATURES.filter((f) => f !== 'shared_household_workspace') }
@@ -15,6 +15,14 @@ test('anything but a known plan means no access', () => {
   assert.equal(parseAccess(null), null)
   assert.equal(parseAccess({ plan: 'free', features: [...ALL_FEATURES] }), null)
   assert.deepEqual(parseAccess({ plan: 'custom', features: ['spending_analytics', 'admin'] }), { plan: 'custom', features: ['spending_analytics'] })
+})
+
+test('a recorded Stripe subscription opens its own plan, and no subscription opens nothing', () => {
+  assert.equal(accessFromSubscription(null), null)
+  assert.equal(accessFromSubscription({ plan_key: 'free' }), null)
+  assert.equal(accessFromSubscription({ plan_key: 'pro' })!.features.includes('shared_household_workspace'), false)
+  assert.equal(accessFromSubscription({ plan_key: 'premium' })!.features.length, ALL_FEATURES.length)
+  assert.deepEqual(accessFromSubscription({ plan_key: 'custom', custom_feature_keys: ['spending_analytics'] })!.features, ['spending_analytics'])
 })
 
 test('without a plan, only the tour pages are open, until the tour is over', () => {

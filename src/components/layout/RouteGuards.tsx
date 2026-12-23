@@ -32,7 +32,6 @@ export function RequirePlan() {
   const { pathname } = useLocation()
   const fr = language === 'fr'
 
-  if (access.status === 'off') return <Outlet />
   if (access.status === 'loading') return <p role="status" className="grid min-h-[50vh] place-items-center text-sm text-ink-2">{fr ? 'Chargement…' : 'Loading…'}</p>
   if (access.status === 'error') {
     return (
@@ -45,7 +44,7 @@ export function RequirePlan() {
     )
   }
   if (access.status === 'none') {
-    return user && openDuringTour(pathname, isTourDone(user.id)) ? <Outlet /> : <Navigate to="/pricing" replace />
+    return user && openDuringTour(pathname, isTourDone(user)) ? <Outlet /> : <Navigate to="/pricing" replace />
   }
   if (access.status === 'plan' && !canOpen(access.access, pathname)) {
     return (

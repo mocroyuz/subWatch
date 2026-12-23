@@ -52,6 +52,7 @@ function mapUser(user: {
     lastName: typeof lastName === 'string' ? lastName : nameParts.slice(1).join(' '),
     email,
     avatarUrl,
+    onboardingDone: metadata.onboarding_done === true,
   }
 }
 

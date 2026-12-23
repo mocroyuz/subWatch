@@ -44,6 +44,12 @@ type BillingSubscription = {
   current_period_end: string | null;
 };
 
+/** Asks Stripe directly whether a checkout was paid, in case its webhook has not arrived. */
+async function syncPayment(): Promise<boolean> {
+  const { data } = await supabase.functions.invoke("billing-test", { body: { action: "sync" } }).catch(() => ({ data: null }));
+  return data?.active === true;
+}
+
 export function PricingPage() {
   const { user, logout } = useAuth();
   const { language, setLanguage } = useLanguage();
@@ -52,8 +58,10 @@ export function PricingPage() {
   const navigate = useNavigate();
   const location = useLocation();
   const testMode = true;
-  const { status: accessStatus, refresh: refreshAccess } = useAccess();
+  const access = useAccess();
+  const { status: accessStatus, refresh: refreshAccess } = access;
   const mustPay = accessStatus === "none";
+  const deletesUnpaid = access.status === "none" && access.deletesUnpaid;
   const [confirming, setConfirming] = useState(false);
   const [signingOut, setSigningOut] = useState(false);
   const [error, setError] = useState("");
@@ -105,15 +113,22 @@ export function PricingPage() {
     let tries = 0;
     setConfirming(true);
     const check = async () => {
+      if (tries % 5 === 0) await syncPayment();
       const status = await refreshAccess();
       if (!active) return;
       if (status === "plan") return navigate("/app", { replace: true });
-      if (status === "off" || ++tries >= 30) return setConfirming(false);
+      if (++tries >= 30) return setConfirming(false);
       timer = window.setTimeout(() => void check(), 2000);
     };
     void check();
     return () => { active = false; window.clearTimeout(timer); };
   }, [location.search, refreshAccess, navigate]);
+
+  // Someone who paid but closed the tab before coming back must not stay locked out.
+  useEffect(() => {
+    if (!mustPay || new URLSearchParams(location.search).get("billing") === "success") return;
+    void syncPayment().then((found) => { if (found) void refreshAccess(); });
+  }, [mustPay, location.search, refreshAccess]);
 
   async function openBillingPortal() {
     setBillingBusy(true);
@@ -228,7 +243,7 @@ export function PricingPage() {
             <h1 className="max-w-[560px] text-[38px] font-medium leading-[1.05] tracking-[-0.045em] sm:text-[54px]">{text("Smart pricing for every subscription", "Le bon prix pour tous tes abonnements")}</h1>
             <p className="mt-4 max-w-[520px] text-[15px] leading-6 text-white/75">{text("Choose the level of control that fits the way you manage your subscriptions.", "Choisis l’offre qui correspond à ta façon de gérer tes abonnements.")}</p>
             {mustPay && (
-              <p className="mt-3 max-w-[520px] text-[15px] leading-6">{text("A plan is needed to open the app. Without payment, your account and what you added are deleted.", "Une offre est nécessaire pour accéder à l’application. Sans paiement, ton compte et ce que tu as ajouté sont supprimés.")}</p>
+              <p className="mt-3 max-w-[520px] text-[15px] leading-6">{text("A plan is needed to open the app.", "Une offre est nécessaire pour accéder à l’application.")}{deletesUnpaid && text(" Without payment, your account and what you added are deleted.", " Sans paiement, ton compte et ce que tu as ajouté sont supprimés.")}</p>
             )}
           </header>
 

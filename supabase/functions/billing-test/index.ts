@@ -300,6 +300,56 @@ Deno.serve(async (req: Request) => {
       return response({ url: session.url });
     }
 
+    // Records a paid checkout even when the Stripe webhook is late or not configured.
+    if (action === "sync") {
+      const { data: checkouts, error: checkoutsError } = await admin
+        .from("billing_test_checkout_operations")
+        .select("stripe_checkout_session_id")
+        .eq("user_id", user.id)
+        .eq("status", "created")
+        .not("stripe_checkout_session_id", "is", null)
+        .order("created_at", { ascending: false })
+        .limit(5);
+      if (checkoutsError) throw checkoutsError;
+      let active = false;
+      for (const checkout of checkouts ?? []) {
+        const session = await stripeRequest("checkout/sessions/" + checkout.stripe_checkout_session_id + "?expand[]=subscription", "GET");
+        const subscription = session.subscription;
+        const item = subscription?.items?.data?.[0];
+        const planKey = subscription?.metadata?.plan_key;
+        if (session.status !== "complete" || session.client_reference_id !== user.id || !item?.price?.id || !planKey) continue;
+
+        const periodStart = subscription.current_period_start ?? item.current_period_start;
+        const periodEnd = subscription.current_period_end ?? item.current_period_end;
+        const { error: saveError } = await admin.from("billing_test_subscriptions").upsert({
+          user_id: user.id,
+          stripe_customer_id: typeof subscription.customer === "string" ? subscription.customer : subscription.customer?.id ?? null,
+          stripe_subscription_id: subscription.id,
+          stripe_product_id: typeof item.price.product === "string" ? item.price.product : item.price.product?.id,
+          stripe_price_id: item.price.id,
+          plan_key: planKey,
+          status: subscription.status,
+          cancel_at_period_end: Boolean(subscription.cancel_at_period_end),
+          current_period_start: periodStart ? new Date(periodStart * 1000).toISOString() : null,
+          current_period_end: periodEnd ? new Date(periodEnd * 1000).toISOString() : null,
+          updated_at: new Date().toISOString(),
+        }, { onConflict: "stripe_subscription_id" });
+        if (saveError) throw saveError;
+        // This column comes with the paywall migration: without it, the error is expected and harmless.
+        if (planKey === "custom") {
+          await admin.from("billing_test_subscriptions")
+            .update({ custom_feature_keys: String(subscription.metadata.custom_feature_keys ?? "").split(",").filter(Boolean) })
+            .eq("stripe_subscription_id", subscription.id);
+        }
+        const { error: doneError } = await admin.from("billing_test_checkout_operations")
+          .update({ status: "completed", updated_at: new Date().toISOString() })
+          .eq("stripe_checkout_session_id", session.id);
+        if (doneError) throw doneError;
+        if (["active", "trialing", "past_due"].includes(subscription.status)) active = true;
+      }
+      return response({ active });
+    }
+
     if (action === "portal") {
       const { data: subscription, error: subscriptionError } = await admin
         .from("billing_test_subscriptions")

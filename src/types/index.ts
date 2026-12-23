@@ -72,6 +72,8 @@ export interface AppNotification {
 }
 
 export interface User {
+  /** The guided tour was finished or skipped. */
+  onboardingDone?: boolean
   id: string
   name: string
   firstName?: string

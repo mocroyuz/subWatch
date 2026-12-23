@@ -10,11 +10,11 @@ export function Pricing() {
       <div className="mx-auto max-w-6xl px-4 py-16 sm:px-6 sm:py-20">
         <div className="max-w-xl">
           <h2 className="text-2xl font-semibold tracking-tight text-ink">Pricing</h2>
-          <p className="mt-3 text-[15px] leading-7 text-ink-2">Start for free and upgrade when you need more.</p>
+          <p className="mt-3 text-[15px] leading-7 text-ink-2">Choose Pro or Premium, or build a Custom plan from €6.99 a month once you have signed up.</p>
         </div>
 
-        <div className="mt-10 grid gap-4 md:grid-cols-3">
-          {plans.map((plan) => (
+        <div className="mt-10 grid gap-4 md:grid-cols-2">
+          {plans.filter((plan) => plan.price > 0).map((plan) => (
             <div
               key={plan.id}
               className={`flex flex-col rounded-lg border bg-canvas p-6 ${
@@ -39,7 +39,7 @@ export function Pricing() {
                 to="/signup"
                 className={`${buttonStyles(plan.highlighted ? 'primary' : 'secondary', 'md')} mt-6 w-full`}
               >
-                {plan.price === 0 ? 'Get started' : `Choose ${plan.name}`}
+                Choose {plan.name}
               </Link>
 
               <ul className="mt-6 space-y-2.5 border-t border-line pt-6">

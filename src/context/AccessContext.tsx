@@ -1,20 +1,29 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react'
-import { parseAccess, type Feature, type PlanAccess } from '../lib/access'
+import { accessFromSubscription, parseAccess, type Feature, type PlanAccess } from '../lib/access'
 import { isNotActivated } from '../lib/pro'
 import { supabase } from '../lib/supabase'
 import { useAuth } from './AuthContext'
 
-/** `off`: the paywall migration is not applied yet, so nothing is locked. */
-type State = { status: 'loading' | 'off' | 'error' | 'none' } | { status: 'plan'; access: PlanAccess }
-type AccessValue = ({ status: 'loading' | 'off' | 'error' | 'none' } | { status: 'plan'; access: PlanAccess }) & { refresh: () => Promise<State['status']>; can: (feature: Feature) => boolean }
+type State = { status: 'loading' | 'error' } | { status: 'none'; /** The server deletes accounts that never pay. */ deletesUnpaid: boolean } | { status: 'plan'; access: PlanAccess }
+type AccessValue = State & { refresh: () => Promise<State['status']>; can: (feature: Feature) => boolean }
 
 const AccessContext = createContext<AccessValue | null>(null)
 
-async function loadAccess(): Promise<State> {
+async function loadAccess(userId: string): Promise<State> {
   const { data, error } = await (supabase as any).rpc('my_access')
-  if (error) return { status: isNotActivated(error) ? 'off' : 'error' }
-  const access = parseAccess(data)
-  return access ? { status: 'plan', access } : { status: 'none' }
+  if (!error) {
+    const access = parseAccess(data)
+    return access ? { status: 'plan', access } : { status: 'none', deletesUnpaid: true }
+  }
+  if (!isNotActivated(error)) return { status: 'error' }
+
+  // The paywall migration is not applied: read the subscription that the Stripe webhook records.
+  const { data: row, error: failure } = await (supabase as any).from('billing_test_subscriptions').select('*')
+    .eq('user_id', userId).in('status', ['active', 'trialing', 'past_due'])
+    .order('created_at', { ascending: false }).limit(1).maybeSingle()
+  if (failure) return { status: 'error' }
+  const access = accessFromSubscription(row)
+  return access ? { status: 'plan', access } : { status: 'none', deletesUnpaid: false }
 }
 
 export function AccessProvider({ children }: { children: ReactNode }) {
@@ -25,7 +34,7 @@ export function AccessProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     if (!userId) return
     let active = true
-    const check = () => void loadAccess().then((state) => {
+    const check = () => void loadAccess(userId).then((state) => {
       if (!active) return
       // A network hiccup must not throw out someone whose plan is already known.
       setLoaded((current) => (state.status === 'error' && current.userId === userId && current.state.status !== 'loading' ? current : { userId, state }))
@@ -37,7 +46,8 @@ export function AccessProvider({ children }: { children: ReactNode }) {
   }, [userId])
 
   const refresh = useCallback(async () => {
-    const state = await loadAccess()
+    if (!userId) return 'loading' as const
+    const state = await loadAccess(userId)
     setLoaded({ userId, state })
     return state.status
   }, [userId])
