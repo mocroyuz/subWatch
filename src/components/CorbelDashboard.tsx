@@ -7,8 +7,9 @@
 import { useLocation, useNavigate } from "react-router-dom";
 import { CalendarView, SubscriptionsView } from "./SubscriptionViews";
 import { useAuth } from "../context/AuthContext";
-import { CorbelAddSubscriptionModal, type SavedSubscription } from "./dashboard/CorbelAddSubscriptionModal";
+import { CorbelAddSubscriptionModal } from "./dashboard/CorbelAddSubscriptionModal";
 import { GuidedProductTour } from "./dashboard/GuidedProductTour";
+import { TOUR_STEPS } from "./dashboard/tourSteps";
 import { SubscriptionLogo } from "./dashboard/subscriptionLogos";
 import { features } from "./landing/Features";
 import {
@@ -2531,39 +2532,27 @@ export default function CorbelDashboard({
   };
 
   const openAddSubscription = () => {
-    const fromGuidedTour = tourStep === 3;
+    /* Opened from the first step, the form explains itself and the guide waits behind it. */
+    const fromGuidedTour = tourStep === 0;
     setBell(false);
     setProfileMenu(false);
     setOnboardingAddFlow(fromGuidedTour);
-    if (tourStep !== null) completeProductTour();
+    if (tourStep !== null && !fromGuidedTour) completeProductTour();
     setAddOpen(true);
   };
 
-  const handleOnboardingSubmit = useCallback(async (subscription: SavedSubscription) => {
-    if (!user?.id) throw new Error("Reconnecte-toi pour continuer.");
-    const pending = { ...subscription, createdAt: new Date().toISOString() };
-    try {
-      window.sessionStorage.setItem(`subwatch.pending-subscription:${user.id}`, JSON.stringify(pending));
-    } catch {
-      throw new Error("Impossible de conserver ton abonnement avant le choix du forfait. Autorise le stockage de session puis réessaie.");
-    }
-    setAddOpen(false);
-    setOnboardingAddFlow(false);
-    navigate("/pricing", { state: { fromOnboarding: true } });
-  }, [user?.id, navigate]);
+  const goToTourStep = (next: number) => {
+    openTab(TOUR_STEPS[next]!.page);
+    setTourStep(next);
+  };
 
   const advanceProductTour = () => {
-    if (tourStep === 0) {
-      openTab("subscriptions");
-      setTourStep(1);
-    } else if (tourStep === 1) {
-      openTab("calendar");
-      setTourStep(2);
-    } else if (tourStep === 2) {
-      setTourStep(3);
-    } else if (tourStep === 3) {
-      openAddSubscription();
-    }
+    if (tourStep === null) return;
+    if (tourStep === 0) return openAddSubscription();
+    if (tourStep < TOUR_STEPS.length - 1) return goToTourStep(tourStep + 1);
+    completeProductTour();
+    /* The plan choice comes once the user has seen what the app does. */
+    if (createdInTour.current) navigate("/pricing", { state: { fromOnboarding: true } });
   };
   const [storeName, setStoreName] = useState(storeProp);
   useEffect(() => { setStoreName(storeProp); }, [storeProp]);
@@ -2596,12 +2585,19 @@ export default function CorbelDashboard({
   const [confirmText, setConfirmText] = useState("");
   const [hoverSub, setHoverSub] = useState<{ sub: TrackedSubscription; top: number; left: number; placement: "side" | "above" } | null>(null);
   const [editTarget, setEditTarget] = useState<TrackedSubscription | null>(null);
-  const [tourStep, setTourStep] = useState<0 | 1 | 2 | 3 | null>(null);
+  const [tourStep, setTourStep] = useState<number | null>(null);
+  const createdInTour = useRef(false);
   const [loadingSubs, setLoadingSubs] = useState(true);
   const sheetBtnRef = useRef<HTMLButtonElement | null>(null);
   const addBtnRef = useRef<HTMLButtonElement | null>(null);
   const closeSheet = useCallback(() => setMoreSheet(false), []);
-  const closeAdd = useCallback(() => { setAddOpen(false); setEditTarget(null); setOnboardingAddFlow(false); }, []);
+  const closeAdd = useCallback(() => {
+    setAddOpen(false);
+    setEditTarget(null);
+    setOnboardingAddFlow(false);
+    /* Once the first subscription is saved, the guide moves on to the pages. */
+    if (createdInTour.current) setTourStep((current) => current === 0 ? 1 : current);
+  }, []);
   const closeManage = useCallback(() => { setDeleteTarget(null); setConfirmText(""); }, []);
   const openSubMenu = useCallback((sub: TrackedSubscription, el: HTMLElement) => {
     const r = el.getBoundingClientRect();
@@ -2710,6 +2706,16 @@ export default function CorbelDashboard({
     });
     return { replaced: result.replaced };
   }, []);
+
+  const handleGuidedSave = useCallback(async (entry: NewTrackedSubscriptionInput) => {
+    const result = await handleSaveSubscription(entry);
+    createdInTour.current = true;
+    try {
+      /* The pricing page recalls the first subscription. */
+      window.sessionStorage.setItem(`subwatch.pending-subscription:${user?.id}`, JSON.stringify(entry));
+    } catch { /* only a reminder: the subscription is already saved */ }
+    return result;
+  }, [handleSaveSubscription, user?.id]);
 
   const handleDeleteSubscription = useCallback(async () => {
     if (!deleteTarget || deleting || confirmText.trim().toLowerCase() !== "confirm") return;
@@ -3098,9 +3104,9 @@ export default function CorbelDashboard({
 
         <OrderSheet order={orders.find((o) => o.id === openOrder) ?? null} onClose={() => setOpenOrder(null)} onAdvance={advance} />
 
-        <CorbelAddSubscriptionModal open={addOpen || editTarget !== null} onClose={closeAdd} triggerRef={addBtnRef} onSave={handleSaveSubscription} onOnboardingSubmit={onboardingAddFlow ? handleOnboardingSubmit : undefined} intro="never" editing={editTarget} />
+        <CorbelAddSubscriptionModal open={addOpen || editTarget !== null} onClose={closeAdd} triggerRef={addBtnRef} onSave={onboardingAddFlow ? handleGuidedSave : handleSaveSubscription} guided={onboardingAddFlow} intro="never" editing={editTarget} />
 
-        {tourStep !== null && <GuidedProductTour step={tourStep} onNext={advanceProductTour} onSkip={completeProductTour} locationKey={location.pathname} />}
+        {tourStep !== null && !addOpen && <GuidedProductTour step={tourStep} onNext={advanceProductTour} onLater={() => goToTourStep(1)} onSkip={completeProductTour} finishLabel={createdInTour.current ? "Choisir mon forfait" : "Terminer"} locationKey={location.pathname} />}
 
         {/* "…" menu next to a subscription icon: edit or delete */}
         <AnimatePresence>

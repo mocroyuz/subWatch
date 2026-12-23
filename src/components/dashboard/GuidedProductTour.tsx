@@ -1,241 +1,278 @@
 import { useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { Plus, X } from "lucide-react";
+import { TOUR_STEPS, type ArtKind } from "./tourSteps";
 
-type TourStep = 0 | 1 | 2 | 3;
-type Side = "bottom" | "top" | "right" | "center";
+type Side = "bottom" | "top" | "right" | "left" | "none";
+type Box = { top: number; left: number; width: number; height: number; radius: number };
+type Layout = { width: number; height: number; holes: Box[]; top: number; left: number; side: Side; arrow: number };
 
-/** Gap between the target and the card (the arrow sits inside it). */
-const GAP = 16;
-/** Minimum space kept between the card and the edges of the screen. */
+const CARD =
+  "fixed z-[130] w-[min(288px,calc(100vw-24px))] rounded-[16px] bg-[#171717] text-white shadow-[0_20px_48px_-12px_rgba(0,0,0,.5),0_0_0_1px_rgba(255,255,255,.08)]";
+const GAP = 14;
 const EDGE = 12;
+const PAD = 6;
+/** Below this width the card sits at the bottom of the screen. */
+const PHONE = 768;
 
-const ROW = "flex h-8 items-center rounded-[10px] px-3";
+/* -------------------------------------------------------------------------- */
+/*  Illustrations                                                              */
+/* -------------------------------------------------------------------------- */
 
-/* Rows: spending compared across months. */
-function OverviewArt() {
-  return (
-    <div className="grid w-full gap-3">
-      {[
-        { width: "62%", active: false },
-        { width: "84%", active: true },
-        { width: "48%", active: false },
-      ].map((bar, i) => (
-        <div key={i} className={`${ROW} ${bar.active ? "bg-[#171717]" : "bg-[#918ae6]"}`} style={{ width: bar.width }}>
-          <span className="text-[13px] font-bold text-white">€</span>
+function Art({ kind }: { kind: ArtKind }) {
+  let content: ReactNode;
+  if (kind === "add") {
+    content = (
+      <div className="flex w-full items-center gap-3">
+        <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-[#171717]">
+          <Plus size={20} />
+        </span>
+        <div className="grid flex-1 gap-2">
+          <span className="h-4 rounded-md bg-[#918ae6]" />
+          <span className="h-4 w-3/4 rounded-md border-2 border-dashed border-[#918ae6]" />
         </div>
-      ))}
-    </div>
-  );
-}
-
-/* A list of services, each with its price. */
-function SubscriptionsArt() {
-  return (
-    <div className="grid w-full gap-3">
-      {[false, true, false].map((active, i) => (
-        <div key={i} className={`${ROW} justify-between gap-3 ${active ? "bg-[#171717]" : "bg-[#918ae6]"}`}>
-          <span className="h-4 w-4 rounded-full bg-white" />
-          <span className="h-2 flex-1 rounded-full bg-white/35" />
-          <span className="h-4 w-12 rounded-full bg-white/70" />
-        </div>
-      ))}
-    </div>
-  );
-}
-
-/* A few weeks, with the payment days marked. */
-function CalendarArt() {
-  return (
-    <div className="grid w-full grid-cols-7 gap-2">
-      {Array.from({ length: 28 }, (_, day) => (
-        <span
-          key={day}
-          className={`h-7 rounded-[8px] ${day === 10 ? "bg-[#171717]" : day === 3 || day === 19 || day === 23 ? "bg-white" : "bg-[#918ae6]"}`}
-        />
-      ))}
-    </div>
-  );
-}
-
-/* The add button, with the new line it creates. */
-function AddArt() {
-  return (
-    <div className="flex w-full items-center gap-4">
-      <span className="grid h-16 w-16 shrink-0 place-items-center rounded-full bg-[#171717] text-white">
-        <Plus size={28} />
-      </span>
-      <div className="grid flex-1 gap-3">
-        <span className="h-8 rounded-[10px] bg-[#918ae6]" />
-        <span className="h-8 w-3/4 rounded-[10px] border-2 border-dashed border-[#918ae6]" />
       </div>
+    );
+  } else if (kind === "calendar") {
+    content = (
+      <div className="grid w-full grid-cols-7 gap-1.5">
+        {Array.from({ length: 21 }, (_, day) => (
+          <span key={day} className={`h-3.5 rounded-[4px] ${day === 9 ? "bg-[#171717]" : day === 3 || day === 18 ? "bg-white" : "bg-[#918ae6]"}`} />
+        ))}
+      </div>
+    );
+  } else {
+    content = (
+      <div className="grid w-full gap-2">
+        {["62%", "86%", "46%"].map((width, i) => (
+          <span key={width} className={`h-3.5 rounded-md ${i === 1 ? "bg-[#171717]" : "bg-[#918ae6]"}`} style={{ width: kind === "overview" ? width : "100%" }} />
+        ))}
+      </div>
+    );
+  }
+
+  return (
+    <div aria-hidden="true" className="mt-2.5 flex h-[76px] items-center rounded-[10px] bg-[#bfb8fc] px-4 [@media(max-height:640px)]:hidden">
+      {content}
     </div>
   );
 }
 
-const STEPS: Array<{
-  title: string;
-  target: string;
-  text: string;
-  art: ReactNode;
-  action: string;
-}> = [
-  {
-    title: "Ta vue d’ensemble",
-    target: '[data-tab="overview"]',
-    text: "Suis tes dépenses mensuelles, tes abonnements actifs et tes prochains paiements.",
-    art: <OverviewArt />,
-    action: "Suivant",
-  },
-  {
-    title: "Tes abonnements",
-    target: '[data-tab="subscriptions"]',
-    text: "Repère les services qui pèsent le plus et anticipe les prélèvements à venir.",
-    art: <SubscriptionsArt />,
-    action: "Suivant",
-  },
-  {
-    title: "Ton calendrier",
-    target: '[data-tab="calendar"]',
-    text: "Vois quand tombe chaque paiement et complète les dates manquantes.",
-    art: <CalendarArt />,
-    action: "Suivant",
-  },
-  {
-    title: "Ton premier abonnement",
-    target: '[data-onboarding-target="add-subscription"]',
-    text: "Choisis un service, son prix et la date de ton dernier paiement. C’est tout.",
-    art: <AddArt />,
-    action: "Ouvrir le formulaire",
-  },
-];
-
-type Position = { side: Side; top: number; left: number; arrow: number };
+/* -------------------------------------------------------------------------- */
+/*  Placement                                                                  */
+/* -------------------------------------------------------------------------- */
 
 const clamp = (value: number, min: number, max: number) => Math.max(min, Math.min(value, max));
 
-/** Places the card under the target, above it, or beside the desktop dock, and aims the arrow. */
-function place(target: DOMRect | null, width: number, height: number): Position {
-  const viewW = document.documentElement.clientWidth;
-  const viewH = window.innerHeight;
+/** First element matching the selector that is really displayed (the tabs exist twice). */
+const findVisible = (selector: string) =>
+  Array.from(document.querySelectorAll<HTMLElement>(selector)).find((node) => node.offsetWidth > 0 && node.offsetHeight > 0);
+
+function toBox(element: HTMLElement, radius: number): Box {
+  const r = element.getBoundingClientRect();
+  return { top: Math.round(r.top) - PAD, left: Math.round(r.left) - PAD, width: Math.round(r.width) + PAD * 2, height: Math.round(r.height) + PAD * 2, radius };
+}
+
+/** Scrolls the page, or the dashboard's own scroll area, so the target can be seen. */
+function reveal(target: HTMLElement, cardHeight: number) {
+  const main = target.closest("main");
+  const scroller = main && getComputedStyle(main).overflowY === "auto" && main.scrollHeight > main.clientHeight ? main : null;
+  const phone = window.innerWidth < PHONE;
+  const floor = window.innerHeight - (phone ? cardHeight + EDGE + GAP : EDGE);
+  const { top, bottom, height } = target.getBoundingClientRect();
+  if (top >= EDGE && bottom <= floor) return;
+  /* A block taller than the free space shows its top. */
+  const delta = height > floor - EDGE * 2 || top < EDGE ? top - EDGE * 2 : bottom - floor;
+  if (Math.abs(delta) > 2) (scroller ?? window).scrollBy({ top: delta, behavior: "instant" });
+}
+
+/** Position of the card around the main hole, and where its arrow points. */
+function placeCard(hole: Box | null, width: number, height: number, viewW: number, viewH: number) {
   const maxLeft = viewW - width - EDGE;
   const maxTop = Math.max(EDGE, viewH - height - EDGE);
+  if (!hole) return { side: "none" as Side, left: clamp((viewW - width) / 2, EDGE, maxLeft), top: clamp((viewH - height) / 2, EDGE, maxTop), arrow: 0 };
 
-  if (!target) {
-    return { side: "center", left: clamp((viewW - width) / 2, EDGE, maxLeft), top: clamp((viewH - height) / 2, EDGE, maxTop), arrow: 0 };
-  }
-
-  const centerX = target.left + target.width / 2;
-  const centerY = target.top + target.height / 2;
-  const fitsBelow = target.bottom + GAP + height + EDGE <= viewH;
-
-  if (target.left < 120 && target.right + GAP + width + EDGE <= viewW) {
-    const top = clamp(centerY - height / 2, EDGE, maxTop);
-    return { side: "right", left: target.right + GAP, top, arrow: clamp(centerY - top, 28, height - 28) };
-  }
-
-  const side: Side = fitsBelow || target.top < viewH / 2 ? "bottom" : "top";
-  const left = clamp(centerX - width / 2, EDGE, maxLeft);
-  return {
-    side,
-    left,
-    top: side === "bottom" ? target.bottom + GAP : target.top - GAP - height,
-    arrow: clamp(centerX - left, 28, width - 28),
+  const centerX = hole.left + hole.width / 2;
+  const right = hole.left + hole.width;
+  const bottom = hole.top + hole.height;
+  const across = () => {
+    const left = clamp(centerX - width / 2, EDGE, maxLeft);
+    return { left, arrow: clamp(centerX - left, 24, width - 24) };
   };
+  const along = () => {
+    const centerY = clamp(hole.top + hole.height / 2, EDGE + 24, viewH - EDGE - 24);
+    const top = clamp(centerY - height / 2, EDGE, maxTop);
+    return { top, arrow: clamp(centerY - top, 24, height - 24) };
+  };
+
+  const isDock = hole.left < 120 && hole.width < 80 && viewW >= PHONE;
+  if (isDock) return { side: "right" as Side, left: right + GAP, ...along() };
+  if (viewW < PHONE) {
+    /* A target low on the screen (the phone's +, a last block) gets the card above it. */
+    if (bottom > maxTop - GAP && hole.top - GAP - height >= EDGE) return { side: "top" as Side, top: hole.top - GAP - height, ...across() };
+    return { side: "bottom" as Side, top: maxTop, ...across() };
+  }
+  if (bottom + GAP + height + EDGE <= viewH) return { side: "bottom" as Side, top: bottom + GAP, ...across() };
+  if (right + GAP + width + EDGE <= viewW) return { side: "right" as Side, left: right + GAP, ...along() };
+  if (hole.left - GAP - width - EDGE >= 0) return { side: "left" as Side, left: hole.left - GAP - width, ...along() };
+  if (hole.top - GAP - height - EDGE >= 0) return { side: "top" as Side, top: hole.top - GAP - height, ...across() };
+  return { side: "none" as Side, left: maxLeft, top: maxTop, arrow: 0 };
 }
+
+/** The whole screen minus a rounded rectangle for each hole. */
+function cutout({ width, height, holes }: Layout) {
+  const shapes = holes.map(({ top, left, width: w, height: h, radius }) => {
+    const r = Math.max(0, Math.min(radius, w / 2, h / 2));
+    return `M${left + r} ${top}h${w - 2 * r}a${r} ${r} 0 0 1 ${r} ${r}v${h - 2 * r}a${r} ${r} 0 0 1 ${-r} ${r}h${2 * r - w}a${r} ${r} 0 0 1 ${-r} ${-r}v${2 * r - h}a${r} ${r} 0 0 1 ${r} ${-r}z`;
+  });
+  return `path(evenodd, "M0 0H${width}V${height}H0Z ${shapes.join(" ")}")`;
+}
+
+/* -------------------------------------------------------------------------- */
+/*  Tour                                                                       */
+/* -------------------------------------------------------------------------- */
 
 export function GuidedProductTour({
   step,
   onNext,
+  onLater,
   onSkip,
+  finishLabel,
   locationKey,
 }: {
-  step: TourStep;
+  step: number;
   onNext: () => void;
+  /** Skips the creation of a subscription but keeps the visit of the pages. */
+  onLater: () => void;
   onSkip: () => void;
+  finishLabel: string;
   locationKey: string;
 }) {
   const card = useRef<HTMLElement>(null);
-  const [position, setPosition] = useState<Position | null>(null);
-  const current = STEPS[step];
+  const [layout, setLayout] = useState<Layout | null>(null);
+  const current = TOUR_STEPS[step]!;
+  const creating = step === 0;
+  const action = creating ? "Créer mon abonnement" : step === TOUR_STEPS.length - 1 ? finishLabel : "Suivant";
 
   useLayoutEffect(() => {
     let frame = 0;
+    let scrollUntil = 0;
+    let previous = "";
 
-    /* The page animates in and scrolls, so the target is followed frame by frame. */
+    /* Pages animate in and move, so the targets are followed frame by frame. */
     const update = () => {
       const element = card.current;
       if (element) {
-        /* Tabs exist twice (desktop and phone): keep the one that is actually displayed. */
-        const target = Array.from(document.querySelectorAll<HTMLElement>(current.target))
-          .map((node) => node.getBoundingClientRect())
-          .find((bounds) => bounds.width > 0 && bounds.height > 0);
-        const next = place(target ?? null, element.offsetWidth, element.offsetHeight);
-        setPosition((previous) =>
-          previous && previous.side === next.side && previous.top === next.top && previous.left === next.left && previous.arrow === next.arrow
-            ? previous
-            : next,
-        );
+        const target = findVisible(current.target);
+        const tab = creating ? undefined : findVisible(`[data-tab="${current.page}"]`);
+        if (target && !scrollUntil) scrollUntil = performance.now() + 1200;
+        if (target && performance.now() < scrollUntil) reveal(target, element.offsetHeight);
+
+        const viewW = document.documentElement.clientWidth;
+        const viewH = window.innerHeight;
+        const hole = target ? toBox(target, creating ? 999 : 20) : null;
+        const placed = placeCard(hole, element.offsetWidth, element.offsetHeight, viewW, viewH);
+        /* On phones a card pinned to the bottom must not cover the sharp area. */
+        if (hole && viewW < PHONE && placed.side === "bottom") {
+          hole.height = Math.max(0, Math.min(hole.height, placed.top - GAP - hole.top));
+        }
+        const next: Layout = {
+          width: viewW,
+          height: viewH,
+          holes: [...(hole ? [hole] : []), ...(tab ? [toBox(tab, 999)] : [])],
+          ...placed,
+        };
+        const key = JSON.stringify(next);
+        if (key !== previous) {
+          previous = key;
+          setLayout(next);
+        }
       }
       frame = window.requestAnimationFrame(update);
     };
 
     update();
     return () => window.cancelAnimationFrame(frame);
-  }, [current.target, locationKey]);
+  }, [current, creating, locationKey]);
 
   const arrow =
-    position?.side === "bottom"
-      ? { top: -6, left: position.arrow - 8 }
-      : position?.side === "top"
-        ? { bottom: -6, left: position.arrow - 8 }
-        : position?.side === "right"
-          ? { left: -6, top: position.arrow - 8 }
-          : null;
+    layout?.side === "bottom"
+      ? { top: -5, left: layout.arrow - 7 }
+      : layout?.side === "top"
+        ? { bottom: -5, left: layout.arrow - 7 }
+        : layout?.side === "right"
+          ? { left: -5, top: layout.arrow - 7 }
+          : layout?.side === "left"
+            ? { right: -5, top: layout.arrow - 7 }
+            : null;
+  const path = layout ? cutout(layout) : undefined;
 
   return (
-    <section
-      ref={card}
-      role="dialog"
-      aria-modal="false"
-      aria-labelledby="guided-tour-title"
-      aria-describedby="guided-tour-text"
-      className="fixed z-[130] w-[min(360px,calc(100vw-24px))] rounded-[20px] bg-[#171717] text-white shadow-[0_24px_60px_-12px_rgba(0,0,0,.45),0_0_0_1px_rgba(255,255,255,.08)]"
-      style={{ top: position?.top ?? 0, left: position?.left ?? 0, visibility: position ? "visible" : "hidden" }}
-    >
-      {arrow && <span aria-hidden="true" className="absolute h-4 w-4 rotate-45 rounded-[3px] bg-[#171717]" style={arrow} />}
+    <>
+      {/* blur and dim everything except the holes; clicks stop here */}
+      <div
+        aria-hidden="true"
+        className="fixed inset-0 z-[120] bg-black/30 backdrop-blur-[6px]"
+        style={{ clipPath: path }}
+      />
+      {/* only the + of the first step stays clickable */}
+      {!creating && <div aria-hidden="true" className="fixed inset-0 z-[121]" />}
+      {layout?.holes.map((hole, index) => (
+        <span
+          key={index}
+          aria-hidden="true"
+          className="pointer-events-none fixed z-[122] shadow-[0_0_0_2px_rgba(255,255,255,.9)]"
+          style={{ top: hole.top, left: hole.left, width: hole.width, height: hole.height, borderRadius: hole.radius }}
+        />
+      ))}
 
-      <div className="relative max-h-[calc(100dvh-24px)] overflow-y-auto p-5">
-        <div className="flex items-center justify-between gap-3">
-          <h2 id="guided-tour-title" className="text-[16px] font-semibold tracking-[-0.01em]">
-            {current.title}
-          </h2>
+      <section
+        ref={card}
+        role="dialog"
+        aria-modal="false"
+        aria-labelledby="guided-tour-title"
+        aria-describedby="guided-tour-text"
+        className={CARD}
+        style={{ top: layout?.top ?? 0, left: layout?.left ?? 0, visibility: layout ? "visible" : "hidden" }}
+      >
+        {arrow && <span aria-hidden="true" className="absolute h-3.5 w-3.5 rotate-45 rounded-[3px] bg-[#171717]" style={arrow} />}
+
+        <div className="relative max-h-[calc(100dvh-24px)] overflow-y-auto p-3.5">
+          <div className="flex items-start justify-between gap-2">
+            <h2 id="guided-tour-title" className="pt-0.5 text-[13.5px] font-semibold leading-snug">
+              {current.title}
+            </h2>
+            <button
+              type="button"
+              onClick={onSkip}
+              aria-label="Fermer le guide"
+              className="-mr-1 -mt-0.5 grid h-7 w-7 shrink-0 place-items-center rounded-full text-[#a3a3a3] transition-colors hover:bg-white/10 hover:text-white"
+            >
+              <X size={14} aria-hidden="true" />
+            </button>
+          </div>
+
+          <Art kind={current.art} />
+
+          <p id="guided-tour-text" className="mt-2.5 text-[12.5px] leading-[1.55] text-[#b4b4b4]">
+            {current.text}
+          </p>
+
           <button
             type="button"
-            onClick={onSkip}
-            aria-label="Fermer le guide"
-            className="-mr-1.5 grid h-8 w-8 shrink-0 place-items-center rounded-full text-[#a3a3a3] transition-colors hover:bg-white/10 hover:text-white"
+            onClick={onNext}
+            className="mt-3 flex h-9 w-full items-center justify-center gap-2.5 rounded-[9px] border border-[#474747] bg-[#2c2c2c] text-[12.5px] font-semibold transition-colors hover:bg-[#363636]"
           >
-            <X size={16} aria-hidden="true" />
+            {action}
+            <span className="font-medium text-[#a3a3a3]">{step + 1}/{TOUR_STEPS.length}</span>
           </button>
+
+          {creating && (
+            <button type="button" onClick={onLater} className="mt-2 h-6 w-full text-[11.5px] font-medium text-[#8f8f8f] transition-colors hover:text-white">
+              Je le ferai plus tard
+            </button>
+          )}
         </div>
-
-        <div aria-hidden="true" className="mt-3 flex h-[180px] items-center rounded-[14px] bg-[#bfb8fc] px-6 [@media(max-height:620px)]:hidden">
-          {current.art}
-        </div>
-
-        <p id="guided-tour-text" className="mt-4 text-[14px] leading-[1.6] text-[#b4b4b4]">
-          {current.text}
-        </p>
-
-        <button
-          type="button"
-          onClick={onNext}
-          className="mt-4 flex h-12 w-full items-center justify-center gap-3 rounded-[12px] border border-[#474747] bg-[#2c2c2c] text-[14px] font-semibold transition-colors hover:bg-[#363636]"
-        >
-          {current.action}
-          <span className="font-medium text-[#a3a3a3]">{step + 1}/{STEPS.length}</span>
-        </button>
-      </div>
-    </section>
+      </section>
+    </>
   );
 }

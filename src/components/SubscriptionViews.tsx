@@ -874,12 +874,12 @@ export function CalendarView({ subscriptions, loading, onEdit }: ViewProps & {
               onboardingTarget={index === 0 ? "calendar-content" : undefined}
             />
           ))}
-          {shown.length === 0 && <p data-onboarding-target="calendar-content" className="subscription-muted py-8 text-center text-[13px]">Nothing to show here.</p>}
+          {shown.length === 0 && <p data-onboarding-target={undated.length ? undefined : "calendar-content"} className="subscription-muted py-8 text-center text-[13px]">Nothing to show here.</p>}
         </>
       )}
 
       {undated.length > 0 && (
-        <div className="flex flex-wrap items-center gap-2">
+        <div data-onboarding-target={shown.length === 0 ? "calendar-content" : undefined} className="flex flex-wrap items-center gap-2">
           <span className="subscription-muted text-[12.5px]">Add a payment date to see:</span>
           {undated.map((s) => (
             <button key={s.id} type="button" onClick={() => onEdit(s)} className="subscription-well inline-flex h-8 items-center gap-1.5 rounded-full px-3 text-[12px] font-semibold">

@@ -19,7 +19,8 @@ interface CorbelAddSubscriptionModalProps {
   onClose: () => void;
   triggerRef: RefObject<HTMLElement | null>;
   onSave: (subscription: SavedSubscription) => Promise<{ replaced: boolean }>;
-  onOnboardingSubmit?: (subscription: SavedSubscription) => Promise<void>;
+  /** Premier abonnement, pendant la visite : chaque écran est expliqué. */
+  guided?: boolean;
   /**
    * "auto"   : l'intro ne s'affiche qu'à la première ouverture (défaut)
    * "always" : l'intro s'affiche à chaque ouverture
@@ -31,6 +32,26 @@ interface CorbelAddSubscriptionModalProps {
 }
 
 const SEEN_KEY = "subwatch-onboarding-seen";
+
+/** Explications affichées pendant la visite guidée, une par écran. */
+const GUIDE: Partial<Record<Step, { title: string; text: string }>> = {
+  pick: {
+    title: "1/4 · Choisis ton service",
+    text: "Clique sur son logo, puis sur « Continuer ». Il n’est pas dans la liste ? Tape son nom dans la recherche et sélectionne « Ajouter ».",
+  },
+  price: {
+    title: "2/4 · Indique le prix",
+    text: "Écris le montant prélevé à chaque fois, puis choisis la fréquence : par semaine, par mois ou par an.",
+  },
+  date: {
+    title: "3/4 · Date du dernier paiement",
+    text: "Clique sur le jour du dernier prélèvement : il sert à placer les suivants dans le calendrier. Tu ne sais plus ? Passe la question.",
+  },
+  note: {
+    title: "4/4 · Note facultative",
+    text: "Ajoute un rappel ou laisse vide, puis clique sur « Ajouter » pour enregistrer.",
+  },
+};
 const CUSTOM_ID = "__custom__";
 
 const SERVICES = [
@@ -332,7 +353,7 @@ export function CorbelAddSubscriptionModal({
   onClose,
   triggerRef,
   onSave,
-  onOnboardingSubmit,
+  guided = false,
   intro = "auto",
   editing = null,
 }: CorbelAddSubscriptionModalProps) {
@@ -508,11 +529,6 @@ export function CorbelAddSubscriptionModal({
     setSaving(true);
     setSaveError(null);
     try {
-      if (onOnboardingSubmit) {
-        await onOnboardingSubmit(entry);
-        onClose();
-        return;
-      }
       const { replaced } = await onSave(entry);
       setResult({ entry, replaced });
       setDirection(1);
@@ -618,7 +634,7 @@ export function CorbelAddSubscriptionModal({
               aria-modal="true"
               aria-label={editMode ? "Modifier un abonnement" : "Ajouter un abonnement"}
               tabIndex={-1}
-              className="relative flex h-[min(660px,calc(100dvh-24px))] w-full max-w-[480px] flex-col overflow-hidden rounded-[22px] border border-[var(--cb-line)] bg-[var(--cb-float)] text-[var(--cb-text)] shadow-[0_28px_90px_rgba(0,0,0,.32)] outline-none [--hero-h:clamp(216px,36dvh,290px)]"
+              className={`relative flex ${guided ? "h-[min(760px,calc(100dvh-24px))]" : "h-[min(660px,calc(100dvh-24px))]"} w-full max-w-[480px] flex-col overflow-hidden rounded-[22px] border border-[var(--cb-line)] bg-[var(--cb-float)] text-[var(--cb-text)] shadow-[0_28px_90px_rgba(0,0,0,.32)] outline-none [--hero-h:clamp(216px,36dvh,290px)]`}
               initial={{ opacity: 0, y: 24, scale: 0.96 }}
               animate={{ opacity: 1, y: 0, scale: 1 }}
               exit={{ opacity: 0, y: 12, scale: 0.98 }}
@@ -656,6 +672,15 @@ export function CorbelAddSubscriptionModal({
                   <X size={18} />
                 </button>
               </header>
+
+              {guided && GUIDE[step] && (
+                <div role="note" aria-live="polite" className={`relative z-10 mb-2 shrink-0 ${pad}`}>
+                  <div className="rounded-[12px] bg-[#171717] px-3.5 py-2.5 text-white [.cb[data-theme=dark]_&]:bg-black/40">
+                    <p className="text-[12.5px] font-semibold text-[#bfb8fc]">{GUIDE[step].title}</p>
+                    <p className="mt-0.5 text-[12px] leading-[1.5] text-[#d4d4d4]">{GUIDE[step].text}</p>
+                  </div>
+                </div>
+              )}
 
               <div className="relative z-10 min-h-0 flex-1">
                 <AnimatePresence mode="wait" initial={false} custom={direction}>
@@ -843,17 +868,22 @@ export function CorbelAddSubscriptionModal({
 
                   {step === "date" && (
                     <motion.div key="date" {...stepMotion} className={`h-full overflow-y-auto pt-2 ${pad}`}>
-                      <motion.div variants={rise} className="inline-flex max-w-full items-center gap-2.5 rounded-full bg-[var(--cb-well)] py-1.5 pl-1.5 pr-4">
-                        <SubscriptionLogo name={serviceName} className="h-7 w-7 shrink-0 rounded-full" />
-                        <span className="truncate text-[14px] font-medium">{serviceName}</span>
-                        <span className="shrink-0 text-[14px] tabular-nums text-[var(--cb-muted)]">{priceSummary}</span>
-                      </motion.div>
-                      <motion.h2 variants={rise} className={`${titleClass} mt-5`}>
+                      {/* pendant la visite, le calendrier a besoin de la place */}
+                      {!guided && (
+                        <motion.div variants={rise} className="inline-flex max-w-full items-center gap-2.5 rounded-full bg-[var(--cb-well)] py-1.5 pl-1.5 pr-4">
+                          <SubscriptionLogo name={serviceName} className="h-7 w-7 shrink-0 rounded-full" />
+                          <span className="truncate text-[14px] font-medium">{serviceName}</span>
+                          <span className="shrink-0 text-[14px] tabular-nums text-[var(--cb-muted)]">{priceSummary}</span>
+                        </motion.div>
+                      )}
+                      <motion.h2 variants={rise} className={`${titleClass} ${guided ? "" : "mt-5"}`}>
                         Quand a eu lieu ton dernier paiement ?
                       </motion.h2>
-                      <motion.p variants={rise} className={descClass}>
-                        Il sert à placer les paiements dans le calendrier. Tu peux passer cette question.
-                      </motion.p>
+                      {!guided && (
+                        <motion.p variants={rise} className={descClass}>
+                          Il sert à placer les paiements dans le calendrier. Tu peux passer cette question.
+                        </motion.p>
+                      )}
                       <motion.div variants={rise}>
                         <Calendar
                           value={lastPayment}
@@ -879,9 +909,11 @@ export function CorbelAddSubscriptionModal({
                       <motion.h2 variants={rise} className={`${titleClass} mt-5`}>
                         Un détail à retenir ?
                       </motion.h2>
-                      <motion.p variants={rise} className={descClass}>
-                        C’est facultatif. Une note t’aidera à te souvenir pourquoi tu paies ce service.
-                      </motion.p>
+                      {!guided && (
+                        <motion.p variants={rise} className={descClass}>
+                          C’est facultatif. Une note t’aidera à te souvenir pourquoi tu paies ce service.
+                        </motion.p>
+                      )}
                       <motion.div variants={rise}>
                         <label htmlFor="subwatch-note" className="sr-only">Note</label>
                         <textarea
@@ -950,9 +982,9 @@ export function CorbelAddSubscriptionModal({
                 {step === "saved" ? (
                   <>
                     <button type="button" onClick={close} className={ctaClass(true)}>
-                      Terminer
+                      {guided ? "Découvrir mon tableau de bord" : "Terminer"}
                     </button>
-                    {!editMode && (
+                    {!editMode && !guided && (
                       <button
                         type="button"
                         onClick={startAnother}
