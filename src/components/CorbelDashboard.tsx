@@ -34,7 +34,6 @@ import {
 import {
   useCallback,
   useEffect,
-  useId,
   useLayoutEffect,
   useMemo,
   useRef,
@@ -142,24 +141,6 @@ function relTime(min: number) {
 /* the dashboard is pinned to one day, so every figure and date agrees */
 
 /* ── the numbers behind the dashboard ───────────────────────────────────── */
-type Scope = "all" | "online" | "store";
-const MONTH = 9;
-const REV: Record<"online" | "store", Record<"cur" | "prev", number[]>> = {
-  online: {
-    cur: [11.2, 13.4, 16.8, 14.1, 18.9, 25.4, 21.7, 19.6, 23.8, 26.1, 27.5, 31.2],
-    prev: [8.4, 9.9, 12.1, 11.6, 14.2, 18.8, 16.4, 15.1, 17.9, 18.6, 21.3, 26.8],
-  },
-  store: {
-    cur: [7.6, 8.1, 9.4, 9.9, 10.2, 13.1, 12.6, 11.8, 12.9, 13.4, 14.8, 18.6],
-    prev: [6.9, 7.2, 8.8, 8.1, 9.6, 11.4, 10.9, 10.3, 11.2, 11.9, 13.6, 17.4],
-  },
-};
-function revenue(scope: Scope, year: "cur" | "prev"): number[] {
-  if (scope !== "all") return REV[scope][year].slice();
-  return REV.online[year].map((v, i) => +(v + (REV.store[year][i] ?? 0)).toFixed(1));
-}
-const fillY = (v: number, max: number) => (1 - Math.min(1, v / max)) * 100;
-
 /* ── orders ─────────────────────────────────────────────────────────────── */
 type Channel = "online" | "store";
 type OrderStatus = "pending" | "paid" | "packed" | "shipped" | "delivered";
