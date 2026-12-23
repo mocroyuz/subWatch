@@ -236,18 +236,6 @@ function notificationTime(value: string) {
 /* =========================================================================
    Small pieces
    ========================================================================= */
-function Logo({ className = "" }: { className?: string }) {
-  return (
-    <img
-      src="/banana_logo.png"
-      alt=""
-      aria-hidden="true"
-      draggable={false}
-      className={`block object-contain object-center ${className}`}
-    />
-  );
-}
-
 interface Member { initials: string; name: string; hue: number }
 
 function Avatar({ m, size = 36, ring = false }: { m: Member; size?: number; ring?: boolean }) {
@@ -3108,7 +3096,7 @@ export default function CorbelDashboard({
             transition={{ duration: 0.7, ease: EXPO }}
           >
             <button type="button" onClick={() => go("dashboard")} className="inline-flex min-w-0 items-center justify-center rounded-[14px] text-left self-center" aria-label={`${storeName}: dashboard`}>
-              <span className="flex h-[96px] w-[156px] flex-none items-center justify-center overflow-hidden bg-transparent"><Logo className="h-full w-full" /></span>
+              <span className="flex h-16 items-center whitespace-nowrap lg:pl-4 text-[21px] font-semibold tracking-[-0.035em] sm:text-[24px]">Banana Sub</span>
             </button>
             <div className={`relative min-w-0 justify-self-center ${view === "settings" ? "hidden" : "hidden lg:block"}`}>
               <PillTabs<TabId>

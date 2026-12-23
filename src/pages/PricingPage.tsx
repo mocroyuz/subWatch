@@ -25,7 +25,7 @@ async function getFunctionErrorMessage(cause: unknown) {
 function getBillingErrorMessage(cause: unknown) {
   const message = cause instanceof Error ? cause.message : "Unable to start checkout.";
   if (/No such price/i.test(message)) {
-    return "Stripe Sandbox ne trouve pas ce tarif dans le compte configuré. Dans Supabase, remplace STRIPE_SECRET_KEY par la clé secrète Sandbox du compte « environnement de test SubWatch » (acct_1UpbXx2OkPSJs9Iw), puis réessaie. Le tarif Premium existe bien dans ce compte.";
+    return "Stripe Sandbox ne trouve pas ce tarif dans le compte configuré. Dans Supabase, remplace STRIPE_SECRET_KEY par la clé secrète Sandbox du compte de test (acct_1UpbXx2OkPSJs9Iw), puis réessaie. Le tarif Premium existe bien dans ce compte.";
   }
   if (/Stripe is not configured.*STRIPE_SECRET_KEY/i.test(message)) {
     return "Stripe Sandbox n'est pas configuré. Ajoute STRIPE_SECRET_KEY et STRIPE_WEBHOOK_SECRET dans les secrets Supabase.";
@@ -204,12 +204,12 @@ export function PricingPage() {
       <style>{glowStyles}</style>
       <div className="gl gl-page -z-10" aria-hidden="true"><i /><i /><i /></div>
       <div className="mx-auto w-full max-w-[1180px]">
-        <div className="flex items-center justify-between gap-4 py-2">
+        <div className="flex items-center justify-between gap-4 py-5">
           {mustPay ? (
-            <img src="/banana_logo.png" alt="Banana Sub" draggable={false} className="h-[72px] w-[112px] object-cover" />
+            <span className="block text-[22px] font-semibold leading-none tracking-[-0.035em]">Banana Sub</span>
           ) : (
             <Link to="/app" aria-label={text("Back to the dashboard", "Retour au tableau de bord")} className="block">
-              <img src="/banana_logo.png" alt="" draggable={false} className="h-[72px] w-[112px] object-cover" />
+              <span className="block text-[22px] font-semibold leading-none tracking-[-0.035em]">Banana Sub</span>
             </Link>
           )}
           <div role="group" aria-label={text("Language", "Langue")} className="flex gap-1 rounded-full bg-black/70 p-1 text-[13px] font-medium">
