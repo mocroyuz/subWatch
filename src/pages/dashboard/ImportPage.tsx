@@ -3,6 +3,7 @@ import { AlertCircle, Check, LoaderCircle, RefreshCw } from "lucide-react";
 import { PageHeader } from "../../components/ui/PageHeader";
 import { Panel } from "../../components/ui/Panel";
 import { listTrackedSubscriptions, saveTrackedSubscription } from "../../services/subscriptionService";
+import { createSubscriptionPriceChangeAlert } from "../../services/notificationService";
 import type { TrackedSubscription } from "../../types";
 import { useLanguage } from "../../context/LanguageContext";
 import {
@@ -298,7 +299,10 @@ export function ImportPage() {
     try {
       const match = subscriptions.find((sub) => normalize(sub.name) === normalize(candidate.merchant) ||
         normalize(candidate.merchant).includes(normalize(sub.name)) || normalize(sub.name).includes(normalize(candidate.merchant)));
-      await saveTrackedSubscription({
+      const previousAmount = match && match.currency.toUpperCase() === candidate.currency.toUpperCase()
+        ? match.amount
+        : null;
+      const saved = await saveTrackedSubscription({
         name: match?.name ?? candidate.merchant,
         amount: candidate.amount,
         currency: candidate.currency,
@@ -306,6 +310,20 @@ export function ImportPage() {
         frequency: candidate.frequency,
         lastPaymentDate: candidate.lastPaymentDate,
       });
+      if (match && previousAmount !== null && previousAmount !== candidate.amount) {
+        try {
+          await createSubscriptionPriceChangeAlert({
+            subscriptionId: saved.subscription.id,
+            serviceName: match.name,
+            previousAmount,
+            newAmount: candidate.amount,
+            currency: candidate.currency,
+            detectedOn: candidate.lastPaymentDate,
+          });
+        } catch {
+          // A notification failure must not undo the subscription update from the imported statement.
+        }
+      }
       setMessage(candidate.merchant + text(" was added or updated in your subscriptions.", " a été ajouté ou actualisé dans vos abonnements."));
       await refresh();
     } catch (cause) {
