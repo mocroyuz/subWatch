@@ -14,13 +14,13 @@ export function SiteLayout() {
 
   return (
     <div className={isStandaloneLayout ? 'min-h-screen bg-black' : 'flex min-h-screen flex-col'}>
-      {!isStandalonePricingLayout && <Navbar />}
+      {!isStandaloneLayout && <Navbar />}
       <main className="flex-1">
         <Suspense fallback={<BootScreen />}>
           <Outlet />
         </Suspense>
       </main>
-      {!isStandalonePricingLayout && <Footer />}
+      {!isStandaloneLayout && <Footer />}
     </div>
   )
 }
