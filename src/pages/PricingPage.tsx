@@ -127,8 +127,10 @@ export function PricingPage() {
   // Someone who paid but closed the tab before coming back must not stay locked out.
   useEffect(() => {
     if (!mustPay || new URLSearchParams(location.search).get("billing") === "success") return;
-    void syncPayment().then((found) => { if (found) void refreshAccess(); });
-  }, [mustPay, location.search, refreshAccess]);
+    void syncPayment().then(async (found) => {
+      if (found && (await refreshAccess()) === "plan" && window.location.pathname === "/pricing") navigate("/app", { replace: true });
+    });
+  }, [mustPay, location.search, refreshAccess, navigate]);
 
   async function openBillingPortal() {
     setBillingBusy(true);
