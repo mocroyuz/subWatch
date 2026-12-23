@@ -1,8 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
-import { PlanColumns, type PlanColumn } from "../components/pricing/PlanColumns";
-import { Segmented } from "../components/subscriptions/PaymentParts";
-import { STYLE } from "../components/corbelStyle";
+import { glowStyles, PlanColumns, type PlanColumn } from "../components/pricing/PlanColumns";
 import { useAuth } from "../context/AuthContext";
 import { useLanguage } from "../context/LanguageContext";
 import { plans, plansFr } from "../data/mock";
@@ -61,11 +59,6 @@ function getBillingErrorMessage(cause: unknown) {
   return message;
 }
 
-function savedTheme() {
-  try { return window.localStorage.getItem("subwatch-theme") === "dark" ? "dark" : "light"; }
-  catch { return "light"; }
-}
-
 const STATUS_FR: Record<string, string> = {
   active: "actif", trialing: "en période d’essai", past_due: "en retard de paiement", unpaid: "impayé", paused: "en pause",
 };
@@ -85,7 +78,6 @@ export function PricingPage() {
   const navigate = useNavigate();
   const location = useLocation();
   const testMode = true;
-  const [theme] = useState(savedTheme);
   const [pending, setPending] = useState<PendingSubscription | null>(() => readPendingSubscription(user?.id));
   const [signingOut, setSigningOut] = useState(false);
   const [error, setError] = useState("");
@@ -193,16 +185,13 @@ export function PricingPage() {
     ...plans.filter((plan) => plan.id === "pro" || plan.id === "premium").map((plan) => ({
       id: plan.id,
       name: plan.name,
-      description: fr ? plansFr[plan.id].description : plan.description,
       monthly: plan.price,
-      main: Boolean(plan.highlighted),
       features: fr ? plansFr[plan.id].features : plan.features,
       cta: billingLabel ?? text(`Subscribe to ${plan.name}`, `S’abonner à ${plan.name}`),
     })),
     {
       id: "custom",
       name: "Custom",
-      description: text("A tailored setup with flexible features and pricing.", "Une offre sur mesure, avec les fonctions et le prix qui te conviennent."),
       monthly: 6.99,
       startingAt: true,
       features: [
@@ -214,70 +203,77 @@ export function PricingPage() {
       cta: billingLabel ?? text("Build my plan", "Composer mon offre"),
     },
   ];
-  const footerLink = "inline-flex min-h-11 items-center underline-offset-4 hover:underline";
+  const footerLink = "inline-flex min-h-11 items-center underline-offset-4 hover:text-white hover:underline";
+  const notice = "mb-3 flex flex-wrap items-center justify-between gap-3 rounded-[10px] border border-[#262626] bg-[#111] px-4 py-3.5 text-[13px]";
 
   return (
-    <main className="cb relative min-h-screen w-full overflow-x-clip" data-theme={theme} data-palette="mono">
-      <style>{STYLE}</style>
-      <div className="mx-auto flex w-full max-w-[1100px] flex-col gap-5 px-4 pb-8 sm:px-6">
-        <div className="flex items-center justify-between gap-4 pt-2">
-          <Link to="/app" aria-label={text("Back to the dashboard", "Retour au tableau de bord")} className="-ml-4 block rounded-[14px]">
-            <img src="/banana_logo.png" alt="" draggable={false} className="h-[96px] w-[140px] object-cover" />
+    <main className="min-h-screen bg-black px-3 pb-6 text-white [&_:focus-visible]:outline-white sm:px-8">
+      <style>{glowStyles}</style>
+      <div className="mx-auto w-full max-w-[1180px]">
+        <div className="flex items-center justify-between gap-4 py-2">
+          <Link to="/app" aria-label={text("Back to the dashboard", "Retour au tableau de bord")} className="block">
+            <img src="/banana_logo.png" alt="" draggable={false} className="h-[72px] w-[112px] object-cover" />
           </Link>
-          <Segmented label={text("Language", "Langue")} value={language} onChange={setLanguage} options={[{ id: "fr", label: "Français" }, { id: "en", label: "English" }]} />
+          <div role="group" aria-label={text("Language", "Langue")} className="flex gap-1 text-[13px] font-medium">
+            {([["fr", "Français"], ["en", "English"]] as const).map(([id, label]) => (
+              <button key={id} type="button" lang={id} aria-pressed={language === id} onClick={() => setLanguage(id)}
+                className={`h-10 rounded-full px-4 ${language === id ? "bg-[#262626] text-white" : "text-white/65 hover:text-white"}`}>
+                {label}
+              </button>
+            ))}
+          </div>
         </div>
 
-        <header className="flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
-          <div>
-            <h1 className="text-[30px] font-semibold leading-tight tracking-[-0.045em] max-sm:text-[25px]">{text("Choose your plan", "Choisis ton offre")}</h1>
-          </div>
+        <div className="relative isolate overflow-hidden bg-[#0b0b0b] px-4 pb-10 pt-14 sm:px-10 lg:px-16 lg:pb-16 lg:pt-[72px]">
+          <span className="gl gl-page-blue -z-10" aria-hidden="true" />
+          <span className="gl gl-page-top -z-10" aria-hidden="true" />
+          <span className="gl gl-page-white -z-10" aria-hidden="true" />
+
+          <header className="mb-12">
+            <h1 className="max-w-[560px] text-[38px] font-medium leading-[1.05] tracking-[-0.045em] sm:text-[54px]">{text("Smart pricing for every subscription", "Le bon prix pour tous tes abonnements")}</h1>
+            <p className="mt-4 max-w-[520px] text-[15px] leading-6 text-white/75">{text("Choose the level of control that fits the way you manage your subscriptions.", "Choisis l’offre qui correspond à ta façon de gérer tes abonnements.")}</p>
+          </header>
+
+          {pending && (
+            <section className={notice}>
+              <p><span className="block text-white/65">{text("Your first subscription", "Ton premier abonnement")}</span><span className="text-[15px] font-medium">{pending.name}</span></p>
+              <p className="text-[16px] font-medium tabular-nums">
+                {new Intl.NumberFormat(fr ? "fr-FR" : "en-GB", { style: "currency", currency: pending.currency }).format(pending.amount)}
+              </p>
+            </section>
+          )}
+          {currentSubscription && (
+            <section className={notice}>
+              <div>
+                <p className="text-white/65">{text("Your current plan", "Ton offre actuelle")}</p>
+                <p className="text-[15px] font-medium capitalize">{currentSubscription.plan_key}</p>
+                <p className="text-white/65">
+                  {currentSubscription.cancel_at_period_end
+                    ? text("Scheduled to end at the current billing period.", "Prend fin au terme de la période de facturation en cours.")
+                    : text("Your subscription is " + currentSubscription.status + ".", "Ton abonnement est " + (STATUS_FR[currentSubscription.status] ?? currentSubscription.status) + ".")}
+                </p>
+              </div>
+              <button type="button" onClick={() => void openBillingPortal()} disabled={billingBusy} className="gl-btn gl-btn-main h-11 px-5 text-[14px] font-medium disabled:opacity-50">
+                {text("Manage subscription", "Gérer mon abonnement")}
+              </button>
+            </section>
+          )}
+          {billingMessage && <p role="status" className={notice}>{billingMessage}</p>}
+          {error && <p role="alert" className="mb-3 rounded-[10px] border border-red-400/40 bg-[#2a1111] px-4 py-3.5 text-[13px] text-red-200">{error}</p>}
+
+          <PlanColumns plans={planColumns} language={language} disabled={!PAYMENTS_ENABLED || billingBusy} onSelect={(plan) => void handlePlanSelect(plan)} />
+
           {testMode && (
-            <p role="status" className="rounded-full bg-[var(--cb-accent-soft)] px-4 py-2 text-[12px] font-semibold">
-              {text("Test mode: no real payment will be collected", "Mode test : aucun paiement réel ne sera prélevé")}
+            <p role="status" className="mt-6 text-center text-[13px] text-white/65">{text("Test mode: no real payment will be collected.", "Mode test : aucun paiement réel ne sera prélevé.")}</p>
+          )}
+          {!PAYMENTS_ENABLED && (
+            <p className="mt-3 text-center text-[13px] text-white/65">
+              {text("Plan selection and online payment will be available when checkout is connected.", "Le choix d’une offre et le paiement en ligne seront disponibles une fois le paiement connecté.")}
             </p>
           )}
-        </header>
+        </div>
 
-        {pending && (
-          <section className="cb-pane flex flex-wrap items-center justify-between gap-3 px-5 py-4">
-            <div>
-              <p className="cb-muted text-[12px]">{text("Your first subscription", "Ton premier abonnement")}</p>
-              <p className="text-[14px] font-semibold">{pending.name}</p>
-            </div>
-            <p className="text-[16px] font-semibold tabular-nums">
-              {new Intl.NumberFormat(fr ? "fr-FR" : "en-GB", { style: "currency", currency: pending.currency }).format(pending.amount)}
-            </p>
-          </section>
-        )}
-        {currentSubscription && (
-          <section className="cb-pane flex flex-wrap items-center justify-between gap-3 px-5 py-4">
-            <div>
-              <p className="cb-muted text-[12px]">{text("Your current plan", "Ton offre actuelle")}</p>
-              <p className="text-[16px] font-semibold capitalize">{currentSubscription.plan_key}</p>
-              <p className="cb-faint text-[12px]">
-                {currentSubscription.cancel_at_period_end
-                  ? text("Scheduled to end at the current billing period.", "Prend fin au terme de la période de facturation en cours.")
-                  : text("Your subscription is " + currentSubscription.status + ".", "Ton abonnement est " + (STATUS_FR[currentSubscription.status] ?? currentSubscription.status) + ".")}
-              </p>
-            </div>
-            <button type="button" onClick={() => void openBillingPortal()} disabled={billingBusy} className="cb-btn disabled:opacity-40">
-              {text("Manage subscription", "Gérer mon abonnement")}
-            </button>
-          </section>
-        )}
-
-        {billingMessage && <p role="status" className="cb-pane px-5 py-3.5 text-[13px] font-medium">{billingMessage}</p>}
-        {error && <p role="alert" className="rounded-[22px] bg-[var(--cb-down-soft)] px-5 py-3.5 text-[13px] font-medium text-[var(--cb-down)]">{error}</p>}
-
-        <PlanColumns plans={planColumns} language={language} disabled={!PAYMENTS_ENABLED || billingBusy} onSelect={(plan) => void handlePlanSelect(plan)} />
-
-        {!PAYMENTS_ENABLED && (
-          <p className="cb-faint text-[12px]">
-            {text("Plan selection and online payment will be available when checkout is connected.", "Le choix d’une offre et le paiement en ligne seront disponibles une fois le paiement connecté.")}
-          </p>
-        )}
-
-        <footer className="cb-muted flex flex-wrap items-center justify-between gap-x-8 text-[12.5px]">
+        <footer className="mt-3 flex flex-wrap items-center justify-between gap-x-8 text-[13px] text-white/60">
           <div className="flex flex-wrap gap-x-6">
             <a className={footerLink} href="/sales-terms">{text("Terms of Sale", "Conditions de vente")}</a>
             <a className={footerLink} href="/cancel-subscription">{text("Cancel your contract", "Résilier votre contrat")}</a>
@@ -286,7 +282,7 @@ export function PricingPage() {
           {user && (
             <p className="flex flex-wrap items-center gap-x-3">
               <span className="break-all">{user.email}</span>
-              <button type="button" onClick={() => void handleLogout()} disabled={signingOut} className={`${footerLink} font-semibold text-[var(--cb-text)] disabled:opacity-50`}>
+              <button type="button" onClick={() => void handleLogout()} disabled={signingOut} className={`${footerLink} font-medium text-white disabled:opacity-50`}>
                 {signingOut ? text("Signing out…", "Déconnexion…") : text("Log out", "Se déconnecter")}
               </button>
             </p>
