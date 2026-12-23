@@ -1518,10 +1518,10 @@ function SettingsView({ theme, onTheme, language, onLanguage, user, toast, onAva
       setProfileDraft(nextProfile);
       setSavedProfile(nextProfile);
       if (result.emailChangeRequested) {
-        setEmailNotice("{text("Your name is saved. Check your current and new email inboxes for Supabase confirmation messages. The new address becomes active after confirmation.", "Votre nom est enregistré. Consultez vos boîtes e-mail actuelle et nouvelle pour confirmer le changement demandé par Supabase.")}");
+        setEmailNotice(text("Your name is saved. Check your current and new email inboxes for Supabase confirmation messages. The new address becomes active after confirmation.", "Votre nom est enregistré. Consultez vos boîtes e-mail actuelle et nouvelle pour confirmer le changement demandé par Supabase."));
         toast(text("Profile saved. Confirm your new email address.", "Profil enregistré. Confirmez votre nouvelle adresse e-mail."));
       } else {
-        setEmailNotice("{text("Your profile changes are saved to your SubWatch account.", "Les modifications de votre profil sont enregistrées sur votre compte SubWatch.")}");
+        setEmailNotice(text("Your profile changes are saved to your SubWatch account.", "Les modifications de votre profil sont enregistrées sur votre compte SubWatch."));
         toast(text("Profile updated", "Profil mis à jour"));
       }
     } catch (error) {
