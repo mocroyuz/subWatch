@@ -1,7 +1,7 @@
 import { useLanguage } from '../../context/LanguageContext'
 import { legal } from '../../data/legal'
 import { PAYMENTS_ENABLED } from '../../lib/pro'
-import { ContactEmail, LegalDocument, LegalLink, LegalList, type LegalSectionDef } from './LegalDocument'
+import { ContactEmail, LegalDocument, LegalLink, type LegalSectionDef } from './LegalDocument'
 
 const liveSales = PAYMENTS_ENABLED && legal.paymentMode === 'live'
 
