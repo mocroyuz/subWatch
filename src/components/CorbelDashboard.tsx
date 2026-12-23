@@ -2979,8 +2979,7 @@ export default function CorbelDashboard({
                   <span className="cb-tipr">{tr(language, "Account", "Compte")}</span>
                 </button>
                 <AnimatePresence>
-                  {profileMenu && (
-                    {profileMenuPosition && (
+                  {profileMenu && profileMenuPosition && (
                     <motion.div
                       role="menu"
                       aria-label={tr(language, "Account", "Compte")}
@@ -3010,7 +3009,6 @@ export default function CorbelDashboard({
                         {isSigningOut ? tr(language, "Signing out…", "Déconnexion…") : tr(language, "Sign out", "Se déconnecter")}
                       </button>
                     </motion.div>
-                    )}
                   )}
                 </AnimatePresence>
               </div>
