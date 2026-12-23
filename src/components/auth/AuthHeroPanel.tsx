@@ -7,12 +7,12 @@ const copy: Record<AuthMode, { lead: string; title: string }> = {
 
 /** Soft colour fields, blurred into one another by their gradients. */
 const GLOW = [
-  'radial-gradient(46% 40% at 58% 88%, #ee7a48 0%, rgba(238,122,72,.92) 34%, rgba(238,122,72,0) 100%)',
-  'radial-gradient(34% 34% at 66% 62%, rgba(240,146,92,.85) 0%, rgba(240,146,92,0) 100%)',
-  'radial-gradient(42% 46% at 100% 58%, #f3cb85 0%, rgba(243,203,133,0) 100%)',
-  'radial-gradient(40% 34% at 100% 100%, #f6e8c8 0%, rgba(246,232,200,0) 100%)',
-  'radial-gradient(70% 44% at 58% 24%, #efbdb0 0%, rgba(239,189,176,0) 100%)',
-  'linear-gradient(200deg, #efe6e4 0%, #ecd5cd 34%, #ddc9b9 68%, #e9a582 100%)',
+  'radial-gradient(46% 40% at 58% 88%, #f7cf1e 0%, rgba(247,207,30,.92) 34%, rgba(247,207,30,0) 100%)',
+  'radial-gradient(34% 34% at 66% 62%, rgba(250,217,82,.85) 0%, rgba(250,217,82,0) 100%)',
+  'radial-gradient(42% 46% at 100% 58%, #f9b93a 0%, rgba(249,185,58,0) 100%)',
+  'radial-gradient(40% 34% at 100% 100%, #fdf3c9 0%, rgba(253,243,201,0) 100%)',
+  'radial-gradient(70% 44% at 58% 24%, #fbe9a6 0%, rgba(251,233,166,0) 100%)',
+  'linear-gradient(200deg, #f7f3e6 0%, #f8edc8 34%, #f1e3b0 68%, #f8d965 100%)',
 ].join(', ')
 
 export function AuthHeroPanel({ mode }: { mode: AuthMode }) {
