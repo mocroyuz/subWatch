@@ -18,6 +18,7 @@ const AuthPage = lazy(() => import('./pages/AuthPage').then((module) => ({ defau
 const ForgotPasswordPage = lazy(() => import('./pages/ForgotPasswordPage').then((module) => ({ default: module.ForgotPasswordPage })))
 const ResetPasswordPage = lazy(() => import('./pages/ResetPasswordPage').then((module) => ({ default: module.ResetPasswordPage })))
 const NotFoundPage = lazy(() => import('./pages/NotFoundPage').then((module) => ({ default: module.NotFoundPage })))
+const AnalyticsPage = lazy(() => import('./pages/dashboard/AnalyticsPage').then((module) => ({ default: module.AnalyticsPage })))
 const NotificationsPage = lazy(() => import('./pages/dashboard/NotificationsPage').then((module) => ({ default: module.NotificationsPage })))
 const CancellationAssistantPage = lazy(() => import('./pages/dashboard/CancellationAssistantPage').then((module) => ({ default: module.CancellationAssistantPage })))
 const SavingsPage = lazy(() => import('./pages/dashboard/SavingsPage').then((module) => ({ default: module.SavingsPage })))
@@ -195,7 +196,7 @@ export default function App() {
               <Route element={<AppLayout />}>
                 <Route path="alternatives" element={<Navigate to="/app/subscriptions" replace />} />
                 <Route path="savings" element={<SavingsPage />} />
-                <Route path="analytics" element={<Navigate to="/app" replace />} />
+                <Route path="analytics" element={<AnalyticsPage />} />
                 <Route path="import" element={<ImportPage />} />
                 <Route path="bills" element={<BillsPage />} />
                 <Route path="family" element={<FamilyPage />} />
