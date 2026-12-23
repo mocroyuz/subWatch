@@ -8,6 +8,7 @@ import { useLocation, useNavigate } from "react-router-dom";
 import { CalendarView } from "./subscriptions/CalendarView";
 import { SubscriptionsView } from "./SubscriptionViews";
 import { AccountData } from "./AccountData";
+import { PlanSettings } from "./PlanSettings";
 import { STYLE } from "./corbelStyle";
 import { useAccess } from "../context/AccessContext";
 import { isTourDone } from "../lib/access";
@@ -1572,6 +1573,10 @@ function SettingsView({ theme, onTheme, language, onLanguage, user, toast, onAva
               </form>
               {emailNotice && <p className="cb-faint mt-3 max-w-[720px] text-[12px]" role="status">{emailNotice}</p>}
             </section>
+
+            <div aria-hidden="true" className="h-px bg-[var(--cb-line)]" />
+
+            <PlanSettings language={language} />
 
             <div aria-hidden="true" className="h-px bg-[var(--cb-line)]" />
 

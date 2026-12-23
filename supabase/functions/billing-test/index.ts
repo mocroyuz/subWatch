@@ -117,6 +117,42 @@ async function cancelSubscription(id: string) {
   }
 }
 
+const LIVE = ["active", "trialing", "past_due"];
+
+/** Records a Stripe subscription as it is now. False when it is not one of our plans. */
+async function saveSubscription(admin: any, userId: string, subscription: any) {
+  const item = subscription?.items?.data?.[0];
+  const planKey = subscription?.metadata?.plan_key;
+  if (!item?.price?.id || !planKey) return false;
+  const periodStart = subscription.current_period_start ?? item.current_period_start;
+  const periodEnd = subscription.current_period_end ?? item.current_period_end;
+  const { error } = await admin.from("billing_test_subscriptions").upsert({
+    user_id: userId,
+    stripe_customer_id: typeof subscription.customer === "string" ? subscription.customer : subscription.customer?.id ?? null,
+    stripe_subscription_id: subscription.id,
+    stripe_product_id: typeof item.price.product === "string" ? item.price.product : item.price.product?.id,
+    stripe_price_id: item.price.id,
+    plan_key: planKey,
+    status: subscription.status,
+    cancel_at_period_end: Boolean(subscription.cancel_at_period_end),
+    current_period_start: periodStart ? new Date(periodStart * 1000).toISOString() : null,
+    current_period_end: periodEnd ? new Date(periodEnd * 1000).toISOString() : null,
+    updated_at: new Date().toISOString(),
+  }, { onConflict: "stripe_subscription_id" });
+  if (error) throw error;
+  // This column comes with the paywall migration: without it, the error is expected and harmless.
+  await admin.from("billing_test_subscriptions")
+    .update({ custom_feature_keys: planKey === "custom" ? String(subscription.metadata.custom_feature_keys ?? "").split(",").filter(Boolean) : [] })
+    .eq("stripe_subscription_id", subscription.id);
+  return true;
+}
+
+/** The options asked for, or null when one is unknown or repeated. */
+function readCustomFeatures(value: unknown): CustomFeatureKey[] | null {
+  if (!Array.isArray(value) || new Set(value).size !== value.length) return null;
+  return value.every((key) => typeof key === "string" && Object.prototype.hasOwnProperty.call(CUSTOM_FEATURES, key)) ? value : null;
+}
+
 /** The billing portal needs a configuration; a new account has none yet. */
 async function createPortalSession(params: URLSearchParams) {
   try {
@@ -315,39 +351,87 @@ Deno.serve(async (req: Request) => {
       for (const checkout of checkouts ?? []) {
         const session = await stripeRequest("checkout/sessions/" + checkout.stripe_checkout_session_id + "?expand[]=subscription", "GET");
         const subscription = session.subscription;
-        const item = subscription?.items?.data?.[0];
-        const planKey = subscription?.metadata?.plan_key;
-        if (session.status !== "complete" || session.client_reference_id !== user.id || !item?.price?.id || !planKey) continue;
-
-        const periodStart = subscription.current_period_start ?? item.current_period_start;
-        const periodEnd = subscription.current_period_end ?? item.current_period_end;
-        const { error: saveError } = await admin.from("billing_test_subscriptions").upsert({
-          user_id: user.id,
-          stripe_customer_id: typeof subscription.customer === "string" ? subscription.customer : subscription.customer?.id ?? null,
-          stripe_subscription_id: subscription.id,
-          stripe_product_id: typeof item.price.product === "string" ? item.price.product : item.price.product?.id,
-          stripe_price_id: item.price.id,
-          plan_key: planKey,
-          status: subscription.status,
-          cancel_at_period_end: Boolean(subscription.cancel_at_period_end),
-          current_period_start: periodStart ? new Date(periodStart * 1000).toISOString() : null,
-          current_period_end: periodEnd ? new Date(periodEnd * 1000).toISOString() : null,
-          updated_at: new Date().toISOString(),
-        }, { onConflict: "stripe_subscription_id" });
-        if (saveError) throw saveError;
-        // This column comes with the paywall migration: without it, the error is expected and harmless.
-        if (planKey === "custom") {
-          await admin.from("billing_test_subscriptions")
-            .update({ custom_feature_keys: String(subscription.metadata.custom_feature_keys ?? "").split(",").filter(Boolean) })
-            .eq("stripe_subscription_id", subscription.id);
-        }
+        if (session.status !== "complete" || session.client_reference_id !== user.id) continue;
+        if (!(await saveSubscription(admin, user.id, subscription))) continue;
         const { error: doneError } = await admin.from("billing_test_checkout_operations")
           .update({ status: "completed", updated_at: new Date().toISOString() })
           .eq("stripe_checkout_session_id", session.id);
         if (doneError) throw doneError;
-        if (["active", "trialing", "past_due"].includes(subscription.status)) active = true;
+        if (LIVE.includes(subscription.status)) active = true;
       }
       return response({ active });
+    }
+
+    // The user's own plan, read from Stripe: show it, stop it at the end of the period, resume it or switch plan.
+    if (action === "details" || action === "cancel" || action === "resume" || action === "change_plan") {
+      const { data: rows, error: rowsError } = await admin
+        .from("billing_test_subscriptions")
+        .select("stripe_subscription_id")
+        .eq("user_id", user.id)
+        .in("status", [...LIVE, "unpaid", "paused"])
+        .order("created_at", { ascending: false });
+      if (rowsError) throw rowsError;
+      const live: any[] = [];
+      for (const row of rows ?? []) {
+        const found = await stripeRequest("subscriptions/" + row.stripe_subscription_id, "GET");
+        if (LIVE.includes(found.status)) live.push(found);
+        else await saveSubscription(admin, user.id, found);
+      }
+      if (!live.length) return action === "details" ? response({ plan: null }) : response({ error: "No active plan was found for this account." }, 404);
+
+      const update = async (index: number, params: Record<string, string>) => {
+        live[index] = await stripeRequest("subscriptions/" + live[index].id, "POST", new URLSearchParams(params));
+      };
+      // Paying twice creates two subscriptions: cancelling must stop every one of them.
+      if (action === "cancel") {
+        for (let i = 0; i < live.length; i++) await update(i, { cancel_at_period_end: "true" });
+      } else if (action === "resume") {
+        await update(0, { cancel_at_period_end: "false" });
+      } else if (action === "change_plan") {
+        const planKey = body?.planKey;
+        const features = planKey === "custom" ? readCustomFeatures(body?.customFeatureKeys) : [];
+        if ((planKey !== "pro" && planKey !== "premium" && planKey !== "custom") || !features) {
+          return response({ error: "Unknown subscription plan." }, 400);
+        }
+        let priceId: string;
+        if (planKey === "custom") {
+          const amount = features.reduce((total, key) => total + CUSTOM_FEATURES[key].amount, BASE_CUSTOM_AMOUNT);
+          priceId = (await stripeRequest("prices", "POST", new URLSearchParams({
+            currency: "eur",
+            unit_amount: String(amount),
+            "recurring[interval]": "month",
+            "product_data[name]": "Banana Sub Custom",
+          }))).id;
+        } else {
+          priceId = await getPriceId(planKey);
+        }
+        // The difference is settled at once. If the card is refused, Stripe changes nothing.
+        await update(0, {
+          "items[0][id]": live[0].items.data[0].id,
+          "items[0][price]": priceId,
+          proration_behavior: "always_invoice",
+          payment_behavior: "error_if_incomplete",
+          cancel_at_period_end: "false",
+          "metadata[plan_key]": planKey,
+          "metadata[custom_feature_keys]": features.join(","),
+        });
+        for (let i = 1; i < live.length; i++) await update(i, { cancel_at_period_end: "true" });
+      }
+      for (const subscription of live) await saveSubscription(admin, user.id, subscription);
+
+      const current = live[0];
+      const item = current.items.data[0];
+      const iso = (seconds?: number | null) => (seconds ? new Date(seconds * 1000).toISOString() : null);
+      return response({
+        plan: current.metadata.plan_key,
+        status: current.status,
+        cancelAtPeriodEnd: Boolean(current.cancel_at_period_end),
+        startedAt: iso(current.start_date ?? current.created),
+        periodEnd: iso(current.current_period_end ?? item.current_period_end),
+        amountCents: item.price.unit_amount,
+        customFeatureKeys: String(current.metadata.custom_feature_keys ?? "").split(",").filter(Boolean),
+        duplicates: live.slice(1).filter((other) => !other.cancel_at_period_end).length,
+      });
     }
 
     if (action === "portal") {
