@@ -54,6 +54,12 @@ const GUIDE: Partial<Record<Step, { title: string; text: string }>> = {
   },
 };
 const CUSTOM_ID = "__custom__";
+const GUIDE_EN: Partial<Record<Step, { title: string; text: string }>> = {
+  pick: { title: "1/4 · Choose your service", text: "Select its logo, then choose Continue. Not listed? Search for its name and select Add." },
+  price: { title: "2/4 · Enter the price", text: "Enter the amount charged each time, then choose the billing frequency: weekly, monthly or yearly." },
+  date: { title: "3/4 · Last payment date", text: "Select the date of your last payment. It helps place future payments in the calendar. Not sure? Skip this question." },
+  note: { title: "4/4 · Optional note", text: "Add a reminder or leave this blank, then select Add to save." },
+};
 
 const SERVICES = [
   "Netflix", "Crunchyroll", "Spotify", "Deezer", "YouTube Premium", "Disney+", "Amazon Prime",
@@ -363,12 +369,7 @@ export function CorbelAddSubscriptionModal({
   const frequencies = FREQUENCIES.map((item) => ({ ...item, label: item.value === "weekly" ? text("Weekly", "Par semaine") : item.value === "monthly" ? text("Monthly", "Par mois") : text("Yearly", "Par an") }));
   const tags = language === "fr" ? TAGS : ["Shared", "Free trial", "Commitment"];
   const frequencyName = (value: Frequency) => frequencies.find((item) => item.value === value)?.label.toLowerCase() ?? "";
-  const guide = language === "fr" ? GUIDE[step] : ({
-    pick: { title: "1/4 · Choose your service", text: "Select its logo, then choose Continue. Not listed? Search for its name and select Add." },
-    price: { title: "2/4 · Enter the price", text: "Enter the amount charged each time, then choose the billing frequency: weekly, monthly or yearly." },
-    date: { title: "3/4 · Last payment date", text: "Select the date of your last payment. It helps place future payments in the calendar. Not sure? Skip this question." },
-    note: { title: "4/4 · Optional note", text: "Add a reminder or leave this blank, then select Add to save." },
-  } as const)[step];
+  const guide = language === "fr" ? GUIDE[step] : GUIDE_EN[step];
   const reduce = useReducedMotion() ?? false;
   const panel = useRef<HTMLDivElement>(null);
   const amountRef = useRef<HTMLInputElement>(null);
@@ -546,7 +547,7 @@ export function CorbelAddSubscriptionModal({
       setDirection(1);
       setStep("saved");
     } catch (error) {
-      setSaveError(error instanceof Error ? error.message : "Impossible d'enregistrer cet abonnement. Réessaie.");
+      setSaveError(error instanceof Error ? error.message : text("Could not save this subscription. Try again.", "Impossible d'enregistrer cet abonnement. Réessaie."));
     } finally {
       setSaving(false);
     }
@@ -623,7 +624,7 @@ export function CorbelAddSubscriptionModal({
       : "text-[var(--cb-muted)] hover:bg-[var(--cb-well)] hover:text-[var(--cb-text)]"
   }`;
   const hint =
-    step === "pick" || step === "price" ? "Entrée ↵" : step === "note" ? "Ctrl + Entrée" : "";
+    step === "pick" || step === "price" ? text("Enter ↵", "Entrée ↵") : step === "note" ? "Ctrl + Enter" : "";
 
   return (
     <MotionConfig reducedMotion="user">
