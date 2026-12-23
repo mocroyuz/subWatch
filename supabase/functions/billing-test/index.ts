@@ -12,21 +12,12 @@ const SERVICE_ROLE_KEY =
     }
   })();
 const STRIPE_SECRET_KEY = Deno.env.get("STRIPE_SECRET_KEY") ?? "";
-const PORTAL_CONFIGURATION = "bpc_1UpcQN2OkPSJs9Iw1hkIpYR3";
 
+/** Amounts in cents, as shown on the Pricing page. No Stripe ID is hard-coded, so any account works. */
 const PLANS = {
-  pro: {
-    priceId: "price_1UpcPk2OkPSJs9IwT5NhdYSg",
-    productId: "prod_VrL5W9NzNTk4x1",
-  },
-  premium: {
-    priceId: "price_1UpcPn2OkPSJs9IwgnrKPjS9",
-    productId: "prod_VrL5Lpi36nqGrJ",
-  },
-  custom: {
-    priceId: "price_1UpcPo2OkPSJs9Iwd7SSGNFH",
-    productId: "prod_VrL5JVh0kW88tC",
-  },
+  pro: { name: "SubWatch Pro", amount: 499 },
+  premium: { name: "SubWatch Premium", amount: 899 },
+  custom: { name: "SubWatch Custom", amount: 699 },
 } as const;
 
 const corsHeaders = {
@@ -79,9 +70,51 @@ async function stripeRequest(path: string, method: "GET" | "POST", params?: URLS
   return data;
 }
 
+/** Finds the monthly price of a plan in the account of the secret key, and creates it the first time. */
+async function getPriceId(planKey: keyof typeof PLANS) {
+  const plan = PLANS[planKey];
+  const lookupKey = "subwatch_test_" + planKey + "_monthly";
+  const found = await stripeRequest("prices?active=true&lookup_keys[0]=" + lookupKey, "GET");
+  if (found?.data?.[0]?.id) {
+    const existing = found.data[0];
+    if (existing.currency !== "eur" || existing.unit_amount !== plan.amount || existing.recurring?.interval !== "month") {
+      throw new Error("The existing Stripe Sandbox price for " + planKey + " does not match the configured EUR monthly amount.");
+    }
+    return existing.id as string;
+  }
+
+  const created = await stripeRequest("prices", "POST", new URLSearchParams({
+    currency: "eur",
+    unit_amount: String(plan.amount),
+    "recurring[interval]": "month",
+    "product_data[name]": plan.name,
+    lookup_key: lookupKey,
+  }));
+  return created.id as string;
+}
+
+/** The billing portal needs a configuration; a new account has none yet. */
+async function createPortalSession(params: URLSearchParams) {
+  try {
+    return await stripeRequest("billing_portal/sessions", "POST", params);
+  } catch (error) {
+    if (!(error instanceof Error) || !/configuration/i.test(error.message)) throw error;
+    const configuration = await stripeRequest("billing_portal/configurations", "POST", new URLSearchParams({
+      "features[invoice_history][enabled]": "true",
+      "features[payment_method_update][enabled]": "true",
+      "features[subscription_cancel][enabled]": "true",
+    }));
+    params.set("configuration", configuration.id);
+    return await stripeRequest("billing_portal/sessions", "POST", params);
+  }
+}
+
 Deno.serve(async (req: Request) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
   if (req.method !== "POST") return response({ error: "Method not allowed." }, 405);
+
+  let checkoutOperationToFail: { userId: string; requestId: string } | null = null;
+  let stripeSessionCreated = false;
 
   try {
     if (!SUPABASE_URL || !ANON_KEY || !SERVICE_ROLE_KEY) {
@@ -112,6 +145,7 @@ Deno.serve(async (req: Request) => {
       if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(requestId)) {
         return response({ error: "A valid requestId is required." }, 400);
       }
+      checkoutOperationToFail = { userId: user.id, requestId };
 
       const { data: activeSubscription, error: activeError } = await admin
         .from("billing_test_subscriptions")
@@ -159,11 +193,10 @@ Deno.serve(async (req: Request) => {
         if (inserted) operation = inserted;
       }
 
-      const plan = PLANS[planKey];
+      const priceId = await getPriceId(planKey);
       const params = new URLSearchParams();
       params.set("mode", "subscription");
-      params.set("ui_mode", "hosted_page");
-      params.set("line_items[0][price]", plan.priceId);
+      params.set("line_items[0][price]", priceId);
       params.set("line_items[0][quantity]", "1");
       params.set("client_reference_id", user.id);
       if (user.email) params.set("customer_email", user.email);
@@ -178,6 +211,7 @@ Deno.serve(async (req: Request) => {
 
       const session = await stripeRequest("checkout/sessions", "POST", params, idempotencyKey);
       if (!session?.url || !session?.id) throw new Error("Stripe did not return a valid Checkout URL.");
+      stripeSessionCreated = true;
 
       const { error: saveError } = await admin
         .from("billing_test_checkout_operations")
@@ -209,17 +243,32 @@ Deno.serve(async (req: Request) => {
 
       const params = new URLSearchParams();
       params.set("customer", subscription.stripe_customer_id);
-      params.set("configuration", PORTAL_CONFIGURATION);
       params.set("return_url", appOrigin + "/pricing?mode=test");
       params.set("locale", "auto");
-      const session = await stripeRequest("billing_portal/sessions", "POST", params);
+      const session = await createPortalSession(params);
       if (!session?.url) throw new Error("Stripe did not return a billing portal URL.");
       return response({ url: session.url });
     }
 
     return response({ error: "Unknown billing action." }, 400);
   } catch (error) {
-    console.error("SubWatch test billing error:", error instanceof Error ? error.message : "unknown");
+    if (checkoutOperationToFail && !stripeSessionCreated && SUPABASE_URL && SERVICE_ROLE_KEY) {
+      try {
+        const admin = createClient(SUPABASE_URL, SERVICE_ROLE_KEY, {
+          auth: { persistSession: false, autoRefreshToken: false },
+        });
+        const { error: statusError } = await admin
+          .from("billing_test_checkout_operations")
+          .update({ status: "failed", updated_at: new Date().toISOString() })
+          .eq("user_id", checkoutOperationToFail.userId)
+          .eq("request_id", checkoutOperationToFail.requestId)
+          .eq("status", "creating");
+        if (statusError) console.error("Unable to mark failed Sandbox checkout:", statusError.message);
+      } catch (statusError) {
+        console.error("Unable to mark failed Sandbox checkout:", statusError instanceof Error ? statusError.message : "unknown");
+      }
+    }
+    console.error("SubWatch Sandbox billing error:", error instanceof Error ? error.message : "unknown");
     return response({ error: error instanceof Error ? error.message : "Billing request failed." }, 500);
   }
 });
