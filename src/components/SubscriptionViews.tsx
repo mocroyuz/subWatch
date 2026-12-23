@@ -2,6 +2,7 @@ import { createPortal } from "react-dom";
 import { ChevronLeft, ChevronRight, CalendarDays, Pencil, Plus, Search, Trash2, BadgeCheck, ExternalLink } from "lucide-react";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { SubscriptionLogo } from "./dashboard/subscriptionLogos";
+import { AutomaticAlternatives } from "./subscriptions/AutomaticAlternatives";
 import { DailyBars, PaidProgress, Segmented, UpcomingPayments } from "./subscriptions/PaymentParts";
 import { Calendar } from "./ui/Calendar";
 import type { TrackedSubscription } from "../types";
@@ -220,7 +221,7 @@ function sumByCurrency(items: { amount: number; currency: string }[]) {
   return sums;
 }
 
-function AlternativesSection({ subscriptions, language }: { subscriptions: TrackedSubscription[]; language?: "en" | "fr" }) {
+function AlternativesSection({ subscriptions, subscriptionsLoading, language }: { subscriptions: TrackedSubscription[]; subscriptionsLoading: boolean; language?: "en" | "fr" }) {
   const lang = language ?? "en";
   const text = (english: string, french: string) => lang === "fr" ? french : english;
   const cycleName = (cycle: BillCycle) => text(
@@ -326,8 +327,8 @@ function AlternativesSection({ subscriptions, language }: { subscriptions: Track
         <div className="min-w-0">
           <h2 id="alternatives-section-title" className="text-[15px] font-semibold tracking-[-0.02em]">{text("Cheaper alternatives", "Alternatives moins chères")}</h2>
         </div>
-        <button type="button" onClick={() => setOpen((value) => !value)} disabled={!subscriptions.length} className="cb-btn cb-btn-ink !h-9 !px-3 text-[11.5px] disabled:cursor-not-allowed disabled:opacity-40">
-          <Plus size={14} aria-hidden="true" /> {text("Add alternative", "Ajouter une alternative")}
+        <button type="button" onClick={() => setOpen((value) => !value)} disabled={!subscriptions.length} aria-expanded={open} className="cb-btn cb-btn-ghost !h-9 !px-3 !text-[12px] disabled:cursor-not-allowed disabled:opacity-40">
+          <Plus size={14} aria-hidden="true" /> {text("Add another offer", "Ajouter une autre offre")}
         </button>
       </header>
 
@@ -371,15 +372,10 @@ function AlternativesSection({ subscriptions, language }: { subscriptions: Track
         </form>
       )}
 
-      {loading || !suggestions.length ? (
-        <p className="cb-muted mt-2 text-[12px]">
-          {loading
-            ? text("Loading alternatives…", "Chargement des alternatives…")
-            : !subscriptions.length
-              ? text("Add a subscription first to compare alternatives.", "Ajoutez d’abord un abonnement pour comparer des alternatives.")
-              : text("None saved yet. Add one with its price and source.", "Aucune pour l’instant. Ajoutez-en une avec son prix et sa source.")}
-        </p>
-      ) : (
+      {!subscriptionsLoading && <AutomaticAlternatives subscriptions={subscriptions} language={lang} />}
+
+      {!loading && suggestions.length > 0 && <h3 className="mt-6 text-[13px] font-semibold">{text("Offers you added", "Offres que vous avez ajoutées")}</h3>}
+      {!loading && suggestions.length > 0 && (
         <div className="mt-4 grid min-w-0 gap-3 lg:grid-cols-2">
           {subscriptions.filter((sub) => grouped[sub.id]?.length).map((sub) => (
             <article key={sub.id} className="min-w-0 rounded-xl border border-[var(--cb-line)] bg-[var(--cb-glass-2)]">
@@ -681,7 +677,7 @@ export function SubscriptionsView({ language, subscriptions, loading, onAdd, onS
         )}
       </section>
 
-      <AlternativesSection subscriptions={subscriptions} language={language} />
+      <AlternativesSection subscriptions={subscriptions} subscriptionsLoading={loading} language={language} />
     </div>
   );
 }
