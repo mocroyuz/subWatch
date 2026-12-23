@@ -1,72 +1,33 @@
-import {
-  ArrowLeftRight,
-  Bell,
-  CalendarDays,
-  FileUp,
-  ReceiptText,
-  Users,
-  ClipboardCheck,
-  LayoutDashboard,
-  LineChart,
-  PiggyBank,
-  Repeat,
-  Settings,
-  Gauge,
-  HandCoins,
-  RefreshCw,
-  ShieldCheck,
-  Trophy,
-  type LucideIcon,
-} from 'lucide-react'
+import { ClipboardCheck, FileUp, Gauge, HandCoins, LineChart, PiggyBank, ReceiptText, RefreshCw, ShieldCheck, Trophy, Users, type LucideIcon } from 'lucide-react'
 
-export interface NavItem {
-  label: string
-  to: string
-  icon: LucideIcon
-  end?: boolean
-}
+type Label = readonly [en: string, fr: string]
 
-export interface NavSection {
-  title: string
-  items: NavItem[]
-}
-
-export const navSections: NavSection[] = [
+/** The pages behind the Tools button of the sidebar. */
+export const toolSections: { title: Label; items: { label: Label; to: string; icon: LucideIcon }[] }[] = [
   {
-    title: 'Overview',
+    title: ['Money', 'Argent'],
     items: [
-      { label: 'Dashboard', to: '/app', icon: LayoutDashboard, end: true },
-      { label: 'My Subscriptions', to: '/app/subscriptions', icon: Repeat },
-      { label: 'Calendar', to: '/app/calendar', icon: CalendarDays },
+      { label: ['Bank import', 'Import bancaire'], to: '/app/import', icon: FileUp },
+      { label: ['Bills', 'Factures'], to: '/app/bills', icon: ReceiptText },
+      { label: ['Analytics', 'Analyses'], to: '/app/analytics', icon: LineChart },
+      { label: ['Savings', 'Économies'], to: '/app/savings', icon: PiggyBank },
+      { label: ['Savings report', 'Rapport d’économies'], to: '/app/savings-report', icon: Trophy },
     ],
   },
   {
-    title: 'Intelligence',
+    title: ['Cancel', 'Résilier'],
     items: [
-      { label: 'Bank Import', to: '/app/import', icon: FileUp },
-      { label: 'Bills', to: '/app/bills', icon: ReceiptText },
-      { label: 'Family Sharing', to: '/app/family', icon: Users },
-      { label: 'Alternatives', to: '/app/alternatives', icon: ArrowLeftRight },
-      { label: 'Savings', to: '/app/savings', icon: PiggyBank },
-      { label: 'Cancellation Assistant', to: '/app/cancellation-assistant', icon: ClipboardCheck },
-      { label: 'Analytics', to: '/app/analytics', icon: LineChart },
+      { label: ['Cancellation assistant', 'Assistant de résiliation'], to: '/app/cancellation-assistant', icon: ClipboardCheck },
+      { label: ['Verified cancellation', 'Résiliation vérifiée'], to: '/app/cancellation-check', icon: ShieldCheck },
     ],
   },
   {
-    title: 'Pro tools',
+    title: ['Use and share', 'Utiliser et partager'],
     items: [
-      { label: 'Verified Cancellation', to: '/app/cancellation-check', icon: ShieldCheck },
-      { label: 'Cost per Use', to: '/app/usage', icon: Gauge },
-      { label: 'Rotation Planner', to: '/app/rotation', icon: RefreshCw },
-      { label: 'Split Costs', to: '/app/split', icon: HandCoins },
-      { label: 'Savings Report', to: '/app/savings-report', icon: Trophy },
-    ],
-  },
-  {
-    title: 'Settings',
-    items: [
-      { label: 'Notifications', to: '/app/notifications', icon: Bell },
-      { label: 'Settings', to: '/app/settings', icon: Settings },
+      { label: ['Cost per use', 'Coût par utilisation'], to: '/app/usage', icon: Gauge },
+      { label: ['Rotation planner', 'Planificateur de rotation'], to: '/app/rotation', icon: RefreshCw },
+      { label: ['Split costs', 'Partage des coûts'], to: '/app/split', icon: HandCoins },
+      { label: ['Family sharing', 'Partage familial'], to: '/app/family', icon: Users },
     ],
   },
 ]

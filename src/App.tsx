@@ -1,6 +1,5 @@
 import { lazy, Suspense, useEffect, useRef, useState } from 'react'
 import { BrowserRouter, Navigate, Route, Routes, useLocation } from 'react-router-dom'
-import { AppLayout } from './components/layout/AppLayout'
 import { BootScreen } from './components/ui/BootScreen'
 import { GuestOnly, RequireAuth, RequirePlan } from './components/layout/RouteGuards'
 import { SiteLayout } from './components/layout/SiteLayout'
@@ -187,17 +186,16 @@ export default function App() {
 
             <Route path="app" element={<RequireAuth />}>
               <Route element={<RequirePlan />}>
-              {/* One Corbel shell owns the Overview, subscriptions and calendar tabs. */}
-              <Route index element={<CorbelPage />} />
-              <Route path="settings" element={<CorbelPage />} />
+              {/* One shell, with one sidebar, for every page. It draws the first five itself. */}
+              <Route element={<CorbelPage />}>
+              <Route index element={null} />
+              <Route path="settings" element={null} />
+              <Route path="subscriptions" element={null} />
+              <Route path="calendar" element={null} />
+              <Route path="help/:articleId?" element={null} />
               <Route path="price-tracker" element={<Navigate to="/app" replace />} />
-              <Route path="subscriptions" element={<CorbelPage />} />
               <Route path="price-history" element={<Navigate to="/app" replace />} />
               <Route path="price-radar" element={<Navigate to="/app" replace />} />
-              <Route path="calendar" element={<CorbelPage />} />
-              <Route path="help/:articleId?" element={<CorbelPage />} />
-              {/* Other product pages keep their existing app layout. */}
-              <Route element={<AppLayout />}>
                 <Route path="alternatives" element={<Navigate to="/app/subscriptions" replace />} />
                 <Route path="savings" element={<SavingsPage />} />
                 <Route path="analytics" element={<AnalyticsPage />} />

@@ -44,7 +44,6 @@ export function CancellationAssistantPage() {
   const subscription = subscriptions?.find((item) => item.id === params.get('subscription'))
   const guide = subscription ? findCancellationGuide(subscription.name) : cancellationGuides.find((item) => item.id === params.get('service'))
   const opened = subscription?.id ?? guide?.id
-  useEffect(() => { window.scrollTo(0, 0) }, [opened])
 
   if (!subscriptions && !guide) {
     return (
@@ -304,6 +303,7 @@ function Done({ subscription, biller, endsWithPeriod, next, say, onChange }: {
         recorded.current = true
       }
       onChange(await updateTrackedSubscriptionStatus(subscription.id, 'cancelled'))
+      document.querySelector('main')?.scrollTo(0, 0)
       window.scrollTo(0, 0)
     } catch {
       setFailed(true)

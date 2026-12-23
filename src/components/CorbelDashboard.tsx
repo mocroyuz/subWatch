@@ -4,12 +4,14 @@
  * Full Corbel app, every page: https://codeandchill.store/templates/corbel?utm_source=21st&utm_medium=code
  */
 
-import { useLocation, useNavigate } from "react-router-dom";
+import { useLocation, useNavigate, useOutlet } from "react-router-dom";
 import { CalendarView } from "./subscriptions/CalendarView";
 import { SubscriptionsView } from "./SubscriptionViews";
 import { AccountData } from "./AccountData";
 import { PlanSettings } from "./PlanSettings";
 import { HelpCenter } from "./help/HelpCenter";
+import { ToolsMenu } from "./layout/ToolsMenu";
+import { BootScreen } from "./ui/BootScreen";
 import { STYLE } from "./corbelStyle";
 import { useAccess } from "../context/AccessContext";
 import { isTourDone } from "../lib/access";
@@ -44,6 +46,7 @@ import {
   type AppNotification,
 } from "../services/notificationService";
 import {
+  Suspense,
   useCallback,
   useEffect,
   useId,
@@ -2443,6 +2446,9 @@ export default function CorbelDashboard({
   const onSubscriptionsPath = /\/app\/subscriptions\/?$/.test(location.pathname);
   const onHelpPath = /\/app\/help(\/|$)/.test(location.pathname);
   const onCalendarPath = /\/app\/calendar\/?$/.test(location.pathname);
+  /* Bills, analytics, cancellation… are drawn by their own route, inside this shell. */
+  const onToolPath = !/\/app\/?$/.test(location.pathname) && !onSettingsPath && !onSubscriptionsPath && !onHelpPath && !onCalendarPath;
+  const toolPage = useOutlet();
   const activeTab: TabId = onSubscriptionsPath ? "subscriptions" : onCalendarPath ? "calendar" : "overview";
   const openTab = (id: TabId) => navigate(id === "overview" ? "/app" : `/app/${id}`);
   const { user, logout, updateAvatar, updateProfile } = useAuth();
@@ -2539,6 +2545,7 @@ export default function CorbelDashboard({
   const [subscriptions, setSubscriptions] = useState<TrackedSubscription[]>([]);
   const [openOrder, setOpenOrder] = useState<string | null>(null);
   const [bell, setBell] = useState(false);
+  const [toolsOpen, setToolsOpen] = useState(false);
   const [profileMenu, setProfileMenu] = useState(false);
   const [profileMenuPosition, setProfileMenuPosition] = useState<{
     top: number;
@@ -2642,6 +2649,23 @@ export default function CorbelDashboard({
 
     return () => { active = false; };
   }, [user?.id, toast]);
+
+  /* A tool page starts at its top; leaving it brings back the subscriptions it may have changed. */
+  const { pathname, search } = location;
+  useEffect(() => {
+    if (!onToolPath) return;
+    mainRef.current?.scrollTo({ top: 0 });
+    window.scrollTo(0, 0);
+    return () => { void listTrackedSubscriptions().then(setSubscriptions).catch(() => undefined); };
+  }, [onToolPath, pathname, search]);
+
+  const [offline, setOffline] = useState(() => !navigator.onLine);
+  useEffect(() => {
+    const update = () => setOffline(!navigator.onLine);
+    window.addEventListener("online", update);
+    window.addEventListener("offline", update);
+    return () => { window.removeEventListener("online", update); window.removeEventListener("offline", update); };
+  }, []);
 
   useEffect(() => {
     if (!user?.id) {
@@ -2760,14 +2784,14 @@ export default function CorbelDashboard({
     setView(v);
     if (v === "settings") navigate("/app/settings");
     else if (v === "help") navigate("/app/help");
-    else if (onSettingsPath || onHelpPath || activeTab !== "overview") navigate("/app");
+    else if (onSettingsPath || onHelpPath || onToolPath || activeTab !== "overview") navigate("/app");
     setBell(false);
     mainRef.current?.scrollTo({ top: 0 });
     if (typeof window !== "undefined" && window.matchMedia("(max-width: 1023.98px)").matches) {
       const top = rootRef.current?.getBoundingClientRect().top ?? 0;
       if (top < 0) window.scrollBy({ top, behavior: reduce ? "auto" : "smooth" });
     }
-  }, [reduce, navigate, onSettingsPath, onHelpPath, activeTab]);
+  }, [reduce, navigate, onSettingsPath, onHelpPath, onToolPath, activeTab]);
 
   const toggleTheme = (btn: HTMLElement | null) => setThemeTo(theme === "dark" ? "light" : "dark", btn);
   const setThemeTo = (next: CorbelTheme, btn?: HTMLElement | null) => {
@@ -2860,7 +2884,8 @@ export default function CorbelDashboard({
 
   /* phones: the pages that are not on the dock live behind More */
   const dockBtns: { id: string; label: string; icon: LucideIcon; onClick: (el: HTMLButtonElement) => void; current?: boolean; expanded?: boolean; count?: number; bell?: boolean; locked?: boolean; className?: string }[] = [
-    { id: "home", label: tr(language, "Home", "Accueil"), icon: House, onClick: () => go("dashboard"), current: view === "dashboard" && activeTab === "overview" },
+    { id: "home", label: tr(language, "Home", "Accueil"), icon: House, onClick: () => go("dashboard"), current: view === "dashboard" && activeTab === "overview" && !onToolPath },
+    { id: "tools", label: tr(language, "Tools", "Outils"), icon: LayoutGrid, onClick: () => { setBell(false); setProfileMenu(false); setToolsOpen((open) => !open); }, current: onToolPath, expanded: toolsOpen },
     { id: "settings", label: tr(language, "Settings", "Paramètres"), icon: Settings, onClick: () => go("settings"), current: view === "settings" },
     { id: "help", label: tr(language, "Help center", "Centre d’aide"), icon: CircleHelp, onClick: () => go("help"), current: view === "help" },
     { id: "bell", label: tr(language, "Notifications", "Notifications"), icon: Bell, onClick: () => setBell((b) => !b), expanded: bell, bell: true },
@@ -2879,9 +2904,10 @@ export default function CorbelDashboard({
 
 
         <div className="relative mx-auto flex w-full max-w-[100rem] flex-col lg:h-full">
-          {/* the dock: a dark pill at the left edge (lg+), a bar at the bottom below */}
-          <div className="cb-sidebar fixed inset-x-0 bottom-[max(12px,env(safe-area-inset-bottom))] z-40 flex justify-center px-3 lg:absolute lg:inset-x-auto lg:bottom-0 lg:left-5 lg:top-0 lg:items-center lg:px-0">
-            <div className="relative">
+          {/* the dock: a dark pill at the left edge (lg+), a bar at the bottom below. Centered on the page (the spacer
+              before grows as the one after shrinks), and pushed down on short screens so the + never covers the logo. */}
+          <div className="cb-sidebar fixed inset-x-0 bottom-[max(12px,env(safe-area-inset-bottom))] z-40 flex justify-center px-3 lg:absolute lg:inset-x-auto lg:bottom-5 lg:left-5 lg:top-[136px] lg:flex-col lg:items-center lg:justify-start lg:px-0 lg:before:flex-[1_1_0px] lg:before:content-[''] lg:after:flex-[1_1_116px] lg:after:content-['']">
+            <div className="relative min-w-0 max-w-full lg:flex-none" data-cb-bell="">
             {/* add a subscription: a button as wide as the dock, right above it (lg+), black in light theme, white in dark */}
             <motion.button
               ref={addBtnRef}
@@ -2903,8 +2929,7 @@ export default function CorbelDashboard({
             </motion.button>
             <motion.nav
               aria-label={tr(language, "Workspace and tools", "Espace de travail et outils")}
-              data-cb-bell=""
-              className="relative flex max-w-full flex-none gap-1 overflow-x-auto rounded-full bg-[var(--cb-dock)] p-1.5 text-[var(--cb-on-dock)] shadow-[0_20px_40px_-18px_rgba(10,20,30,.5)] lg:flex-col lg:overflow-visible lg:p-2 [.cb[data-theme=dark]_&]:shadow-[inset_0_0_0_1px_var(--cb-line),0_20px_40px_-18px_rgba(0,0,0,.6)] [.cb[data-theme=dark]_&]:backdrop-blur-[18px]"
+              className="cb-noscroll relative flex max-w-full flex-none gap-1 overflow-x-auto rounded-full bg-[var(--cb-dock)] p-1.5 text-[var(--cb-on-dock)] shadow-[0_20px_40px_-18px_rgba(10,20,30,.5)] lg:flex-col lg:overflow-visible lg:p-2 [.cb[data-theme=dark]_&]:shadow-[inset_0_0_0_1px_var(--cb-line),0_20px_40px_-18px_rgba(0,0,0,.6)] [.cb[data-theme=dark]_&]:backdrop-blur-[18px]"
               initial={{ opacity: 0, scale: 0.9 }}
               animate={{ opacity: 1, scale: 1 }}
               transition={{ duration: 0.7, ease: EXPO, delay: 0.1 }}
@@ -2919,10 +2944,9 @@ export default function CorbelDashboard({
                     onClick={(e) => b.onClick(e.currentTarget)}
                     aria-label={b.count ? `${b.label}, ${b.count} ${tr(language, "open cards", "éléments ouverts")}` : b.locked ? `${b.label}, ${tr(language, "full template page", "page complète du modèle")}` : b.label}
                     aria-current={b.current ? "page" : undefined}
-                    aria-expanded={b.bell ? b.expanded : undefined}
+                    aria-expanded={b.expanded}
                     aria-haspopup={b.bell ? "dialog" : undefined}
-                    
-                    
+                    data-tools-button={b.id === "tools" ? "" : undefined}
                     className="cb-dock-btn"
                   >
                     <motion.span key={b.id === "theme" ? theme : b.id} className="inline-flex" initial={b.id === "theme" ? { opacity: 0, scale: 0.8 } : false} animate={{ opacity: 1, scale: 1 }} transition={{ duration: 0.45, ease: BACK }}>
@@ -2941,7 +2965,7 @@ export default function CorbelDashboard({
                 <div
                   role="list"
                   aria-label={tr(language, "Your subscriptions", "Vos abonnements")}
-                  className="flex max-h-[min(34dvh,280px)] flex-col items-center gap-1 overflow-y-auto overscroll-contain py-1 max-lg:max-h-none max-lg:flex-row max-lg:overflow-visible lg:flex"
+                  className="flex max-h-[max(44px,min(34dvh,280px,calc(100dvh-546px)))] flex-col items-center gap-1 overflow-y-auto overscroll-contain py-1 max-lg:max-h-none max-lg:flex-row max-lg:overflow-visible lg:flex"
                   onScroll={() => setHoverSub(null)}
                 >
                   {subscriptions.map((subscription) => (
@@ -2978,10 +3002,15 @@ export default function CorbelDashboard({
                   </span>
                   <span className="cb-tipr">{tr(language, "Account", "Compte")}</span>
                 </button>
+              </div>
+
+            </motion.nav>
+            {/* These open outside the bar, which scrolls sideways on phones and would cut them. */}
                 <AnimatePresence>
                   {profileMenu && profileMenuPosition && (
                     <motion.div
                       role="menu"
+                      data-cb-profile=""
                       aria-label={tr(language, "Account", "Compte")}
                       className="cb-float fixed z-[70] w-[210px] max-w-[calc(100vw-24px)] overflow-hidden rounded-[16px] p-1.5 text-[var(--cb-text)]"
                       style={{
@@ -3011,8 +3040,6 @@ export default function CorbelDashboard({
                     </motion.div>
                   )}
                 </AnimatePresence>
-              </div>
-
                             {/* notifications */}
               <AnimatePresence>
                 {bell && (
@@ -3068,7 +3095,7 @@ export default function CorbelDashboard({
                   </div>
                 )}
               </AnimatePresence>
-            </motion.nav>
+            <AnimatePresence>{toolsOpen && <ToolsMenu onClose={() => setToolsOpen(false)} />}</AnimatePresence>
             </div>
           </div>
 
@@ -3086,7 +3113,7 @@ export default function CorbelDashboard({
               <PillTabs<TabId>
                 variant="ink"
                 label={tr(language, "Primary", "Navigation principale")}
-                value={view === "dashboard" ? activeTab : null}
+                value={view === "dashboard" && !onToolPath ? activeTab : null}
                 onSelect={openTab}
                 items={localizedTabs}
               />
@@ -3102,15 +3129,19 @@ export default function CorbelDashboard({
               </div>
             )}
 
-            {view === "dashboard" && (
+            {offline && (
+              <p role="status" className="mb-4 rounded-[14px] bg-[var(--cb-well)] px-4 py-3 text-[14px]">{tr(language, "You are offline. Account data and changes need an internet connection.", "Vous êtes hors ligne. Les données du compte et les modifications nécessitent une connexion Internet.")}</p>
+            )}
+            {view === "dashboard" && !onToolPath && (
               <div className="mb-4 flex justify-center lg:hidden">
                 <PillTabs<TabId> variant="ink" label={tr(language, "Sections", "Sections")} value={activeTab} onSelect={openTab} items={localizedTabs} />
               </div>
             )}
 
             <AnimatePresence mode="wait" initial={false}>
-              <motion.div key={view === "dashboard" ? activeTab : view} className={locked || view === "settings" ? "flex flex-col lg:flex-1" : undefined} exit={{ opacity: 0, y: -8, transition: { duration: 0.2 } }}>
-                {view === "dashboard" && activeTab === "overview" && <DashboardView onAddSubscription={openAddSubscription} subscriptions={subscriptions} language={language} />}
+              <motion.div key={onToolPath ? pathname : view === "dashboard" ? activeTab : view} className={locked || view === "settings" ? "flex flex-col lg:flex-1" : undefined} exit={{ opacity: 0, y: -8, transition: { duration: 0.2 } }}>
+                {onToolPath && <Suspense fallback={<BootScreen />}>{toolPage}</Suspense>}
+                {view === "dashboard" && activeTab === "overview" && !onToolPath && <DashboardView onAddSubscription={openAddSubscription} subscriptions={subscriptions} language={language} />}
                 {view === "dashboard" && onSubscriptionsPath && <SubscriptionsView language={language} subscriptions={subscriptions} loading={loadingSubs} onAdd={openAddSubscription} onSetRenewal={handleSetRenewal} onEdit={setEditTarget} onDelete={(sub) => { setConfirmText(""); setDeleteTarget(sub); }} />}
                 {view === "dashboard" && onCalendarPath && <CalendarView language={language} subscriptions={subscriptions} loading={loadingSubs} onAdd={openAddSubscription} onSetRenewal={handleSetRenewal} onSetPeriod={handleSetPeriod} onEdit={setEditTarget} />}
                 {view === "orders" && <OrdersView orders={orders} onOpen={setOpenOrder} />}
