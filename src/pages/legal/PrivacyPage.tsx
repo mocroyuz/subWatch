@@ -1,3 +1,4 @@
+import { useLanguage } from '../../context/LanguageContext'
 import { legal } from '../../data/legal'
 import { PAYMENTS_ENABLED } from '../../lib/pro'
 import {
@@ -11,325 +12,601 @@ import {
 } from './LegalDocument'
 
 const { editor, productName } = legal
-
-const editorLine = editor.name ? [editor.name, editor.status, editor.country].filter(Boolean).join(', ') : ''
-
-const sections: LegalSectionDef[] = [
-  {
-    id: 'controller',
-    title: 'Who is responsible for your data',
-    body: (
-      <>
-        {editorLine ? (
-          <p>
-            {productName} is operated by {editorLine}
-            {editor.address ? `, ${editor.address}` : ''}. We are the controller of the personal data described in this
-            policy, which means we decide why and how it is used.
-          </p>
-        ) : (
-          <p>
-            The legal identity and contact details of the publisher responsible for {productName} have not yet been
-            completed. This draft must be completed and checked before public launch.
-          </p>
-        )}
-        <p>
-          For any question about your data, or to exercise your rights, contact us at{' '}
-          <ContactEmail
-            subject="Privacy request"
-            fallback={<LegalLink to="/help">the Help &amp; Support page</LegalLink>}
-          />
-          .
-        </p>
-      </>
-    ),
-  },
-  {
-    id: 'data',
-    title: 'The data we collect',
-    body: (
-      <>
-        <p>We collect only what is needed to run {productName}.</p>
-        <LegalList>
-          <li>
-            <strong className="font-medium text-ink">Account data.</strong> Your first name, last name and email
-            address. Your password is handled by our authentication provider and stored only as a hash: we cannot read
-            it.
-          </li>
-          <li>
-            <strong className="font-medium text-ink">Sign in with Google.</strong> If you choose it, Google gives us
-            your name, email address and a link to your profile picture. We do not receive your Google password and we
-            do not access your emails, contacts or files.
-          </li>
-          <li>
-            <strong className="font-medium text-ink">Profile photo (optional).</strong> Photos are stored in a private
-            storage bucket and displayed through a signed link that expires after 24 hours.
-          </li>
-          <li>
-            <strong className="font-medium text-ink">Subscription data you enter.</strong> For each subscription: the
-            service name, amount, currency, billing frequency, status, last payment date, next renewal date and an
-            optional note. Please do not put card numbers, bank details, passwords or other sensitive information in the
-            note.
-          </li>
-          <li>
-            <strong className="font-medium text-ink">Alerts.</strong> Reminders and price-change notices generated from
-            your subscriptions, with their read status.
-          </li>
-          {PAYMENTS_ENABLED && (
-            <li>
-              <strong className="font-medium text-ink">Billing data (paid plans).</strong> Payments are handled by{' '}
-              {legal.paymentProvider}. We receive your plan, its status and invoice references. We never see or store your
-              full card number.
-            </li>
-          )}
-          <li>
-            <strong className="font-medium text-ink">Optional tools.</strong> Imported bank statement lines, cancellation
-            records, visit counts per service (only if you record them or send them from our extension), the names and
-            shares you enter to split a cost, and price changes you agree to share. Shared price changes are shown to
-            others only as totals reported by at least 3 accounts.
-          </li>
-          <li>
-            <strong className="font-medium text-ink">Legal records.</strong> The version of the Terms you accepted and
-            when, and any cancellation or withdrawal notice you send.
-          </li>
-          <li>
-            <strong className="font-medium text-ink">Support messages.</strong> Your email address and what you write to
-            us.
-          </li>
-          <li>
-            <strong className="font-medium text-ink">Technical data.</strong> IP address, browser type and timestamps,
-            recorded in the logs of our hosting and database providers for security and troubleshooting.
-          </li>
-        </LegalList>
-        <p>
-          {productName} does not connect to your bank accounts, does not read your transactions and does not ask for
-          your location, contacts or any special category of data.
-        </p>
-      </>
-    ),
-  },
-  {
-    id: 'purposes',
-    title: 'Why we use it',
-    body: (
-      <>
-        <LegalTable
-          head={['Purpose', 'Data used', 'Legal basis (GDPR art. 6)']}
-          rows={[
-            [
-              'Create and run your account, sign you in, and provide the dashboard, calendar, price tracker and alerts',
-              'Account, subscription and alert data',
-              'Performance of our contract with you (6(1)(b))',
-            ],
-            [
-              'Send service emails: account confirmation, password reset, email change',
-              'Name, email address',
-              'Performance of our contract with you (6(1)(b))',
-            ],
-            ...(PAYMENTS_ENABLED ? [[
-              'Manage paid plans and payments',
-              'Billing data',
-              'Contract (6(1)(b)); legal obligation for accounting records (6(1)(c))',
-            ]] : []),
-            
-            [
-              'Keep the service secure, prevent abuse and fix errors',
-              'Technical data',
-              'Legitimate interest in the security of the service (6(1)(f))',
-            ],
-            [
-              'Answer your messages and data requests',
-              'Email address, message content',
-              'Contract, legal obligation to answer rights requests, or legitimate interest',
-            ],
-          ]}
-        />
-        <p>
-          We do not sell your data and we do not use it for advertising. We do not take decisions about you by automated
-          means that have legal or similarly significant effects. We do not currently send marketing emails; if that
-          changes, we will ask for your consent first.
-        </p>
-      </>
-    ),
-  },
-  {
-    id: 'recipients',
-    title: 'Who receives it',
-    body: (
-      <>
-        <p>We share data only with the providers that help us run {productName}, and only as needed:</p>
-        <LegalList>
-          <li>
-            <strong className="font-medium text-ink">Supabase</strong>: authentication, database and file storage for
-            your account and subscription data.
-          </li>
-          {legal.hosting.name && (
-            <li>
-              <strong className="font-medium text-ink">{legal.hosting.name}</strong>: hosting of the website.
-            </li>
-          )}
-          <li>
-            <strong className="font-medium text-ink">Google</strong>: sign-in, if you use “Continue with Google”.
-          </li>
-          {PAYMENTS_ENABLED && (
-            <li>
-              <strong className="font-medium text-ink">{legal.paymentProvider}</strong>: payment processing for paid
-              plans.
-            </li>
-          )}
-          
-        </LegalList>
-        <p>
-          We may also disclose data when the law requires it, for example to answer a valid request from an authority.
-        </p>
-      </>
-    ),
-  },
-  {
-    id: 'transfers',
-    title: 'Transfers outside the EEA',
-    body: (
-      <p>
-        Our website is hosted by Render in the United States, and Google may process sign-in data outside the European
-        Economic Area. Where an international transfer takes place, it must rely on an applicable adequacy decision or
-        appropriate safeguards such as the European Commission’s Standard Contractual Clauses. Our Supabase project
-        stores its database in the Paris (eu-west-3) region. {PAYMENTS_ENABLED ? `The payment provider ${legal.paymentProvider} may also process billing data outside the EEA.` : ''}
-      </p>
-    ),
-  },
-  {
-    id: 'retention',
-    title: 'How long we keep it',
-    body: (
-      <>
-        <LegalTable
-          head={['Data', 'Retention']}
-          rows={[
-            [
-              'Account, subscription and alert data, profile photo',
-              'While your account is open. Deleted within one month of an account deletion request; residual copies disappear from routine backups when those backups are overwritten.',
-            ],
-            [
-              'Billing and invoice records',
-              `For the period required by accounting and tax law (${editor.country === 'France' ? '10 years in France' : 'as set by applicable law'}).`,
-            ],
-            ['Support messages', 'As long as needed to handle your request, then up to 12 months.'],
-            ['Server and security logs', 'For the short periods set by our hosting and database providers.'],
-            ['Items in your browser', 'Until you sign out, clear your browser data or we replace them (see “Cookies and browser storage”).'],
-          ]}
-        />
-      </>
-    ),
-  },
-  {
-    id: 'rights',
-    title: 'Your rights',
-    body: (
-      <>
-        <p>Under the GDPR you have the right to:</p>
-        <LegalList>
-          <li>access the personal data we hold about you and get a copy;</li>
-          <li>have inaccurate data corrected;</li>
-          <li>have your data erased, including by deleting your account;</li>
-          <li>restrict the processing of your data in the cases the law provides;</li>
-          <li>receive your data in a structured, commonly used, machine-readable format (portability);</li>
-          <li>object to processing based on our legitimate interests;</li>
-          <li>withdraw your consent at any time, where processing relies on it.</li>
-        </LegalList>
-        <p>
-          You can already correct your name, email address and photo in <strong className="font-medium text-ink">Settings</strong>,
-          and remove any subscription from your dashboard. You can download your data or delete your account in your <LegalLink to="/app/settings">Settings</LegalLink>.
-          For anything else, write to{' '}
-          <ContactEmail subject="Data request" fallback={<LegalLink to="/help">the Help &amp; Support page</LegalLink>} />. We
-          answer within one month, and the request is free.
-        </p>
-        <p>
-          If you think we are not handling your data properly, you can complain to the data protection authority of your
-          country; in France this is{' '}
-          <a href={legal.supervisoryAuthority.url} target="_blank" rel="noopener noreferrer" className={legalLinkClass}>
-            {legal.supervisoryAuthority.name}
-          </a>
-          . If you live in France, you can also give instructions about what happens to your data after your death.
-        </p>
-      </>
-    ),
-  },
-  {
-    id: 'storage',
-    title: 'Cookies and browser storage',
-    body: (
-      <>
-        <p>
-          {productName} does not use advertising or analytics cookies and does not run third-party analytics or
-          trackers. It stores a few items in your browser, only to provide the service you asked for. Because of that,
-          they do not require a consent banner.
-        </p>
-        <LegalTable
-          head={['Item', 'Purpose', 'Duration']}
-          rows={[
-            ['Sign-in session', 'Keeps you signed in', 'Until you sign out. If you untick “Remember me”, until you close the browser.'],
-            ['“Remember me” choice', 'Remembers whether to keep your session', 'Until you clear your browser data'],
-            ['Theme', 'Remembers light or dark mode', 'Until you clear your browser data'],
-            ['Price history', 'Shows the price history on the Price Tracker, kept on your device', 'Until you clear your browser data'],
-            ['Interface hints', 'Remembers that you saw the intro and the country you picked in the cancellation assistant', 'Until you clear your browser data'],
-          ]}
-        />
-        
-      </>
-    ),
-  },
-  {
-    id: 'security',
-    title: 'Security',
-    body: (
-      <p>
-        We take technical and organisational measures that fit the risk, including encryption in transit (HTTPS), hashed
-        passwords and access controls that keep each account’s data separate. If a data breach is likely to put your
-        rights at risk, we will notify the authority and you as the law requires.
-      </p>
-    ),
-  },
-  {
-    id: 'children',
-    title: 'Children',
-    body: (
-      <p>
-        {productName} is not aimed at children under 16 and we do not knowingly collect their data. If you believe a
-        child has created an account, contact us and we will delete it.
-      </p>
-    ),
-  },
-  {
-    id: 'changes',
-    title: 'Changes to this policy',
-    body: (
-      <p>
-        We may update this policy, for example when we add a feature or a provider. The date at the top shows the latest
-        version. If a change significantly affects how we use your data, we will tell you by email or in the app before
-        it applies.
-      </p>
-    ),
-  },
-  {
-    id: 'contact',
-    title: 'Contact',
-    body: (
-      <p>
-        Questions about this policy or your data:{' '}
-        <ContactEmail
-          subject="Privacy question"
-          fallback={<LegalLink to="/help">the Help &amp; Support page</LegalLink>}
-        />
-        . See also our <LegalLink to="/terms">Terms of Service</LegalLink>.
-      </p>
-    ),
-  },
-]
+const paymentInTestMode = legal.paymentMode === 'test'
 
 export function PrivacyPage() {
+  const { language } = useLanguage()
+  const fr = language === 'fr'
+
+  const sections: LegalSectionDef[] = fr ? [
+    {
+      id: 'controller',
+      title: 'Responsable du traitement et contact',
+      body: (
+        <>
+          <p>
+            Le responsable du traitement des données personnelles traitées par {productName} est
+            {' '}{editor.name || 'l’éditeur dont l’identité légale doit être renseignée avant publication'}.
+            {editor.address ? ' Adresse : ' + editor.address + '.' : ''}
+          </p>
+          <p>
+            Pour toute question ou demande relative à vos données, vous pouvez contacter l’éditeur à
+            {' '}<ContactEmail subject="Demande relative aux données personnelles" fallback="l’adresse de contact à publier avant le lancement" />.
+            Les coordonnées du responsable doivent être complétées avant la publication du service.
+          </p>
+          <p className="text-ink-3">
+            Aucun délégué à la protection des données n’est identifié dans les informations actuellement configurées.
+            Si la désignation d’un DPO devient obligatoire, ses coordonnées seront ajoutées ici.
+          </p>
+        </>
+      ),
+    },
+    {
+      id: 'data',
+      title: 'Données personnelles traitées',
+      body: (
+        <>
+          <p>Les données dépendent des fonctions que vous utilisez et des informations que vous choisissez de saisir.</p>
+          <LegalList>
+            <li>
+              <strong className="font-medium text-ink">Compte et authentification.</strong> Nom, prénom, adresse e-mail,
+              identifiant de compte, fournisseur de connexion et données nécessaires à la gestion de la session.
+              En cas de connexion par mot de passe, celui-ci est géré par Supabase Auth ; Banana Sub ne reçoit pas votre
+              mot de passe en clair.
+            </li>
+            <li>
+              <strong className="font-medium text-ink">Connexion Google.</strong> Si vous choisissez cette méthode,
+              Google transmet les informations de profil autorisées par la connexion, notamment votre nom, votre e-mail
+              et, selon votre compte, l’URL de votre photo. Banana Sub ne reçoit pas votre mot de passe Google et ne
+              demande pas l’accès à vos e-mails, contacts ou fichiers.
+            </li>
+            <li>
+              <strong className="font-medium text-ink">Photo de profil.</strong> Si vous ajoutez une photo, le fichier
+              est stocké avec votre compte dans Supabase Storage et une URL temporaire peut être utilisée pour l’afficher.
+            </li>
+            <li>
+              <strong className="font-medium text-ink">Abonnements et dépenses.</strong> Nom du service, montant,
+              devise, fréquence, statut, dernière date de paiement, prochaine échéance et notes facultatives.
+              Ces informations sont celles que vous enregistrez ou confirmez.
+            </li>
+            <li>
+              <strong className="font-medium text-ink">Import bancaire facultatif.</strong> Le fichier CSV, OFX ou QFX
+              est lu dans votre navigateur. Le fichier original n’est pas envoyé au serveur par la fonction d’import.
+              Lorsque vous confirmez l’enregistrement, les lignes retenues peuvent contenir la date de l’opération,
+              le libellé, le commerçant normalisé, le montant, la devise et le sens débit/crédit. Ces lignes servent
+              notamment à repérer des paiements récurrents et des variations de montant. Ne conservez que les lignes
+              nécessaires et masquez les informations inutiles avant l’import.
+            </li>
+            <li>
+              <strong className="font-medium text-ink">Factures et alternatives.</strong> Pour les factures que vous
+              suivez : titre, fournisseur, montant, devise, périodicité, date d’échéance, catégorie, lien et notes.
+              Pour les alternatives que vous enregistrez : fournisseur proposé, prix estimé, devise, fréquence, site
+              Internet, score de compatibilité, source et notes.
+            </li>
+            <li>
+              <strong className="font-medium text-ink">Foyer et partage.</strong> Nom du foyer, adresse e-mail des
+              personnes invitées, rôle et statut d’adhésion, ainsi que les informations d’abonnement que vous choisissez
+              de partager. Les invitations sont limitées à l’adresse indiquée et expirent après sept jours.
+            </li>
+            <li>
+              <strong className="font-medium text-ink">Utilisation et répartition des coûts.</strong> Nom du service,
+              jour et nombre d’utilisations ; noms saisis pour les personnes avec lesquelles vous répartissez un coût,
+              montant de leur part et mois déclarés comme payés. L’extension transmet ses relevés dans le fragment
+              d’URL ; rien n’est enregistré dans votre compte tant que vous ne confirmez pas l’import.
+            </li>
+            <li>
+              <strong className="font-medium text-ink">Résiliation et signalements.</strong> Pour vos propres suivis :
+              service, date de demande, canal utilisé, référence, montant et notes. Si vous signalez une erreur dans
+              un guide, nous recevons le guide concerné, le canal, le motif choisi et les précisions que vous fournissez.
+              Les modèles de courrier sont générés dans votre navigateur et ne sont pas envoyés automatiquement aux fournisseurs.
+            </li>
+            <li>
+              <strong className="font-medium text-ink">Notifications et préférences.</strong> Types d’alertes activés,
+              alertes créées pour votre compte, état de lecture, thème et préférences d’interface.
+            </li>
+            {PAYMENTS_ENABLED && (
+              <li>
+                <strong className="font-medium text-ink">Données de facturation Banana Sub.</strong> Stripe traite le
+                parcours de paiement. Banana Sub reçoit les informations nécessaires au suivi du plan, par exemple
+                l’offre choisie, le statut de l’abonnement et des identifiants de transaction ou de facture. Les
+                coordonnées complètes de carte sont saisies auprès de Stripe et ne sont pas enregistrées dans la base
+                Banana Sub.
+              </li>
+            )}
+            <li>
+              <strong className="font-medium text-ink">Données techniques.</strong> Les journaux de l’hébergement et
+              des services techniques peuvent contenir des informations comme l’adresse IP, l’horodatage, la page
+              appelée, le navigateur, les erreurs et des informations nécessaires à la sécurité.
+            </li>
+            <li>
+              <strong className="font-medium text-ink">Messages et demandes.</strong> Si vous nous contactez ou
+              transmettez un signalement, nous traitons l’adresse de contact et le contenu nécessaire à la réponse.
+            </li>
+          </LegalList>
+          <p>
+            Banana Sub ne se connecte pas à votre banque et ne récupère pas automatiquement vos transactions. Le service
+            n’est pas conçu pour traiter des données sensibles au sens de l’article 9 du RGPD. Ne transmettez pas de
+            données de santé, d’identifiants bancaires, de mots de passe ni de numéros complets de carte.
+          </p>
+        </>
+      ),
+    },
+    {
+      id: 'purposes',
+      title: 'Finalités et bases légales',
+      body: (
+        <>
+          <p>Nous utilisons les données pour les finalités suivantes :</p>
+          <LegalTable
+            head={['Finalité', 'Données principales', 'Base légale']}
+            rows={[
+              ['Créer et sécuriser votre compte, gérer votre session et votre profil', 'Identité, e-mail, authentification, photo', 'Exécution du contrat (RGPD, art. 6(1)(b))'],
+              ['Fournir le tableau de bord, les abonnements, le calendrier, les analyses, les factures et les alertes', 'Données d’abonnement, de dépenses et préférences', 'Exécution du contrat (art. 6(1)(b))'],
+              ['Analyser les lignes bancaires que vous choisissez d’importer', 'Date, libellé, commerçant, montant, devise, sens', 'Exécution du contrat, à votre demande (art. 6(1)(b))'],
+              ['Permettre les fonctions de foyer, de partage et de répartition', 'E-mails d’invitation, membres, abonnements partagés, noms et parts', 'Exécution du service demandé et intérêts légitimes liés au partage volontaire (art. 6(1)(b) et, pour les invités, 6(1)(f))'],
+              ['Gérer les offres payantes et obligations comptables, lorsque les paiements réels sont activés', 'Données de plan, identifiants Stripe et factures', 'Exécution du contrat et obligations légales (art. 6(1)(b) et (c))'],
+              ['Répondre aux demandes, réclamations et signalements de guides', 'E-mail, contenu du message ou du signalement', 'Exécution de votre demande et intérêt légitime à améliorer et sécuriser le service (art. 6(1)(b) ou (f), selon le cas)'],
+              ['Prévenir les abus, protéger les comptes et diagnostiquer les erreurs', 'Journaux techniques et données de sécurité', 'Intérêt légitime à sécuriser le service (art. 6(1)(f))'],
+            ]}
+          />
+          <p>Nous n’utilisons pas vos données pour vendre des profils publicitaires. Nous n’envoyons pas de messages
+            marketing par e-mail dans la version actuelle. Les messages liés au fonctionnement du compte et aux
+            fonctionnalités demandées ne sont pas des newsletters promotionnelles.</p>
+        </>
+      ),
+    },
+    {
+      id: 'recipients',
+      title: 'Destinataires et sous-traitants',
+      body: (
+        <>
+          <p>Les données sont accessibles à l’éditeur et, dans la mesure nécessaire, aux prestataires qui opèrent le service :</p>
+          <LegalList>
+            <li><strong className="font-medium text-ink">Supabase</strong> : authentification, base de données, stockage des photos et fonctions serveur. La base du projet est configurée dans la région Paris (eu-west-3).</li>
+            <li><strong className="font-medium text-ink">Render</strong> : hébergement et diffusion du site Web.</li>
+            <li><strong className="font-medium text-ink">Google</strong> : authentification Google, uniquement si vous choisissez cette méthode.</li>
+            {PAYMENTS_ENABLED && <li><strong className="font-medium text-ink">Stripe</strong> : traitement des paiements et gestion des abonnements Banana Sub. À la date de mise à jour, le parcours est en environnement de test et ne doit pas prélever de paiement réel.</li>}
+          </LegalList>
+          <p>
+            Les personnes que vous invitez dans un foyer peuvent consulter les informations d’abonnement que vous avez
+            explicitement partagées avec ce foyer. Les fournisseurs d’abonnements que vous suivez ne reçoivent pas
+            automatiquement les données de votre compte Banana Sub.
+          </p>
+          <p>
+            Nous pouvons communiquer des données si la loi l’impose ou pour répondre à une demande juridiquement valable
+            d’une autorité compétente.
+          </p>
+        </>
+      ),
+    },
+    {
+      id: 'transfers',
+      title: 'Hébergement et transferts hors EEE',
+      body: (
+        <>
+          <p>
+            La base de données du projet Supabase est située dans la région Paris (eu-west-3). Le site est hébergé par
+            Render Services, Inc. aux États-Unis. Google et Stripe peuvent également traiter certaines données depuis
+            des pays situés hors de l’Espace économique européen.
+          </p>
+          <p>
+            Lorsqu’un transfert de données personnelles hors de l’EEE a lieu, il doit reposer sur un mécanisme autorisé
+            par le RGPD, par exemple une décision d’adéquation ou des clauses contractuelles types. Vous pouvez nous
+            demander des informations supplémentaires sur les garanties applicables en écrivant à l’adresse de contact.
+          </p>
+        </>
+      ),
+    },
+    {
+      id: 'retention',
+      title: 'Durées de conservation',
+      body: (
+        <>
+          <LegalTable
+            head={['Catégorie', 'Durée ou critère']}
+            rows={[
+              ['Compte, profil, abonnements, factures personnelles, préférences et alertes', 'Pendant la durée d’utilisation du compte, puis suppression ou anonymisation après sa fermeture, sous réserve des données qui doivent être conservées par la loi ou pour la défense de droits.'],
+              ['Lignes importées et données d’usage', 'Tant que le compte reste actif ou jusqu’à ce que vous demandiez leur suppression, sous réserve des contraintes techniques et légales applicables. Le fichier bancaire original n’est pas conservé par l’application.'],
+              ['Demandes de résiliation, rétractation et réclamations', 'Le temps nécessaire à leur traitement, puis archivage limité lorsqu’il est nécessaire pour prouver leur traitement ou défendre des droits.'],
+              ['Factures et pièces comptables, lorsque la réglementation l’impose', 'Pendant la durée légale applicable, pouvant atteindre dix ans en France pour les documents comptables.'],
+              ['Journaux techniques et de sécurité', 'Pendant la durée nécessaire à la sécurité, au diagnostic et à la prévention des abus, selon les paramètres contractuels des prestataires.'],
+              ['Invitations de foyer', 'Le lien d’invitation expire après sept jours ; les données restantes sont conservées le temps nécessaire à la gestion du foyer et à la sécurité.'],
+            ]}
+          />
+          <p>Les durées exactes des journaux techniques et des archives doivent être configurées avec les prestataires et
+            réexaminées régulièrement. Les obligations légales de conservation prévalent lorsqu’elles s’appliquent.</p>
+        </>
+      ),
+    },
+    {
+      id: 'rights',
+      title: 'Vos droits',
+      body: (
+        <>
+          <p>Dans les conditions prévues par le RGPD, vous pouvez demander :</p>
+          <LegalList>
+            <li>l’accès à vos données et une copie de celles-ci ;</li>
+            <li>la rectification de données inexactes ;</li>
+            <li>l’effacement de vos données, sous réserve des obligations légales de conservation ;</li>
+            <li>la limitation du traitement ;</li>
+            <li>la portabilité des données que vous avez fournies lorsque les conditions légales sont réunies ;</li>
+            <li>vous opposer à un traitement fondé sur l’intérêt légitime ;</li>
+            <li>retirer votre consentement lorsque le traitement repose sur celui-ci.</li>
+          </LegalList>
+          <p>
+            Vous pouvez modifier certaines informations de profil et supprimer des abonnements depuis l’application.
+            L’application ne propose pas actuellement un outil complet d’export et de suppression de toutes les données :
+            pour demander une copie, une rectification ou la fermeture du compte, contactez-nous à
+            {' '}<ContactEmail subject="Exercice de mes droits RGPD" fallback="l’adresse de contact à publier avant le lancement" />.
+            Nous répondrons dans le délai prévu par le RGPD, en principe un mois.
+          </p>
+          <p>
+            Si vous estimez que vos droits ne sont pas respectés, vous pouvez introduire une réclamation auprès de la
+            CNIL : <a href={legal.supervisoryAuthority.url} target="_blank" rel="noopener noreferrer" className={legalLinkClass}>{legal.supervisoryAuthority.name}</a>.
+          </p>
+        </>
+      ),
+    },
+    {
+      id: 'storage',
+      title: 'Cookies et stockage dans le navigateur',
+      body: (
+        <>
+          <p>
+            L’authentification utilise le stockage local ou de session du navigateur pour conserver votre session selon
+            votre choix « Remember me ». L’application conserve également certaines préférences d’interface, notamment
+            le thème et l’état de visite du guide de démarrage. Ces éléments sont nécessaires au fonctionnement ou à
+            la personnalisation que vous demandez.
+          </p>
+          <p>
+            À la date de mise à jour, le code de l’application n’intègre pas de traceur publicitaire ni d’outil de
+            mesure d’audience tiers. Si des traceurs non nécessaires sont ajoutés ultérieurement, le consentement
+            préalable sera demandé lorsque la loi l’exige. Les pages de paiement et de connexion externes peuvent
+            appliquer les propres règles de stockage de leurs fournisseurs.
+          </p>
+          <p>Vous pouvez supprimer les données de stockage de votre navigateur dans ses paramètres, mais cela peut vous
+            déconnecter ou réinitialiser certaines préférences.</p>
+        </>
+      ),
+    },
+    {
+      id: 'security',
+      title: 'Sécurité',
+      body: (
+        <p>
+          Nous mettons en œuvre des mesures techniques et organisationnelles adaptées au risque, notamment le chiffrement
+          des échanges HTTPS, la gestion des accès et les contrôles de sécurité fournis par notre infrastructure.
+          Aucun système ne peut toutefois garantir une sécurité absolue. En cas de violation de données présentant un
+          risque pour vos droits et libertés, nous informerons l’autorité et les personnes concernées lorsque la loi l’exige.
+        </p>
+      ),
+    },
+    {
+      id: 'children',
+      title: 'Mineurs',
+      body: (
+        <p>
+          {productName} n’est pas destiné aux enfants de moins de 15 ans. Les utilisateurs âgés de 15 à 17 ans doivent
+          obtenir l’autorisation de leur parent ou représentant légal avant toute souscription payante lorsque la loi
+          l’exige. Si vous pensez qu’un enfant a transmis des données sans autorisation requise, contactez-nous afin
+          que nous examinions la demande.
+        </p>
+      ),
+    },
+    {
+      id: 'changes',
+      title: 'Mise à jour de la politique',
+      body: (
+        <p>
+          Nous pouvons modifier cette politique en cas d’évolution du service, de nos prestataires ou de la réglementation.
+          La date affichée en haut du document indique sa dernière mise à jour. En cas de modification importante des
+          finalités ou des catégories de données, nous informerons les utilisateurs avant la mise en œuvre du nouveau traitement.
+        </p>
+      ),
+    },
+    {
+      id: 'contact',
+      title: 'Contact',
+      body: (
+        <p>
+          Pour toute question relative à la confidentialité ou à vos données personnelles, écrivez à
+          {' '}<ContactEmail subject="Confidentialité Banana Sub" fallback="l’adresse de contact à publier avant le lancement" />.
+          Consultez également les <LegalLink to="/terms">Conditions générales d’utilisation</LegalLink>.
+        </p>
+      ),
+    },
+  ] : [
+    {
+      id: 'controller',
+      title: 'Controller and contact',
+      body: (
+        <>
+          <p>
+            The controller of personal data processed by {productName} is
+            {' '}{editor.name || 'the publisher whose legal identity must be completed before publication'}.
+            {editor.address ? ' Address: ' + editor.address + '.' : ''}
+          </p>
+          <p>
+            For questions or requests about your personal data, contact the publisher at
+            {' '}<ContactEmail subject="Personal data request" fallback="the contact address to be published before launch" />.
+            The controller’s identity and contact details must be completed before the service is publicly launched.
+          </p>
+          <p className="text-ink-3">
+            No Data Protection Officer is currently identified in the configured publisher details. If appointing a
+            DPO becomes legally required, their contact details will be added here.
+          </p>
+        </>
+      ),
+    },
+    {
+      id: 'data',
+      title: 'Personal data we process',
+      body: (
+        <>
+          <p>The data depends on the features you use and the information you choose to provide.</p>
+          <LegalList>
+            <li>
+              <strong className="font-medium text-ink">Account and authentication.</strong> Name, email address, account
+              identifier, sign-in provider and information needed to manage your session. If you use a password,
+              it is handled by Supabase Auth; Banana Sub does not receive your password in plain text.
+            </li>
+            <li>
+              <strong className="font-medium text-ink">Google sign-in.</strong> If you choose this option, Google
+              provides the profile information authorised by the sign-in flow, including your name, email address and,
+              depending on your account, profile-photo URL. Banana Sub does not receive your Google password and does
+              not request access to your emails, contacts or files.
+            </li>
+            <li>
+              <strong className="font-medium text-ink">Profile photo.</strong> If you upload a photo, the file is stored
+              with your account in Supabase Storage and a temporary URL may be used to display it.
+            </li>
+            <li>
+              <strong className="font-medium text-ink">Subscriptions and spending.</strong> Service name, amount,
+              currency, billing frequency, status, last payment date, next renewal date and optional notes. These
+              details are those you enter or confirm.
+            </li>
+            <li>
+              <strong className="font-medium text-ink">Optional bank import.</strong> A CSV, OFX or QFX file is read in
+              your browser. The import feature does not upload the original file to the server. When you confirm saving,
+              selected rows may include transaction date, description, normalised merchant, amount, currency and
+              debit/credit direction. These rows may be used to identify recurring payments and amount changes.
+              Import only the rows you need and remove unnecessary information before importing.
+            </li>
+            <li>
+              <strong className="font-medium text-ink">Bills and alternatives.</strong> For bills you track: title,
+              provider, amount, currency, billing cycle, due date, category, website link and notes. For alternatives
+              you save: suggested provider, estimated price, currency, cycle, website, compatibility score, source
+              and notes.
+            </li>
+            <li>
+              <strong className="font-medium text-ink">Household and sharing.</strong> Household name, email addresses
+              of invitees, membership role and status, and subscription details you choose to share. Invitations are
+              limited to the email address entered and expire after seven days.
+            </li>
+            <li>
+              <strong className="font-medium text-ink">Usage and cost splitting.</strong> Service name, date and visit
+              count; names you enter for people with whom you split a cost, their share and months marked as paid.
+              The browser extension sends usage information in a URL fragment; nothing is stored in your account until
+              you confirm the import.
+            </li>
+            <li>
+              <strong className="font-medium text-ink">Cancellation records and reports.</strong> For your own records:
+              service, request date, channel, reference, amount and notes. If you report an error in a cancellation
+              guide, we receive the guide concerned, selected channel, reason and any details you provide. Letter
+              templates are generated in your browser and are not automatically sent to providers.
+            </li>
+            <li>
+              <strong className="font-medium text-ink">Notifications and preferences.</strong> Enabled alert types,
+              alerts created for your account, read status, theme and interface preferences.
+            </li>
+            {PAYMENTS_ENABLED && (
+              <li>
+                <strong className="font-medium text-ink">Banana Sub billing data.</strong> Stripe handles the checkout
+                flow. Banana Sub receives the information needed to manage your plan, such as selected plan, subscription
+                status and transaction or invoice identifiers. Full card details are entered with Stripe and are not
+                stored in the Banana Sub database.
+              </li>
+            )}
+            <li>
+              <strong className="font-medium text-ink">Technical data.</strong> Hosting and technical-service logs may
+              include information such as IP address, timestamps, requested page, browser, errors and information
+              needed for security.
+            </li>
+            <li>
+              <strong className="font-medium text-ink">Messages and requests.</strong> If you contact us or submit a
+              report, we process the contact address and message content needed to respond.
+            </li>
+          </LegalList>
+          <p>
+            Banana Sub does not connect to your bank or automatically retrieve your transactions. The service is not
+            designed to process special-category data under GDPR Article 9. Do not submit health data, banking
+            credentials, passwords or full card numbers.
+          </p>
+        </>
+      ),
+    },
+    {
+      id: 'purposes',
+      title: 'Purposes and legal bases',
+      body: (
+        <>
+          <p>We use the data for the following purposes:</p>
+          <LegalTable
+            head={['Purpose', 'Main data', 'Legal basis']}
+            rows={[
+              ['Create and secure your account, manage your session and profile', 'Identity, email, authentication, photo', 'Performance of a contract (GDPR Art. 6(1)(b))'],
+              ['Provide the dashboard, subscriptions, calendar, analytics, bills and alerts', 'Subscription, spending and preference data', 'Performance of a contract (Art. 6(1)(b))'],
+              ['Analyse bank-statement rows that you choose to import', 'Date, description, merchant, amount, currency, direction', 'Performance of the service you request (Art. 6(1)(b))'],
+              ['Enable household, sharing and cost-splitting features', 'Invite emails, members, shared subscriptions, names and shares', 'Requested service and legitimate interests in voluntary sharing (Art. 6(1)(b) and, for invitees, 6(1)(f))'],
+              ['Manage paid plans and accounting obligations when live payments are enabled', 'Plan data, Stripe identifiers and invoices', 'Contract and legal obligations (Art. 6(1)(b) and (c))'],
+              ['Answer requests, complaints and guide reports', 'Email address, message or report details', 'Your request and legitimate interest in improving and securing the service (Art. 6(1)(b) or (f), as applicable)'],
+              ['Prevent abuse, protect accounts and diagnose errors', 'Technical and security logs', 'Legitimate interest in service security (Art. 6(1)(f))'],
+            ]}
+          />
+          <p>We do not use your data to sell advertising profiles. The current version does not send promotional
+            marketing emails. Account and service messages are not promotional newsletters.</p>
+        </>
+      ),
+    },
+    {
+      id: 'recipients',
+      title: 'Recipients and processors',
+      body: (
+        <>
+          <p>Data may be accessed by the publisher and, where needed, by the providers operating the service:</p>
+          <LegalList>
+            <li><strong className="font-medium text-ink">Supabase</strong>: authentication, database, photo storage and server functions. The project database is configured in the Paris (eu-west-3) region.</li>
+            <li><strong className="font-medium text-ink">Render</strong>: website hosting and delivery.</li>
+            <li><strong className="font-medium text-ink">Google</strong>: Google sign-in, only if you choose that method.</li>
+            {PAYMENTS_ENABLED && <li><strong className="font-medium text-ink">Stripe</strong>: payment processing and management of Banana Sub plans. As of the update date, checkout is in test mode and should not collect real payments.</li>}
+          </LegalList>
+          <p>
+            People you invite to a household may see the subscription information you explicitly share with that
+            household. Subscription providers you track do not automatically receive your Banana Sub account data.
+          </p>
+          <p>We may disclose data where required by law or in response to a legally valid request from a competent authority.</p>
+        </>
+      ),
+    },
+    {
+      id: 'transfers',
+      title: 'Hosting and transfers outside the EEA',
+      body: (
+        <>
+          <p>
+            The Supabase project database is located in the Paris (eu-west-3) region. The website is hosted by Render
+            Services, Inc. in the United States. Google and Stripe may also process some data from locations outside
+            the European Economic Area.
+          </p>
+          <p>
+            Where personal data is transferred outside the EEA, the transfer must rely on a mechanism authorised by
+            the GDPR, for example an adequacy decision or standard contractual clauses. You may request further
+            information about the applicable safeguards by contacting us.
+          </p>
+        </>
+      ),
+    },
+    {
+      id: 'retention',
+      title: 'How long data is kept',
+      body: (
+        <>
+          <LegalTable
+            head={['Data category', 'Retention period or criteria']}
+            rows={[
+              ['Account, profile, subscriptions, personal bills, preferences and alerts', 'While the account is in use, then deleted or anonymised after account closure, subject to information that must be kept by law or to defend legal claims.'],
+              ['Imported rows and usage data', 'While the account remains active or until you request deletion, subject to technical and legal constraints. The original bank file is not retained by the application.'],
+              ['Cancellation, withdrawal and complaint requests', 'For as long as needed to process the request, then limited archiving where necessary to evidence handling or defend legal claims.'],
+              ['Invoices and accounting records, where legally required', 'For the applicable statutory period, which may be up to ten years in France for accounting records.'],
+              ['Technical and security logs', 'For the period needed for security, troubleshooting and abuse prevention, according to the providers’ contractual settings.'],
+              ['Household invitations', 'The invitation link expires after seven days; remaining records are kept only as needed to manage the household and maintain security.'],
+            ]}
+          />
+          <p>Exact retention settings for technical logs and archives must be configured with the providers and reviewed
+            regularly. Statutory retention duties take priority where they apply.</p>
+        </>
+      ),
+    },
+    {
+      id: 'rights',
+      title: 'Your rights',
+      body: (
+        <>
+          <p>Subject to the conditions in the GDPR, you may request:</p>
+          <LegalList>
+            <li>access to your personal data and a copy of it;</li>
+            <li>correction of inaccurate data;</li>
+            <li>erasure, subject to legal retention duties;</li>
+            <li>restriction of processing;</li>
+            <li>portability of data you provided where the legal conditions are met;</li>
+            <li>objection to processing based on legitimate interests;</li>
+            <li>withdrawal of consent where processing relies on consent.</li>
+          </LegalList>
+          <p>
+            You can edit some profile information and delete subscriptions in the application. There is currently no
+            complete self-service tool to export and erase all account data. To request a copy, correction or account
+            closure, contact us at <ContactEmail subject="GDPR rights request" fallback="the contact address to be published before launch" />.
+            We will respond within the GDPR time limit, generally one month.
+          </p>
+          <p>
+            If you believe your rights have not been respected, you may lodge a complaint with the French supervisory
+            authority, the <a href={legal.supervisoryAuthority.url} target="_blank" rel="noopener noreferrer" className={legalLinkClass}>{legal.supervisoryAuthority.name}</a>.
+          </p>
+        </>
+      ),
+    },
+    {
+      id: 'storage',
+      title: 'Cookies and browser storage',
+      body: (
+        <>
+          <p>
+            Authentication uses local or session browser storage to keep you signed in according to your “Remember me”
+            choice. The application also stores certain interface preferences, including theme and whether you completed
+            the product tour. These items support the service or personalisation you request.
+          </p>
+          <p>
+            As of the update date, the application code does not integrate advertising trackers or third-party audience
+            analytics. If non-essential trackers are added later, prior consent will be requested where required by law.
+            External payment and sign-in pages may apply their providers’ own storage practices.
+          </p>
+          <p>You can clear browser storage in your browser settings, but doing so may sign you out or reset certain preferences.</p>
+        </>
+      ),
+    },
+    {
+      id: 'security',
+      title: 'Security',
+      body: (
+        <p>
+          We implement technical and organisational measures appropriate to the risk, including HTTPS encryption for
+          data in transit, access management and security controls provided by our infrastructure. No system can
+          guarantee absolute security. If a personal data breach is likely to create a risk to your rights and freedoms,
+          we will notify the authority and affected people where the law requires it.
+        </p>
+      ),
+    },
+    {
+      id: 'children',
+      title: 'Children',
+      body: (
+        <p>
+          {productName} is not intended for children under 15. Users aged 15 to 17 should obtain permission from a
+          parent or legal guardian before any paid subscription where required by law. If you believe a child has
+          provided data without required authorisation, contact us so that we can review the request.
+        </p>
+      ),
+    },
+    {
+      id: 'changes',
+      title: 'Changes to this policy',
+      body: (
+        <p>
+          We may update this policy when the service, our providers or the law changes. The date at the top shows the
+          latest update. If a material change affects the purposes or categories of data, we will inform users before
+          the new processing begins.
+        </p>
+      ),
+    },
+    {
+      id: 'contact',
+      title: 'Contact',
+      body: (
+        <p>
+          For questions about privacy or personal data, contact
+          {' '}<ContactEmail subject="Banana Sub privacy" fallback="the contact address to be published before launch" />.
+          You can also read our <LegalLink to="/terms">Terms of Service</LegalLink>.
+        </p>
+      ),
+    },
+  ]
+
   return (
     <LegalDocument
-      title="Privacy Policy"
-      intro={`This policy explains what personal data ${productName} collects, why, who receives it, how long we keep it and how you can control it.`}
+      title={fr ? 'Politique de confidentialité' : 'Privacy Policy'}
+      intro={fr
+        ? 'Cette politique explique quelles données personnelles ' + productName + ' traite, pourquoi, avec quels prestataires, pendant combien de temps et comment exercer vos droits.'
+        : 'This policy explains what personal data ' + productName + ' processes, why, which providers receive it, how long it is kept and how you can exercise your rights.'}
       sections={sections}
     />
   )
