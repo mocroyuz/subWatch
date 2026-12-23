@@ -5,6 +5,7 @@ import { BootScreen } from './components/ui/BootScreen'
 import { GuestOnly, RequireAuth } from './components/layout/RouteGuards'
 import { SiteLayout } from './components/layout/SiteLayout'
 import { AuthProvider, useAuth } from './context/AuthContext'
+import { LanguageProvider } from './context/LanguageContext'
 import { aboutContent } from './data/content'
 
 const CorbelDashboard = lazy(() => import('./components/CorbelDashboard'))
@@ -146,6 +147,7 @@ function BootController() {
 export default function App() {
   return (
     <BrowserRouter>
+      <LanguageProvider>
       <AuthProvider>
         <Suspense fallback={<RouteLoading />}>
           <Routes>
@@ -214,6 +216,7 @@ export default function App() {
         </Suspense>
         <BootController />
       </AuthProvider>
+      </LanguageProvider>
     </BrowserRouter>
   )
 }
