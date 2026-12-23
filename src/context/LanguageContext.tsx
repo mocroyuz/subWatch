@@ -12,7 +12,9 @@ const LanguageContext = createContext<LanguageContextValue | null>(null);
 export function LanguageProvider({ children }: { children: ReactNode }) {
   const [language, setLanguage] = useState<AppLanguage>(() => {
     try {
-      return window.localStorage.getItem("subwatch-language") === "fr" ? "fr" : "en";
+      const saved = window.localStorage.getItem("subwatch-language");
+      // First visit: the language of the browser.
+      return saved === "fr" || saved === "en" ? saved : window.navigator.language.toLowerCase().startsWith("fr") ? "fr" : "en";
     } catch {
       return "en";
     }

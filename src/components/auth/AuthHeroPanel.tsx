@@ -6,7 +6,7 @@ const copy: Record<AuthMode, { lead: string; title: string }> = {
 }
 
 /** Soft colour fields, blurred into one another by their gradients. */
-const GLOW = [
+export const BANANA_GLOW = [
   'radial-gradient(46% 40% at 58% 88%, #f7cf1e 0%, rgba(247,207,30,.92) 34%, rgba(247,207,30,0) 100%)',
   'radial-gradient(34% 34% at 66% 62%, rgba(250,217,82,.85) 0%, rgba(250,217,82,0) 100%)',
   'radial-gradient(42% 46% at 100% 58%, #f9b93a 0%, rgba(249,185,58,0) 100%)',
@@ -21,7 +21,7 @@ export function AuthHeroPanel({ mode }: { mode: AuthMode }) {
   return (
     <aside
       className="relative flex min-h-[270px] flex-col justify-between gap-10 overflow-hidden rounded-[14px] p-6 text-[#14100e] sm:p-8 md:min-h-[calc(100vh-1.5rem)] lg:p-10"
-      style={{ background: GLOW }}
+      style={{ background: BANANA_GLOW }}
     >
       <p className="text-[19px] font-semibold tracking-[-0.03em]">Banana Sub</p>
 
