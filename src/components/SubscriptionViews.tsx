@@ -663,32 +663,27 @@ function SubscriptionGrid({ sub, todayISO, onEdit, onboardingTarget, language }:
 
   const days = Array.from({ length: daysBetween(from, to) + 1 }, (_, i) =>
     new Date(from.getFullYear(), from.getMonth(), from.getDate() + i));
+  const offset = (from.getDay() + 6) % 7;
+  const slots: (Date | null)[] = [...Array<null>(offset).fill(null), ...days];
+  const columns = Math.ceil(slots.length / 7);
 
-  // Keep each calendar month in its own block. Each block contains the real
-  // Monday-to-Sunday weeks needed for that month (normally 4–6 columns).
-  const monthGroups: { key: string; label: string; slots: (Date | null)[]; weeks: number }[] = [];
-  for (let cursor = new Date(from.getFullYear(), from.getMonth(), 1); cursor <= to; cursor = new Date(cursor.getFullYear(), cursor.getMonth() + 1, 1)) {
-    const monthStart = cursor < from ? from : cursor;
-    const calendarMonthEnd = new Date(cursor.getFullYear(), cursor.getMonth() + 1, 0);
-    const monthEnd = calendarMonthEnd > to ? to : calendarMonthEnd;
-    const monthDays = Array.from({ length: daysBetween(monthStart, monthEnd) + 1 }, (_, i) =>
-      new Date(monthStart.getFullYear(), monthStart.getMonth(), monthStart.getDate() + i));
-    const offset = (monthStart.getDay() + 6) % 7;
-    const rawSlots: (Date | null)[] = [...Array<null>(offset).fill(null), ...monthDays];
-    const weeks = Math.ceil(rawSlots.length / 7);
-    const slots = [...rawSlots, ...Array<null>(weeks * 7 - rawSlots.length).fill(null)];
-    monthGroups.push({
-      key: `${cursor.getFullYear()}-${cursor.getMonth()}`,
-      label: cursor.toLocaleDateString(language === "fr" ? "fr-FR" : "en-GB", { month: "short" }),
-      slots,
-      weeks,
+  // Month labels stay attached to the continuous timeline. A subtle divider
+  // is inserted after every four week-columns (about one month).
+  const labels: { col: number; text: string }[] = [];
+  days.forEach((date, index) => {
+    if (index !== 0 && date.getDate() !== 1) return;
+    const col = Math.floor((offset + index) / 7);
+    labels.push({
+      col,
+      text: date.toLocaleDateString(language === "fr" ? "fr-FR" : "en-GB", { month: "short" }),
     });
-  }
+  });
 
   const charges = new Set(chargesBetween(sub, from, to).map(iso).filter((d) => isBilled(sub) || isPaid(sub, d)));
   const color = subscriptionColor(sub);
 
-  // Fit complete month blocks into rows while keeping a clear gap between months.
+  // Keep all 12 months in one horizontal line. Every four week-columns
+  // receive a slightly larger gap, while the cells remain the same size.
   const [width, setWidth] = useState(0);
   useEffect(() => {
     const el = gridRef.current;
@@ -698,13 +693,11 @@ function SubscriptionGrid({ sub, todayISO, onEdit, onboardingTarget, language }:
     return () => observer.disconnect();
   }, []);
   const usable = width || 600;
-  const monthsPerRow = usable >= 680 ? 4 : usable >= 460 ? 3 : usable >= 280 ? 2 : 1;
-  const monthRows = Array.from({ length: Math.ceil(monthGroups.length / monthsPerRow) }, (_, i) =>
-    monthGroups.slice(i * monthsPerRow, (i + 1) * monthsPerRow));
-  const monthGap = 12;
-  const maxWeeksPerRow = Math.max(1, ...monthRows.map((row) => row.reduce((sum, month) => sum + month.weeks, 0)));
-  const maxMonthsInRow = Math.min(monthsPerRow, monthGroups.length);
-  const cell = Math.max(5, Math.min(19, Math.floor((usable - (maxWeeksPerRow - maxMonthsInRow) * GAP - Math.max(0, maxMonthsInRow - 1) * monthGap) / maxWeeksPerRow)));
+  const separatorGap = 9;
+  const separatorCount = Math.floor(Math.max(0, columns - 1) / 4);
+  const cell = Math.max(5, Math.min(19, Math.floor((usable - (columns - 1) * GAP - separatorCount * separatorGap) / Math.max(1, columns))));
+  const gridWidth = columns * cell + Math.max(0, columns - 1) * GAP + separatorCount * separatorGap;
+  const weekOffset = (week: number) => week * (cell + GAP) + Math.floor(week / 4) * separatorGap;
 
   let headline = start <= today ? duration(start, today, language) : text(`In ${daysBetween(today, start)} d`, `Dans ${daysBetween(today, start)} j`);
   let caption = sub.lastPaymentDate ? text("since last payment", "depuis le dernier paiement") : text("until next payment", "avant le prochain paiement");
@@ -755,55 +748,59 @@ function SubscriptionGrid({ sub, todayISO, onEdit, onboardingTarget, language }:
         ))}
       </dl>
 
-      <div className="mt-4 flex gap-2 rounded-[16px] p-3 sm:p-4" style={{ background: `${color}0F` }}>
-        <div className="subscription-faint flex shrink-0 flex-col gap-3 text-[10px]" aria-hidden="true">
-          {monthRows.map((row, rowIndex) => (
-            <div key={rowIndex} className="grid pt-5" style={{ gridTemplateRows: `repeat(7, ${cell}px)`, rowGap: GAP }}>
-              {(language === "fr" ? ["L", "M", "M", "J", "V", "S", "D"] : ["M", "T", "W", "T", "F", "S", "S"]).map((d, i) => <span key={i} className="w-3 text-center" style={{ lineHeight: `${cell}px` }}>{d}</span>)}
-            </div>
+      <div className="mt-4 flex min-w-0 gap-2 rounded-[16px] p-3 sm:p-4" style={{ background: `${color}0F` }}>
+        <div className="subscription-faint flex shrink-0 flex-col pt-5 text-[10px]" aria-hidden="true">
+          {(language === "fr" ? ["L", "M", "M", "J", "V", "S", "D"] : ["M", "T", "W", "T", "F", "S", "S"]).map((day, index) => (
+            <span key={index} className="w-3 text-center" style={{ height: cell, lineHeight: `${cell}px`, marginBottom: index === 6 ? 0 : GAP }}>{day}</span>
           ))}
         </div>
         <div
           ref={gridRef}
           role="img"
           aria-label={text(`${sub.name}: ${days.filter((d) => !halted && d >= today).length} days remaining in this view`, `${sub.name} : ${days.filter((d) => !halted && d >= today).length} jours restants dans cette vue`)}
-          className="flex min-w-0 flex-1 flex-col gap-3"
+          className="min-w-0 flex-1 overflow-x-auto"
         >
-          {monthRows.map((row, rowIndex) => (
-            <div key={rowIndex} className="flex items-start gap-3">
-              {row.map((month) => (
-                <div key={month.key} className="shrink-0">
-                  <div className="subscription-muted h-5 text-[11px] font-medium" aria-hidden="true">{month.label}</div>
-                  <div className="grid grid-flow-col justify-start" style={{ gridTemplateRows: `repeat(7, ${cell}px)`, gridAutoColumns: cell, gap: GAP }}>
-                    {month.slots.map((d, i) => {
-                      if (!d) return <span key={`pad-${month.key}-${i}`} />;
-                      const key = iso(d);
-                      const nextChargeISO = next ? iso(next) : null;
-                      const nextMonthlyPeriodIsUnpaid = sub.frequency === "monthly" && nextChargeISO !== null && key >= nextChargeISO;
-                      const passed = halted || d < today || nextMonthlyPeriodIsUnpaid;
-                      return (
-                        <span
-                          key={key}
-                          title={`${shortDate(d, language)}${charges.has(key) ? `, ${text("charge", "paiement")} ${money(sub.amount, sub.currency, language)}` : ""}`}
-                          onClick={() => setSelected(selected === key ? null : key)}
-                          className="cursor-pointer transition-transform hover:scale-125"
-                          style={{
-                            width: cell,
-                            height: cell,
-                            borderRadius: Math.round(cell / 3.5),
-                            background: passed ? PAST : color,
-                            boxShadow: key === todayISO ? "0 0 0 2px var(--subscription-text, #171717)" : undefined,
-                            outline: key === picking ? `2px solid ${color}` : undefined,
-                            outlineOffset: 2,
-                          }}
-                        />
-                      );
-                    })}
-                  </div>
-                </div>
+          <div style={{ width: Math.max(gridWidth, 1) }}>
+            <div className="subscription-muted relative h-5 text-[11px] font-medium" aria-hidden="true">
+              {labels.map((label, index) => (
+                <span key={index} className="absolute" style={{ left: weekOffset(label.col) }}>{label.text}</span>
               ))}
             </div>
-          ))}
+            <div
+              className="grid grid-flow-col justify-start"
+              style={{ gridTemplateRows: `repeat(7, ${cell}px)`, gridAutoColumns: cell, gap: GAP }}
+            >
+              {slots.map((date, index) => {
+                const week = Math.floor(index / 7);
+                const isGroupEnd = week % 4 === 3;
+                if (!date) {
+                  return <span key={`pad-${index}`} style={{ marginRight: isGroupEnd ? separatorGap : 0 }} />;
+                }
+                const key = iso(date);
+                const nextChargeISO = next ? iso(next) : null;
+                const nextMonthlyPeriodIsUnpaid = sub.frequency === "monthly" && nextChargeISO !== null && key >= nextChargeISO;
+                const passed = halted || date < today || nextMonthlyPeriodIsUnpaid;
+                return (
+                  <span
+                    key={key}
+                    title={`${shortDate(date, language)}${charges.has(key) ? `, ${text("charge", "paiement")} ${money(sub.amount, sub.currency, language)}` : ""}`}
+                    onClick={() => setSelected(selected === key ? null : key)}
+                    className="cursor-pointer transition-transform hover:scale-125"
+                    style={{
+                      width: cell,
+                      height: cell,
+                      marginRight: isGroupEnd ? separatorGap : 0,
+                      borderRadius: Math.round(cell / 3.5),
+                      background: passed ? PAST : color,
+                      boxShadow: key === todayISO ? "0 0 0 2px var(--subscription-text, #171717)" : undefined,
+                      outline: key === picking ? `2px solid ${color}` : undefined,
+                      outlineOffset: 2,
+                    }}
+                  />
+                );
+              })}
+            </div>
+          </div>
         </div>
       </div>
 
