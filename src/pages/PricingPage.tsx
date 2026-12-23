@@ -154,6 +154,10 @@ export function PricingPage() {
       await openBillingPortal();
       return;
     }
+    if (plan.id === "custom") {
+      navigate("/pricing/customize");
+      return;
+    }
     setBillingBusy(true);
     setBillingMessage("");
     try {
