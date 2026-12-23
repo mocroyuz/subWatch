@@ -90,7 +90,7 @@ function PlanCard({ plan, index, live, selected, currency, ctaLabel, filter, dis
           </ul>
 
           <button type="button" className="vt-cta" disabled={disabled} onClick={() => onSelect(plan)}>
-            <span>{ctaLabel}</span>
+            <span>{plan.id === "custom" ? "Customize plan" : ctaLabel}</span>
             {!disabled && <ArrowRight size={15} aria-hidden="true" />}
             <span className="vt-sr"> ({plan.name})</span>
           </button>
