@@ -10,12 +10,17 @@ import {
 } from "../../services/financeService";
 import { listTrackedSubscriptions } from "../../services/subscriptionService";
 import type { TrackedSubscription } from "../../types";
+import { useLanguage } from "../../context/LanguageContext";
 
 const factors: Record<TrackedSubscription["frequency"], number> = { weekly: 52 / 12, monthly: 1, quarterly: 1 / 3, yearly: 1 / 12, one_time: 0 };
 const cycleFactors: Record<BillCycle, number> = { weekly: 52 / 12, monthly: 1, quarterly: 1 / 3, yearly: 1 / 12 };
-const money = (amount: number, currency: string) => new Intl.NumberFormat("fr-FR", { style: "currency", currency }).format(amount);
+const money = (amount: number, currency: string, language: "en" | "fr") => new Intl.NumberFormat(language === "fr" ? "fr-FR" : "en-GB", { style: "currency", currency }).format(amount);
 
 export function AlternativesPage() {
+  const { language } = useLanguage();
+  const fr = language === "fr";
+  const text = (english: string, french: string) => fr ? french : english;
+  const cycleName = (cycle: BillCycle) => text(({ weekly: "Weekly", monthly: "Monthly", quarterly: "Quarterly", yearly: "Yearly" } as const)[cycle], ({ weekly: "Hebdomadaire", monthly: "Mensuel", quarterly: "Trimestriel", yearly: "Annuel" } as const)[cycle]);
   const [subscriptions, setSubscriptions] = useState<TrackedSubscription[]>([]);
   const [suggestions, setSuggestions] = useState<AlternativeSuggestion[]>([]);
   const [loading, setLoading] = useState(true);
