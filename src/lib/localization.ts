@@ -6,6 +6,9 @@ interface LocalizableNotification {
   message: string | null;
 }
 
+/** `days` is missing when the French text says "aujourd'hui". */
+const englishTiming = (days?: string) => (!days ? "today" : days === "1" ? "tomorrow" : `in ${days} days`);
+
 export function localizeNotification(
   notification: LocalizableNotification,
   language: AppLanguage,
@@ -13,9 +16,9 @@ export function localizeNotification(
   const message = notification.message ?? "";
 
   if (notification.alert_type === "trial_ending") {
-    const match = message.match(/^La période d'essai de (.+) se termine (aujourd'hui|dans (\\d+) jours)\\.?$/i);
+    const match = message.match(/^La période d'essai de (.+) se termine (aujourd['’]hui|dans (\d+) jours?)\.?$/i);
     if (language === "en") {
-      const timing = match ? (match[2] === "aujourd'hui" ? "today" : `in ${match[3]} days`) : null;
+      const timing = match ? englishTiming(match[3]) : null;
       return {
         title: "Trial ending soon",
         message: match ? `The ${match[1]} trial ends ${timing}.` : message || null,
@@ -25,9 +28,9 @@ export function localizeNotification(
   }
 
   if (notification.alert_type === "renewal") {
-    const match = message.match(/^(.+) sera renouvelé (aujourd'hui|dans (\\d+) jours) pour (.+)\\.?$/i);
+    const match = message.match(/^(.+) sera renouvelé (aujourd['’]hui|dans (\d+) jours?) pour (.+?)\.?$/i);
     if (language === "en") {
-      const timing = match ? (match[2] === "aujourd'hui" ? "today" : `in ${match[3]} days`) : null;
+      const timing = match ? englishTiming(match[3]) : null;
       return {
         title: "Upcoming renewal",
         message: match ? `${match[1]} will renew ${timing} for ${match[4]}.` : message || null,
@@ -37,7 +40,7 @@ export function localizeNotification(
   }
 
   if (notification.alert_type === "price_increase" || notification.alert_type === "price_decrease") {
-    const match = message.match(/^Le prix de (.+) (est passé|a baissé) de (.+) à (.+) selon les opérations bancaires importées\\.?$/i);
+    const match = message.match(/^Le prix de (.+) (est passé|a baissé) de (.+) à (.+) selon les opérations bancaires importées\.?$/i);
     if (language === "en" && match) {
       const verb = notification.alert_type === "price_increase" ? "increased" : "decreased";
       return {
@@ -66,7 +69,7 @@ export function localizeNotification(
   }
 
   if (notification.alert_type === "general" && notification.title === "Household bill due soon" && language === "fr") {
-    const match = message.match(/^(.+) is due on (.+) for (.+)\\.?$/i);
+    const match = message.match(/^(.+) is due on (.+) for (.+?)\.?$/i);
     return {
       title: "Facture du foyer bientôt due",
       message: match ? `${match[1]} arrive à échéance le ${match[2]} pour ${match[3]}.` : message || null,
