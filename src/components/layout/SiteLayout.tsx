@@ -8,16 +8,18 @@ import { BootScreen } from '../ui/BootScreen'
 export function SiteLayout() {
   const { pathname } = useLocation()
   const isPricingPage = pathname === '/pricing'
+  const isCustomPlanPage = pathname === '/pricing/customize'
+  const isStandalonePricingLayout = isPricingPage || isCustomPlanPage
 
   return (
-    <div className={isPricingPage ? 'min-h-screen bg-[#050505]' : 'flex min-h-screen flex-col'}>
-      {!isPricingPage && <Navbar />}
+    <div className={isStandalonePricingLayout ? 'min-h-screen bg-[#050505]' : 'flex min-h-screen flex-col'}>
+      {!isStandalonePricingLayout && <Navbar />}
       <main className="flex-1">
         <Suspense fallback={<BootScreen />}>
           <Outlet />
         </Suspense>
       </main>
-      {!isPricingPage && <Footer />}
+      {!isStandalonePricingLayout && <Footer />}
     </div>
   )
 }
