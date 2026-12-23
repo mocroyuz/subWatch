@@ -26,6 +26,7 @@ import type { TrackedSubscription } from "../types";
 import {
   DEFAULT_NOTIFICATION_PREFERENCES,
   ensureUpcomingRenewalNotifications,
+  ensureCheaperAlternativeNotifications,
   getNotificationPreferences,
   listNotifications,
   markAllNotificationsRead,
@@ -1364,10 +1365,10 @@ const NOTIFY: { id: NotifyKey; label: string; desc: string; frLabel: string; frD
   },
   {
     id: "cheaper_alternative_reminders",
-    label: "Cheaper alternatives saved",
-    desc: "An alert when you save an alternative with a lower estimated monthly price. Prices are user-entered, not verified.",
-    frLabel: "Alternatives moins chères enregistrées",
-    frDesc: "Une alerte lorsque vous enregistrez une alternative au coût mensuel estimé inférieur. Les prix sont saisis par vous et ne sont pas vérifiés.",
+    label: "Cheaper offers available",
+    desc: "An alert when SubWatch finds a lower-cost public offer for one of your subscriptions.",
+    frLabel: "Offres moins chères disponibles",
+    frDesc: "Une alerte lorsque SubWatch repère une offre publique moins chère pour l’un de vos abonnements.",
   },
 ];
 const CALM: [number, number, number, number] = [0.22, 1, 0.36, 1];
@@ -2845,7 +2846,11 @@ export default function CorbelDashboard({
 
     setSubscriptions([]);
     listTrackedSubscriptions()
-      .then((rows) => { if (active) setSubscriptions(rows); })
+      .then((rows) => {
+        if (!active) return;
+        setSubscriptions(rows);
+        void ensureCheaperAlternativeNotifications(rows).catch(() => undefined);
+      })
       .catch((error) => {
         if (!active) return;
         setSubscriptions([]);
