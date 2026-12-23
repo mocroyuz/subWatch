@@ -705,7 +705,6 @@ function SubscriptionGrid({ sub, todayISO, onEdit, onboardingTarget, language }:
   const maxWeeksPerRow = Math.max(1, ...monthRows.map((row) => row.reduce((sum, month) => sum + month.weeks, 0)));
   const maxMonthsInRow = Math.min(monthsPerRow, monthGroups.length);
   const cell = Math.max(5, Math.min(19, Math.floor((usable - (maxWeeksPerRow - maxMonthsInRow) * GAP - Math.max(0, maxMonthsInRow - 1) * monthGap) / maxWeeksPerRow)));
-  const step = cell + GAP;
 
   let headline = start <= today ? duration(start, today, language) : text(`In ${daysBetween(today, start)} d`, `Dans ${daysBetween(today, start)} j`);
   let caption = sub.lastPaymentDate ? text("since last payment", "depuis le dernier paiement") : text("until next payment", "avant le prochain paiement");
