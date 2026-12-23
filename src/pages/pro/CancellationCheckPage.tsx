@@ -21,15 +21,18 @@ const STATUS = {
   waiting: ['Waiting for a statement', 'bg-sunken text-ink-2'],
 } as const
 
-function claimLetter(check: CancellationCheck, charges: Payment[], name: string) {
+function claimLetter(check: CancellationCheck, charges: Payment[], name: string, language: 'en' | 'fr') {
+  const fr = language === 'fr'
   return [
-    `Subject: Charges after my cancellation of ${check.service_name}`, '', 'Hello,', '',
-    `I asked to cancel my ${check.service_name} subscription on ${check.requested_on}` +
-      `${check.channel ? ` via ${check.channel}` : ''}${check.reference ? ` (reference: ${check.reference})` : ''}.`,
-    'I have nevertheless been charged since that date:',
-    ...charges.map((c) => `- ${c.transaction_date}: ${formatMoney(c.amount, c.currency)} (${c.description})`),
-    '', 'Please confirm the cancellation in writing and refund these amounts.', '',
-    check.notes ? `My notes: ${check.notes}` : '', 'Regards,', name,
+    fr ? `Objet : Prélèvements après ma résiliation de ${check.service_name}` : `Subject: Charges after my cancellation of ${check.service_name}`,
+    '', fr ? 'Bonjour,' : 'Hello,', '',
+    fr ? `J’ai demandé la résiliation de mon abonnement ${check.service_name} le ${check.requested_on}` : `I asked to cancel my ${check.service_name} subscription on ${check.requested_on}`,
+    `${check.channel ? (fr ? ` via ${check.channel}` : ` via ${check.channel}`) : ''}${check.reference ? (fr ? ` (référence : ${check.reference})` : ` (reference: ${check.reference})`) : ''}.`,
+    fr ? 'Des prélèvements ont néanmoins été effectués depuis cette date :' : 'I have nevertheless been charged since that date:',
+    ...charges.map((item) => `- ${item.transaction_date}: ${formatMoney(item.amount, item.currency, language)} (${item.description})`),
+    '', fr ? 'Merci de confirmer la résiliation par écrit et de rembourser ces montants.' : 'Please confirm the cancellation in writing and refund these amounts.', '',
+    check.notes ? `${fr ? 'Mes notes' : 'My notes'} : ${check.notes}` : '',
+    fr ? 'Cordialement,' : 'Regards,', name,
   ].join('\n')
 }
 
@@ -92,13 +95,13 @@ export function CancellationCheckPage() {
                 <div className="min-w-0 flex-1">
                   <p className="text-sm font-semibold">{check.service_name}</p>
                   <p className="text-[12px] text-ink-3">
-                    {text("Requested", "Demandée le")} {check.requested_on} · {formatMoney(check.amount, check.currency)} ·{' '}
+                    {text("Requested", "Demandée le")} {check.requested_on} · {formatMoney(check.amount, check.currency, language)} ·{' '}
                     {result.status === 'waiting' ? text(`needs statements up to ${result.verifiableOn}`, `relevés requis jusqu’au ${result.verifiableOn}`) : text(`statements read up to ${result.coveredUntil}`, `relevés analysés jusqu’au ${result.coveredUntil}`)}
                   </p>
                 </div>
                 <span className={`rounded-full px-3 py-1 text-[11px] font-semibold ${tone}`}>{text(label, label === "Still charged" ? "Toujours prélevé" : label === "Verified" ? "Vérifié" : "En attente d’un relevé")}</span>
                 {result.status === 'still-charged' && (
-                  <Button size="sm" onClick={() => downloadFile(`claim-${check.requested_on}.txt`, claimLetter(check, result.charges, user?.name ?? ''), 'text/plain;charset=utf-8')}>
+                  <Button size="sm" onClick={() => downloadFile(`claim-${check.requested_on}.txt`, claimLetter(check, result.charges, user?.name ?? '', language), 'text/plain;charset=utf-8')}>
                     {text("Download claim", "Télécharger la réclamation")}
                   </Button>
                 )}
