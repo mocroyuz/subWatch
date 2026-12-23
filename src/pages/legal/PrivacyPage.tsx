@@ -112,6 +112,9 @@ export function PrivacyPage() {
               </li>
             )}
             <li>
+              <strong className="font-medium text-ink">Acceptation des documents contractuels.</strong> Version des conditions générales et date/heure d’acceptation enregistrées lors de l’inscription par e-mail ou après une connexion Google précédée de la case d’acceptation.
+            </li>
+            <li>
               <strong className="font-medium text-ink">Données techniques.</strong> Les journaux de l’hébergement et
               des services techniques peuvent contenir des informations comme l’adresse IP, l’horodatage, la page
               appelée, le navigateur, les erreurs et des informations nécessaires à la sécurité.
@@ -403,6 +406,9 @@ export function PrivacyPage() {
                 stored in the Banana Sub database.
               </li>
             )}
+            <li>
+              <strong className="font-medium text-ink">Legal acceptance records.</strong> Terms version and acceptance date/time recorded during email registration or after Google sign-in preceded by the acceptance checkbox.
+            </li>
             <li>
               <strong className="font-medium text-ink">Technical data.</strong> Hosting and technical-service logs may
               include information such as IP address, timestamps, requested page, browser, errors and information
