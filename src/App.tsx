@@ -8,6 +8,7 @@ import { AuthProvider, useAuth } from './context/AuthContext'
 import { AccessProvider } from './context/AccessContext'
 import { LanguageProvider } from './context/LanguageContext'
 import { aboutContent } from './data/content'
+import { useFreshVersion } from './lib/freshVersion'
 
 const CorbelDashboard = lazy(() => import('./components/CorbelDashboard'))
 
@@ -66,6 +67,7 @@ function isAppPath(pathname: string) {
 /** One boot layer covers full reloads and authentication-to-app handoffs. */
 function BootController() {
   const { pathname } = useLocation()
+  useFreshVersion(pathname)
   const { isLoading } = useAuth()
   const [visible, setVisible] = useState(false)
   const [leaving, setLeaving] = useState(false)
