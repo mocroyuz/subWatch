@@ -7,6 +7,7 @@ import { listImportedTransactions } from '../../services/financeService'
 import { listTrackedSubscriptions, updateTrackedSubscriptionStatus } from '../../services/subscriptionService'
 import { addCheck, listChecks, removeCheck, type CancellationCheck } from '../../services/proService'
 import { useAuth } from '../../context/AuthContext'
+import { useLanguage } from '../../context/LanguageContext'
 import { Field, ProPage, inputClass, useData } from './shared'
 
 async function load() {
@@ -34,6 +35,9 @@ function claimLetter(check: CancellationCheck, charges: Payment[], name: string)
 
 export function CancellationCheckPage() {
   const { user } = useAuth()
+  const { language } = useLanguage()
+  const fr = language === 'fr'
+  const text = (english: string, french: string) => fr ? french : english
   const { data, error, loading, run } = useData(load, { checks: [], subscriptions: [], payments: [] as Payment[] })
   const [form, setForm] = useState({ subscription: '', requested_on: today(), channel: '', reference: '', notes: '' })
 
@@ -52,33 +56,33 @@ export function CancellationCheckPage() {
   }
 
   return (
-    <ProPage title="Verified cancellation" loading={loading} error={error}
-      description="Record a cancellation, then import your next bank statement. We check that the charge really stopped.">
-      <Panel title="Record a cancellation request">
+    <ProPage title={text("Verified cancellation", "Résiliation vérifiée")} loading={loading} error={error}
+      description={text("Record a cancellation, then import your next bank statement. We check that the charge really stopped.", "Enregistrez une résiliation, puis importez votre prochain relevé bancaire. Nous vérifions que le prélèvement a bien cessé.")}>
+      <Panel title={text("Record a cancellation request", "Enregistrer une demande de résiliation")}>
         <form onSubmit={submit} className="grid gap-3 sm:grid-cols-2">
-          <Field label="Subscription">
+          <Field label={text("Subscription", "Abonnement")}>
             <select required className={inputClass} value={form.subscription} onChange={(e) => setForm({ ...form, subscription: e.target.value })}>
-              <option value="">Choose…</option>
+              <option value="">{text("Choose…", "Choisir…")}</option>
               {data.subscriptions.filter((s) => s.frequency !== 'one_time').map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
             </select>
           </Field>
-          <Field label="Date of the request">
+          <Field label={text("Date of the request", "Date de la demande")}>
             <input required type="date" max={today()} className={inputClass} value={form.requested_on} onChange={(e) => setForm({ ...form, requested_on: e.target.value })} />
           </Field>
-          <Field label="How you cancelled">
-            <input maxLength={120} className={inputClass} placeholder="Website, email, letter…" value={form.channel} onChange={(e) => setForm({ ...form, channel: e.target.value })} />
+          <Field label={text("How you cancelled", "Mode de résiliation")}>
+            <input maxLength={120} className={inputClass} placeholder={text("Website, email, letter…", "Site web, e-mail, courrier…")} value={form.channel} onChange={(e) => setForm({ ...form, channel: e.target.value })} />
           </Field>
-          <Field label="Confirmation reference">
+          <Field label={text("Confirmation reference", "Référence de confirmation")}>
             <input maxLength={200} className={inputClass} value={form.reference} onChange={(e) => setForm({ ...form, reference: e.target.value })} />
           </Field>
-          <div className="sm:col-span-2"><Field label="Notes kept as evidence">
+          <div className="sm:col-span-2"><Field label={text("Notes kept as evidence", "Notes conservées comme preuve")}>
             <input maxLength={2000} className={inputClass} value={form.notes} onChange={(e) => setForm({ ...form, notes: e.target.value })} />
           </Field></div>
-          <div><Button type="submit">Start checking</Button></div>
+          <div><Button type="submit">{text("Start checking", "Commencer la vérification")}</Button></div>
         </form>
       </Panel>
-      <Panel title="Your checks" flush>
-        {data.checks.length === 0 && <p className="p-5 text-[13px] text-ink-3">No cancellation recorded yet.</p>}
+      <Panel title={text("Your checks", "Vos vérifications")} flush>
+        {data.checks.length === 0 && <p className="p-5 text-[13px] text-ink-3">{text("No cancellation recorded yet.", "Aucune résiliation enregistrée pour le moment.")}</p>}
         <ul className="divide-y divide-line">
           {data.checks.map((check) => {
             const result = checkCancellation(check, data.payments)
@@ -88,23 +92,23 @@ export function CancellationCheckPage() {
                 <div className="min-w-0 flex-1">
                   <p className="text-sm font-semibold">{check.service_name}</p>
                   <p className="text-[12px] text-ink-3">
-                    Requested {check.requested_on} · {formatMoney(check.amount, check.currency)} ·{' '}
-                    {result.status === 'waiting' ? `needs statements up to ${result.verifiableOn}` : `statements read up to ${result.coveredUntil}`}
+                    {text("Requested", "Demandée le")} {check.requested_on} · {formatMoney(check.amount, check.currency)} ·{' '}
+                    {result.status === 'waiting' ? text(`needs statements up to ${result.verifiableOn}`, `relevés requis jusqu’au ${result.verifiableOn}`) : text(`statements read up to ${result.coveredUntil}`, `relevés analysés jusqu’au ${result.coveredUntil}`)}
                   </p>
                 </div>
-                <span className={`rounded-full px-3 py-1 text-[11px] font-semibold ${tone}`}>{label}</span>
+                <span className={`rounded-full px-3 py-1 text-[11px] font-semibold ${tone}`}>{text(label, label === "Still charged" ? "Toujours prélevé" : label === "Verified" ? "Vérifié" : "En attente d’un relevé")}</span>
                 {result.status === 'still-charged' && (
                   <Button size="sm" onClick={() => downloadFile(`claim-${check.requested_on}.txt`, claimLetter(check, result.charges, user?.name ?? ''), 'text/plain;charset=utf-8')}>
-                    Download claim
+                    {text("Download claim", "Télécharger la réclamation")}
                   </Button>
                 )}
-                <Button size="sm" variant="ghost" onClick={() => { if (window.confirm('Delete this check?')) void run(() => removeCheck(check.id)) }}>Delete</Button>
+                <Button size="sm" variant="ghost" onClick={() => { if (window.confirm(text('Delete this check?', 'Supprimer cette vérification ?'))) void run(() => removeCheck(check.id)) }}>{text("Delete", "Supprimer")}</Button>
               </li>
             )
           })}
         </ul>
       </Panel>
-      <p className="text-[12px] text-ink-3">Matching uses the service name in your bank labels. Check your statement before sending a claim.</p>
+      <p className="text-[12px] text-ink-3">{text("Matching uses the service name in your bank labels. Check your statement before sending a claim.", "La correspondance utilise le nom du service dans les libellés bancaires. Vérifiez votre relevé avant d’envoyer une réclamation.")}</p>
     </ProPage>
   )
 }
