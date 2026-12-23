@@ -736,7 +736,7 @@ const niceMax = (top: number) => {
   return ([1, 1.5, 2, 2.5, 3, 4, 5, 6, 8, 10].map((m) => m * mag).find((v) => v >= target)) ?? target;
 };
 
-function SubscriptionCostChart({ subscriptions, onAdd }: { subscriptions: TrackedSubscription[]; onAdd: () => void }) {
+function SubscriptionCostChart({ subscriptions, onAdd, language }: { subscriptions: TrackedSubscription[]; onAdd: () => void; language: AppLanguage }) {
   const [hovered, setHovered] = useState<number | null>(null);
   const plotRef = useRef<HTMLDivElement>(null);
   const months = useMemo(() => {
@@ -758,10 +758,10 @@ function SubscriptionCostChart({ subscriptions, onAdd }: { subscriptions: Tracke
   if (rows.length === 0) {
     return (
       <div className="flex min-h-[238px] flex-1 flex-col items-start justify-center py-8">
-        <h2 className="text-[15px] font-semibold">Spending forecast</h2>
-        <p className="cb-muted mt-2 text-[12.5px]">Add a subscription to see what you will spend over the next 12 months.</p>
+        <h2 className="text-[15px] font-semibold">{tr(language, "Spending forecast", "Prévision des dépenses")}</h2>
+        <p className="cb-muted mt-2 text-[12.5px]">{tr(language, "Add a subscription to see what you will spend over the next 12 months.", "Ajoutez un abonnement pour estimer vos dépenses sur les 12 prochains mois.")}</p>
         <button type="button" onClick={onAdd} className="cb-btn cb-btn-ink mt-4">
-          Add subscription <ArrowRight size={13} aria-hidden="true" />
+          {tr(language, "Add subscription", "Ajouter un abonnement")} <ArrowRight size={13} aria-hidden="true" />
         </button>
       </div>
     );
@@ -782,7 +782,7 @@ function SubscriptionCostChart({ subscriptions, onAdd }: { subscriptions: Tracke
   const digits = max < 5 ? 2 : 0;
   const perDay = monthly / (365 / 12);
   const topShare = Math.round((top.monthly / monthly) * 100);
-  const monthLabel = (d: Date) => d.toLocaleDateString("en-US", { month: "short" });
+  const monthLabel = (d: Date) => d.toLocaleDateString(language === "fr" ? "fr-FR" : "en-US", { month: "short" });
   const tipShift = 10 + (shown / 11) * 80;
 
   const onMove = (clientX: number) => {
@@ -795,12 +795,12 @@ function SubscriptionCostChart({ subscriptions, onAdd }: { subscriptions: Tracke
     <div className="flex min-h-0 flex-1 flex-col">
       <header className="mb-3.5 flex min-h-8 flex-wrap items-center gap-x-2.5 gap-y-1">
         <h2 className="flex items-center gap-1.5 text-[15px] font-semibold">
-          Spending forecast <InfoDot text="What your active subscriptions add up to over the next 12 months, if nothing changes. Weekly, quarterly and yearly plans are converted to a monthly price." />
+          {tr(language, "Spending forecast", "Prévision des dépenses")} <InfoDot text={tr(language, "What your active subscriptions add up to over the next 12 months, if nothing changes. Weekly, quarterly and yearly plans are converted to a monthly price.", "Estimation du coût total de vos abonnements actifs sur les 12 prochains mois, si rien ne change. Les forfaits hebdomadaires, trimestriels et annuels sont ramenés à un prix mensuel.")} />
         </h2>
         <span className="cb-faint text-[12.5px] max-sm:order-3 max-sm:w-full">
-          {costFmt(yearTotal, currency, 0)} over 12 months · about {costFmt(perDay, currency)} a day
+          {costFmt(yearTotal, currency, 0)} {tr(language, "over 12 months · about", "sur 12 mois · environ")} {costFmt(perDay, currency)} {tr(language, "a day", "par jour")}
         </span>
-        {rows.length > 1 && <span className="cb-delta ml-auto">{top.sub.name} is {topShare}% of it</span>}
+        {rows.length > 1 && <span className="cb-delta ml-auto">{top.sub.name} {tr(language, "is", "représente")} {topShare}%</span>}
       </header>
 
       <div className="relative flex flex-1 flex-col pb-7">
@@ -821,7 +821,7 @@ function SubscriptionCostChart({ subscriptions, onAdd }: { subscriptions: Tracke
             <div
               ref={plotRef}
               role="group"
-              aria-label="Cumulative spending over the next 12 months. Use the arrow keys to read each month."
+              aria-label={tr(language, "Cumulative spending over the next 12 months. Use the arrow keys to read each month.", "Dépenses cumulées sur les 12 prochains mois. Utilisez les flèches du clavier pour parcourir les mois.")}
               tabIndex={0}
               className="absolute inset-y-0 left-3 right-3 outline-offset-4"
               onPointerMove={(e) => { if (e.pointerType === "mouse") onMove(e.clientX); }}
@@ -865,11 +865,11 @@ function SubscriptionCostChart({ subscriptions, onAdd }: { subscriptions: Tracke
               />
               <div className="pointer-events-none absolute z-[3] w-0" style={{ left: `${px(shown)}%`, bottom: `calc(${py(shown)}% + 16px)` }} aria-hidden="true">
                 <div className="cb-tip absolute bottom-0 left-0 min-w-[176px] rounded-xl px-3 py-2.5 text-xs" style={{ transform: `translateX(-${tipShift}%)` }}>
-                  <p className="mb-[7px] font-semibold">{months[shown]!.toLocaleDateString("en-US", { month: "long", year: "numeric" })}</p>
+                  <p className="mb-[7px] font-semibold">{months[shown]!.toLocaleDateString(language === "fr" ? "fr-FR" : "en-US", { month: "long", year: "numeric" })}</p>
                   <dl className="m-0 grid gap-1">
-                    <div className="flex justify-between gap-[18px]"><dt className="opacity-70">Spent so far</dt><dd className="m-0 font-semibold">{costFmt(cum(shown), currency)}</dd></div>
-                    <div className="flex justify-between gap-[18px]"><dt className="opacity-70">This month</dt><dd className="m-0 font-semibold">{costFmt(monthly, currency)}</dd></div>
-                    <div className="flex justify-between gap-[18px]"><dt className="opacity-70">Biggest</dt><dd className="m-0 truncate font-semibold">{top.sub.name}</dd></div>
+                    <div className="flex justify-between gap-[18px]"><dt className="opacity-70">{tr(language, "Spent so far", "Dépensé à ce jour")}</dt><dd className="m-0 font-semibold">{costFmt(cum(shown), currency)}</dd></div>
+                    <div className="flex justify-between gap-[18px]"><dt className="opacity-70">{tr(language, "This month", "Ce mois-ci")}</dt><dd className="m-0 font-semibold">{costFmt(monthly, currency)}</dd></div>
+                    <div className="flex justify-between gap-[18px]"><dt className="opacity-70">{tr(language, "Biggest", "Le plus élevé")}</dt><dd className="m-0 truncate font-semibold">{top.sub.name}</dd></div>
                   </dl>
                 </div>
               </div>
@@ -887,8 +887,8 @@ function SubscriptionCostChart({ subscriptions, onAdd }: { subscriptions: Tracke
             </div>
           </div>
         </div>
-        <p className="sr-only" aria-live="polite">{months[shown]!.toLocaleDateString("en-US", { month: "long", year: "numeric" })}: {costFmt(cum(shown), currency)} spent so far.</p>
-        {mixed && <p className="cb-faint mt-2 text-[11px]">Subscriptions in different currencies are not converted.</p>}
+        <p className="sr-only" aria-live="polite">{months[shown]!.toLocaleDateString(language === "fr" ? "fr-FR" : "en-US", { month: "long", year: "numeric" })}: {costFmt(cum(shown), currency)} spent so far.</p>
+        {mixed && <p className="cb-faint mt-2 text-[11px]">{tr(language, "Subscriptions in different currencies are not converted.", "Les abonnements dans des devises différentes ne sont pas convertis.")}</p>}
       </div>
     </div>
   );
@@ -984,7 +984,7 @@ function AlternativePanel({ onAdd, subscriptions, language }: { onAdd: () => voi
       </Land>
 
       <Land i={1} className="cb-pane flex min-w-0 flex-col p-5 max-sm:p-4" label={tr(language, "Spending forecast", "Prévision des dépenses")}>
-        <SubscriptionCostChart subscriptions={subscriptions} onAdd={onAdd} />
+        <SubscriptionCostChart subscriptions={subscriptions} onAdd={onAdd} language={language} />
       </Land>
     </div>
   );
@@ -1376,7 +1376,7 @@ function ThemePicker({ value, onChange, language }: { value: CorbelTheme; onChan
   return (
     <div
       role="radiogroup"
-      aria-label="Color theme"
+      aria-label={tr(language, "Color theme", "Thème de couleur")}
       className="inline-flex items-center gap-1 rounded-xl border border-[var(--cb-line)] bg-[var(--cb-glass-2)] p-1"
     >
       {options.map(({ id, label, Icon }, index) => {
@@ -1395,7 +1395,7 @@ function ThemePicker({ value, onChange, language }: { value: CorbelTheme; onChan
           >
             <Icon size={15} strokeWidth={1.8} aria-hidden="true" />
             {label}
-            {selected && <Check size={14} strokeWidth={2.5} aria-label="Selected" />}
+            {selected && <Check size={14} strokeWidth={2.5} aria-label={tr(language, "Selected", "Sélectionné")} />}
           </button>
         );
       })}
@@ -1411,7 +1411,7 @@ function LanguagePicker({ value, onChange }: { value: AppLanguage; onChange: (la
         return (
           <button key={option.id} type="button" role="radio" aria-checked={selected} onClick={() => onChange(option.id)}
             className={`min-w-[112px] rounded-lg border px-4 py-2.5 text-[13px] font-semibold transition-colors duration-200 ${selected ? "border-[var(--cb-pill)] bg-[var(--cb-pill)] text-[var(--cb-on-pill)] shadow-sm" : "border-transparent text-[var(--cb-muted)] hover:bg-[var(--cb-well)] hover:text-[var(--cb-text)]"}`}>
-            {option.label}{selected && <Check size={14} className="ml-1 inline" aria-label="Selected" />}
+            {option.label}{selected && <Check size={14} className="ml-1 inline" aria-label={tr(language, "Selected", "Sélectionné")} />}
           </button>
         );
       })}
@@ -1684,7 +1684,7 @@ function SettingsView({ theme, onTheme, language, onLanguage, user, toast, onAva
                       <b className="text-[13px] font-semibold">{language === "fr" ? ({ orders: "Nouvelles commandes", stock: "Stock faible", messages: "Messages clients", weekly: "Rapport hebdomadaire", marketing: "Actualités produit" } as const)[n.id] : n.label}</b>
                       <small className="cb-faint text-[11.5px] leading-relaxed">{language === "fr" ? ({ orders: "Une notification pour chaque commande, en ligne ou en boutique.", stock: "Lorsqu’un produit passe sous son seuil de réapprovisionnement.", messages: "Nouveaux chats, e-mails et messages Instagram.", weekly: "Ventes, meilleurs produits et visites, chaque lundi à 8 h.", marketing: "Nouvelles fonctionnalités SubWatch et conseils, environ une fois par mois." } as const)[n.id] : n.desc}</small>
                     </span>
-                    <Switch on={draft.notify[n.id]} label={n.label} onChange={(v) => set("notify", { ...draft.notify, [n.id]: v })} />
+                    <Switch on={draft.notify[n.id]} label={language === "fr" ? ({ orders: "Nouvelles commandes", stock: "Stock faible", messages: "Messages clients", weekly: "Rapport hebdomadaire", marketing: "Actualités produit" } as const)[n.id] : n.label} onChange={(v) => set("notify", { ...draft.notify, [n.id]: v })} />
                   </li>
                 ))}
               </ul>
@@ -1722,13 +1722,13 @@ function SettingsView({ theme, onTheme, language, onLanguage, user, toast, onAva
             <footer className="flex flex-wrap items-center justify-between gap-3 border-t border-[var(--cb-line)] pt-5">
               {dirty && (
                 <p className="cb-faint text-[11.5px]">
-                  You have unsaved notification changes.
+                  {text("You have unsaved notification changes.", "Vos préférences de notification ne sont pas enregistrées.")}
                 </p>
               )}
               <div className="flex items-center justify-end gap-2.5">
-                <button type="button" className="cb-btn cb-btn-ghost disabled:cursor-not-allowed disabled:opacity-40" disabled={!dirty} onClick={discard}>Discard</button>
+                <button type="button" className="cb-btn cb-btn-ghost disabled:cursor-not-allowed disabled:opacity-40" disabled={!dirty} onClick={discard}>{text("Discard", "Annuler")}</button>
                 <button type="button" className="cb-btn cb-btn-ink disabled:cursor-not-allowed disabled:opacity-40" disabled={!dirty} onClick={save}>
-                  Save changes
+                  {text("Save changes", "Enregistrer les modifications")}
                   <Check size={14} className="ml-1" aria-hidden="true" />
                 </button>
               </div>
@@ -2461,7 +2461,7 @@ function MoreSheet({ view, onGo, onClose, triggerRef, language }: { view: View; 
       >
         <div className="flex items-center justify-between px-2.5 pb-0.5 pt-1">
           <p className="text-[15px] font-bold">{tr(language, "More", "Plus")}</p>
-          <button type="button" onClick={close} aria-label="Close" className="cb-muted grid h-9 w-9 place-items-center rounded-full hover:bg-[var(--cb-well)] hover:text-[var(--cb-text)]">
+          <button type="button" onClick={close} aria-label={tr(language, "Close", "Fermer")} className="cb-muted grid h-9 w-9 place-items-center rounded-full hover:bg-[var(--cb-well)] hover:text-[var(--cb-text)]">
             <X size={18} aria-hidden="true" />
           </button>
         </div>
@@ -2678,7 +2678,7 @@ export default function CorbelDashboard({
       .catch((error) => {
         if (!active) return;
         setSubscriptions([]);
-        toast(error instanceof Error ? `Could not load subscriptions: ${error.message}` : "Could not load subscriptions.");
+        toast(error instanceof Error ? `${tr(language, "Could not load subscriptions", "Impossible de charger les abonnements")}: ${error.message}` : tr(language, "Could not load subscriptions.", "Impossible de charger les abonnements."));
       })
       .finally(() => { if (active) setLoadingSubs(false); });
 
@@ -2699,7 +2699,7 @@ export default function CorbelDashboard({
     };
     void refresh()
       .catch((error) => {
-        if (active) toast(error instanceof Error ? error.message : "Could not load notifications.");
+        if (active) toast(error instanceof Error ? error.message : tr(language, "Could not load notifications.", "Impossible de charger les notifications."));
       })
       .finally(() => { if (active) setLoadingNotifications(false); });
     const unsubscribe = subscribeToNotifications(user.id, () => {
@@ -2716,7 +2716,7 @@ export default function CorbelDashboard({
       await markNotificationRead(id);
     } catch (error) {
       setNotifications((items) => items.map((item) => item.id === id ? current : item));
-      toast(error instanceof Error ? error.message : "Could not update notification.");
+      toast(error instanceof Error ? error.message : tr(language, "Could not update notification.", "Impossible de mettre à jour la notification."));
     }
   }, [notifications, toast]);
 
@@ -2727,7 +2727,7 @@ export default function CorbelDashboard({
       await markAllNotificationsRead();
     } catch (error) {
       setNotifications(previous);
-      toast(error instanceof Error ? error.message : "Could not update notifications.");
+      toast(error instanceof Error ? error.message : tr(language, "Could not update notifications.", "Impossible de mettre à jour les notifications."));
     }
   }, [notifications, toast]);
 
@@ -2735,9 +2735,9 @@ export default function CorbelDashboard({
     try {
       const saved = await updateTrackedSubscriptionRenewal(id, date);
       setSubscriptions((current) => current.map((item) => item.id === id ? saved : item));
-      toast(date ? `Renewal date saved for ${saved.name}` : `Renewal date removed for ${saved.name}`);
+      toast(date ? `${tr(language, "Renewal date saved for", "Date de renouvellement enregistrée pour")} ${saved.name}` : `${tr(language, "Renewal date removed for", "Date de renouvellement supprimée pour")} ${saved.name}`);
     } catch (error) {
-      toast(error instanceof Error ? `Could not save the date: ${error.message}` : "Could not save the date.");
+      toast(error instanceof Error ? `${tr(language, "Could not save the date", "Impossible d’enregistrer la date")}: ${error.message}` : tr(language, "Could not save the date.", "Impossible d’enregistrer la date."));
     }
   }, [toast]);
 
@@ -2768,10 +2768,10 @@ export default function CorbelDashboard({
     try {
       await deleteTrackedSubscription(deleteTarget.id);
       setSubscriptions((current) => current.filter((item) => item.id !== deleteTarget.id));
-      toast(`${deleteTarget.name} deleted`);
+      toast(`${deleteTarget.name} ${tr(language, "deleted", "supprimé")}`);
       closeManage();
     } catch (error) {
-      toast(error instanceof Error ? `Could not delete: ${error.message}` : "Could not delete this subscription.");
+      toast(error instanceof Error ? `${tr(language, "Could not delete", "Impossible de supprimer")}: ${error.message}` : tr(language, "Could not delete this subscription.", "Impossible de supprimer cet abonnement."));
     } finally {
       setDeleting(false);
     }
@@ -2859,7 +2859,7 @@ export default function CorbelDashboard({
       await logout();
       navigate("/login", { replace: true });
     } catch (error) {
-      toast(error instanceof Error ? error.message : "Unable to sign out. Please try again.");
+      toast(error instanceof Error ? error.message : tr(language, "Unable to sign out. Please try again.", "Impossible de vous déconnecter. Réessayez."));
     } finally {
       setIsSigningOut(false);
       setProfileMenu(false);
@@ -2876,6 +2876,7 @@ export default function CorbelDashboard({
   });
 
   const locked = isFull(view);
+  const localizedTabs = TABS.map((item) => ({ ...item, label: tr(language, item.label, ({ overview: "Vue d’ensemble", subscriptions: "Abonnements", calendar: "Calendrier" } as const)[item.id]) }));
 
   /* phones: the pages that are not on the dock live behind More */
   const dockBtns: { id: string; label: string; icon: LucideIcon; onClick: (el: HTMLButtonElement) => void; current?: boolean; expanded?: boolean; count?: number; bell?: boolean; locked?: boolean; className?: string }[] = [
@@ -2921,7 +2922,7 @@ export default function CorbelDashboard({
               <span className="cb-tipr">{tr(language, "Add subscription", "Ajouter un abonnement")}</span>
             </motion.button>
             <motion.nav
-              aria-label="Workspace and tools"
+              aria-label={tr(language, "Workspace and tools", "Espace de travail et outils")}
               data-cb-bell=""
               className="relative flex max-w-full flex-none gap-1 overflow-x-auto rounded-full bg-[var(--cb-dock)] p-1.5 text-[var(--cb-on-dock)] shadow-[0_20px_40px_-18px_rgba(10,20,30,.5)] lg:flex-col lg:overflow-visible lg:p-2 [.cb[data-theme=dark]_&]:shadow-[inset_0_0_0_1px_var(--cb-line),0_20px_40px_-18px_rgba(0,0,0,.6)] [.cb[data-theme=dark]_&]:backdrop-blur-[18px]"
               initial={{ opacity: 0, scale: 0.9 }}
@@ -2959,7 +2960,7 @@ export default function CorbelDashboard({
 {subscriptions.length > 0 && (
                 <div
                   role="list"
-                  aria-label="Your subscriptions"
+                  aria-label={tr(language, "Your subscriptions", "Vos abonnements")}
                   className="flex max-h-[min(34dvh,280px)] flex-col items-center gap-1 overflow-y-auto overscroll-contain py-1 max-lg:max-h-none max-lg:flex-row max-lg:overflow-visible lg:flex"
                   onScroll={() => setHoverSub(null)}
                 >
@@ -2987,7 +2988,7 @@ export default function CorbelDashboard({
                 <button
                   type="button"
                   onClick={() => { setBell(false); setProfileMenu((open) => !open); }}
-                  aria-label="Open account menu"
+                  aria-label={tr(language, "Open account menu", "Ouvrir le menu du compte")}
                   aria-expanded={profileMenu}
                   aria-haspopup="menu"
                   className="cb-dock-btn"
@@ -3033,31 +3034,31 @@ export default function CorbelDashboard({
                   <div className="absolute bottom-[calc(100%+10px)] left-1/2 w-[min(360px,calc(100vw-24px))] -translate-x-1/2 lg:bottom-auto lg:left-[calc(100%+14px)] lg:top-1/2 lg:translate-x-0 lg:-translate-y-1/2">
                     <motion.div
                       role="dialog"
-                      aria-label="Notifications"                      className="cb-float overflow-hidden rounded-[22px] text-[var(--cb-text)]"
+                      aria-label={tr(language, "Notifications", "Notifications")}                      className="cb-float overflow-hidden rounded-[22px] text-[var(--cb-text)]"
                       initial={{ opacity: 0, scale: 0.95, y: 8 }}
                       animate={{ opacity: 1, scale: 1, y: 0 }}
                       exit={{ opacity: 0, scale: 0.97, y: 4, transition: { duration: 0.15 } }}
                       transition={{ duration: 0.35, ease: BACK }}
                     >
                       <div className="flex items-center justify-between border-b border-[var(--cb-line)] px-4 py-3.5">
-                        <b className="text-sm font-bold">Notifications</b>
-                        <button type="button" disabled={unreadN === 0} className="text-[12.5px] font-semibold text-[var(--cb-primary-ink)] hover:underline disabled:opacity-40" onClick={() => void handleMarkAllNotificationsRead()}>Mark all read</button>
+                        <b className="text-sm font-bold">{tr(language, "Notifications", "Notifications")}</b>
+                        <button type="button" disabled={unreadN === 0} className="text-[12.5px] font-semibold text-[var(--cb-primary-ink)] hover:underline disabled:opacity-40" onClick={() => void handleMarkAllNotificationsRead()}>{tr(language, "Mark all read", "Tout marquer comme lu")}</button>
                       </div>
                       <div className="flex gap-1 border-b border-[var(--cb-line)] px-3 py-2">
                         {(["all", "subscriptions", "team"] as const).map((filter) => (
                           <button key={filter} type="button" onClick={() => setNotificationFilter(filter)} className={`rounded-full px-2.5 py-1 text-[11px] font-semibold capitalize transition-colors ${notificationFilter === filter ? "bg-[var(--cb-pill)] text-[var(--cb-on-pill)]" : "cb-faint hover:bg-[var(--cb-glass-2)]"}`}>
-                            {filter === "all" ? "All" : filter === "subscriptions" ? "Subscriptions" : "Team"}
+                            {filter === "all" ? tr(language, "All", "Tout") : filter === "subscriptions" ? tr(language, "Subscriptions", "Abonnements") : tr(language, "Team", "Équipe")}
                           </button>
                         ))}
                       </div>
                       <ul className="m-0 max-h-[min(60vh,420px)] list-none overflow-y-auto p-0">
                         {loadingNotifications && notifications.length === 0 ? (
-                          <li className="px-4 py-8 text-center text-[12px] cb-faint">Loading notifications…</li>
+                          <li className="px-4 py-8 text-center text-[12px] cb-faint">{tr(language, "Loading notifications…", "Chargement des notifications…")}</li>
                         ) : visibleNotifications.length === 0 ? (
                           <li className="px-4 py-8 text-center">
                             <span className="mx-auto mb-2 grid h-9 w-9 place-items-center rounded-full bg-[var(--cb-glass-2)]"><Bell size={16} /></span>
-                            <p className="text-[13px] font-semibold">{notificationFilter === "team" ? "No team activity yet" : "You're all caught up"}</p>
-                            <p className="cb-faint mt-1 text-[11.5px]">{notificationFilter === "team" ? "Team notifications will appear here when workspace activity is available." : "Important subscription updates will appear here."}</p>
+                            <p className="text-[13px] font-semibold">{notificationFilter === "team" ? tr(language, "No team activity yet", "Aucune activité d’équipe pour le moment") : tr(language, "You're all caught up", "Vous êtes à jour")}</p>
+                            <p className="cb-faint mt-1 text-[11.5px]">{notificationFilter === "team" ? tr(language, "Team notifications will appear here when workspace activity is available.", "Les notifications d’équipe apparaîtront ici lorsque l’espace de travail sera disponible.") : tr(language, "Important subscription updates will appear here.", "Les mises à jour importantes de vos abonnements apparaîtront ici.")}</p>
                           </li>
                         ) : visibleNotifications.map((n, i) => {
                           const on = !n.read_at;
@@ -3069,7 +3070,7 @@ export default function CorbelDashboard({
                                 <span className="min-w-0 flex-1">
                                   <span className="block text-[13px] font-semibold">{n.title}</span>
                                   {n.message && <span className="mt-0.5 block text-[12px] leading-5 cb-muted">{n.message}</span>}
-                                  <small className="cb-faint mt-1 block text-[11px]">{notificationTime(n.created_at)}{on ? " · new" : ""}</small>
+                                  <small className="cb-faint mt-1 block text-[11px]">{notificationTime(n.created_at)}{on ? ` · ${tr(language, "new", "nouveau")}` : ""}</small>
                                 </span>
                                 {on && <span className="mt-1.5 h-2 w-2 flex-none rounded-full bg-[var(--cb-primary)]" />}
                               </button>
@@ -3098,10 +3099,10 @@ export default function CorbelDashboard({
             <div className={`relative min-w-0 justify-self-center ${view === "settings" ? "hidden" : "hidden lg:block"}`}>
               <PillTabs<TabId>
                 variant="ink"
-                label="Primary"
+                label={tr(language, "Primary", "Navigation principale")}
                 value={view === "dashboard" ? activeTab : null}
                 onSelect={openTab}
-                items={TABS}
+                items={localizedTabs}
               />
             </div>
 
@@ -3111,13 +3112,13 @@ export default function CorbelDashboard({
             {/* page heading (none on the home screen or in Settings) */}
             {view !== "settings" && view !== "dashboard" && (
               <div className="mb-5 flex min-h-12 w-full flex-wrap items-center gap-x-[clamp(20px,2.4vw,36px)] gap-y-3 max-md:mb-4">
-                <RiseTitle key={view} text={TITLES[view]} />
+                <RiseTitle key={view} text={tr(language, TITLES[view], ({ dashboard: "Vue d’ensemble", orders: "Commandes", products: "Produits", customers: "Clients", feedback: "Avis", messages: "Messages", email: "E-mail", analytics: "Analyses", automations: "Automatisations", integrations: "Intégrations", workspace: "Espace de travail", settings: "Paramètres", help: "Centre d’aide" } as const)[view])} />
               </div>
             )}
 
             {view === "dashboard" && (
               <div className="mb-4 flex justify-center lg:hidden">
-                <PillTabs<TabId> variant="ink" label="Sections" value={activeTab} onSelect={openTab} items={TABS} />
+                <PillTabs<TabId> variant="ink" label={tr(language, "Sections", "Sections")} value={activeTab} onSelect={openTab} items={localizedTabs} />
               </div>
             )}
 
@@ -3151,9 +3152,9 @@ export default function CorbelDashboard({
 
         <OrderSheet order={orders.find((o) => o.id === openOrder) ?? null} onClose={() => setOpenOrder(null)} onAdvance={advance} />
 
-        <CorbelAddSubscriptionModal open={addOpen || editTarget !== null} onClose={closeAdd} triggerRef={addBtnRef} onSave={onboardingAddFlow ? handleGuidedSave : handleSaveSubscription} guided={onboardingAddFlow} intro="never" editing={editTarget} />
+        <CorbelAddSubscriptionModal open={addOpen || editTarget !== null} onClose={closeAdd} triggerRef={addBtnRef} onSave={onboardingAddFlow ? handleGuidedSave : handleSaveSubscription} guided={onboardingAddFlow} intro="never" editing={editTarget} language={language} />
 
-        {tourStep !== null && !addOpen && <GuidedProductTour step={tourStep} onNext={advanceProductTour} onLater={() => goToTourStep(1)} onSkip={completeProductTour} finishLabel={createdInTour.current ? "Choisir mon forfait" : "Terminer"} locationKey={location.pathname} />}
+        {tourStep !== null && !addOpen && <GuidedProductTour step={tourStep} onNext={advanceProductTour} onLater={() => goToTourStep(1)} onSkip={completeProductTour} finishLabel={createdInTour.current ? tr(language, "Choose my plan", "Choisir mon forfait") : tr(language, "Finish", "Terminer")} locationKey={location.pathname} language={language} />}
 
         {/* "…" menu next to a subscription icon: edit or delete */}
         <AnimatePresence>
@@ -3174,11 +3175,11 @@ export default function CorbelDashboard({
                 <p className="cb-muted truncate px-2.5 pb-1 pt-1.5 text-[11.5px] font-semibold">{hoverSub.sub.name}</p>
                 <button type="button" role="menuitem" autoFocus className="flex h-9 items-center gap-2.5 rounded-[10px] px-2.5 text-left text-[13px] font-semibold transition-colors hover:bg-[var(--cb-well)]" onClick={() => { setEditTarget(hoverSub.sub); setHoverSub(null); }}>
                   <Pencil size={14} aria-hidden="true" />
-                  Edit
+                  {tr(language, "Edit", "Modifier")}
                 </button>
                 <button type="button" role="menuitem" className="flex h-9 items-center gap-2.5 rounded-[10px] bg-red-500/10 px-2.5 text-left text-[13px] font-semibold text-red-600 transition-colors hover:bg-red-500/20" onClick={() => { setConfirmText(""); setDeleteTarget(hoverSub.sub); setHoverSub(null); }}>
                   <Trash2 size={14} aria-hidden="true" />
-                  Delete
+                  {tr(language, "Delete", "Supprimer")}
                 </button>
               </motion.div>
             </div>
@@ -3208,27 +3209,27 @@ export default function CorbelDashboard({
               >
                 <div className="flex items-center gap-3">
                   <SubscriptionLogo name={deleteTarget.name} className="h-10 w-10 shrink-0 rounded-[12px]" />
-                  <h2 id="delete-sub-title" className="min-w-0 truncate text-[15px] font-semibold">Delete {deleteTarget.name}?</h2>
+                  <h2 id="delete-sub-title" className="min-w-0 truncate text-[15px] font-semibold">{tr(language, "Delete", "Supprimer")} {deleteTarget.name}?</h2>
                 </div>
                 <p id="delete-sub-desc" className="cb-muted mt-3 text-[13px] leading-relaxed">
-                  This subscription will be removed from your account. Type <b className="text-[var(--cb-text)]">confirm</b> to delete it.
+                  {tr(language, "This subscription will be removed from your account. Type", "Cet abonnement sera supprimé de votre compte. Saisissez")} <b className="text-[var(--cb-text)]">{tr(language, "confirm", "confirmer")}</b> {tr(language, "to delete it.", "pour le supprimer.")}
                 </p>
                 <input
                   autoFocus
                   value={confirmText}
                   onChange={(e) => setConfirmText(e.target.value)}
-                  aria-label="Type confirm to delete"
-                  placeholder="confirm"
+                  aria-label={tr(language, "Type confirm to delete", "Saisir confirmer pour supprimer")}
+                  placeholder={tr(language, "confirm", "confirmer")}
                   autoComplete="off"
                   spellCheck={false}
                   disabled={deleting}
                   className="cb-input mt-3"
                 />
                 <div className="mt-5 flex justify-end gap-2">
-                  <button type="button" className="cb-btn cb-btn-sm" disabled={deleting} onClick={closeManage}>Cancel</button>
+                  <button type="button" className="cb-btn cb-btn-sm" disabled={deleting} onClick={closeManage}>{tr(language, "Cancel", "Annuler")}</button>
                   <button type="submit" className="cb-btn cb-btn-sm !bg-red-600 !text-white hover:!bg-red-700 disabled:cursor-not-allowed disabled:opacity-40" disabled={deleting || confirmText.trim().toLowerCase() !== "confirm"}>
                     {deleting ? <LoaderCircle size={14} className="animate-spin" aria-hidden="true" /> : <Trash2 size={14} aria-hidden="true" />}
-                    Delete
+                    {tr(language, "Delete", "Supprimer")}
                   </button>
                 </div>
               </form>
