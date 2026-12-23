@@ -85,7 +85,7 @@ export function TermsPage() {
             <li>comparer des alternatives et enregistrer vos propres propositions de prix et liens sources ;</li>
             <li>importer un relevé bancaire CSV, OFX ou QFX : le fichier est lu dans votre navigateur. Si vous confirmez l’import, les lignes retenues (date, libellé, commerçant, montant, devise et sens débit/crédit) sont enregistrées dans votre compte. Le fichier original n’est pas envoyé ni conservé par l’application ;</li>
             <li>consulter des guides de résiliation, préparer un modèle de message et enregistrer une résiliation que vous avez effectuée ;</li>
-            <li>utiliser, si votre offre le prévoit, les fonctions de suivi d’usage et de planification.</li>
+            <li>utiliser, si votre offre le prévoit, le suivi du coût par utilisation et le planificateur de rotation, qui s’appuient sur les utilisations déclarées et les mois d’activité que vous renseignez.</li>
           </LegalList>
           <p>
             {productName} ne se connecte pas à votre banque, ne récupère pas automatiquement vos opérations bancaires,
@@ -311,7 +311,7 @@ export function TermsPage() {
             <li>compare alternatives and save your own alternative prices and source links;</li>
             <li>import a CSV, OFX or QFX bank export: the file is read in your browser. If you confirm the import, the selected rows (date, description, merchant, amount, currency and debit/credit direction) are saved to your account. The original file is not uploaded to or retained by the application;</li>
             <li>read cancellation guides, prepare a message template and record a cancellation you have made;</li>
-            <li>use, where included in your plan, usage-tracking and planning tools.</li>
+            <li>use cost-per-use tracking and the subscription rotation planner where included in your plan, based on the usage and active months you record.</li>
           </LegalList>
           <p>{productName} does not connect to your bank, retrieve bank transactions automatically, hold your banking
             credentials, pay subscription providers on your behalf or cancel contracts with them. Guides, messages and
