@@ -194,15 +194,6 @@ export function AuthPage({ mode }: { mode: Mode }) {
         <AuthHeroPanel mode={mode} />
 
         <section className="relative flex min-h-full items-center justify-center px-4 pb-16 pt-8 sm:px-6 lg:px-8">
-          <Link
-            to="/"
-            aria-label="Return to landing page"
-            title="Return to landing page"
-            className="absolute right-5 top-5 inline-flex size-9 items-center justify-center rounded-full border border-[var(--au-line)] text-[var(--au-ink-2)] transition-colors duration-300 hover:border-[var(--au-ink-2)] hover:bg-[var(--au-hover)] hover:text-[var(--au-ink)] sm:right-7 sm:top-7"
-          >
-            <span aria-hidden="true" className="text-lg leading-none">←</span>
-          </Link>
-
           <nav
             aria-label="Legal links"
             className="absolute bottom-5 right-5 z-10 flex items-center gap-3 text-[12px] text-[var(--au-ink)] sm:bottom-6 sm:right-7 sm:text-[13px]"
