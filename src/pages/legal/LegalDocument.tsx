@@ -1,6 +1,7 @@
 import { useEffect, type ReactNode } from 'react'
 import { Link, useLocation } from 'react-router-dom'
 import { legal } from '../../data/legal'
+import { useLanguage } from '../../context/LanguageContext'
 
 export interface LegalSectionDef {
   id: string
@@ -32,7 +33,8 @@ function useHashScroll(title: string) {
   }, [hash])
 }
 
-function TableOfContents({ sections }: { sections: LegalSectionDef[] }) {
+function TableOfContents({ sections, language }: { sections: LegalSectionDef[]; language: 'en' | 'fr' }) {
+  const fr = language === 'fr'
   const list = (
     <ol className="space-y-2 text-[13px]">
       {sections.map((section, index) => (
@@ -47,13 +49,13 @@ function TableOfContents({ sections }: { sections: LegalSectionDef[] }) {
   )
 
   return (
-    <nav aria-label="Contents" className="md:sticky md:top-24 md:self-start">
+    <nav aria-label={fr ? "Sommaire" : "Contents"} className="md:sticky md:top-24 md:self-start">
       <details className="rounded-md border border-line bg-surface px-4 py-3 md:hidden">
-        <summary className="cursor-pointer text-[13px] font-medium text-ink">Contents</summary>
+        <summary className="cursor-pointer text-[13px] font-medium text-ink">{fr ? "Sommaire" : "Contents"}</summary>
         <div className="mt-3">{list}</div>
       </details>
       <div className="hidden md:block">
-        <p className="mb-3 text-[11px] font-medium uppercase tracking-[.14em] text-ink-3">Contents</p>
+        <p className="mb-3 text-[11px] font-medium uppercase tracking-[.14em] text-ink-3">{fr ? "Sommaire" : "Contents"}</p>
         {list}
       </div>
     </nav>
@@ -68,19 +70,21 @@ interface LegalDocumentProps {
 
 /** Plain, readable layout for the Terms and the Privacy Policy. */
 export function LegalDocument({ title, intro, sections }: LegalDocumentProps) {
+  const { language } = useLanguage()
+  const fr = language === 'fr'
   useHashScroll(title)
 
   return (
     <div className="mx-auto max-w-5xl px-4 py-14 sm:px-6 sm:py-20">
       <header className="max-w-2xl">
-        <p className="text-[11px] font-medium uppercase tracking-[.14em] text-ink-3">Legal</p>
+        <p className="text-[11px] font-medium uppercase tracking-[.14em] text-ink-3">{fr ? "Juridique" : "Legal"}</p>
         <h1 className="mt-3 text-3xl font-semibold tracking-tight text-ink">{title}</h1>
-        <p className="mt-2 text-[13px] text-ink-3">Last updated {legal.lastUpdated}</p>
+        <p className="mt-2 text-[13px] text-ink-3">{fr ? "Dernière mise à jour le " : "Last updated "}{legal.lastUpdated}</p>
         <p className="mt-6 text-[15px] leading-7 text-ink-2">{intro}</p>
       </header>
 
       <div className="mt-12 grid grid-cols-[minmax(0,1fr)] gap-8 md:grid-cols-[190px_minmax(0,1fr)] md:gap-16">
-        <TableOfContents sections={sections} />
+        <TableOfContents sections={sections} language={language} />
 
         <div className="max-w-2xl divide-y divide-line border-t border-line md:border-t-0">
           {sections.map((section, index) => (
