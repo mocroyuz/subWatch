@@ -61,6 +61,7 @@ export function CancellationAssistantPage() {
   const fr = language === "fr";
   const text = (english: string, french: string) => fr ? french : english;
   const channelLabel = (value: Channel) => text(({ direct: "Direct billing", apple: "Apple App Store", "google-play": "Google Play", partner: "Operator / partner" } as const)[value], ({ direct: "Facturation directe", apple: "App Store d’Apple", "google-play": "Google Play", partner: "Opérateur / partenaire" } as const)[value]);
+  const countryLabel = (value: Country) => text(({ FR: "France", BE: "Belgium", CH: "Switzerland", CA: "Canada", US: "United States" } as const)[value], ({ FR: "France", BE: "Belgique", CH: "Suisse", CA: "Canada", US: "États-Unis" } as const)[value]);
   const [params, setParams] = useSearchParams();
   const [subscriptions, setSubscriptions] = useState<TrackedSubscription[]>([]);
   const [guides, setGuides] = useState<Guide[]>([]);
@@ -162,7 +163,7 @@ export function CancellationAssistantPage() {
       {selectedSubscription ? (
         <div className="space-y-5">
           <button type="button" onClick={() => { setParams({}); setConfirmCancel(false); setStatusMessage(""); }} className="inline-flex items-center gap-2 text-[13px] font-medium text-ink-2 transition hover:text-ink">
-            <ArrowLeft className="size-4" /> Back to subscriptions
+            <ArrowLeft className="size-4" /> {text("Back to subscriptions", "Retour aux abonnements")}
           </button>
           <PageHeader title={text("Cancellation guide", "Guide de résiliation")} description={text("Follow the official instructions for the way your subscription is billed.", "Suivez les instructions officielles adaptées à votre mode de facturation.")} />
           <section className="rounded-2xl border border-line bg-canvas p-4 shadow-xs sm:p-5">
@@ -177,12 +178,12 @@ export function CancellationAssistantPage() {
             <div className="mt-5 grid gap-3 sm:grid-cols-2">
               <label className="block text-[11px] font-semibold text-ink-2">{text("Country", "Pays")}
                 <select value={country} onChange={(event) => chooseCountry(event.target.value as Country)} className="mt-1.5 h-11 w-full rounded-xl border border-line bg-white px-3 text-[13px] text-ink">
-                  {COUNTRIES.map((item) => <option key={item.value} value={item.value}>{item.value === "direct" || item.value === "apple" || item.value === "google-play" || item.value === "partner" ? channelLabel(item.value) : text(item.label, item.value === "FR" ? "France" : item.value === "BE" ? "Belgique" : item.value === "CH" ? "Suisse" : item.value === "CA" ? "Canada" : "États-Unis")}</option>)}
+                  {COUNTRIES.map((item) => <option key={item.value} value={item.value}>{countryLabel(item.value)}</option>)}
                 </select>
               </label>
               <label className="block text-[11px] font-semibold text-ink-2">{text("How did you subscribe?", "Comment avez-vous souscrit ?")}
                 <select value={channel} onChange={(event) => setChannel(event.target.value as Channel)} className="mt-1.5 h-11 w-full rounded-xl border border-line bg-white px-3 text-[13px] text-ink">
-                  {CHANNELS.map((item) => <option key={item.value} value={item.value}>{item.value === "direct" || item.value === "apple" || item.value === "google-play" || item.value === "partner" ? channelLabel(item.value) : text(item.label, item.value === "FR" ? "France" : item.value === "BE" ? "Belgique" : item.value === "CH" ? "Suisse" : item.value === "CA" ? "Canada" : "États-Unis")}</option>)}
+                  {CHANNELS.map((item) => <option key={item.value} value={item.value}>{channelLabel(item.value)}</option>)}
                 </select>
               </label>
             </div>
@@ -242,8 +243,8 @@ export function CancellationAssistantPage() {
           <div className="flex flex-col gap-3 rounded-2xl border border-line bg-white/65 p-3 sm:flex-row sm:flex-wrap sm:items-center">
             <label className="relative min-w-0 flex-1"><Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-ink-3" /><input value={query} onChange={(event) => setQuery(event.target.value)} placeholder={text("Search a subscription…", "Rechercher un abonnement…")} className="h-11 w-full rounded-xl border border-line bg-white pl-10 pr-3 text-[13px] text-ink outline-none focus:border-[#777777]" /></label>
             <select value={category} onChange={(event) => setCategory(event.target.value)} className="h-11 rounded-xl border border-line bg-white px-3 text-[12px] text-ink"><option value="all">{text("All categories", "Toutes les catégories")}</option><option value="Entertainment">{text("Entertainment", "Divertissement")}</option><option value="Other">{text("Other", "Autre")}</option></select>
-            <select value={country} onChange={(event) => chooseCountry(event.target.value as Country)} className="h-11 rounded-xl border border-line bg-white px-3 text-[12px] text-ink">{COUNTRIES.map((item) => <option key={item.value} value={item.value}>{item.value === "direct" || item.value === "apple" || item.value === "google-play" || item.value === "partner" ? channelLabel(item.value) : text(item.label, item.value === "FR" ? "France" : item.value === "BE" ? "Belgique" : item.value === "CH" ? "Suisse" : item.value === "CA" ? "Canada" : "États-Unis")}</option>)}</select>
-            <select value={channel} onChange={(event) => setChannel(event.target.value as Channel)} className="h-11 rounded-xl border border-line bg-white px-3 text-[12px] text-ink">{CHANNELS.map((item) => <option key={item.value} value={item.value}>{item.value === "direct" || item.value === "apple" || item.value === "google-play" || item.value === "partner" ? channelLabel(item.value) : text(item.label, item.value === "FR" ? "France" : item.value === "BE" ? "Belgique" : item.value === "CH" ? "Suisse" : item.value === "CA" ? "Canada" : "États-Unis")}</option>)}</select>
+            <select value={country} onChange={(event) => chooseCountry(event.target.value as Country)} className="h-11 rounded-xl border border-line bg-white px-3 text-[12px] text-ink">{COUNTRIES.map((item) => <option key={item.value} value={item.value}>{countryLabel(item.value)}</option>)}</select>
+            <select value={channel} onChange={(event) => setChannel(event.target.value as Channel)} className="h-11 rounded-xl border border-line bg-white px-3 text-[12px] text-ink">{CHANNELS.map((item) => <option key={item.value} value={item.value}>{channelLabel(item.value)}</option>)}</select>
           </div>
 
           {loading ? <div className="rounded-2xl border border-line bg-white/65 p-8 text-center text-[13px] text-ink-3">{text("Loading your subscriptions…", "Chargement de vos abonnements…")}</div>
