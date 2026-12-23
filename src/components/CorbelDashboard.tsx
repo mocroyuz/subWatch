@@ -770,7 +770,7 @@ function SpendingAnalyticsPanel({ subscriptions, language }: { subscriptions: Tr
     const rows = subscriptions.map((sub) => [sub.name, String(sub.amount), sub.currency, sub.frequency, sub.status, sub.lastPaymentDate ?? "", sub.nextRenewal ?? "", sub.note ?? ""]);
     const escape = (value: string) => "\"" + value.replace(/"/g, '""') + "\"";
     const csv = [columns, ...rows].map((row) => row.map((value) => escape(String(value))).join(",")).join("\r\n");
-    const blob = new Blob(["\\uFEFF" + csv], { type: "text/csv;charset=utf-8;" });
+    const blob = new Blob(["\uFEFF" + csv], { type: "text/csv;charset=utf-8;" });
     const url = URL.createObjectURL(blob);
     const anchor = document.createElement("a");
     anchor.href = url;
@@ -970,7 +970,6 @@ function OverviewPanels({ onAdd, subscriptions, language }: { onAdd: () => void;
 }
 
 function DashboardView({ onAddSubscription, subscriptions, language }: { onAddSubscription: () => void; subscriptions: TrackedSubscription[]; language: AppLanguage }) {
-  const scope: Scope = "all";
   const activeSubscriptions = subscriptions.filter((sub) => sub.status === "active" || sub.status === "trial");
   const monthlyByCurrency = new Map<string, number>();
   for (const sub of activeSubscriptions) {
