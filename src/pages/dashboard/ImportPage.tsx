@@ -270,10 +270,10 @@ export function ImportPage() {
     if (!file) return;
     setError(""); setMessage(""); setPreview([]);
     try {
-      const text = await file.text();
+      const fileContent = await file.text();
       const transactions = /\.(ofx|qfx)$/i.test(file.name)
-        ? parseOfxTransactions(text, defaultCurrency)
-        : parseCsvTransactions(text, positiveAreExpenses, defaultCurrency);
+        ? parseOfxTransactions(fileContent, defaultCurrency)
+        : parseCsvTransactions(fileContent, positiveAreExpenses, defaultCurrency);
       setPreview(transactions);
       setMessage(text(transactions.length + " transaction(s) recognized. Review them before saving.", transactions.length + " opération(s) reconnue(s). Vérifiez-les avant de les enregistrer."));
     } catch (cause) {
@@ -346,7 +346,7 @@ export function ImportPage() {
         {preview.length > 0 && <div className="mt-5">
           <div className="mb-3 flex flex-wrap items-center justify-between gap-2"><h3 className="text-sm font-semibold text-ink">{text("Import preview", "Aperçu de l’import")} · {preview.length} {text("rows", "lignes")}</h3><button type="button" disabled={busy} onClick={() => void importPreview()} className="inline-flex h-9 items-center gap-2 rounded-full bg-[#2e2e2e] px-4 text-xs font-semibold text-white disabled:opacity-50">{busy ? <LoaderCircle className="size-3.5 animate-spin" /> : <Check className="size-3.5" />} {text("Save transactions", "Enregistrer les opérations")}</button></div>
           <div className="max-h-72 overflow-auto rounded-lg border border-line">
-            <table className="w-full min-w-[560px] text-left text-xs"><thead className="sticky top-0 bg-[#f0f0f0] text-ink-3"><tr><th className="px-3 py-2">{text("Date", "Date")}</th><th className="px-3 py-2">{text("Description", "Description")}</th><th className="px-3 py-2">{text("Direction", "Type")}</th><th className="px-3 py-2 text-right">{text("Amount", "Montant")}</th></tr></thead><tbody className="divide-y divide-line">{preview.slice(0, 100).map((row, index) => <tr key={row.fingerprint + index}><td className="px-3 py-2 whitespace-nowrap">{row.transaction_date}</td><td className="max-w-[230px] truncate px-3 py-2">{row.description}</td><td className="px-3 py-2">{row.direction === "debit" ? text("Expense", "Dépense") : text("Income", "Revenu")}</td><td className="px-3 py-2 text-right tabular-nums">{money(row.amount, row.currency)}</td></tr>)}</tbody></table>
+            <table className="w-full min-w-[560px] text-left text-xs"><thead className="sticky top-0 bg-[#f0f0f0] text-ink-3"><tr><th className="px-3 py-2">{text("Date", "Date")}</th><th className="px-3 py-2">{text("Description", "Description")}</th><th className="px-3 py-2">{text("Direction", "Type")}</th><th className="px-3 py-2 text-right">{text("Amount", "Montant")}</th></tr></thead><tbody className="divide-y divide-line">{preview.slice(0, 100).map((row, index) => <tr key={row.fingerprint + index}><td className="px-3 py-2 whitespace-nowrap">{row.transaction_date}</td><td className="max-w-[230px] truncate px-3 py-2">{row.description}</td><td className="px-3 py-2">{row.direction === "debit" ? text("Expense", "Dépense") : text("Income", "Revenu")}</td><td className="px-3 py-2 text-right tabular-nums">{money(row.amount, row.currency, language)}</td></tr>)}</tbody></table>
           </div>
           {preview.length > 100 && <p className="mt-2 text-xs text-ink-3">{text("Preview limited to first 100 rows; all parsed rows will be saved.", "Aperçu limité aux 100 premières lignes ; toutes les opérations analysées seront enregistrées.")}</p>}
         </div>}
