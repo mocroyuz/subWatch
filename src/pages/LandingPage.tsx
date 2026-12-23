@@ -1,7 +1,9 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
+import { motion, useReducedMotion } from 'motion/react'
 import { Check, Plus } from 'lucide-react'
 import { BANANA_GLOW } from '../components/auth/AuthHeroPanel'
+import { BananaLight } from '../components/landing/BananaLight'
 import { STYLE } from '../components/corbelStyle'
 import { SubscriptionLogo } from '../components/dashboard/subscriptionLogos'
 import { Row, Rows, showDate, useText, type Language } from '../components/tools/kit'
@@ -28,13 +30,14 @@ const SERVICES = [
   { name: 'Basic-Fit', amount: 24.99, day: 7 },
 ]
 type Service = (typeof SERVICES)[number]
+const TOTAL = SERVICES.reduce((sum, service) => sum + service.amount, 0)
 
 const yellow = 'inline-flex h-12 items-center justify-center rounded-full bg-[#f7d11e] px-6 text-[15.5px] font-semibold text-[#111111] transition-colors hover:bg-[#ffdf45]'
 const shell = 'mx-auto w-full max-w-[1180px] px-4 sm:px-8'
 
 export function LandingPage() {
   const { language, text } = useText()
-  const [theme] = useState(() => document.documentElement.dataset.theme === 'dark' ? 'dark' : 'light')
+  const hold = useRef<HTMLDivElement>(null)
   const [picked, setPicked] = useState(['Netflix', 'Spotify', 'ChatGPT Plus'])
   const chosen = SERVICES.filter((service) => picked.includes(service.name))
   const monthly = chosen.reduce((sum, service) => sum + service.amount, 0)
@@ -43,45 +46,53 @@ export function LandingPage() {
     [], language,
   ), [picked, language])
   const toggle = (name: string) => setPicked((current) => current.includes(name) ? current.filter((item) => item !== name) : [...current, name])
+  // Black in both themes, down to the edge of the window when the page is pulled past its end.
+  useEffect(() => {
+    const before = document.body.style.background
+    document.body.style.setProperty('background', '#000000', 'important')
+    return () => { document.body.style.background = before }
+  }, [])
   const euros = (amount: number) => formatMoney(amount, 'EUR', language)
 
   return (
-    <div className="cb min-h-dvh overflow-x-clip" data-theme={theme} data-palette="mono">
+    <div className="cb min-h-dvh overflow-x-clip" data-theme="dark" data-palette="mono">
       <style>{STYLE}</style>
-      <Header />
 
       <main>
-        <section className={`${shell} pb-20 pt-10 sm:pb-28 sm:pt-16`}>
-          <h1 className="max-w-[17ch] text-[clamp(40px,7.2vw,84px)] font-semibold leading-[1] tracking-[-.05em] text-balance">{text('What do your subscriptions really cost you?', 'Combien vous coûtent vraiment vos abonnements ?')}</h1>
-          <p className="cb-muted mt-6 max-w-[54ch] text-[18px] leading-8">{text('Tap the ones you pay for. Banana Sub does the sum, warns you before each payment and shows you where to save.', 'Touchez ceux que vous payez. Banana Sub fait le total, vous prévient avant chaque paiement et vous montre où économiser.')}</p>
+        <section className="relative isolate">
+          <BananaLight around={hold} amount={Math.min(1, (monthly / TOTAL) ** .62)} />
+          <Header />
+          <div className={`${shell} pb-20 pt-6 sm:pb-28 lg:pt-4`}>
+            <div className="grid items-center gap-x-6 gap-y-6 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)]">
+              <div>
+                <h1 className="text-[clamp(40px,5.1vw,70px)] font-semibold leading-[1] tracking-[-.055em] text-balance">{text('What do your subscriptions really cost you?', 'Combien vous coûtent vraiment vos abonnements ?')}</h1>
+                <p className="cb-muted mt-6 max-w-[42ch] text-[18px] leading-8">{text('Tap the ones you pay for. Banana Sub does the sum, warns you before each payment and shows you where to save.', 'Touchez ceux que vous payez. Banana Sub fait le total, vous prévient avant chaque paiement et vous montre où économiser.')}</p>
+                <Link to="/signup" className={`${yellow} mt-8 max-lg:hidden`}>{text('Follow my subscriptions', 'Suivre mes abonnements')}</Link>
+              </div>
+              <div ref={hold} className="mx-auto grid aspect-square w-full max-w-[450px] place-content-center justify-items-center px-14 text-center">
+                <p className="cb-muted text-[16px]">{text('Per year', 'Par an')}</p>
+                <Counting value={monthly * 12} language={language} />
+                <p className="cb-muted mt-4 max-w-[24ch] text-balance text-[15.5px] leading-6">{savings.length
+                  ? text(`Up to ${euros(savings.reduce((sum, item) => sum + item.saving * 12, 0))} could stay with you`, `Jusqu’à ${euros(savings.reduce((sum, item) => sum + item.saving * 12, 0))} pourraient rester chez vous`)
+                  : chosen.length ? text(`${euros(monthly)} per month`, `${euros(monthly)} par mois`) : text('Choose at least one service', 'Choisissez au moins un service')}</p>
+              </div>
+            </div>
 
-          <div className="mt-11 grid gap-4 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)]">
-            <div role="group" aria-label={text('Services you pay for', 'Services que vous payez')} className="grid grid-cols-2 gap-2.5 min-[480px]:grid-cols-3 sm:gap-3">
+            <div role="group" aria-label={text('Services you pay for', 'Services que vous payez')} className="mt-8 grid grid-cols-2 gap-2.5 min-[480px]:grid-cols-3 md:grid-cols-4 lg:mt-6 lg:grid-cols-6">
               {SERVICES.map((service) => {
                 const on = picked.includes(service.name)
                 return (
                   <button key={service.name} type="button" aria-pressed={on} onClick={() => toggle(service.name)}
-                    className={`relative flex min-h-[112px] flex-col justify-between rounded-[20px] p-3.5 text-left transition-colors ${on ? 'bg-[var(--cb-pill)] text-[var(--cb-on-pill)]' : 'bg-[var(--cb-glass-2)] shadow-[inset_0_0_0_1px_var(--cb-line)] hover:bg-[var(--cb-glass-3)]'}`}>
+                    className={`relative flex min-h-[108px] flex-col justify-between rounded-[18px] p-3.5 text-left backdrop-blur-md transition-[background-color,box-shadow] ${on ? 'bg-[#2a2307]/80 shadow-[inset_0_0_0_1.5px_#f7d11e]' : 'bg-[#141414]/75 shadow-[inset_0_0_0_1px_rgba(255,255,255,.1)] hover:bg-[#202020]/85'}`}>
                     <SubscriptionLogo name={service.name} className="!h-9 !w-9 !rounded-[11px]" />
                     <span aria-hidden="true" className={`absolute right-3.5 top-3.5 grid size-6 place-items-center rounded-full ${on ? 'bg-[#f7d11e] text-[#111111]' : 'cb-muted shadow-[inset_0_0_0_1px_var(--cb-line-2)]'}`}>{on ? <Check size={14} strokeWidth={2.6} /> : <Plus size={14} />}</span>
-                    <span className="mt-3 block"><span className="block text-[15px] font-semibold leading-tight tracking-[-.01em]">{service.name}</span><span className="mt-0.5 block text-[14px] opacity-75">{euros(service.amount)}</span></span>
+                    <span className="mt-3 block"><span className="block text-[15px] font-semibold leading-tight tracking-[-.01em]">{service.name}</span><span className="cb-muted mt-0.5 block text-[14px]">{euros(service.amount)}</span></span>
                   </button>
                 )
               })}
             </div>
-
-            <div className="cb-tile cb-sky flex flex-col justify-between gap-10 p-6 sm:p-9 lg:sticky lg:top-6 lg:self-stretch">
-              <div>
-                <p className="cb-muted text-[16px]">{text('Per year', 'Par an')}</p>
-                <Counting value={monthly * 12} language={language} />
-                <p className="cb-muted mt-4 text-[16px] leading-7">{chosen.length ? text(`${euros(monthly)} per month for ${chosen.length} ${chosen.length === 1 ? 'subscription' : 'subscriptions'}.`, `${euros(monthly)} par mois pour ${chosen.length} ${chosen.length === 1 ? 'abonnement' : 'abonnements'}.`) : text('Choose at least one service.', 'Choisissez au moins un service.')}</p>
-                {savings.length > 0 && <p className="mt-2 text-[16px] leading-7">{text(`Up to ${euros(savings.reduce((sum, item) => sum + item.saving * 12, 0))} could stay with you.`, `Jusqu’à ${euros(savings.reduce((sum, item) => sum + item.saving * 12, 0))} pourraient rester chez vous.`)}</p>}
-              </div>
-              <div>
-                <Link to="/signup" className={`${yellow} w-full sm:w-auto`}>{text('Follow my subscriptions', 'Suivre mes abonnements')}</Link>
-                <p className="cb-muted mt-4 text-[14px] leading-6">{text('Example amounts. In the app, you enter yours.', 'Montants d’exemple. Dans l’app, vous entrez les vôtres.')}</p>
-              </div>
-            </div>
+            <p className="cb-muted mt-4 text-[14px] leading-6">{text('Example amounts. In the app, you enter yours.', 'Montants d’exemple. Dans l’app, vous entrez les vôtres.')}</p>
+            <Link to="/signup" className={`${yellow} mt-6 w-full sm:w-auto lg:hidden`}>{text('Follow my subscriptions', 'Suivre mes abonnements')}</Link>
           </div>
         </section>
 
@@ -182,7 +193,7 @@ function Counting({ value, language }: { value: number; language: Language }) {
     return () => cancelAnimationFrame(frame)
   }, [value])
   return (
-    <p className="mt-3 text-[clamp(44px,6vw,72px)] font-semibold leading-none tracking-[-.055em]">
+    <p className="mt-2.5 whitespace-nowrap text-[clamp(38px,3.9vw,50px)] font-semibold leading-none tracking-[-.055em]">
       <span aria-hidden="true">{formatMoney(shown, 'EUR', language)}</span>
       <span role="status" className="sr-only">{formatMoney(value, 'EUR', language)}</span>
     </p>
@@ -208,6 +219,7 @@ const Nothing = ({ children }: { children: ReactNode }) => <p className="cb-mute
 /** The next 30 days, with the services chosen at the top of the page. */
 function Days({ chosen, language }: { chosen: Service[]; language: Language }) {
   const { text } = useText()
+  const still = useReducedMotion()
   const today = startOfToday()
   const next = [...chosen].sort((a, b) => a.day - b.day)
   if (!next.length) return <Nothing>{text('Choose a service at the top to see its next payment.', 'Choisissez un service en haut pour voir son prochain paiement.')}</Nothing>
@@ -215,7 +227,7 @@ function Days({ chosen, language }: { chosen: Service[]; language: Language }) {
     <div>
       <div aria-hidden="true" className="relative mb-9 hidden h-[92px] sm:block">
         <div className="absolute inset-x-0 bottom-0 flex items-end justify-between">
-          {Array.from({ length: 30 }, (_, day) => <span key={day} className={`w-[3px] rounded-full ${next.some((service) => service.day === day) ? 'h-9 bg-[var(--cb-text)]' : day === 0 ? 'h-9 bg-[#f7d11e]' : 'h-4 bg-[var(--cb-line-2)]'}`} />)}
+          {Array.from({ length: 30 }, (_, day) => <motion.span key={day} initial={still ? false : { scaleY: .15 }} whileInView={{ scaleY: 1 }} viewport={{ once: true, amount: 'some' }} transition={{ duration: .5, delay: day * .018, ease: [.16, 1, .3, 1] }} className={`w-[3px] origin-bottom rounded-full ${next.some((service) => service.day === day) ? 'h-9 bg-[var(--cb-text)]' : day === 0 ? 'h-9 bg-[#f7d11e]' : 'h-4 bg-[var(--cb-line-2)]'}`} />)}
         </div>
         {next.map((service) => <span key={service.name} className="absolute top-0 -translate-x-1/2" style={{ left: `${service.day / 29 * 100}%` }}><SubscriptionLogo name={service.name} className="!h-10 !w-10 !rounded-[12px]" /></span>)}
       </div>
