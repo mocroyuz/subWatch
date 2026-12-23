@@ -24,14 +24,14 @@ export function SavingsReportPage() {
   return (
     <ProPage title={text("Savings report", "Rapport d’économies")} loading={loading} error={error} description={text("Only cancellations confirmed by your bank statements are counted.", "Seules les résiliations confirmées par vos relevés bancaires sont comptabilisées.")}>
       <div className="grid gap-4 sm:grid-cols-2">
-        <div className="rounded-2xl bg-brand p-5 text-ink shadow-md"><p className="text-[12px] font-semibold">{text("Saved so far", "Économisé à ce jour")}</p><p className="mt-2 text-3xl font-semibold">{sumByCurrency(saved)}</p></div>
-        <div className="rounded-2xl bg-ink p-5 text-white shadow-md"><p className="text-[12px] font-semibold">{text("No longer spent each month", "Dépenses mensuelles évitées")}</p><p className="mt-2 text-3xl font-semibold">{sumByCurrency(monthly)}</p></div>
+        <div className="rounded-2xl bg-brand p-5 text-ink shadow-md"><p className="text-[12px] font-semibold">{text("Saved so far", "Économisé à ce jour")}</p><p className="mt-2 text-3xl font-semibold">{sumByCurrency(saved, language)}</p></div>
+        <div className="rounded-2xl bg-ink p-5 text-white shadow-md"><p className="text-[12px] font-semibold">{text("No longer spent each month", "Dépenses mensuelles évitées")}</p><p className="mt-2 text-3xl font-semibold">{sumByCurrency(monthly, language)}</p></div>
       </div>
       <Panel title={text("Verified cancellations", "Résiliations vérifiées")} flush>
         {verified.length === 0 && <p className="p-5 text-[13px] text-ink-3">{text("Nothing verified yet.", "Aucune résiliation vérifiée pour le moment.")} <Link className="font-medium underline" to="/app/cancellation-check">{text("Record a cancellation", "Enregistrer une résiliation")}</Link>.</p>}
         <ul className="divide-y divide-line">
           {verified.map((c) => (
-            <li key={c.id} className="flex justify-between gap-4 px-5 py-4 text-sm"><span className="font-semibold">{c.service_name}</span><span>{formatMoney(savedSince(c, today()), c.currency)} {text("since", "depuis le")} {c.requested_on}</span></li>
+            <li key={c.id} className="flex justify-between gap-4 px-5 py-4 text-sm"><span className="font-semibold">{c.service_name}</span><span>{formatMoney(savedSince(c, today()), c.currency, language)} {text("since", "depuis le")} {c.requested_on}</span></li>
           ))}
         </ul>
       </Panel>
