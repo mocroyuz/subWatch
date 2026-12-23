@@ -2376,13 +2376,78 @@ const SKETCH: Record<FullView, () => ReactNode> = {
   help: HelpSketch,
 };
 
-function LockedView({ id }: { id: FullView }) {
+const FULL_FR: Record<FullView, string[]> = {
+  products: [
+    "Un aperçu du catalogue : valeur du stock au prix d’achat, stock faible, ruptures et marge moyenne.",
+    "Chaque produit sous forme de carte ou de ligne, avec recherche par nom ou référence, filtres de catégorie et de statut, et cinq tris.",
+    "Une fiche latérale par produit avec ses chiffres, le niveau de stock, les ventes sur 30 jours et son statut.",
+    "Les indicateurs de stock montrent le nombre de jours de couverture au rythme des 30 derniers jours.",
+  ],
+  customers: [
+    "Des segments Tous, VIP, Professionnels, Nouveaux et Abonnés, qui déterminent aussi les quatre indicateurs affichés.",
+    "Le nombre de clients, les nouveaux clients du mois, le taux de fidélisation et la valeur moyenne d’un client pour le segment choisi.",
+    "Un tableau avec recherche par nom, e-mail ou ville, dix tris, export CSV et ajout de client.",
+    "Une fiche par client : informations, dépenses mensuelles, historique des commandes, note privée et conversations.",
+  ],
+  feedback: [
+    "Un formulaire avec les catégories Idée, Problème ou Compliment, une note de 1 à 5, la rubrique concernée, un message avec compteur et une capture facultative.",
+    "Le bouton d’envoi s’active après la saisie d’une note, d’une rubrique et de dix caractères, puis affiche une confirmation.",
+    "Vos retours sont classés : À l’étude, Prévu ou Déployé.",
+    "Les demandes les plus populaires des autres boutiques, que vous pouvez soutenir.",
+  ],
+  messages: [
+    "Trois panneaux sur grand écran : la boîte de réception, la conversation et le client.",
+    "Les discussions du chat du site, les e-mails et Instagram, filtrés par Tout, Non lus ou Terminés.",
+    "Réponses rapides, favoris, étiquettes et possibilité de marquer un message comme non lu ; le client peut répondre après l’envoi.",
+    "Le panneau client affiche ses coordonnées, une note et ses commandes récentes.",
+  ],
+  email: [
+    "Abonnés, taux moyen d’ouverture, taux moyen de clic et revenus générés par e-mail sur 30 jours.",
+    "Campagnes de newsletter filtrées par Envoyées, Programmées et Brouillons, avec recherche et création de campagne.",
+    "Une campagne s’ouvre dans un panneau avec l’aperçu de l’e-mail et deux graphiques de résultats.",
+    "Les brouillons peuvent être modifiés, programmés, envoyés ou supprimés ; chaque campagne peut être dupliquée ou envoyée en test.",
+  ],
+  analytics: [
+    "Chiffre d’affaires, commandes, panier moyen, conversion et clients récurrents, comparés à la période précédente.",
+    "Périodes de 7, 30 ou 90 jours, ou 12 mois, pour tous les canaux, en ligne ou en boutique.",
+    "Évolution du chiffre d’affaires, comparaison en ligne/boutique, entonnoir de conversion et sources de trafic.",
+    "Répartition des achats par jour et par heure, ainsi que les produits les plus vendus.",
+  ],
+  automations: [
+    "Automatisations actives, exécutions sur 30 jours, chiffre d’affaires influencé et conversions.",
+    "Une carte par automatisation avec interrupteur, aperçu du flux, exécutions, conversions et date de modification.",
+    "Un éditeur pour chaque flux : déclencheurs, délais, e-mails, conditions, étiquettes et tâches, modifiables directement.",
+    "Des modèles de départ comme Remerciement après achat et Relance après 90 jours.",
+  ],
+  integrations: [
+    "Un en-tête indiquant le nombre d’applications connectées, avec une jauge et leurs cartes.",
+    "Douze applications pour les paiements, la caisse, la livraison, la comptabilité, le marketing et l’assistance, avec catégories et recherche.",
+    "Le bouton Connecter présente les autorisations nécessaires, lance la synchronisation et indique que l’application est connectée.",
+    "Le bouton Gérer permet de synchroniser une application ou de la déconnecter.",
+  ],
+  workspace: [
+    "Un tableau par projet, par exemple Lancement du printemps et Plan boutique, avec résumé, échéance et progression des tâches.",
+    "Quatre colonnes : À faire, En cours, À vérifier et Terminé. Déplacez les cartes à la souris ou depuis leur menu au clavier.",
+    "Chaque carte affiche son étiquette, son responsable, l’avancement de sa liste, les commentaires et une échéance signalée à l’approche ou en retard.",
+    "Affichez les cartes d’un membre, ajoutez une carte à une colonne et ouvrez-la pour cocher sa liste.",
+  ],
+  help: [
+    "Une recherche filtre les articles et la FAQ au fur et à mesure de la saisie, avec les correspondances mises en évidence.",
+    "Six catégories, de Premiers pas à Intégrations, ainsi qu’une liste de questions fréquentes.",
+    "Contactez l’assistance et consultez l’état du service avec un historique de disponibilité sur 90 jours.",
+    "Chaque article est une page lisible avec des étapes, un conseil, la question « Cet article vous a-t-il aidé ? » et des articles associés.",
+  ],
+};
+
+function LockedView({ id, language }: { id: FullView; language: AppLanguage }) {
+  const text = (english: string, french: string) => tr(language, english, french);
   const page = PAGES[id];
+  const pageLabel = text(page.label, ({ products: "Produits", customers: "Clients", feedback: "Avis", messages: "Messages", email: "E-mail", analytics: "Analyses", automations: "Automatisations", integrations: "Intégrations", workspace: "Espace de travail", help: "Centre d’aide" } as const)[id]);
   const Icon = page.icon;
   const Sketch = SKETCH[id];
   return (
     <div className="cb-locked">
-      <Land i={0} className="cb-pane flex flex-col p-3 sm:p-4" label={`${page.label} in the full template`}>
+      <Land i={0} className="cb-pane flex flex-col p-3 sm:p-4" label={text(`${page.label} in the full template`, `${pageLabel} dans le modèle complet`)}>
         <div className="cb-callout relative overflow-hidden rounded-[18px] p-5 sm:p-6">
           <div className="flex flex-wrap items-center gap-2.5">
             <span className="grid h-10 w-10 flex-none place-items-center rounded-[12px] bg-white/15">
@@ -2390,14 +2455,14 @@ function LockedView({ id }: { id: FullView }) {
             </span>
             <span className="inline-flex items-center gap-1.5 rounded-full bg-white/15 px-3 py-1 text-[12.5px] font-semibold tracking-[0.01em]">
               <Lock size={14} strokeWidth={2.2} aria-hidden="true" />
-              Included in the full Corbel template
+              {text("Included in the full Corbel template", "Inclus dans le modèle complet de Corbel")}
             </span>
           </div>
-          <h2 className="mt-4 text-[26px] font-semibold leading-[1.12] tracking-[-0.03em] sm:text-[30px]">What this page holds in the full template</h2>
-          <p className="mt-2 text-[15px] leading-[1.45] text-white/80">{page.label} is one of the pages in the complete Corbel app. Here is what it does:</p>
+          <h2 className="mt-4 text-[26px] font-semibold leading-[1.12] tracking-[-0.03em] sm:text-[30px]">{text("What this page holds in the full template", "Ce que contient cette page dans le modèle complet")}</h2>
+          <p className="mt-2 text-[15px] leading-[1.45] text-white/80">{text(`${page.label} is one of the pages in the complete Corbel app. Here is what it does:`, `${pageLabel} fait partie de l’application Corbel complète. Voici ce que cette page permet de faire :`)}</p>
         </div>
         <ul className="m-0 mt-5 grid list-none gap-3.5 px-1.5 pb-1.5">
-          {FULL[id].map((pt, i) => (
+          {(language === "fr" ? FULL_FR[id] : FULL[id]).map((pt, i) => (
             <motion.li key={pt} className="flex gap-3 text-[15.5px] font-medium leading-[1.5]" initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5, ease: EXPO, delay: 0.2 + i * 0.06 }}>
               <span aria-hidden="true" className="mt-[8px] h-2.5 w-2.5 flex-none rounded-full bg-[var(--cb-primary)]" />
               {pt}
@@ -3147,7 +3212,7 @@ export default function CorbelDashboard({
                     onProfileSave={updateProfile}
                   />
                 )}
-                {isFull(view) && <LockedView id={view} />}
+                {isFull(view) && <LockedView id={view} language={language} />}
               </motion.div>
             </AnimatePresence>
           </main>
