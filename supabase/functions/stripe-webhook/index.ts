@@ -76,6 +76,9 @@ Deno.serve(async (req: Request) => {
   if (!SUPABASE_URL || !SERVICE_ROLE_KEY || !STRIPE_SECRET_KEY || !STRIPE_WEBHOOK_SECRET) {
     return json({ error: "Sandbox webhook secrets STRIPE_SECRET_KEY / STRIPE_WEBHOOK_SECRET are not configured." }, 503);
   }
+  if (!/^(sk|rk)_test_/.test(STRIPE_SECRET_KEY)) {
+    return json({ error: "SubWatch Sandbox only accepts Stripe test-mode secret keys (sk_test_ or rk_test_). Live keys are rejected." }, 503);
+  }
 
   const rawBody = await req.text();
   const signature = req.headers.get("Stripe-Signature") ?? "";
