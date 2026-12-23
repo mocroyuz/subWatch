@@ -1,9 +1,12 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { ArrowLeft, ArrowRight, Check, LoaderCircle, Plus } from "lucide-react";
 import { Link } from "react-router-dom";
+import { ConfirmPlanChange } from "../components/pricing/ConfirmPlanChange";
+import { useAuth } from "../context/AuthContext";
 import { useLanguage } from "../context/LanguageContext";
 import { BASE_PRICE_CENTS, featureOptions, type CustomFeatureKey } from "../data/customPlan";
 import { supabase } from "../lib/supabase";
+import { readRecordedPlan, type PlanDetails } from "../services/planService";
 
 
 async function getFunctionErrorMessage(cause: unknown) {
@@ -28,6 +31,24 @@ export function CustomPlanPage() {
   const [selectedFeatures, setSelectedFeatures] = useState<CustomFeatureKey[]>([]);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const { user } = useAuth();
+  const userId = user?.id;
+  /** undefined while it loads: a subscriber changes plan, everyone else pays for a first one. */
+  const [paid, setPaid] = useState<PlanDetails | null>();
+  const [confirming, setConfirming] = useState(false);
+
+  useEffect(() => {
+    if (!userId) return;
+    let active = true;
+    void readRecordedPlan(userId).catch(() => null).then((plan) => {
+      if (!active) return;
+      setPaid(plan);
+      if (plan?.plan === "custom") setSelectedFeatures(plan.customFeatureKeys);
+    });
+    return () => { active = false; };
+  }, [userId]);
+
+  const unchanged = paid?.plan === "custom" && paid.customFeatureKeys.length === selectedFeatures.length && paid.customFeatureKeys.every((key) => selectedFeatures.includes(key));
 
   const selectedOptions = useMemo(
     () => featureOptions.filter((feature) => selectedFeatures.includes(feature.key)),
@@ -225,15 +246,16 @@ export function CustomPlanPage() {
 
               <button
                 type="button"
-                onClick={() => void continueToStripe()}
-                disabled={busy}
+                onClick={() => { if (paid) setConfirming(true); else void continueToStripe(); }}
+                disabled={busy || paid === undefined || unchanged}
                 className="custom-cta"
               >
                 {busy ? <LoaderCircle size={16} className="animate-spin" aria-hidden="true" /> : null}
-                <span>{busy ? (isFr ? "Ouverture de Stripe…" : "Opening Stripe…") : (isFr ? "Continuer vers Stripe" : "Continue to Stripe")}</span>
-                {!busy ? <ArrowRight size={16} aria-hidden="true" /> : null}
+                <span>{busy ? (isFr ? "Ouverture de Stripe…" : "Opening Stripe…") : unchanged ? (isFr ? "Ton offre actuelle" : "Your current plan") : paid ? (isFr ? "Passer à cette offre" : "Switch to this plan") : (isFr ? "Continuer vers Stripe" : "Continue to Stripe")}</span>
+                {!busy && !unchanged ? <ArrowRight size={16} aria-hidden="true" /> : null}
               </button>
 
+              {confirming && <ConfirmPlanChange plan="custom" options={selectedFeatures} priceCents={totalCents} language={language} onClose={() => setConfirming(false)} />}
               {error && (
                 <p role="alert" className="custom-error">
                   {error}

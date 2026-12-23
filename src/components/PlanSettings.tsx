@@ -1,6 +1,7 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { CreditCard, LoaderCircle } from "lucide-react";
+import { Link, useLocation } from "react-router-dom";
 import { useAccess } from "../context/AccessContext";
 import { useAuth } from "../context/AuthContext";
 import { BASE_PRICE_CENTS, featureOptions, type CustomFeatureKey } from "../data/customPlan";
@@ -22,12 +23,12 @@ export function PlanSettings({ language }: { language: "en" | "fr" }) {
   const { refresh } = useAccess();
   const userId = user?.id;
   const [plan, setPlan] = useState<PlanDetails | null>();
-  const [popup, setPopup] = useState<"change" | "cancel" | null>(null);
-  const [choice, setChoice] = useState<PlanKey>("pro");
-  const [options, setOptions] = useState<CustomFeatureKey[]>([]);
+  const [popup, setPopup] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
-  const [notice, setNotice] = useState("");
+  // Back from the plans page, after a change.
+  const changed = (useLocation().state as { planChanged?: PlanKey } | null)?.planChanged;
+  const [notice, setNotice] = useState(changed ? text(`You are now on ${NAMES[changed]}.`, `Vous êtes maintenant sur l’offre ${NAMES[changed]}.`) : "");
 
   useEffect(() => {
     if (!userId) return;
@@ -47,18 +48,15 @@ export function PlanSettings({ language }: { language: "en" | "fr" }) {
     : "–";
   const money = (cents: number) => new Intl.NumberFormat(fr ? "fr-FR" : "en-GB", { style: "currency", currency: "EUR" }).format(cents / 100);
 
-  function open(next: "change" | "cancel") {
-    if (!plan) return;
-    setChoice(plan.plan);
-    setOptions(plan.customFeatureKeys);
+  function askToCancel() {
     setError("");
     setNotice("");
-    setPopup(next);
+    setPopup(true);
   }
 
   function close() {
     if (busy) return;
-    setPopup(null);
+    setPopup(false);
     setError("");
   }
 
@@ -69,7 +67,7 @@ export function PlanSettings({ language }: { language: "en" | "fr" }) {
     try {
       const next = await requestPlan(request);
       setPlan(next);
-      setPopup(null);
+      setPopup(false);
       if (next) setNotice(done(next));
       void refresh();
     } catch (cause) {
@@ -90,8 +88,6 @@ export function PlanSettings({ language }: { language: "en" | "fr" }) {
     setBusy(false);
   }
 
-  const sameOptions = !!plan && options.length === plan.customFeatureKeys.length && options.every((key) => plan.customFeatureKeys.includes(key));
-  const unchanged = plan?.plan === choice && (choice !== "custom" || sameOptions);
   const price = plan ? plan.amountCents ?? priceOf(plan.plan, plan.customFeatureKeys) : 0;
 
   return (
@@ -138,11 +134,11 @@ export function PlanSettings({ language }: { language: "en" | "fr" }) {
             </p>
           )}
           <div className="mt-5 flex flex-wrap gap-2.5">
-            <button type="button" className="cb-btn cb-btn-ink disabled:opacity-50" disabled={busy} onClick={() => open("change")}>{text("Change plan", "Changer d’offre")}</button>
+            <Link to="/pricing" className="cb-btn cb-btn-ink">{text("Change plan", "Changer d’offre")}</Link>
             {plan.cancelAtPeriodEnd ? (
               <button type="button" className="cb-btn disabled:opacity-50" disabled={busy} onClick={() => void run({ action: "resume" }, () => text("Your plan continues.", "Votre offre continue."))}>{text("Resume my plan", "Reprendre mon offre")}</button>
             ) : (
-              <button type="button" className="cb-btn disabled:opacity-50" disabled={busy} onClick={() => open("cancel")}>{text("Cancel my plan", "Annuler mon offre")}</button>
+              <button type="button" className="cb-btn disabled:opacity-50" disabled={busy} onClick={askToCancel}>{text("Cancel my plan", "Annuler mon offre")}</button>
             )}
             <button type="button" className="cb-btn cb-btn-ghost disabled:opacity-50" disabled={busy} onClick={() => void openInvoices()}>{text("Card and invoices", "Carte et factures")}</button>
           </div>
@@ -151,7 +147,7 @@ export function PlanSettings({ language }: { language: "en" | "fr" }) {
       <p role="status" className="cb-muted mt-3 text-[12.5px] empty:hidden">{notice}</p>
       {error && !popup && <p role="alert" className="mt-3 text-[12.5px] text-[var(--cb-down)]">{error}</p>}
 
-      {plan && popup === "cancel" && (
+      {plan && popup && (
         <Popup title={text("Cancel your plan?", "Annuler votre offre ?")} onClose={close}>
           <p className="cb-muted mt-2 text-[13px] leading-relaxed">
             {text(`You keep your access until ${day(plan.periodEnd)}. After that, the app closes until you choose a plan again.`, `Vous gardez votre accès jusqu’au ${day(plan.periodEnd)}. Ensuite, l’app se ferme jusqu’à ce que vous repreniez une offre.`)}
@@ -167,43 +163,6 @@ export function PlanSettings({ language }: { language: "en" | "fr" }) {
         </Popup>
       )}
 
-      {plan && popup === "change" && (
-        <Popup title={text("Change plan", "Changer d’offre")} onClose={close}>
-          <fieldset disabled={busy} className="m-0 mt-4 grid gap-2 border-0 p-0">
-            <legend className="sr-only">{text("Plan", "Offre")}</legend>
-            {(["pro", "premium", "custom"] as const).map((key) => (
-              <label key={key} className="flex cursor-pointer items-center gap-3 rounded-[14px] px-3.5 py-3 text-[13.5px] shadow-[inset_0_0_0_1px_var(--cb-line-2)] has-[:checked]:shadow-[inset_0_0_0_1.5px_var(--cb-text)]">
-                <input type="radio" name="plan" checked={choice === key} onChange={() => setChoice(key)} className="size-4 accent-[var(--cb-text)]" />
-                <span className="flex-1 font-semibold">{NAMES[key]}{plan.plan === key && <span className="cb-faint ml-2 text-[12px] font-normal">{text("current", "actuelle")}</span>}</span>
-                <span className="cb-muted text-[12.5px]">{money(priceOf(key, options))} {text("/ month", "/ mois")}</span>
-              </label>
-            ))}
-            {choice === "custom" && (
-              <div className="mt-1 grid gap-0.5">
-                {featureOptions.map((option) => (
-                  <label key={option.key} className="flex cursor-pointer items-center gap-3 rounded-[10px] px-3.5 py-1.5 text-[12.5px] hover:bg-[var(--cb-glass-2)]">
-                    <input type="checkbox" checked={options.includes(option.key)} className="size-4 flex-none accent-[var(--cb-text)]"
-                      onChange={(event) => setOptions((current) => event.target.checked ? [...current, option.key] : current.filter((item) => item !== option.key))} />
-                    <span className="flex-1">{option.name[language]}</span>
-                    <span className="cb-faint">+{money(option.priceCents)}</span>
-                  </label>
-                ))}
-              </div>
-            )}
-          </fieldset>
-          <p className="cb-muted mt-4 text-[12.5px] leading-relaxed">
-            {text("The new plan applies right away. Stripe charges the difference for the days left on your card, or keeps it as credit if the plan is cheaper.", "La nouvelle offre s’applique tout de suite. Stripe débite votre carte de la différence pour les jours restants, ou la garde en crédit si l’offre est moins chère.")}
-          </p>
-          {error && <p role="alert" className="mt-3 text-[12.5px] text-[var(--cb-down)]">{error}</p>}
-          <div className="mt-5 flex justify-end gap-2">
-            <button type="button" className="cb-btn cb-btn-sm" disabled={busy} onClick={close}>{text("Close", "Fermer")}</button>
-            <button type="button" className="cb-btn cb-btn-ink cb-btn-sm disabled:cursor-not-allowed disabled:opacity-40" disabled={busy || unchanged}
-              onClick={() => void run({ action: "change_plan", planKey: choice, customFeatureKeys: choice === "custom" ? options : [] }, (next) => text(`You are now on ${NAMES[next.plan]}.`, `Vous êtes maintenant sur l’offre ${NAMES[next.plan]}.`))}>
-              {busy && <LoaderCircle size={14} className="animate-spin" aria-hidden="true" />}{text(`Switch to ${NAMES[choice]}`, choice === plan.plan ? "Mettre à jour l’offre" : `Passer à ${NAMES[choice]}`)}
-            </button>
-          </div>
-        </Popup>
-      )}
     </section>
   );
 }

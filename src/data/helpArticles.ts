@@ -319,7 +319,7 @@ export const helpArticles: HelpArticle[] = [
     keywords: 'upgrade downgrade stop resume banana sub unsubscribe annuler résilier passer premium pro reprendre arrêter abonnement offre',
     steps: [
       ['Open Settings and go to Your plan. You see the plan, when it started and when the current period ends.', 'Ouvrez « Paramètres » et allez à « Votre offre ». Vous y voyez l’offre, sa date de début et la fin de la période en cours.'],
-      ['Select Change plan to move to another one. It applies at once: Stripe charges the difference for the days left, or keeps it as credit.', 'Cliquez sur « Changer d’offre » pour passer à une autre. C’est immédiat : Stripe débite la différence pour les jours restants, ou la garde en crédit.'],
+      ['Select Change plan: the plans page opens. Choose another one and confirm. It applies at once: Stripe charges the difference for the days left, or keeps it as credit.', 'Cliquez sur « Changer d’offre » : la page des offres s’ouvre. Choisissez-en une autre et confirmez. C’est immédiat : Stripe débite la différence pour les jours restants, ou la garde en crédit.'],
       ['Select Cancel my plan to stop. You keep your access until the end date shown, and nothing more is charged.', 'Cliquez sur « Annuler mon offre » pour arrêter. Vous gardez votre accès jusqu’à la date de fin affichée, et plus rien n’est débité ensuite.'],
       ['Changed your mind? Select Resume my plan before that date.', 'Vous changez d’avis ? Cliquez sur « Reprendre mon offre » avant cette date.'],
     ],

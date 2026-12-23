@@ -9,6 +9,8 @@ export type PlanColumn = {
   startingAt?: boolean;
   /** What the button does for this plan. */
   cta: string;
+  /** The plan already paid for: shown, but not selectable. */
+  current?: boolean;
 };
 
 /** Light coming from the top of each card: right, across, left. */
@@ -78,7 +80,7 @@ export function PlanColumns({ plans, language, disabled = false, onSelect }: {
             ))}
           </ul>
           <div className="mt-auto pt-10">
-            <button type="button" disabled={disabled} onClick={() => onSelect(plan)} className={`gl-btn h-[52px] w-full text-[15px] font-medium disabled:cursor-not-allowed disabled:opacity-50 ${index === 1 ? "gl-btn-main" : ""}`}>
+            <button type="button" disabled={disabled || plan.current} onClick={() => onSelect(plan)} className={`gl-btn h-[52px] w-full text-[15px] font-medium disabled:cursor-not-allowed disabled:opacity-50 ${index === 1 ? "gl-btn-main" : ""}`}>
               {plan.cta}
             </button>
           </div>

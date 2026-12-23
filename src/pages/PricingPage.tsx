@@ -1,7 +1,8 @@
 import { useEffect, useState } from "react";
-import { LoaderCircle } from "lucide-react";
+import { ArrowLeft, LoaderCircle } from "lucide-react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { glowStyles, PlanColumns, type PlanColumn } from "../components/pricing/PlanColumns";
+import { ConfirmPlanChange } from "../components/pricing/ConfirmPlanChange";
 import { useAccess } from "../context/AccessContext";
 import { useAuth } from "../context/AuthContext";
 import { useLanguage } from "../context/LanguageContext";
@@ -67,7 +68,10 @@ export function PricingPage() {
   const [error, setError] = useState("");
   const [billingBusy, setBillingBusy] = useState(false);
   const [billingMessage, setBillingMessage] = useState("");
-  const [currentSubscription, setCurrentSubscription] = useState<BillingSubscription | null>(null);
+  const [currentSubscription, setCurrentSubscription] = useState<BillingSubscription | null>();
+  const [target, setTarget] = useState<"pro" | "premium" | null>(null);
+  /** Stripe can move these from one plan to another. An unpaid or paused one is settled on Stripe first. */
+  const canSwitch = !!currentSubscription && ["active", "trialing", "past_due"].includes(currentSubscription.status);
 
   useEffect(() => {
     let active = true;
@@ -87,6 +91,7 @@ export function PricingPage() {
       .then(({ data, error: queryError }: { data: BillingSubscription | null; error: { message: string } | null }) => {
         if (!active) return;
         if (queryError) {
+          setCurrentSubscription(null);
           setBillingMessage(queryError.message);
           return;
         }
@@ -150,7 +155,7 @@ export function PricingPage() {
   }
 
   async function handlePlanSelect(plan: PlanColumn) {
-    if (currentSubscription) {
+    if (currentSubscription && !canSwitch) {
       await openBillingPortal();
       return;
     }
@@ -158,6 +163,7 @@ export function PricingPage() {
       navigate("/pricing/customize");
       return;
     }
+    if (canSwitch) return setTarget(plan.id === "premium" ? "premium" : "pro");
     setBillingBusy(true);
     setBillingMessage("");
     try {
@@ -190,14 +196,16 @@ export function PricingPage() {
     }
   }
 
-  const billingLabel = billingBusy ? text("Please wait…", "Un instant…") : currentSubscription ? text("Manage billing", "Gérer la facturation") : null;
+  const billingLabel = billingBusy ? text("Please wait…", "Un instant…") : currentSubscription && !canSwitch ? text("Manage billing", "Gérer la facturation") : null;
+  const isCurrent = (id: string) => canSwitch && currentSubscription?.plan_key === id;
   const planColumns: PlanColumn[] = [
     ...plans.filter((plan) => plan.id === "pro" || plan.id === "premium").map((plan) => ({
       id: plan.id,
       name: plan.name,
       monthly: plan.price,
       features: fr ? plansFr[plan.id].features : plan.features,
-      cta: billingLabel ?? text(`Subscribe to ${plan.name}`, `S’abonner à ${plan.name}`),
+      current: isCurrent(plan.id),
+      cta: billingLabel ?? (isCurrent(plan.id) ? text("Your current plan", "Ton offre actuelle") : canSwitch ? text(`Switch to ${plan.name}`, `Passer à ${plan.name}`) : text(`Subscribe to ${plan.name}`, `S’abonner à ${plan.name}`)),
     })),
     {
       id: "custom",
@@ -210,7 +218,7 @@ export function PricingPage() {
         text("Flexible configuration", "Configuration flexible"),
         text("Personalised pricing", "Prix personnalisé"),
       ],
-      cta: billingLabel ?? text("Build my plan", "Composer mon offre"),
+      cta: billingLabel ?? (isCurrent("custom") ? text("Change my options", "Changer mes options") : text("Build my plan", "Composer mon offre")),
     },
   ];
   const footerLink = "inline-flex min-h-11 items-center underline-offset-4 hover:text-white hover:underline";
@@ -243,6 +251,9 @@ export function PricingPage() {
 
         <div className="pb-10 pt-10 lg:pt-14">
 
+          {currentSubscription && (
+            <Link to="/app/settings" className="mb-6 inline-flex min-h-11 items-center gap-2 text-[14px] font-medium text-white/80 underline-offset-4 hover:text-white hover:underline"><ArrowLeft size={16} aria-hidden="true" />{text("Back to Settings", "Retour aux paramètres")}</Link>
+          )}
           <header className="mb-12">
             <h1 className="max-w-[560px] text-[38px] font-medium leading-[1.05] tracking-[-0.045em] sm:text-[54px]">{text("Smart pricing for every subscription", "Le bon prix pour tous tes abonnements")}</h1>
             <p className="mt-4 max-w-[520px] text-[15px] leading-6 text-white/75">{text("Choose the level of control that fits the way you manage your subscriptions.", "Choisis l’offre qui correspond à ta façon de gérer tes abonnements.")}</p>
@@ -275,7 +286,9 @@ export function PricingPage() {
           )}
           {error && <p role="alert" className="mb-3 rounded-[24px] border border-red-400/40 bg-[#2a1111] px-4 py-3.5 text-[13px] text-red-200">{error}</p>}
 
-          <PlanColumns plans={planColumns} language={language} disabled={!PAYMENTS_ENABLED || billingBusy || confirming} onSelect={(plan) => void handlePlanSelect(plan)} />
+          <PlanColumns plans={planColumns} language={language} disabled={!PAYMENTS_ENABLED || billingBusy || confirming || (!!user && currentSubscription === undefined)} onSelect={(plan) => void handlePlanSelect(plan)} />
+
+          {target && <ConfirmPlanChange plan={target} priceCents={Math.round((plans.find((plan) => plan.id === target)?.price ?? 0) * 100)} language={language} onClose={() => setTarget(null)} />}
 
           {testMode && (
             <p role="status" className="mt-6 text-center text-[13px] text-white/65">{text("Test mode: no real payment will be collected.", "Mode test : aucun paiement réel ne sera prélevé.")}</p>
