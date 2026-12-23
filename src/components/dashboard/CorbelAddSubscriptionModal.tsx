@@ -152,9 +152,6 @@ const cleanName = (value: string) => value.replace(/\s+/g, " ").trim();
 const formatMoney = (value: number, currency: string, language: "en" | "fr" = "en") =>
   new Intl.NumberFormat(language === "fr" ? "fr-FR" : "en-US", { style: "currency", currency }).format(value);
 
-const frequencyLabel = (frequency: Frequency) =>
-  FREQUENCIES.find((item) => item.value === frequency)?.label.toLowerCase() ?? "";
-
 function parseAmount(raw: string): number | null {
   const value = Number(raw.trim().replace(",", "."));
   return Number.isFinite(value) && value > 0 ? Math.round(value * 100) / 100 : null;
@@ -369,13 +366,13 @@ export function CorbelAddSubscriptionModal({
   const frequencies = FREQUENCIES.map((item) => ({ ...item, label: item.value === "weekly" ? text("Weekly", "Par semaine") : item.value === "monthly" ? text("Monthly", "Par mois") : text("Yearly", "Par an") }));
   const tags = language === "fr" ? TAGS : ["Shared", "Free trial", "Commitment"];
   const frequencyName = (value: Frequency) => frequencies.find((item) => item.value === value)?.label.toLowerCase() ?? "";
-  const guide = language === "fr" ? GUIDE[step] : GUIDE_EN[step];
   const reduce = useReducedMotion() ?? false;
   const panel = useRef<HTMLDivElement>(null);
   const amountRef = useRef<HTMLInputElement>(null);
   const shake = useAnimationControls();
   const [withIntro, setWithIntro] = useState(() => decideIntro(intro));
   const [step, setStep] = useState<Step>(() => (withIntro ? "intro" : "pick"));
+  const guide = step === "intro" || step === "saved" ? undefined : language === "fr" ? GUIDE[step] : GUIDE_EN[step];
   const [direction, setDirection] = useState(1);
   const [query, setQuery] = useState("");
   const [selectedId, setSelectedId] = useState<string | null>(null);
