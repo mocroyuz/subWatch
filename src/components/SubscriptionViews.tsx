@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { ChevronLeft, ChevronRight, Pencil, Plus, Search, Trash2, ArrowUpRight } from "lucide-react";
+import { ChevronLeft, ChevronRight, CalendarDays, Pencil, Plus, Search, Trash2, ArrowUpRight } from "lucide-react";
 import { SubscriptionLogo } from "./dashboard/subscriptionLogos";
 import { Calendar } from "./ui/Calendar";
 import type { TrackedSubscription } from "../types";
@@ -229,9 +229,6 @@ export function SubscriptionsView({ language, subscriptions, loading, onAdd, onS
   onDelete: (sub: TrackedSubscription) => void;
 }) {
   const text = (english: string, french: string) => language === "fr" ? french : english;
-  const [filter, setFilter] = useState<Filter>("all");
-  const [query, setQuery] = useState("");
-
   const [period, setPeriod] = useState<"thisMonth" | "lastMonth" | "7days">("thisMonth");
   const [filter, setFilter] = useState<Filter>("all");
   const [query, setQuery] = useState("");
