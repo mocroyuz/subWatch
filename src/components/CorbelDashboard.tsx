@@ -2540,6 +2540,11 @@ export default function CorbelDashboard({
   const [openOrder, setOpenOrder] = useState<string | null>(null);
   const [bell, setBell] = useState(false);
   const [profileMenu, setProfileMenu] = useState(false);
+  const [profileMenuPosition, setProfileMenuPosition] = useState<{
+    top: number;
+    left: number;
+    placement: "side" | "above";
+  } | null>(null);
   const [isSigningOut, setIsSigningOut] = useState(false);
   const [notifications, setNotifications] = useState<AppNotification[]>([]);
   const [notificationFilter, setNotificationFilter] = useState<"all" | "subscriptions" | "team">("all");
@@ -2580,6 +2585,32 @@ export default function CorbelDashboard({
       placement: opensAbove ? "above" : "side",
     });
   }, []);
+
+  const toggleProfileMenu = useCallback((el: HTMLElement) => {
+    if (profileMenu) {
+      setProfileMenu(false);
+      return;
+    }
+
+    const r = el.getBoundingClientRect();
+    // Match the subscription action menu on narrow screens. Also flip upward
+    // when a short viewport leaves no room below the account trigger.
+    const opensAbove = window.innerWidth < 1024 || window.innerHeight - r.bottom < 112;
+    const halfMenuWidth = Math.min(105, Math.max(12, (window.innerWidth - 24) / 2));
+    const left = opensAbove
+      ? Math.min(
+          Math.max(r.left + r.width / 2, 12 + halfMenuWidth),
+          Math.max(12 + halfMenuWidth, window.innerWidth - 12 - halfMenuWidth),
+        )
+      : r.right + 12;
+
+    setProfileMenuPosition({
+      top: opensAbove ? Math.max(12, r.top - 10) : r.top + r.height / 2,
+      left,
+      placement: opensAbove ? "above" : "side",
+    });
+    setProfileMenu(true);
+  }, [profileMenu]);
 
 
   const toast = useCallback((text: string) => {
@@ -2936,7 +2967,7 @@ export default function CorbelDashboard({
               <div className="relative" data-cb-profile="">
                 <button
                   type="button"
-                  onClick={() => { setBell(false); setProfileMenu((open) => !open); }}
+                  onClick={(e) => { setBell(false); toggleProfileMenu(e.currentTarget); }}
                   aria-label={tr(language, "Open account menu", "Ouvrir le menu du compte")}
                   aria-expanded={profileMenu}
                   aria-haspopup="menu"
@@ -2949,13 +2980,19 @@ export default function CorbelDashboard({
                 </button>
                 <AnimatePresence>
                   {profileMenu && (
+                    {profileMenuPosition && (
                     <motion.div
                       role="menu"
                       aria-label={tr(language, "Account", "Compte")}
-                      className="cb-float absolute bottom-[calc(100%+10px)] left-1/2 z-50 min-w-[210px] -translate-x-1/2 overflow-hidden rounded-[16px] p-1.5 text-[var(--cb-text)] lg:bottom-0 lg:left-[calc(100%+12px)] lg:translate-x-0"
-                      initial={{ opacity: 0, y: 6, scale: 0.97 }}
-                      animate={{ opacity: 1, y: 0, scale: 1 }}
-                      exit={{ opacity: 0, y: 4, scale: 0.98 }}
+                      className="cb-float fixed z-[70] w-[210px] max-w-[calc(100vw-24px)] overflow-hidden rounded-[16px] p-1.5 text-[var(--cb-text)]"
+                      style={{
+                        top: profileMenuPosition.top,
+                        left: profileMenuPosition.left,
+                        translate: profileMenuPosition.placement === "above" ? "-50% -100%" : "0 -50%",
+                      }}
+                      initial={{ opacity: 0, y: profileMenuPosition.placement === "above" ? 6 : 0, x: profileMenuPosition.placement === "side" ? -6 : 0, scale: 0.97 }}
+                      animate={{ opacity: 1, y: 0, x: 0, scale: 1 }}
+                      exit={{ opacity: 0, y: profileMenuPosition.placement === "above" ? 4 : 0, x: profileMenuPosition.placement === "side" ? -4 : 0, scale: 0.98 }}
                       transition={{ duration: 0.18 }}
                     >
                       <div className="border-b border-[var(--cb-line)] px-3 py-2.5">
@@ -2973,6 +3010,7 @@ export default function CorbelDashboard({
                         {isSigningOut ? tr(language, "Signing out…", "Déconnexion…") : tr(language, "Sign out", "Se déconnecter")}
                       </button>
                     </motion.div>
+                    )}
                   )}
                 </AnimatePresence>
               </div>
