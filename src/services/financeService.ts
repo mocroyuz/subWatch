@@ -122,6 +122,13 @@ export async function saveAlternativeSuggestion(input: {
 }): Promise<void> {
   const user = await currentUser();
   const websiteUrl = input.websiteUrl.trim();
+  const { data: subscription, error: subscriptionError } = await supabase
+    .from("subscriptions")
+    .select("service_name,amount,currency,billing_cycle")
+    .eq("id", input.subscriptionId)
+    .eq("user_id", user.id)
+    .maybeSingle();
+  if (subscriptionError) throw subscriptionError;
   if (!input.providerName.trim() || !Number.isFinite(input.estimatedAmount) || input.estimatedAmount <= 0) {
     throw new Error("Renseigne le nom du service et un prix valide.");
   }
@@ -143,6 +150,41 @@ export async function saveAlternativeSuggestion(input: {
     notes: input.notes.trim() || null,
   });
   if (error) throw error;
+
+  if (subscription && subscription.currency.toUpperCase() === input.currency.toUpperCase()) {
+    const monthlyFactor: Record<string, number> = {
+      weekly: 52 / 12,
+      monthly: 1,
+      quarterly: 1 / 3,
+      yearly: 1 / 12,
+      one_time: 0,
+    };
+    const currentMonthly = Number(subscription.amount) * (monthlyFactor[subscription.billing_cycle] ?? 0);
+    const alternativeMonthly = input.estimatedAmount * monthlyFactor[input.billingCycle];
+    const monthlySaving = currentMonthly - alternativeMonthly;
+
+    if (monthlySaving > 0) {
+      const preferences = user.user_metadata?.notification_preferences as Record<string, unknown> | undefined;
+      const enabled = typeof preferences?.cheaper_alternative_reminders === "boolean"
+        ? preferences.cheaper_alternative_reminders
+        : true;
+      if (enabled) {
+        const formatter = new Intl.NumberFormat("fr-FR", { style: "currency", currency: input.currency.toUpperCase() });
+        const message = `Alternative moins chère pour ${subscription.service_name} : ${input.providerName.trim()} revient à ${formatter.format(alternativeMonthly)}/mois, soit ${formatter.format(monthlySaving)} d’économie estimée par mois. Prix saisi manuellement, non vérifié.`;
+        const keyProvider = input.providerName.trim().toLowerCase().replace(/[^a-z0-9]+/g, "-");
+        const dedupeKey = `alternative:${input.subscriptionId}:${keyProvider}:${input.estimatedAmount}:${input.currency.toUpperCase()}:${input.billingCycle}`;
+        const { error: alertError } = await supabase.from("alerts").insert({
+          user_id: user.id,
+          subscription_id: input.subscriptionId,
+          alert_type: "alternative_found",
+          title: "Alternative moins chère enregistrée",
+          message,
+          dedupe_key: dedupeKey,
+        });
+        if (alertError && alertError.code !== "23505") throw alertError;
+      }
+    }
+  }
 }
 
 export async function saveImportedTransactions(rows: ImportedTransactionInput[]): Promise<number> {
