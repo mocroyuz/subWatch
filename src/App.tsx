@@ -13,6 +13,7 @@ import { PageErrorBoundary } from './components/ui/PageErrorBoundary'
 
 const CorbelDashboard = lazyPage(() => import('./components/CorbelDashboard'))
 
+const LandingPage = lazyPage(() => import('./pages/LandingPage').then((module) => ({ default: module.LandingPage })))
 const PricingPage = lazyPage(() => import('./pages/PricingPage').then((module) => ({ default: module.PricingPage })))
 const CustomPlanPage = lazyPage(() => import('./pages/CustomPlanPage').then((module) => ({ default: module.CustomPlanPage })))
 const FeaturesPage = lazyPage(() => import('./pages/FeaturesPage').then((module) => ({ default: module.FeaturesPage })))
@@ -163,8 +164,7 @@ export default function App() {
         <Suspense fallback={<RouteLoading />}>
           <Routes>
             <Route element={<GuestOnly />}>
-              {/* No landing page for now: the site opens on the sign-in page. */}
-              <Route index element={<Navigate to="/login" replace />} />
+              <Route index element={<LandingPage />} />
 
               <Route path="login" element={<AuthPage mode="login" />} />
               <Route path="signup" element={<AuthPage mode="signup" />} />
