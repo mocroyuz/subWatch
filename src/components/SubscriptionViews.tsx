@@ -6,6 +6,7 @@ import { Calendar } from "./ui/Calendar";
 import type { TrackedSubscription } from "../types";
 
 interface ViewProps {
+  language: "en" | "fr";
   subscriptions: TrackedSubscription[];
   loading: boolean;
   onAdd: () => void;
@@ -221,10 +222,11 @@ function formatCurrencyMap(values: Map<string, number>) {
     : "—";
 }
 
-export function SubscriptionsView({ subscriptions, loading, onAdd, onSetRenewal, onEdit, onDelete }: ViewProps & {
+export function SubscriptionsView({ language, subscriptions, loading, onAdd, onSetRenewal, onEdit, onDelete }: ViewProps & {
   onEdit: (sub: TrackedSubscription) => void;
   onDelete: (sub: TrackedSubscription) => void;
 }) {
+  const text = (english: string, french: string) => language === "fr" ? french : english;
   const [filter, setFilter] = useState<Filter>("all");
   const [query, setQuery] = useState("");
 
@@ -336,12 +338,12 @@ export function SubscriptionsView({ subscriptions, loading, onAdd, onSetRenewal,
     <div className="flex min-w-0 flex-col gap-5 pb-2">
       <header className="flex flex-wrap items-end justify-between gap-4">
         <div className="min-w-0">
-          <h1 className="text-[30px] font-semibold leading-tight tracking-[-0.045em] max-sm:text-[25px]">Subscriptions</h1>
-          <p className="cb-muted mt-1 text-[13px]">See what you pay, what is coming next, and where your money goes.</p>
+          <h1 className="text-[30px] font-semibold leading-tight tracking-[-0.045em] max-sm:text-[25px]">{text("Subscriptions", "Abonnements")}</h1>
+          <p className="cb-muted mt-1 text-[13px]">{text("See what you pay, what is coming next, and where your money goes.", "Suivez vos dépenses, vos prochains paiements et la répartition de votre budget.")}</p>
         </div>
         <button type="button" onClick={onAdd} className="cb-btn cb-btn-ink !h-10 !px-4">
           <Plus size={16} aria-hidden="true" />
-          Add subscription
+          {text("Add subscription", "Ajouter un abonnement")}
         </button>
       </header>
 
@@ -367,16 +369,16 @@ export function SubscriptionsView({ subscriptions, loading, onAdd, onSetRenewal,
         <section data-onboarding-target="subscriptions-cost-breakdown" className="cb-pane min-w-0 p-4 sm:p-5" aria-labelledby="subscription-spend-title">
           <div className="flex flex-wrap items-start justify-between gap-2">
             <div>
-              <h2 id="subscription-spend-title" className="text-[15px] font-semibold tracking-[-0.02em]">Monthly cost by service</h2>
-              <p className="cb-faint mt-1 text-[11.5px]">The most expensive recurring plans, converted to a monthly equivalent.</p>
+              <h2 id="subscription-spend-title" className="text-[15px] font-semibold tracking-[-0.02em]">{text("Monthly cost by service", "Coût mensuel par service")}</h2>
+              <p className="cb-faint mt-1 text-[11.5px]">{text("The most expensive recurring plans, converted to a monthly equivalent.", "Les abonnements récurrents les plus coûteux, ramenés à un coût mensuel.")}</p>
             </div>
-            <span className="cb-well rounded-full px-2.5 py-1 text-[10.5px] font-semibold">{recurring.length} recurring</span>
+            <span className="cb-well rounded-full px-2.5 py-1 text-[10.5px] font-semibold">{recurring.length} {text("recurring", "récurrents")}</span>
           </div>
 
           {spendGroups.length === 0 ? (
             <div className="cb-well mt-5 rounded-2xl px-4 py-7 text-center">
-              <p className="text-[12.5px] font-semibold">No recurring costs yet</p>
-              <p className="cb-faint mt-1 text-[11.5px]">Add a monthly, quarterly, yearly or weekly subscription to see the breakdown.</p>
+              <p className="text-[12.5px] font-semibold">{text("No recurring costs yet", "Aucun coût récurrent pour le moment")}</p>
+              <p className="cb-faint mt-1 text-[11.5px]">{text("Add a monthly, quarterly, yearly or weekly subscription to see the breakdown.", "Ajoutez un abonnement mensuel, trimestriel, annuel ou hebdomadaire pour voir le détail.")}</p>
             </div>
           ) : (
             <div className="mt-5 grid gap-5">
@@ -415,16 +417,16 @@ export function SubscriptionsView({ subscriptions, loading, onAdd, onSetRenewal,
         <section data-onboarding-target="subscriptions-upcoming" className="cb-pane min-w-0 p-4 sm:p-5" aria-labelledby="upcoming-payments-title">
           <div className="flex items-start justify-between gap-2">
             <div>
-              <h2 id="upcoming-payments-title" className="text-[15px] font-semibold tracking-[-0.02em]">Upcoming payments</h2>
-              <p className="cb-faint mt-1 text-[11.5px]">The next 30 days, based on your saved payment dates.</p>
+              <h2 id="upcoming-payments-title" className="text-[15px] font-semibold tracking-[-0.02em]">{text("Upcoming payments", "Paiements à venir")}</h2>
+              <p className="cb-faint mt-1 text-[11.5px]">{text("The next 30 days, based on your saved payment dates.", "Les 30 prochains jours, selon les dates de paiement enregistrées.")}</p>
             </div>
             <span className="cb-well grid h-8 w-8 shrink-0 place-items-center rounded-xl"><CalendarDays size={15} aria-hidden="true" /></span>
           </div>
 
           {dueSoon.length === 0 ? (
             <div className="cb-well mt-5 rounded-2xl px-4 py-7 text-center">
-              <p className="text-[12.5px] font-semibold">Nothing scheduled in the next 30 days</p>
-              <p className="cb-faint mt-1 text-[11.5px]">New payment dates will appear here when they are available.</p>
+              <p className="text-[12.5px] font-semibold">{text("Nothing scheduled in the next 30 days", "Aucun paiement prévu dans les 30 prochains jours")}</p>
+              <p className="cb-faint mt-1 text-[11.5px]">{text("New payment dates will appear here when they are available.", "Les prochaines dates de paiement apparaîtront ici.")}</p>
             </div>
           ) : (
             <ul className="mt-3 m-0 list-none divide-y divide-[var(--cb-line)] p-0">
@@ -470,7 +472,7 @@ export function SubscriptionsView({ subscriptions, loading, onAdd, onSetRenewal,
       <section className="cb-pane min-w-0 overflow-hidden" aria-labelledby="subscription-list-title">
         <div className="flex flex-wrap items-end justify-between gap-3 border-b border-[var(--cb-line)] px-4 py-4 sm:px-5">
           <div>
-            <h2 id="subscription-list-title" className="text-[15px] font-semibold tracking-[-0.02em]">All subscriptions</h2>
+            <h2 id="subscription-list-title" className="text-[15px] font-semibold tracking-[-0.02em]">{text("All subscriptions", "Tous les abonnements")}</h2>
             <p className="cb-faint mt-1 text-[11px]">{subscriptions.length} saved plan{subscriptions.length === 1 ? "" : "s"} · {activeCount} active{trialCount ? " · " + trialCount + " trial" + (trialCount === 1 ? "" : "s") : ""}</p>
           </div>
           <label className="relative block w-full sm:w-[250px]">
@@ -479,12 +481,12 @@ export function SubscriptionsView({ subscriptions, loading, onAdd, onSetRenewal,
               type="search"
               value={query}
               onChange={(event) => setQuery(event.target.value)}
-              placeholder="Search subscriptions"
-              aria-label="Search subscriptions"
+              placeholder={text("Search subscriptions", "Rechercher un abonnement")}
+              aria-label={text("Search subscriptions", "Rechercher un abonnement")}
               className="h-10 w-full rounded-xl border border-[var(--cb-line-2)] bg-[var(--cb-glass-2)] pl-9 pr-3 text-[12px] text-[var(--cb-text)] outline-none placeholder:text-[var(--cb-faint)] focus:border-[var(--cb-text)]"
             />
           </label>
-          <div className="flex w-full items-center gap-1 overflow-x-auto sm:w-auto" role="group" aria-label="Filter by subscription status">
+          <div className="flex w-full items-center gap-1 overflow-x-auto sm:w-auto" role="group" aria-label={text("Filter by subscription status", "Filtrer par statut d’abonnement")}>
             {FILTERS.map((item) => (
               <button
                 key={item.id}
@@ -493,7 +495,7 @@ export function SubscriptionsView({ subscriptions, loading, onAdd, onSetRenewal,
                 onClick={() => setFilter(item.id)}
                 className={"inline-flex h-8 shrink-0 items-center gap-1.5 rounded-full px-3 text-[11px] font-semibold transition-colors " + (filter === item.id ? "bg-[var(--cb-pill)] text-[var(--cb-on-pill)]" : "cb-muted hover:bg-[var(--cb-well)]")}
               >
-                {item.label}
+                {text(item.label, ({ All: "Tous", Active: "Actifs", Paused: "En pause", Cancelled: "Résiliés" } as const)[item.label as "All" | "Active" | "Paused" | "Cancelled"])}
                 <span className={filter === item.id ? "opacity-70" : "cb-faint"}>{filterCount(item.id)}</span>
               </button>
             ))}
@@ -503,14 +505,14 @@ export function SubscriptionsView({ subscriptions, loading, onAdd, onSetRenewal,
         {shown.length === 0 ? (
           <div className="px-5 py-12 text-center">
             <p className="text-[13px] font-semibold">
-              {loading ? "Loading subscriptions…" : subscriptions.length === 0 ? "No subscriptions yet" : "No matching subscriptions"}
+              {loading ? text("Loading subscriptions…", "Chargement des abonnements…") : subscriptions.length === 0 ? text("No subscriptions yet", "Aucun abonnement") : text("No matching subscriptions", "Aucun abonnement correspondant")}
             </p>
             <p className="cb-faint mt-1 text-[11.5px]">
-              {loading ? "Your saved subscriptions will appear here." : subscriptions.length === 0 ? "Add your first plan to start tracking costs and renewals." : "Try another search or status filter."}
+              {loading ? text("Your saved subscriptions will appear here.", "Vos abonnements enregistrés apparaîtront ici.") : subscriptions.length === 0 ? text("Add your first plan to start tracking costs and renewals.", "Ajoutez votre premier abonnement pour suivre les coûts et les renouvellements.") : text("Try another search or status filter.", "Essayez une autre recherche ou un autre filtre de statut.")}
             </p>
             {!loading && subscriptions.length === 0 && (
               <button type="button" onClick={onAdd} className="cb-btn cb-btn-ink mt-4 !h-9 !px-4">
-                <Plus size={14} aria-hidden="true" /> Add subscription
+                <Plus size={14} aria-hidden="true" /> {text("Add subscription", "Ajouter un abonnement")}
               </button>
             )}
           </div>
@@ -805,9 +807,10 @@ function SubscriptionGrid({ sub, todayISO, onEdit, onboardingTarget }: {
 
 const VIEWS = [["all", "All"], ["active", "Active"], ["stopped", "Stopped"]] as const;
 
-export function CalendarView({ subscriptions, loading, onEdit }: ViewProps & {
+export function CalendarView({ language, subscriptions, loading, onEdit }: ViewProps & {
   onEdit: (sub: TrackedSubscription) => void;
 }) {
+  const text = (english: string, french: string) => language === "fr" ? french : english;
   const todayISO = useTodayISO();
   const today = parseISO(todayISO);
   const [view, setView] = useState<(typeof VIEWS)[number][0]>("all");
@@ -832,13 +835,13 @@ export function CalendarView({ subscriptions, loading, onEdit }: ViewProps & {
 
   return (
     <div className="mx-auto flex w-full max-w-[900px] min-w-0 flex-col gap-4">
-      <h1 data-onboarding-target="calendar-title" className="text-[28px] font-semibold leading-none tracking-[-0.025em]">Calendar</h1>
+      <h1 data-onboarding-target="calendar-title" className="text-[28px] font-semibold leading-none tracking-[-0.025em]">{text("Calendar", "Calendrier")}</h1>
 
       <dl data-onboarding-target="calendar-summary" className="subscription-pane m-0 grid divide-[var(--subscription-line)] max-sm:divide-y sm:grid-cols-3 sm:divide-x">
         {[
-          { label: "Per month", value: totals(active.map((s) => ({ amount: s.amount * PER_MONTH[s.frequency], currency: s.currency }))), meta: `${active.length} active` },
-          { label: "Next charge", value: first ? capital(inDays(daysBetween(today, first.date))) : "—", meta: first ? `${first.sub.name}, ${money(first.sub.amount, first.sub.currency)}` : "No payment date yet" },
-          { label: "Active subscriptions", value: String(active.length), meta: "Currently active" },
+          { label: text("Per month", "Par mois"), value: totals(active.map((s) => ({ amount: s.amount * PER_MONTH[s.frequency], currency: s.currency }))), meta: `${active.length} ${text("active", "actifs")}` },
+          { label: text("Next charge", "Prochain paiement"), value: first ? capital(inDays(daysBetween(today, first.date))) : "—", meta: first ? `${first.sub.name}, ${money(first.sub.amount, first.sub.currency)}` : text("No payment date yet", "Aucune date de paiement") },
+          { label: text("Active subscriptions", "Abonnements actifs"), value: String(active.length), meta: text("Currently active", "Actuellement actifs") },
         ].map((f) => (
           <div key={f.label} className="min-w-0 px-5 py-4">
             <dt className="subscription-muted text-[12px] font-semibold">{f.label}</dt>
@@ -850,16 +853,16 @@ export function CalendarView({ subscriptions, loading, onEdit }: ViewProps & {
 
       {subscriptions.length === 0 ? (
         <p data-onboarding-target="calendar-content" className="subscription-muted py-12 text-center text-[13px]">
-          {loading ? "Loading…" : "No subscriptions yet. Add one from Subscriptions to see its days."}
+          {loading ? text("Loading…", "Chargement…") : text("No subscriptions yet. Add one from Subscriptions to see its days.", "Aucun abonnement. Ajoutez-en un depuis Abonnements pour afficher sa durée.")}
         </p>
       ) : (
         <>
           <div className="mt-1 flex flex-wrap items-center justify-between gap-3">
-            <div className="subscription-well inline-flex rounded-full p-[3px]" role="group" aria-label="Filter by status">
+            <div className="subscription-well inline-flex rounded-full p-[3px]" role="group" aria-label={text("Filter by status", "Filtrer par statut")}>
               {VIEWS.map(([id, label]) => (
                 <button key={id} type="button" aria-pressed={view === id} onClick={() => setView(id)}
                   className={`h-8 rounded-full px-4 text-[12.5px] font-semibold transition ${view === id ? "bg-[var(--subscription-glass-3)] shadow-sm" : "subscription-muted"}`}>
-                  {label}
+                  {text(label, ({ All: "Tous", Active: "Actifs", Stopped: "Arrêtés" } as const)[label])}
                 </button>
               ))}
             </div>
@@ -874,13 +877,13 @@ export function CalendarView({ subscriptions, loading, onEdit }: ViewProps & {
               onboardingTarget={index === 0 ? "calendar-content" : undefined}
             />
           ))}
-          {shown.length === 0 && <p data-onboarding-target={undated.length ? undefined : "calendar-content"} className="subscription-muted py-8 text-center text-[13px]">Nothing to show here.</p>}
+          {shown.length === 0 && <p data-onboarding-target={undated.length ? undefined : "calendar-content"} className="subscription-muted py-8 text-center text-[13px]">{text("Nothing to show here.", "Rien à afficher.")}</p>}
         </>
       )}
 
       {undated.length > 0 && (
         <div data-onboarding-target={shown.length === 0 ? "calendar-content" : undefined} className="flex flex-wrap items-center gap-2">
-          <span className="subscription-muted text-[12.5px]">Add a payment date to see:</span>
+          <span className="subscription-muted text-[12.5px]">{text("Add a payment date to see:", "Ajoutez une date de paiement pour afficher :")}</span>
           {undated.map((s) => (
             <button key={s.id} type="button" onClick={() => onEdit(s)} className="subscription-well inline-flex h-8 items-center gap-1.5 rounded-full px-3 text-[12px] font-semibold">
               {s.name}<Pencil size={11} aria-hidden="true" />
