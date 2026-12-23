@@ -48,7 +48,7 @@ export function SettingsPage() {
 
         <Panel title="Session">
           <div className="flex items-center justify-between gap-4">
-            <p className="text-[13px] text-ink-2">Sign out of SubWatch on this device.</p>
+            <p className="text-[13px] text-ink-2">Sign out of Banana Sub on this device.</p>
             <Button variant="secondary" onClick={handleLogout}>
               Log out
             </Button>

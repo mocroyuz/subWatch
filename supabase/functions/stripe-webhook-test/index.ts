@@ -77,7 +77,7 @@ Deno.serve(async (req: Request) => {
     return json({ error: "Sandbox webhook secrets STRIPE_SECRET_KEY / STRIPE_WEBHOOK_SECRET are not configured." }, 503);
   }
   if (!/^(sk|rk)_test_/.test(STRIPE_SECRET_KEY)) {
-    return json({ error: "SubWatch Sandbox only accepts Stripe test-mode secret keys (sk_test_ or rk_test_). Live keys are rejected." }, 503);
+    return json({ error: "Banana Sub Sandbox only accepts Stripe test-mode secret keys (sk_test_ or rk_test_). Live keys are rejected." }, 503);
   }
 
   const rawBody = await req.text();
@@ -135,7 +135,7 @@ Deno.serve(async (req: Request) => {
     }
 
     if (event.type === "checkout.session.completed" && !subscriptionId) {
-      throw new Error("The completed SubWatch Sandbox checkout has no Stripe subscription ID.");
+      throw new Error("The completed Banana Sub Sandbox checkout has no Stripe subscription ID.");
     }
 
     if (subscriptionId) {
@@ -190,7 +190,7 @@ Deno.serve(async (req: Request) => {
         // 23503: the account was deleted meanwhile, there is nobody left to update.
         if (saveError && saveError.code !== "23503") throw saveError;
       } else if (event.type === "checkout.session.completed") {
-        throw new Error("The completed SubWatch checkout could not be linked to a user and plan.");
+        throw new Error("The completed Banana Sub checkout could not be linked to a user and plan.");
       }
 
       if (checkoutSessionId) {
@@ -209,7 +209,7 @@ Deno.serve(async (req: Request) => {
 
     return json({ received: true });
   } catch (error) {
-    console.error("SubWatch Sandbox webhook processing error:", error instanceof Error ? error.message : "unknown");
+    console.error("Banana Sub Sandbox webhook processing error:", error instanceof Error ? error.message : "unknown");
     return json({ error: "Webhook processing failed. Stripe can retry this event." }, 500);
   }
 });

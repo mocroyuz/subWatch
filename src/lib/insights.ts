@@ -100,7 +100,7 @@ export function parseUsagePayload(encoded: string): UsageDay[] {
 export function buildIcs(events: { date: string; title: string }[], stamp: string) {
   const escape = (value: string) => value.replace(/\\/g, '\\\\').replace(/[,;]/g, '\\$&').replace(/\r?\n/g, '\\n')
   const compact = (iso: string) => iso.replaceAll('-', '')
-  return ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//SubWatch//EN',
+  return ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Banana Sub//EN',
     ...events.flatMap((e, i) => ['BEGIN:VEVENT', `UID:${compact(e.date)}-${i}@subwatch`, `DTSTAMP:${compact(stamp)}T000000Z`,
       `DTSTART;VALUE=DATE:${compact(e.date)}`, `SUMMARY:${escape(e.title)}`, 'END:VEVENT']),
     'END:VCALENDAR', ''].join('\r\n')

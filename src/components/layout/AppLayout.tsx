@@ -82,7 +82,7 @@ export function AppLayout() {
             <Outlet />
           </Suspense>
           <footer className="mt-10 flex flex-wrap items-center justify-between gap-2 border-t border-line pt-4 text-[11px] text-ink-3">
-            <span>{fr ? "SubWatch · Vos abonnements sous contrôle." : "SubWatch · Your subscriptions, under control."}</span>
+            <span>{fr ? "Banana Sub · Vos abonnements sous contrôle." : "Banana Sub · Your subscriptions, under control."}</span>
             <span>{fr ? "Confidentialité intégrée" : "Private by design"}</span>
           </footer>
         </div>

@@ -9,9 +9,9 @@ export interface InfoContent {
 export function InfoPage({ title, intro, sections }: InfoContent) {
   useEffect(() => {
     window.scrollTo(0, 0)
-    document.title = `${title} · SubWatch`
+    document.title = `${title} · Banana Sub`
     return () => {
-      document.title = 'SubWatch'
+      document.title = 'Banana Sub'
     }
   }, [title])
 

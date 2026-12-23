@@ -51,7 +51,7 @@ export function BootScreen({ leaving = false }: BootScreenProps) {
     <div
       className={leaving ? 'boot-screen boot-screen--leaving' : 'boot-screen'}
       role="status"
-      aria-label="Chargement de SubWatch"
+      aria-label="Chargement de Banana Sub"
     >
       <div className="boot-screen__logo-stage" aria-hidden="true">
         <img

@@ -1,6 +1,6 @@
-# SubWatch Stripe billing — Sandbox only
+# Banana Sub Stripe billing — Sandbox only
 
-SubWatch uses **Stripe Sandbox only** for checkout, customer portal, and webhook processing. No Stripe LIVE key is required or read by the application.
+Banana Sub uses **Stripe Sandbox only** for checkout, customer portal, and webhook processing. No Stripe LIVE key is required or read by the application.
 
 ## The only two Supabase Function Secrets
 
@@ -13,7 +13,7 @@ Configure exactly these two secrets:
 - `STRIPE_SECRET_KEY`: secret API key from the **SubWatch Stripe Sandbox** account (test mode).
 - `STRIPE_WEBHOOK_SECRET`: signing secret (`whsec_`) from the **Sandbox webhook endpoint**.
 
-All SubWatch billing functions read only these two variable names. Do not add any other Stripe secrets or use a LIVE Stripe key here.
+All Banana Sub billing functions read only these two variable names. Do not add any other Stripe secrets or use a LIVE Stripe key here.
 
 ## Sandbox webhook
 

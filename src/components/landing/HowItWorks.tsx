@@ -4,7 +4,7 @@ const steps = [
     description: 'Enter the services you pay for, with their price and renewal date.',
   },
   {
-    title: 'Let SubWatch monitor prices',
+    title: 'Let Banana Sub monitor prices',
     description: 'We keep an eye on your plans and flag any increase as soon as it happens.',
   },
   {

@@ -83,7 +83,7 @@
 }
 
 
-/* Full-screen SubWatch boot experience */
+/* Full-screen Banana Sub boot experience */
 .boot-screen {
   position: fixed;
   inset: 0;
@@ -161,7 +161,7 @@
 }
 
 
-/* Global SubWatch appearance: theme is shared by every route and survives reloads. */
+/* Global Banana Sub appearance: theme is shared by every route and survives reloads. */
 html[data-theme="light"] {
   color-scheme: light;
 }

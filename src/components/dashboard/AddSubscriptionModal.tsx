@@ -126,7 +126,7 @@ export function AddSubscriptionModal({ open, onClose }: AddSubscriptionModalProp
       onClose={close}
       size="lg"
       title="Add a subscription"
-      description="Add a recurring payment once. SubWatch will use its billing frequency to calculate your monthly and yearly spending."
+      description="Add a recurring payment once. Banana Sub will use its billing frequency to calculate your monthly and yearly spending."
     >
       <form onSubmit={handleSubmit} noValidate className="space-y-6">
         <section className="rounded-2xl border border-line bg-surface p-4 sm:p-5">

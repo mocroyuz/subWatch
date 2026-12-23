@@ -26,7 +26,7 @@ function mapUser(user: {
   const metadata = user.user_metadata ?? {}
   const metadataName = metadata.full_name ?? metadata.name
   const email = user.email ?? ''
-  const fallbackName = email.split('@')[0]?.replace(/[._-]+/g, ' ') ?? 'SubWatch user'
+  const fallbackName = email.split('@')[0]?.replace(/[._-]+/g, ' ') ?? 'Banana Sub user'
   const name = typeof metadataName === 'string' && metadataName.trim() ? metadataName.trim() : fallbackName
   const nameParts = name.split(/\s+/).filter(Boolean)
   const firstName = metadata.first_name

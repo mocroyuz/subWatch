@@ -44,7 +44,7 @@ export function Footer() {
           </nav>
         </div>
         <p className="mt-10 border-t border-line pt-6 text-xs text-ink-3">
-          © {year} SubWatch. All rights reserved.
+          © {year} Banana Sub. All rights reserved.
         </p>
       </div>
     </footer>

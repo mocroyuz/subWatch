@@ -36,7 +36,7 @@ function downloadCsv(subscriptions: TrackedSubscription[]) {
   const url = URL.createObjectURL(blob)
   const anchor = document.createElement('a')
   anchor.href = url
-  anchor.download = 'subwatch-subscriptions.csv'
+  anchor.download = 'banana-sub-subscriptions.csv'
   document.body.appendChild(anchor)
   anchor.click()
   anchor.remove()

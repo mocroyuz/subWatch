@@ -11,7 +11,7 @@ export const features: Feature[] = [
   {
     icon: Bot,
     title: 'MCP Server for AI',
-    description: 'Connect SubWatch to AI assistants and access your subscription data through MCP.',
+    description: 'Connect Banana Sub to AI assistants and access your subscription data through MCP.',
   },
   {
     icon: Users,

@@ -15,9 +15,9 @@ const STRIPE_SECRET_KEY = Deno.env.get("STRIPE_SECRET_KEY") ?? "";
 
 /** Amounts in cents, as shown on the Pricing page. No Stripe ID is hard-coded, so any account works. */
 const PLANS = {
-  pro: { name: "SubWatch Pro", amount: 499 },
-  premium: { name: "SubWatch Premium", amount: 899 },
-  custom: { name: "SubWatch Custom", amount: 699 },
+  pro: { name: "Banana Sub Pro", amount: 499 },
+  premium: { name: "Banana Sub Premium", amount: 899 },
+  custom: { name: "Banana Sub Custom", amount: 699 },
 } as const;
 
 const corsHeaders = {
@@ -53,7 +53,7 @@ async function stripeRequest(path: string, method: "GET" | "POST", params?: URLS
     throw new Error("Stripe is not configured. Add the Stripe TEST key as STRIPE_SECRET_KEY in Supabase Edge Function Secrets.");
   }
   if (!/^(sk|rk)_test_/.test(STRIPE_SECRET_KEY)) {
-    throw new Error("SubWatch Sandbox only accepts Stripe test-mode secret keys (sk_test_ or rk_test_). Live keys are rejected.");
+    throw new Error("Banana Sub Sandbox only accepts Stripe test-mode secret keys (sk_test_ or rk_test_). Live keys are rejected.");
   }
   const headers: Record<string, string> = {
     Authorization: "Bearer " + STRIPE_SECRET_KEY,
@@ -271,7 +271,7 @@ Deno.serve(async (req: Request) => {
         console.error("Unable to mark failed Sandbox checkout:", statusError instanceof Error ? statusError.message : "unknown");
       }
     }
-    console.error("SubWatch Sandbox billing error:", error instanceof Error ? error.message : "unknown");
+    console.error("Banana Sub Sandbox billing error:", error instanceof Error ? error.message : "unknown");
     return response({ error: error instanceof Error ? error.message : "Billing request failed." }, 500);
   }
 });

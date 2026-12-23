@@ -206,7 +206,7 @@ export function PricingPage() {
       <div className="mx-auto w-full max-w-[1180px]">
         <div className="flex items-center justify-between gap-4 py-2">
           {mustPay ? (
-            <img src="/banana_logo.png" alt="SubWatch" draggable={false} className="h-[72px] w-[112px] object-cover" />
+            <img src="/banana_logo.png" alt="Banana Sub" draggable={false} className="h-[72px] w-[112px] object-cover" />
           ) : (
             <Link to="/app" aria-label={text("Back to the dashboard", "Retour au tableau de bord")} className="block">
               <img src="/banana_logo.png" alt="" draggable={false} className="h-[72px] w-[112px] object-cover" />

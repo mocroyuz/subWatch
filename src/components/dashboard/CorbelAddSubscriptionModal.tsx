@@ -708,7 +708,7 @@ export function CorbelAddSubscriptionModal({
                         </motion.p>
                         <motion.p variants={rise} className="mt-4 flex items-center gap-2 text-[13px] text-[var(--cb-muted)]">
                           <Lock size={14} aria-hidden="true" />
-                          {text("Your subscriptions are saved to your SubWatch account.", "Tes abonnements sont enregistrés dans ton compte SubWatch.")}
+                          {text("Your subscriptions are saved to your Banana Sub account.", "Tes abonnements sont enregistrés dans ton compte Banana Sub.")}
                         </motion.p>
                       </div>
                     </motion.div>

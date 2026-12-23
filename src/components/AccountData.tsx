@@ -24,7 +24,7 @@ export function AccountData({ language }: { language: "en" | "fr" }) {
     setExporting(true);
     setExportError("");
     try {
-      downloadFile(`subwatch-${today()}.json`, await exportAccountData(), "application/json");
+      downloadFile(`banana-sub-${today()}.json`, await exportAccountData(), "application/json");
     } catch {
       setExportError(text("The export did not finish. Try again.", "L’export n’a pas abouti. Réessayez."));
     } finally {

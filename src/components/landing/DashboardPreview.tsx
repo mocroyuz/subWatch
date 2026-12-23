@@ -15,7 +15,7 @@ export function DashboardPreview() {
     >
       <div className="flex items-center gap-2 border-b border-line bg-surface px-4 py-2.5">
         <LogoMark className="size-4" />
-        <span className="text-xs font-medium text-ink-2">SubWatch</span>
+        <span className="text-xs font-medium text-ink-2">Banana Sub</span>
         <span className="text-xs text-ink-3">/ Dashboard</span>
       </div>
       <div className="p-4 sm:p-6">

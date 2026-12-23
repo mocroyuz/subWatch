@@ -59,7 +59,7 @@ function LegalLinks() {
 const copy: Record<Mode, { title: string; subtitle: string; cta: string; busy: string }> = {
   login: {
     title: 'Log In Account',
-    subtitle: 'Enter your details to access your SubWatch account.',
+    subtitle: 'Enter your details to access your Banana Sub account.',
     cta: 'Log In',
     busy: 'Logging in…',
   },

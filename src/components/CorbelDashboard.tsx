@@ -728,7 +728,7 @@ function FeaturesSection({ i, language }: { i: number; language: AppLanguage }) 
       <div className="grid grid-cols-1 gap-3 min-[560px]:grid-cols-2 lg:grid-cols-3">
         {features.slice(0, 3).map((feature, index) => {
           const localizedFeature = language === "fr" ? [
-            { title: "Serveur MCP pour l’IA", description: "Connectez SubWatch à des assistants IA et accédez à vos données d’abonnement via MCP." },
+            { title: "Serveur MCP pour l’IA", description: "Connectez Banana Sub à des assistants IA et accédez à vos données d’abonnement via MCP." },
             { title: "Collaboration d’équipe", description: "Partagez la visibilité sur les abonnements et gérez ensemble les coûts récurrents." },
             { title: "Alertes de renouvellement intelligentes", description: "Recevez des rappels avant les renouvellements et la fin des périodes d’essai pour ne pas être pris au dépourvu." },
           ][index] : feature;
@@ -1175,9 +1175,9 @@ const NOTIFY: { id: NotifyKey; label: string; desc: string; frLabel: string; frD
   {
     id: "cheaper_alternative_reminders",
     label: "Cheaper offers available",
-    desc: "An alert when SubWatch finds a lower-cost public offer for one of your subscriptions.",
+    desc: "An alert when Banana Sub finds a lower-cost public offer for one of your subscriptions.",
     frLabel: "Offres moins chères disponibles",
-    frDesc: "Une alerte lorsque SubWatch repère une offre publique moins chère pour l’un de vos abonnements.",
+    frDesc: "Une alerte lorsque Banana Sub repère une offre publique moins chère pour l’un de vos abonnements.",
   },
 ];
 const CALM: [number, number, number, number] = [0.22, 1, 0.36, 1];
@@ -1305,7 +1305,7 @@ function SettingsView({ theme, onTheme, language, onLanguage, user, toast, onAva
   const [preferencesSaving, setPreferencesSaving] = useState(false);
   const [preferencesLoadError, setPreferencesLoadError] = useState("");
   const dirty = JSON.stringify(draft) !== JSON.stringify(saved);
-  const displayName = user?.name?.trim() || "SubWatch user";
+  const displayName = user?.name?.trim() || "Banana Sub user";
   const displayEmail = user?.email?.trim() || "—";
   const initials = initialsOf(displayName) || "U";
   const [profileDraft, setProfileDraft] = useState(() => {
@@ -1419,7 +1419,7 @@ function SettingsView({ theme, onTheme, language, onLanguage, user, toast, onAva
         setEmailNotice(text("Your name is saved. Check your current and new email inboxes for Supabase confirmation messages. The new address becomes active after confirmation.", "Votre nom est enregistré. Consultez vos boîtes e-mail actuelle et nouvelle pour confirmer le changement demandé par Supabase."));
         toast(text("Profile saved. Confirm your new email address.", "Profil enregistré. Confirmez votre nouvelle adresse e-mail."));
       } else {
-        setEmailNotice(text("Your profile changes are saved to your SubWatch account.", "Les modifications de votre profil sont enregistrées sur votre compte SubWatch."));
+        setEmailNotice(text("Your profile changes are saved to your Banana Sub account.", "Les modifications de votre profil sont enregistrées sur votre compte Banana Sub."));
         toast(text("Profile updated", "Profil mis à jour"));
       }
     } catch (error) {
@@ -1469,7 +1469,7 @@ function SettingsView({ theme, onTheme, language, onLanguage, user, toast, onAva
                 </span>
                 <div className="min-w-0 pt-0.5">
                   <h2 id="settings-profile" className="text-[16px] font-semibold tracking-[-.02em]">{text("Profile", "Profil")}</h2>
-                  <p className="cb-faint mt-0.5 text-[12.5px]">{text("Update the personal details linked to your SubWatch account.", "Mettez à jour les informations personnelles liées à votre compte SubWatch.")}</p>
+                  <p className="cb-faint mt-0.5 text-[12.5px]">{text("Update the personal details linked to your Banana Sub account.", "Mettez à jour les informations personnelles liées à votre compte Banana Sub.")}</p>
                 </div>
               </header>
 
@@ -1580,7 +1580,7 @@ function SettingsView({ theme, onTheme, language, onLanguage, user, toast, onAva
                 </span>
                 <div className="min-w-0 pt-0.5">
                   <h2 id="settings-notifications" className="text-[16px] font-semibold tracking-[-.02em]">{text("Notifications", "Notifications")}</h2>
-                  <p className="cb-faint mt-0.5 text-[12.5px]">{text("Choose which subscription alerts SubWatch creates. These are in-app notifications.", "Choisissez les alertes d’abonnement générées par SubWatch. Ce sont des notifications dans l’application.")}</p>
+                  <p className="cb-faint mt-0.5 text-[12.5px]">{text("Choose which subscription alerts Banana Sub creates. These are in-app notifications.", "Choisissez les alertes d’abonnement générées par Banana Sub. Ce sont des notifications dans l’application.")}</p>
                 </div>
               </header>
 
@@ -1622,7 +1622,7 @@ function SettingsView({ theme, onTheme, language, onLanguage, user, toast, onAva
                 </span>
                 <div className="min-w-0 pt-0.5">
                   <h2 id="settings-language" className="text-[15px] font-semibold tracking-[-.02em]">{text("Language", "Langue")}</h2>
-                  <p className="cb-faint mt-0.5 text-[12px]">{text("Choose the language used across SubWatch.", "Choisissez la langue utilisée dans SubWatch.")}</p>
+                  <p className="cb-faint mt-0.5 text-[12px]">{text("Choose the language used across Banana Sub.", "Choisissez la langue utilisée dans Banana Sub.")}</p>
                 </div>
               </header>
               <LanguagePicker value={language} onChange={onLanguage} language={language} />
@@ -2525,9 +2525,9 @@ export default function CorbelDashboard({
     document.body.dataset.theme = theme;
   }, [theme]);
   /* The authenticated Supabase user is the source of truth for the account name. */
-  const [ownerName, setOwnerName] = useState(user?.name?.trim() || ownerProp || "SubWatch user");
+  const [ownerName, setOwnerName] = useState(user?.name?.trim() || ownerProp || "Banana Sub user");
   useEffect(() => {
-    setOwnerName(user?.name?.trim() || ownerProp || "SubWatch user");
+    setOwnerName(user?.name?.trim() || ownerProp || "Banana Sub user");
   }, [user?.name, ownerProp]);
 
   /* `navigate` changes with every page: read it from a ref so changing tab does not restart the guide. */
@@ -3300,7 +3300,7 @@ export function OrdersContentView({ title = "Orders" }: { title?: string }) {
       return {
         ...order,
         status: next,
-        history: [...order.history, { status: next, ago: 0, by: "SubWatch" }],
+        history: [...order.history, { status: next, ago: 0, by: "Banana Sub" }],
       };
     }));
   };
