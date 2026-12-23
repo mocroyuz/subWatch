@@ -719,19 +719,16 @@ function SubscriptionGrid({ sub, todayISO, onEdit, onboardingTarget, language }:
     const monthEnd = calendarMonthEnd > to ? to : calendarMonthEnd;
     const firstDayIndex = daysBetween(from, monthStart);
     const lastDayIndex = daysBetween(from, monthEnd);
-    const startDate = monthStart;
-    const endDate = monthEnd;
     const startWeek = Math.floor((offset + firstDayIndex) / 7);
     const endWeek = Math.floor((offset + lastDayIndex) / 7);
-    // Center against the actual first and last days of the month, not just
-    // the outer edges of whole week columns. This avoids visual drift when
-    // a month starts or ends part-way through a week.
-    const startDayInWeek = (startDate.getDay() + 6) % 7;
-    const endDayInWeek = (endDate.getDay() + 6) % 7;
-    const startX = weekOffset(startWeek) + ((startDayInWeek + 0.5) / 7) * cell;
-    const endX = weekOffset(endWeek) + ((endDayInWeek + 0.5) / 7) * cell;
+
+    // Every week is one horizontal column; weekdays are stacked vertically.
+    // Center this month inside its own first-to-last week-column span. Each
+    // label is positioned independently, so one month cannot shift another.
+    const monthLeft = weekOffset(startWeek);
+    const monthRight = weekOffset(endWeek) + cell;
     labels.push({
-      center: (startX + endX) / 2,
+      center: (monthLeft + monthRight) / 2,
       text: month.toLocaleDateString(language === "fr" ? "fr-FR" : "en-GB", { month: "short" }),
     });
   }
