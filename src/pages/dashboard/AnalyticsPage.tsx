@@ -47,7 +47,6 @@ export function AnalyticsPage() {
   const { language } = useLanguage()
   const fr = language === 'fr'
   const text = (english: string, french: string) => fr ? french : english
-  const cycleName = (value: TrackedSubscription['frequency']) => text(({ weekly: 'Weekly', monthly: 'Monthly', quarterly: 'Quarterly', yearly: 'Yearly', one_time: 'One-time' })[value], ({ weekly: 'Hebdomadaire', monthly: 'Mensuel', quarterly: 'Trimestriel', yearly: 'Annuel', one_time: 'Unique' })[value])
   const [subscriptions, setSubscriptions] = useState<TrackedSubscription[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
@@ -110,7 +109,7 @@ export function AnalyticsPage() {
                 return <li key={sub.id}>
                   <div className="mb-1.5 flex items-baseline justify-between gap-3 text-[13px]">
                     <span className="truncate text-ink">{sub.name}</span>
-                    <span className="shrink-0 tabular-nums text-ink-2">{formatMoney(amount, sub.currency)}</span>
+                    <span className="shrink-0 tabular-nums text-ink-2">{formatMoney(amount, sub.currency, language)}</span>
                   </div>
                   <div className="h-1.5 overflow-hidden rounded-full bg-sunken">
                     <div className="h-full rounded-full bg-ink" style={{ width: `${share}%` }} />
