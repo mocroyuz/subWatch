@@ -88,9 +88,10 @@ export function PrivacyPage() {
               abonnements partagés, noms et parts) reste enregistré jusqu’à la suppression de votre compte ou à votre demande.
             </li>
             <li>
-              <strong className="font-medium text-ink">Utilisation.</strong> Nom du service, jour et nombre
-              d’utilisations. L’extension transmet ses relevés dans le fragment
-              d’URL ; rien n’est enregistré dans votre compte tant que vous ne confirmez pas l’import.
+              <strong className="font-medium text-ink">Utilisation et planification.</strong> Nom du service, jour et nombre
+              d’utilisations, ainsi que l’identifiant d’abonnement et les mois d’activité choisis dans le planificateur
+              de rotation. L’extension transmet ses relevés dans le fragment d’URL ; rien n’est enregistré dans votre
+              compte tant que vous ne confirmez pas l’import.
             </li>
             <li>
               <strong className="font-medium text-ink">Résiliation et signalements.</strong> Pour vos propres suivis :
@@ -384,9 +385,10 @@ export function PrivacyPage() {
               subscriptions, names and shares) stays stored until you delete your account or ask for its deletion.
             </li>
             <li>
-              <strong className="font-medium text-ink">Usage.</strong> Service name, date and visit count.
-              The browser extension sends usage information in a URL fragment; nothing is stored in your account until
-              you confirm the import.
+              <strong className="font-medium text-ink">Usage and planning.</strong> Service name, date and visit count,
+              plus the subscription identifier and active months you select in the rotation planner. The browser
+              extension sends usage information in a URL fragment; nothing is stored in your account until you confirm
+              the import.
             </li>
             <li>
               <strong className="font-medium text-ink">Cancellation records and reports.</strong> For your own records:
