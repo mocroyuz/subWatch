@@ -1,74 +1,36 @@
-import { Asterisk } from './AuthIcons'
-
 type AuthMode = 'login' | 'signup'
 
-const steps: Record<AuthMode, { title: string; subtitle: string; items: string[] }> = {
-  signup: {
-    title: 'Get Started with SubWatch',
-    subtitle: 'A few simple steps to take control of your subscriptions.',
-    items: ['Sign up your account', 'Set up your workspace', 'Start tracking subscriptions'],
-  },
-  login: {
-    title: 'Welcome Back to SubWatch',
-    subtitle: 'Your subscriptions and savings, all in one place.',
-    items: ['Log in to your account', 'Review your subscriptions', 'Find new ways to save'],
-  },
+const copy: Record<AuthMode, { lead: string; title: string }> = {
+  signup: { lead: 'You can easily', title: 'Keep every subscription, date and price in one place.' },
+  login: { lead: 'Welcome back', title: 'See what you pay, and what is coming next.' },
 }
 
+/** Soft colour fields, blurred into one another by their gradients. */
+const GLOW = [
+  'radial-gradient(46% 40% at 58% 88%, #ee7a48 0%, rgba(238,122,72,.92) 34%, rgba(238,122,72,0) 100%)',
+  'radial-gradient(34% 34% at 66% 62%, rgba(240,146,92,.85) 0%, rgba(240,146,92,0) 100%)',
+  'radial-gradient(42% 46% at 100% 58%, #f3cb85 0%, rgba(243,203,133,0) 100%)',
+  'radial-gradient(40% 34% at 100% 100%, #f6e8c8 0%, rgba(246,232,200,0) 100%)',
+  'radial-gradient(70% 44% at 58% 24%, #efbdb0 0%, rgba(239,189,176,0) 100%)',
+  'linear-gradient(200deg, #efe6e4 0%, #ecd5cd 34%, #ddc9b9 68%, #e9a582 100%)',
+].join(', ')
+
 export function AuthHeroPanel({ mode }: { mode: AuthMode }) {
-  const content = steps[mode]
+  const { lead, title } = copy[mode]
 
   return (
-    <aside className="relative flex min-h-[250px] flex-col justify-end overflow-hidden rounded-[16px] px-5 py-7 text-white sm:px-7 sm:py-8 md:min-h-[calc(100vh-1.5rem)] md:rounded-[18px] md:px-8 lg:px-10">
-      <div
-        aria-hidden="true"
-        className="absolute inset-0"
-        style={{
-          background:
-            'radial-gradient(ellipse 120% 74% at 50% -14%, rgba(0,0,0,.76) 0%, rgba(0,0,0,.72) 28%, rgba(0,0,0,.92) 50%, #1c1c1c 66%, rgba(23,23,23,.42) 82%, transparent 92%), linear-gradient(180deg, #171717, #171717)',
-        }}
-      />
-      <div aria-hidden="true" className="absolute inset-0 bg-gradient-to-b from-transparent via-black/10 to-black/85" />
-
-      <div className="relative z-10 mx-auto w-full max-w-[340px] text-center">
-        <div className="mb-5 flex items-center justify-center gap-2">
-          <img src="/banana_logo.png" alt="" aria-hidden="true" draggable={false} className="h-6 w-12 object-cover object-center" />
-          <span className="text-[13px] font-medium tracking-tight">SubWatch</span>
-        </div>
-
-        <h2 className="text-[22px] font-semibold leading-tight tracking-[-0.035em] sm:text-[24px]">
-          {content.title}
-        </h2>
-        <p className="mx-auto mt-2 max-w-[280px] text-[12px] leading-5 text-white/75">
-          {content.subtitle}
-        </p>
-
-        <ol className="mx-auto mt-6 flex max-w-[300px] flex-col gap-2 text-left">
-          {content.items.map((item, index) => (
-            <li
-              key={item}
-              className={`flex min-h-[44px] items-center gap-3 rounded-[8px] px-3.5 py-2 text-[12px] font-medium transition-colors ${
-                index === 0
-                  ? 'bg-white text-[#181818] shadow-[0_6px_18px_rgba(0,0,0,.12)]'
-                  : 'bg-white/[0.13] text-white/80 ring-1 ring-inset ring-white/[0.06]'
-              }`}
-            >
-              <span
-                className={`flex size-5 shrink-0 items-center justify-center rounded-full text-[10px] font-semibold ${
-                  index === 0 ? 'bg-[#1c1c1c] text-white' : 'bg-white/15 text-white/80'
-                }`}
-              >
-                {index + 1}
-              </span>
-              {item}
-            </li>
-          ))}
-        </ol>
+    <aside
+      className="relative flex min-h-[270px] flex-col justify-between gap-10 overflow-hidden rounded-[14px] p-6 text-[#14100e] sm:p-8 md:min-h-[calc(100vh-1.5rem)] lg:p-10"
+      style={{ background: GLOW }}
+    >
+      <div className="flex items-center gap-2">
+        <img src="/banana_logo.png" alt="" aria-hidden="true" draggable={false} className="h-8 w-14 object-cover object-center" />
+        <span className="text-[17px] font-semibold tracking-[-0.03em]">SubWatch</span>
       </div>
 
-      <div className="relative z-10 mt-6 flex items-center justify-center gap-1.5 text-white/75 md:hidden">
-        <Asterisk className="size-3.5" />
-        <span className="text-[11px]">Track smarter. Save more.</span>
+      <div>
+        <p className="text-[15px] text-[#14100e]/80 lg:text-[17px]">{lead}</p>
+        <p className="mt-3 max-w-[15em] text-balance text-[28px] font-medium leading-[1.12] tracking-[-0.035em] sm:text-[34px] lg:mt-4 lg:text-[42px]">{title}</p>
       </div>
     </aside>
   )
