@@ -21,16 +21,16 @@ export const glowStyles = `
 /* Light in the top right corner of the page, straight on the black. */
 .gl-page { top: 0; right: 0; width: min(760px, 100%); height: 470px; overflow: hidden; mask: linear-gradient(#000 55%, transparent); }
 .gl-page i { position: absolute; border-radius: 50%; }
-.gl-page i:nth-child(1) { top: -190px; right: -130px; width: 600px; height: 420px; background: #2412f0; filter: blur(60px); }
-.gl-page i:nth-child(2) { top: -150px; right: 190px; width: 250px; height: 210px; background: #a79ef5; filter: blur(44px); }
-.gl-page i:nth-child(3) { top: -60px; right: -90px; width: 260px; height: 270px; background: #f4f4f8; filter: blur(40px); }
+.gl-page i:nth-child(1) { top: -190px; right: -130px; width: 600px; height: 420px; background: #e09a00; filter: blur(60px); }
+.gl-page i:nth-child(2) { top: -150px; right: 190px; width: 250px; height: 210px; background: #ffdf6b; filter: blur(44px); }
+.gl-page i:nth-child(3) { top: -60px; right: -90px; width: 260px; height: 270px; background: #fffbe6; filter: blur(40px); }
 /* Glass: a sheen, a bright rim that fades around the edge, and light caught inside. */
-.gl-card { position: relative; isolation: isolate; overflow: hidden; border-radius: 36px; background: linear-gradient(165deg, rgba(255,255,255,.09), rgba(255,255,255,.03) 45%, rgba(120,110,255,.09)); box-shadow: inset 0 1px 1px rgba(255,255,255,.5), inset 0 -22px 44px -26px rgba(140,130,255,.5), inset 14px 0 30px -24px rgba(255,255,255,.35), inset -14px 0 30px -24px rgba(255,255,255,.35); }
-.gl-card::after { content: ""; position: absolute; inset: 0; border-radius: inherit; padding: 1.25px; background: linear-gradient(145deg, rgba(255,255,255,.95), rgba(255,255,255,.16) 26%, rgba(255,255,255,.05) 60%, rgba(172,164,255,.75)); mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0); pointer-events: none; }
+.gl-card { position: relative; isolation: isolate; overflow: hidden; border-radius: 36px; background: linear-gradient(165deg, rgba(255,255,255,.09), rgba(255,255,255,.03) 45%, rgba(247,209,30,.07)); box-shadow: inset 0 1px 1px rgba(255,255,255,.5), inset 0 -22px 44px -26px rgba(247,209,30,.38), inset 14px 0 30px -24px rgba(255,255,255,.35), inset -14px 0 30px -24px rgba(255,255,255,.35); }
+.gl-card::after { content: ""; position: absolute; inset: 0; border-radius: inherit; padding: 1.25px; background: linear-gradient(145deg, rgba(255,255,255,.95), rgba(255,255,255,.16) 26%, rgba(255,255,255,.05) 60%, rgba(255,226,120,.75)); mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0); pointer-events: none; }
 .gl-light { inset: 0 0 auto; height: 230px; }
 .gl-light::before, .gl-light::after { content: ""; position: absolute; border-radius: 50%; }
-.gl-light::before { background: radial-gradient(closest-side, #4a38ff 52%, #2410ff 70%, rgba(36,16,255,0)); filter: blur(12px); }
-.gl-light::after { background: radial-gradient(closest-side, #fff 38%, #e6e3ff 62%, rgba(168,158,255,.65) 82%, rgba(120,105,255,0)); filter: blur(9px); }
+.gl-light::before { background: radial-gradient(closest-side, #f7c81e 52%, #ec9f00 70%, rgba(236,159,0,0)); filter: blur(12px); }
+.gl-light::after { background: radial-gradient(closest-side, #fff 38%, #fff2b8 62%, rgba(255,222,110,.65) 82%, rgba(255,205,60,0)); filter: blur(9px); }
 .gl-right::before { top: -150px; right: -110px; width: 390px; height: 290px; }
 .gl-right::after { top: -128px; right: -82px; width: 310px; height: 218px; }
 .gl-left::before { top: -150px; left: -110px; width: 390px; height: 290px; }
@@ -40,8 +40,8 @@ export const glowStyles = `
 .gl-btn { position: relative; border-radius: 999px; border: 1px solid rgba(255,255,255,.16); background: rgba(255,255,255,.06); box-shadow: inset 0 1px 1px rgba(255,255,255,.25); transition: background-color .25s; }
 .gl-btn:hover:not(:disabled) { background: rgba(255,255,255,.13); }
 .gl-btn::after { content: ""; position: absolute; left: 24%; right: 24%; bottom: -1px; height: 1.5px; background: linear-gradient(90deg, transparent, #fff, transparent); }
-.gl-btn-main { background: #fff; border-color: #fff; color: #0a0a0a; box-shadow: 0 10px 34px -10px rgba(110,96,255,.9); }
-.gl-btn-main:hover:not(:disabled) { background: #e4e1ff; }
+.gl-btn-main { background: #f7d11e; border-color: #f7d11e; color: #171717; box-shadow: 0 10px 34px -12px rgba(247,209,30,.7); }
+.gl-btn-main:hover:not(:disabled) { background: #ffe15a; }
 .gl-btn-main::after { display: none; }
 @media (max-width: 640px) { .gl-page { height: 330px; } .gl-page i { scale: .62; transform-origin: 100% 0; } }
 .gl-enter { animation: gl-enter .7s cubic-bezier(.22,1,.36,1); }

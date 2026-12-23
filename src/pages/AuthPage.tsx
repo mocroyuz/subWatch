@@ -310,7 +310,7 @@ export function AuthPage({ mode }: { mode: Mode }) {
                       type="checkbox"
                       checked={form.remember}
                       onChange={(event) => update('remember', event.target.checked)}
-                      className="size-3.5 rounded border-[var(--au-line-2)] bg-[var(--au-field)] accent-[var(--au-ink)]"
+                      className="size-3.5 rounded border-[var(--au-line-2)] bg-[var(--au-field)] accent-[var(--au-btn)]"
                     />
                     Remember me
                   </label>
@@ -360,7 +360,7 @@ export function AuthPage({ mode }: { mode: Mode }) {
                     checked={form.accepted}
                     onChange={(event) => update('accepted', event.target.checked)}
                     aria-invalid={Boolean(errors.accepted)}
-                    className="mt-px size-3.5 flex-none rounded border-[var(--au-line-2)] bg-[var(--au-field)] accent-[var(--au-ink)]"
+                    className="mt-px size-3.5 flex-none rounded border-[var(--au-line-2)] bg-[var(--au-field)] accent-[var(--au-btn)]"
                   />
                   <span>I agree to the <LegalLinks />.</span>
                 </label>

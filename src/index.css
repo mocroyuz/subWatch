@@ -209,6 +209,11 @@ html[data-theme="dark"] [class~="text-black"],
 html[data-theme="dark"] [class~="text-[#171717]"] {
   color: #f5f5f5 !important;
 }
+/* Text on yellow stays dark in both themes, on the public pages. The dashboard (.cb) keeps its own colours. */
+html[data-theme="dark"] [class~="bg-[#f7d11e]"][class~="text-[#171717]"]:not(.cb *),
+html[data-theme="dark"] [class~="bg-brand"][class~="text-ink"]:not(.cb *) {
+  color: #171717 !important;
+}
 html[data-theme="dark"] .dashboard-panel,
 html[data-theme="dark"] .dashboard-stat {
   border-color: #262626;
@@ -234,10 +239,10 @@ html[data-theme="dark"] :focus-visible {
   --au-line-2: #a8a8ae;
   --au-field: #f6f6f7;
   --au-hover: #f3f3f4;
-  --au-ring: rgb(23 23 23 / 10%);
-  --au-btn: #171717;
-  --au-btn-hover: #333333;
-  --au-on-btn: #ffffff;
+  --au-ring: rgb(247 209 30 / 45%);
+  --au-btn: #f7d11e;
+  --au-btn-hover: #ffdf4a;
+  --au-on-btn: #171717;
   --au-note: #3a3a3e;
   --au-err: #c22d34;
   --au-err-line: #f0c4c6;
@@ -251,10 +256,10 @@ html[data-theme="dark"] .auth-page {
   --au-line-2: #55555b;
   --au-field: #1b1b1d;
   --au-hover: #151518;
-  --au-ring: rgb(255 255 255 / 12%);
-  --au-btn: #ffffff;
-  --au-btn-hover: #e9e9eb;
-  --au-on-btn: #111111;
+  --au-ring: rgb(247 209 30 / 28%);
+  --au-btn: #f7d11e;
+  --au-btn-hover: #ffdf4a;
+  --au-on-btn: #171717;
   --au-note: #f5d247;
   --au-err: #ff8a80;
   --au-err-line: #5c2326;

@@ -13,7 +13,7 @@ export function SiteLayout() {
   const isStandaloneLayout = isPricingPage || isCustomPlanPage || isHelpPage
 
   return (
-    <div className={isStandaloneLayout ? 'min-h-screen bg-black' : 'flex min-h-screen flex-col'}>
+    <div className={isHelpPage ? 'min-h-screen bg-canvas' : isStandaloneLayout ? 'min-h-screen bg-black' : 'flex min-h-screen flex-col'}>
       {!isStandaloneLayout && <Navbar />}
       <main className="flex-1">
         <Suspense fallback={<BootScreen />}>

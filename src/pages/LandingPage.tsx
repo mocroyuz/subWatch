@@ -9,9 +9,9 @@ import { useLanguage } from '../context/LanguageContext'
 
 const shell = 'mx-auto w-full max-w-[1320px] px-5 sm:px-10'
 const column = 'relative mx-auto w-full max-w-[1160px] px-5 sm:px-10'
-const grey = 'text-[#989ea9]'
+const grey = 'text-[#a3a29b]'
 const heading = 'text-[clamp(29px,3.5vw,46px)] font-normal leading-[1.16] tracking-[-.042em]'
-const steel = 'inline-flex h-12 items-center justify-center rounded-full bg-[linear-gradient(100deg,#66738a,#2c3340)] px-6 text-[15.5px] font-medium shadow-[inset_0_0_0_1px_rgba(255,255,255,.2)] transition-[filter] duration-200 hover:brightness-125'
+const yellow = 'inline-flex items-center justify-center rounded-full bg-[#f7d11e] font-medium text-[#171717] transition-colors hover:bg-[#ffe15a]'
 
 export function LandingPage() {
   const still = useReducedMotion() ?? false
@@ -59,7 +59,7 @@ function Header() {
           <Link to="/help" className={`${link} max-md:hidden`}>{text('Help', 'Aide')}</Link>
           <Link to="/login" className={link}>{text('Log in', 'Connexion')}</Link>
         </nav>
-        <Link to="/signup" className="ml-8 inline-flex h-10 items-center whitespace-nowrap rounded-full bg-[#f1f1f2] px-4 text-[15px] font-medium text-[#000000] transition-colors hover:bg-[#ffffff] max-md:hidden">{text('Create my account', 'Créer mon compte')}</Link>
+        <Link to="/signup" className={`${yellow} ml-8 h-10 whitespace-nowrap px-4 text-[15px] max-md:hidden`}>{text('Create my account', 'Créer mon compte')}</Link>
       </div>
     </header>
   )
@@ -75,7 +75,7 @@ function Hero({ still }: { still: boolean }) {
         <span className="block">{text('of all your subscriptions.', 'de tous vos abonnements.')}</span>
       </h1>
       <p className="relative mt-4 max-w-[46ch] text-[16.5px] leading-[1.5] text-balance text-[#e4e4e8]">{text('See what you pay and get warned before each payment. From €4.99 per month.', 'Voyez ce que vous payez et soyez prévenu avant chaque paiement. Dès\u00a04,99 € par mois.')}</p>
-      <Link to="/signup" className="relative mt-6 inline-flex h-12 items-center rounded-full bg-[#f1f1f2] px-6 text-[16px] font-medium text-[#000000] shadow-[0_0_0_4px_rgba(0,0,0,.55)] transition-colors hover:bg-[#ffffff]">{text('Create my account', 'Créer mon compte')}</Link>
+      <Link to="/signup" className={`${yellow} relative mt-6 h-12 px-6 text-[16px] shadow-[0_0_0_4px_rgba(0,0,0,.55)]`}>{text('Create my account', 'Créer mon compte')}</Link>
     </main>
   )
 }
@@ -107,7 +107,7 @@ function Figures({ still }: { still: boolean }) {
         {figures.map(([value, name], index) => (
           <div key={name} className={`flex flex-col-reverse px-2 text-center ${index ? 'md:border-l md:border-[rgba(255,255,255,.13)]' : ''} ${index % 2 ? 'max-md:border-l max-md:border-[rgba(255,255,255,.13)]' : ''}`}>
             <dt className={`mt-2 text-[15px] ${grey}`}>{name}</dt>
-            <dd className="m-0 whitespace-nowrap text-[clamp(38px,4.6vw,58px)] font-normal leading-none tracking-[-.05em]">{value}</dd>
+            <dd className="m-0 whitespace-nowrap text-[clamp(38px,4.6vw,58px)] font-normal leading-none tracking-[-.05em] text-[#f7d11e]">{value}</dd>
           </div>
         ))}
       </dl>
@@ -119,7 +119,7 @@ function Figures({ still }: { still: boolean }) {
 function Scene({ described = false }: { described?: boolean }) {
   return (
     <div className="absolute inset-x-0 top-0 h-[var(--h)]">
-      <div className="absolute -inset-x-8 inset-y-0 bg-[radial-gradient(46%_54%_at_50%_0%,rgba(118,139,176,.62),transparent),radial-gradient(52%_50%_at_30%_100%,rgba(128,148,184,.6),transparent),linear-gradient(100deg,transparent_4%,rgba(48,58,78,.55)_42%,rgba(20,25,34,.6)_70%,transparent)]" />
+      <div className="absolute -inset-x-8 inset-y-0 bg-[radial-gradient(46%_54%_at_50%_0%,rgba(246,176,32,.5),transparent),radial-gradient(52%_50%_at_30%_100%,rgba(244,168,24,.46),transparent),linear-gradient(100deg,transparent_4%,rgba(88,54,8,.55)_42%,rgba(38,24,6,.6)_70%,transparent)]" />
       <div className="absolute left-1/2 top-[316px] -translate-x-1/2 md:left-auto md:right-[8%] md:top-11 md:translate-x-0 lg:right-[11%]"><OverviewPhone described={described} /></div>
     </div>
   )
@@ -142,13 +142,13 @@ function Showcase() {
           <div key={index} aria-hidden="true" className="absolute inset-x-0 overflow-hidden bg-[#000000]" style={{ height: BAND + 1, bottom: (2 - index) * BAND }}>
             <div className="absolute inset-x-0 h-[var(--h)] blur-[.6px]" style={{ top: `calc(${(3 - index) * BAND + 12}px - var(--h))`, transform: `translateX(${push}px)` }}><Scene /></div>
             <div className="absolute inset-0 bg-[linear-gradient(rgba(255,255,255,.05),rgba(0,0,0,.1)_30%,rgba(0,0,0,.34))]" />
-            <div className="absolute inset-x-0 top-0 h-px bg-[linear-gradient(90deg,transparent,rgba(214,226,248,.42)_30%,rgba(214,226,248,.3)_70%,transparent)]" />
+            <div className="absolute inset-x-0 top-0 h-px bg-[linear-gradient(90deg,transparent,rgba(255,232,150,.5)_30%,rgba(255,232,150,.32)_70%,transparent)]" />
           </div>
         ))}
         <div className="absolute left-7 top-9 max-w-[390px] pr-7 md:left-[7%] md:top-[130px] md:w-[36%] md:pr-0 lg:top-[150px]">
           <Glyph icon={FileText} />
           <h3 className="mt-4 text-[25px] font-normal leading-[1.2] tracking-[-.035em] text-balance">{text('One bank statement is enough', 'Un relevé bancaire suffit')}</h3>
-          <p className="mt-2.5 text-[16px] leading-[1.6] text-pretty text-[#c3cad6] md:max-w-[34ch]">{text('Drop the file: the payments that come back are found for you. It stays on your device.', 'Déposez le fichier : les paiements qui reviennent sont repérés pour vous. Il reste sur votre appareil.')}</p>
+          <p className="mt-2.5 text-[16px] leading-[1.6] text-pretty text-[#dcd7c6] md:max-w-[34ch]">{text('Drop the file: the payments that come back are found for you. It stays on your device.', 'Déposez le fichier : les paiements qui reviennent sont repérés pour vous. Il reste sur votre appareil.')}</p>
           <Link to="/signup" className="mt-3 inline-flex h-11 items-center gap-1.5 text-[15.5px] font-medium underline decoration-transparent underline-offset-4 transition-colors hover:decoration-current">{text('Create my account', 'Créer mon compte')}<ArrowUpRight size={17} aria-hidden="true" /></Link>
         </div>
       </div>
@@ -158,7 +158,7 @@ function Showcase() {
 }
 
 const Glyph = ({ icon: Icon }: { icon: LucideIcon }) => (
-  <span aria-hidden="true" className="grid size-10 place-items-center rounded-full bg-[radial-gradient(circle_at_32%_20%,#7e8ca4,#262c37_58%,#12151b)] shadow-[inset_0_0_0_1px_rgba(255,255,255,.18)]"><Icon size={17} strokeWidth={1.8} /></span>
+  <span aria-hidden="true" className="grid size-10 place-items-center rounded-full bg-[#f7d11e] text-[#171717]"><Icon size={17} strokeWidth={1.8} /></span>
 )
 
 function Benefit({ icon, title, children }: { icon: LucideIcon; title: string; children: ReactNode }) {
@@ -186,9 +186,9 @@ function Pocket() {
           <Benefit icon={Sparkles} title={text('Cheaper offers', 'Offres moins chères')}>{text('Your prices are set against public offers in France, with the saving over a year.', 'Vos prix sont comparés aux offres publiques en France, avec l’économie sur un an.')}</Benefit>
         </div>
         <div className="relative justify-self-center">
-          <div aria-hidden="true" className="absolute -inset-x-24 top-4 h-[380px] rounded-full bg-[#51648a] opacity-25 blur-[90px]" />
+          <div aria-hidden="true" className="absolute -inset-x-24 top-4 h-[380px] rounded-full bg-[#e89a10] opacity-[.17] blur-[90px]" />
           <div className="relative h-[560px] overflow-hidden [mask-image:linear-gradient(#000_56%,transparent_96%)]"><PaymentsPhone /></div>
-          <Link to="/signup" className={`${steel} absolute bottom-6 left-1/2 -translate-x-1/2 whitespace-nowrap`}>{text('Create my account', 'Créer mon compte')}</Link>
+          <Link to="/signup" className={`${yellow} absolute bottom-6 left-1/2 h-12 -translate-x-1/2 whitespace-nowrap px-6 text-[15.5px]`}>{text('Create my account', 'Créer mon compte')}</Link>
         </div>
         <div className={`${side} max-lg:order-3`}>
           <Benefit icon={Scissors} title={text('Guided cancellation', 'Résiliation guidée')}>{text('The last day to act, the steps in order and the official page of the service.', 'Le dernier jour pour agir, les étapes dans l’ordre et la page officielle du service.')}</Benefit>
@@ -205,10 +205,10 @@ function Closing() {
     <section className={`${column} pb-24 pt-[250px] sm:pt-[330px]`}>
       <div className="relative">
         <img src="/landing/glass-drop.webp" alt="" width={720} height={720} loading="lazy" decoding="async" draggable={false} className="pointer-events-none absolute left-1/2 top-[-178px] w-[min(92vw,420px)] -translate-x-1/2 select-none sm:top-[-210px]" />
-        <div className="relative overflow-hidden rounded-[26px] bg-[linear-gradient(rgba(74,86,110,.5),rgba(14,17,23,.78)_55%,rgba(6,7,10,.9))] px-6 py-16 text-center shadow-[inset_0_0_0_1px_rgba(255,255,255,.12)] backdrop-blur-[16px] sm:py-24">
+        <div className="relative overflow-hidden rounded-[26px] bg-[linear-gradient(rgba(138,90,14,.5),rgba(28,19,8,.8)_55%,rgba(8,7,5,.92))] px-6 py-16 text-center shadow-[inset_0_0_0_1px_rgba(255,255,255,.12)] backdrop-blur-[16px] sm:py-24">
           <h2 className={`${heading} mx-auto max-w-[19ch] text-balance`}>{text('Know where your money goes every month', 'Sachez où part votre argent chaque mois')}</h2>
-          <p className="mx-auto mt-4 max-w-[44ch] text-[16px] leading-[1.6] text-pretty text-[#b9c0cc]">{text('From €4.99 per month. You stop whenever you like.', 'Dès\u00a04,99 € par mois. Vous arrêtez quand vous voulez.')}</p>
-          <Link to="/signup" className="mt-7 inline-flex h-12 items-center rounded-full bg-[#f1f1f2] px-6 text-[16px] font-medium text-[#000000] transition-colors hover:bg-[#ffffff]">{text('Create my account', 'Créer mon compte')}</Link>
+          <p className="mx-auto mt-4 max-w-[44ch] text-[16px] leading-[1.6] text-pretty text-[#c9c5b8]">{text('From €4.99 per month. You stop whenever you like.', 'Dès\u00a04,99 € par mois. Vous arrêtez quand vous voulez.')}</p>
+          <Link to="/signup" className={`${yellow} mt-7 h-12 px-6 text-[16px]`}>{text('Create my account', 'Créer mon compte')}</Link>
         </div>
       </div>
     </section>
