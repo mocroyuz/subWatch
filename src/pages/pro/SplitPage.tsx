@@ -31,7 +31,7 @@ export function SplitPage() {
   }
 
   async function copyReminder(member: SplitMember, service: string) {
-    const reminder = fr ? `Bonjour ${member.name}, ta part de ${service} pour ${month} est de ${formatMoney(member.share_amount, currencyOf(member.subscription_id))}. Peux-tu me l’envoyer quand tu peux ? Merci !` : `Hi ${member.name}, your share of ${service} for ${month} is ${formatMoney(member.share_amount, currencyOf(member.subscription_id))}. Could you send it when you can? Thanks!`
+    const reminder = fr ? `Bonjour ${member.name}, ta part de ${service} pour ${month} est de ${formatMoney(member.share_amount, currencyOf(member.subscription_id), language)}. Peux-tu me l’envoyer quand tu peux ? Merci !` : `Hi ${member.name}, your share of ${service} for ${month} is ${formatMoney(member.share_amount, currencyOf(member.subscription_id), language)}. Could you send it when you can? Thanks!`
     try {
       await navigator.clipboard.writeText(reminder)
       setCopied(member.id)
@@ -42,7 +42,7 @@ export function SplitPage() {
 
   return (
     <ProPage title={text("Split and get paid back", "Partager les frais et être remboursé")} loading={loading} error={error} description={text("Set each person's share, track who has paid this month and send a reminder.", "Définissez la part de chacun, suivez les paiements du mois et envoyez des rappels.")}>
-      <Panel title={text(`Still owed for ${month}: ${sumByCurrency(owed)}`, `Reste à payer pour ${month} : ${sumByCurrency(owed)}`)} flush>
+      <Panel title={text(`Still owed for ${month}: ${sumByCurrency(owed, language)}`, `Reste à payer pour ${month} : ${sumByCurrency(owed, language)}`)} flush>
         {data.members.length === 0 && <p className="p-5 text-[13px] text-ink-3">{text("No one added yet.", "Aucune personne ajoutée pour le moment.")}</p>}
         <ul className="divide-y divide-line">
           {data.members.map((member) => {
@@ -52,7 +52,7 @@ export function SplitPage() {
               <li key={member.id} className="flex flex-wrap items-center gap-3 px-5 py-4">
                 <div className="min-w-0 flex-1">
                   <p className="text-sm font-semibold">{member.name} · {service}</p>
-                  <p className="text-[12px] text-ink-3">{formatMoney(member.share_amount, currencyOf(member.subscription_id))} {text("per month", "par mois")} · {member.paid_months.length} {text("months paid", "mois payés")}</p>
+                  <p className="text-[12px] text-ink-3">{formatMoney(member.share_amount, currencyOf(member.subscription_id), language)} {text("per month", "par mois")} · {member.paid_months.length} {text("months paid", "mois payés")}</p>
                 </div>
                 <Button size="sm" variant={paid ? 'secondary' : 'primary'} aria-pressed={paid}
                   onClick={() => void run(() => setPaidMonths(member.id, paid ? member.paid_months.filter((m) => m !== month) : [...member.paid_months, month].slice(-120)))}>
