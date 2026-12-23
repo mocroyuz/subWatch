@@ -32,6 +32,8 @@ export const legal = {
     registration: '',
     /** VAT identification number, where applicable. */
     vatNumber: '',
+    /** Share capital, if the publisher is a company (e.g. "€1,000"). */
+    shareCapital: '',
     /** Director of publication, if different from the editor. */
     publicationDirector: '',
   },
@@ -78,6 +80,8 @@ if (import.meta.env.DEV) {
   if (!legal.editor.status) missing.push('editor.status')
   if (!legal.editor.address) missing.push('editor.address')
   if (!legal.editor.phone) missing.push('editor.phone')
+  if (!legal.editor.registration) missing.push('editor.registration')
+  if (!legal.editor.shareCapital) missing.push('editor.shareCapital (if a company)')
   if (!legal.supportEmail) missing.push('supportEmail')
   if (!legal.hosting.name) missing.push('hosting.name')
   if (!legal.consumerMediator.name) missing.push('consumerMediator.name')
