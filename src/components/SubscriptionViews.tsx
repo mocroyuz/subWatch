@@ -1,12 +1,12 @@
 import { createPortal } from "react-dom";
 import { ChevronLeft, ChevronRight, CalendarDays, Pencil, Plus, Search, Trash2, BadgeCheck, ExternalLink } from "lucide-react";
-import { useEffect, useLayoutEffect, useMemo, useRef, useState, type FormEvent } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { SubscriptionLogo } from "./dashboard/subscriptionLogos";
 import { AutomaticAlternatives } from "./subscriptions/AutomaticAlternatives";
 import { DailyBars, PaidProgress, Segmented, UpcomingPayments } from "./subscriptions/PaymentParts";
 import { Calendar } from "./ui/Calendar";
 import type { TrackedSubscription } from "../types";
-import { listAlternativeSuggestions, saveAlternativeSuggestion, type AlternativeSuggestion, type BillCycle } from "../services/financeService";
+import { listAlternativeSuggestions, type AlternativeSuggestion, type BillCycle } from "../services/financeService";
 
 interface ViewProps {
   language?: "en" | "fr";
@@ -230,31 +230,7 @@ function AlternativesSection({ subscriptions, subscriptionsLoading, language }: 
   );
   const [suggestions, setSuggestions] = useState<AlternativeSuggestion[]>([]);
   const [loading, setLoading] = useState(true);
-  const [open, setOpen] = useState(false);
-  const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
-  const [message, setMessage] = useState("");
-  const [subscriptionId, setSubscriptionId] = useState("");
-  const [providerName, setProviderName] = useState("");
-  const [amount, setAmount] = useState("");
-  const [currency, setCurrency] = useState("EUR");
-  const [cycle, setCycle] = useState<BillCycle>("monthly");
-  const [websiteUrl, setWebsiteUrl] = useState("");
-  const [score, setScore] = useState("80");
-  const [notes, setNotes] = useState("");
-  const [sourceChecked, setSourceChecked] = useState(false);
-
-  const refresh = async () => {
-    try {
-      setError("");
-      const rows = await listAlternativeSuggestions();
-      setSuggestions(rows);
-    } catch (cause) {
-      setError(cause instanceof Error ? cause.message : text("Unable to load alternatives.", "Impossible de charger les alternatives."));
-    } finally {
-      setLoading(false);
-    }
-  };
 
   useEffect(() => {
     let alive = true;
@@ -265,59 +241,11 @@ function AlternativesSection({ subscriptions, subscriptionsLoading, language }: 
     return () => { alive = false; };
   }, []);
 
-  useEffect(() => {
-    if (!subscriptionId && subscriptions[0]) {
-      setSubscriptionId(subscriptions[0].id);
-      setCurrency(subscriptions[0].currency);
-    }
-  }, [subscriptionId, subscriptions]);
-
-  const selected = subscriptions.find((sub) => sub.id === subscriptionId);
   const grouped = useMemo(() => suggestions.reduce<Record<string, AlternativeSuggestion[]>>((acc, item) => {
     (acc[item.subscription_id] ??= []).push(item);
     return acc;
   }, {}), [suggestions]);
 
-  function selectSubscription(value: string) {
-    setSubscriptionId(value);
-    const sub = subscriptions.find((item) => item.id === value);
-    if (sub) setCurrency(sub.currency);
-  }
-
-  async function submit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    if (!selected) return;
-    setBusy(true);
-    setError("");
-    setMessage("");
-    try {
-      await saveAlternativeSuggestion({
-        subscriptionId: selected.id,
-        providerName,
-        estimatedAmount: Number(amount.replace(",", ".")),
-        currency,
-        billingCycle: cycle,
-        websiteUrl,
-        compatibilityScore: Number(score),
-        notes,
-        sourceChecked,
-      });
-      setProviderName("");
-      setAmount("");
-      setWebsiteUrl("");
-      setNotes("");
-      setSourceChecked(false);
-      setOpen(false);
-      setMessage(text("Alternative saved. Its price is user-supplied and is not monitored automatically.", "Alternative enregistrée. Son prix est fourni par vos soins et n’est pas suivi automatiquement."));
-      await refresh();
-    } catch (cause) {
-      setError(cause instanceof Error ? cause.message : text("Unable to save this alternative.", "Impossible d’enregistrer cette alternative."));
-    } finally {
-      setBusy(false);
-    }
-  }
-
-  const fieldClass = "mt-1.5 h-10 w-full rounded-xl border border-[var(--cb-line-2)] bg-[var(--cb-glass-2)] px-3 text-[12px] text-[var(--cb-text)] outline-none placeholder:text-[var(--cb-faint)] focus:border-[var(--cb-text)]";
   const baseMonthly = (sub: TrackedSubscription) => sub.amount * PER_MONTH[sub.frequency];
   const alternativeMonthly = (item: AlternativeSuggestion) => (item.estimated_amount ?? 0) * ({ weekly: 52 / 12, monthly: 1, quarterly: 1 / 3, yearly: 1 / 12 } as const)[item.billing_cycle];
 
@@ -327,51 +255,9 @@ function AlternativesSection({ subscriptions, subscriptionsLoading, language }: 
         <div className="min-w-0">
           <h2 id="alternatives-section-title" className="text-[15px] font-semibold tracking-[-0.02em]">{text("Cheaper alternatives", "Alternatives moins chères")}</h2>
         </div>
-        <button type="button" onClick={() => setOpen((value) => !value)} disabled={!subscriptions.length} aria-expanded={open} className="cb-btn cb-btn-ghost !h-9 !px-3 !text-[12px] disabled:cursor-not-allowed disabled:opacity-40">
-          <Plus size={14} aria-hidden="true" /> {text("Add another offer", "Ajouter une autre offre")}
-        </button>
       </header>
 
       {error && <p role="alert" className="mt-3 rounded-xl border border-red-500/25 bg-red-500/10 px-3.5 py-2.5 text-[11.5px] text-red-500">{error}</p>}
-      {message && <p role="status" className="mt-3 rounded-xl border border-[var(--cb-line-2)] bg-[var(--cb-well)] px-3.5 py-2.5 text-[11.5px] text-[var(--cb-text)]">{message}</p>}
-
-      {open && (
-        <form onSubmit={(event) => void submit(event)} className="mt-4 grid gap-3 rounded-xl border border-[var(--cb-line)] bg-[var(--cb-well)] p-3.5 sm:grid-cols-2 lg:grid-cols-3">
-          <p className="cb-muted text-[11px] leading-5 sm:col-span-2 lg:col-span-3">{text("Prices are entered by you. The source link and check option record your own review; Banana Sub does not independently verify or automatically refresh these prices.", "Les prix sont saisis par vous. Le lien et l’option de vérification enregistrent votre propre contrôle ; Banana Sub ne vérifie pas les prix de manière indépendante et ne les actualise pas automatiquement.")}</p>
-          <label className="cb-muted text-[11px] font-semibold sm:col-span-2 lg:col-span-3">{text("Subscription to compare", "Abonnement à comparer")}
-            <select required value={subscriptionId} onChange={(event) => selectSubscription(event.target.value)} className={fieldClass}>
-              {subscriptions.map((sub) => <option key={sub.id} value={sub.id}>{sub.name} · {money(sub.amount, sub.currency, lang)}</option>)}
-            </select>
-          </label>
-          <label className="cb-muted text-[11px] font-semibold">{text("Alternative provider", "Fournisseur alternatif")}
-            <input required value={providerName} onChange={(event) => setProviderName(event.target.value)} className={fieldClass} placeholder={text("Provider name", "Nom du fournisseur")} />
-          </label>
-          <label className="cb-muted text-[11px] font-semibold">{text("Price", "Prix")}
-            <input required type="number" min="0.01" step="0.01" value={amount} onChange={(event) => setAmount(event.target.value)} className={fieldClass} placeholder={lang === "fr" ? "0,00" : "0.00"} />
-          </label>
-          <label className="cb-muted text-[11px] font-semibold">{text("Currency", "Devise")}
-            <select value={currency} onChange={(event) => setCurrency(event.target.value)} className={fieldClass}><option>EUR</option><option>USD</option><option>GBP</option><option>CHF</option><option>CAD</option></select>
-          </label>
-          <label className="cb-muted text-[11px] font-semibold">{text("Billing cycle", "Fréquence de facturation")}
-            <select value={cycle} onChange={(event) => setCycle(event.target.value as BillCycle)} className={fieldClass}><option value="weekly">{text("Weekly", "Hebdomadaire")}</option><option value="monthly">{text("Monthly", "Mensuel")}</option><option value="quarterly">{text("Quarterly", "Trimestriel")}</option><option value="yearly">{text("Yearly", "Annuel")}</option></select>
-          </label>
-          <label className="cb-muted text-[11px] font-semibold">{text("Compatibility (0–100)", "Compatibilité (0–100)")}
-            <input type="number" min="0" max="100" value={score} onChange={(event) => setScore(event.target.value)} className={fieldClass} />
-          </label>
-          <label className="cb-muted text-[11px] font-semibold sm:col-span-2 lg:col-span-3">{text("Official pricing page or provider website", "Page officielle des tarifs ou site du fournisseur")}
-            <input required type="url" value={websiteUrl} onChange={(event) => setWebsiteUrl(event.target.value)} placeholder="https://…" className={fieldClass} />
-          </label>
-          <label className="cb-muted flex items-start gap-2 text-[10.5px] leading-5 sm:col-span-2 lg:col-span-3"><input type="checkbox" checked={sourceChecked} onChange={(event) => setSourceChecked(event.target.checked)} className="mt-1 size-4 accent-current" />{text("I checked this price on the linked website myself. This records my check, not an independent verification by Banana Sub.", "J’ai vérifié ce prix moi-même sur le site lié. Cela enregistre ma vérification, sans constituer une validation indépendante de Banana Sub.")}</label>
-          <label className="cb-muted text-[11px] font-semibold sm:col-span-2 lg:col-span-3">{text("Notes", "Notes")}
-            <textarea rows={2} value={notes} onChange={(event) => setNotes(event.target.value)} className="mt-1.5 w-full rounded-xl border border-[var(--cb-line-2)] bg-[var(--cb-glass-2)] px-3 py-2 text-[12px] text-[var(--cb-text)] outline-none focus:border-[var(--cb-text)]" placeholder={text("Features, restrictions, conditions…", "Fonctionnalités, restrictions, conditions…")} />
-          </label>
-          <div className="flex gap-2 sm:col-span-2 lg:col-span-3">
-            <button disabled={busy || !selected} className="cb-btn cb-btn-ink !h-9 !px-4 text-[11.5px] disabled:opacity-40">{busy ? text("Saving…", "Enregistrement…") : text("Save alternative", "Enregistrer l’alternative")}</button>
-            <button type="button" onClick={() => setOpen(false)} className="cb-btn !h-9 !px-4 text-[11.5px]">{text("Cancel", "Annuler")}</button>
-          </div>
-        </form>
-      )}
-
       {!subscriptionsLoading && <AutomaticAlternatives subscriptions={subscriptions} language={lang} />}
 
       {!loading && suggestions.length > 0 && <h3 className="mt-6 text-[13px] font-semibold">{text("Offers you added", "Offres que vous avez ajoutées")}</h3>}
