@@ -11,8 +11,8 @@ type CustomFeatureKey =
   | "verified_cancellation"
   | "cost_per_use_rotation"
   | "cost_splitting_report"
-  | "shared_household_workspace"
-;
+  | "shared_household_workspace";
+
 
 const BASE_PRICE_CENTS = 699;
 
