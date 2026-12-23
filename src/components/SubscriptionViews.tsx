@@ -362,7 +362,7 @@ function AlternativesSection({ subscriptions, language }: { subscriptions: Track
             <select value={currency} onChange={(event) => setCurrency(event.target.value)} className={fieldClass}><option>EUR</option><option>USD</option><option>GBP</option><option>CHF</option><option>CAD</option></select>
           </label>
           <label className="cb-muted text-[11px] font-semibold">{text("Billing cycle", "Fréquence de facturation")}
-            <select value={cycle} onChange={(event) => setCycle(event.target.value)} className={fieldClass}><option value="weekly">{text("Weekly", "Hebdomadaire")}</option><option value="monthly">{text("Monthly", "Mensuel")}</option><option value="quarterly">{text("Quarterly", "Trimestriel")}</option><option value="yearly">{text("Yearly", "Annuel")}</option></select>
+            <select value={cycle} onChange={(event) => setCycle(event.target.value as BillCycle)} className={fieldClass}><option value="weekly">{text("Weekly", "Hebdomadaire")}</option><option value="monthly">{text("Monthly", "Mensuel")}</option><option value="quarterly">{text("Quarterly", "Trimestriel")}</option><option value="yearly">{text("Yearly", "Annuel")}</option></select>
           </label>
           <label className="cb-muted text-[11px] font-semibold">{text("Compatibility (0–100)", "Compatibilité (0–100)")}
             <input type="number" min="0" max="100" value={score} onChange={(event) => setScore(event.target.value)} className={fieldClass} />
