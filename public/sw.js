@@ -1,4 +1,4 @@
-const CACHE_NAME = "banana-sub-shell-v3";
+const CACHE_NAME = "banana-sub-shell-v4";
 const APP_SHELL = ["/", "/index.html", "/manifest.webmanifest", "/favicon.ico", "/favicon-32.png"];
 
 self.addEventListener("install", (event) => {
@@ -22,7 +22,9 @@ self.addEventListener("fetch", (event) => {
   if (/\.(?:js|css|woff2?|ttf|svg|png|webp|ico)$/i.test(url.pathname)) {
     event.respondWith(caches.match(request).then((cached) => {
       const network = fetch(request).then((response) => {
-        if (response.ok && response.type === "basic") { const copy = response.clone(); caches.open(CACHE_NAME).then((cache) => cache.put(request, copy)); }
+        // A file that no longer exists is answered with the home page: never keep that under the file's name.
+        const isPage = (response.headers.get("content-type") || "").includes("text/html");
+        if (response.ok && response.type === "basic" && !isPage) { const copy = response.clone(); caches.open(CACHE_NAME).then((cache) => cache.put(request, copy)); }
         return response;
       });
       return cached || network;

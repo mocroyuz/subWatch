@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useRef, useState } from 'react'
+import { Suspense, useEffect, useRef, useState } from 'react'
 import { BrowserRouter, Navigate, Route, Routes, useLocation } from 'react-router-dom'
 import { BootScreen } from './components/ui/BootScreen'
 import { GuestOnly, RequireAuth, RequirePlan } from './components/layout/RouteGuards'
@@ -8,40 +8,50 @@ import { AccessProvider } from './context/AccessContext'
 import { LanguageProvider } from './context/LanguageContext'
 import { aboutContent } from './data/content'
 import { useFreshVersion } from './lib/freshVersion'
+import { lazyPage } from './lib/lazyPage'
+import { PageErrorBoundary } from './components/ui/PageErrorBoundary'
 
-const CorbelDashboard = lazy(() => import('./components/CorbelDashboard'))
+const CorbelDashboard = lazyPage(() => import('./components/CorbelDashboard'))
 
-const LandingPage = lazy(() => import('./pages/LandingPage').then((module) => ({ default: module.LandingPage })))
-const PricingPage = lazy(() => import('./pages/PricingPage').then((module) => ({ default: module.PricingPage })))
-const CustomPlanPage = lazy(() => import('./pages/CustomPlanPage').then((module) => ({ default: module.CustomPlanPage })))
-const FeaturesPage = lazy(() => import('./pages/FeaturesPage').then((module) => ({ default: module.FeaturesPage })))
-const AuthPage = lazy(() => import('./pages/AuthPage').then((module) => ({ default: module.AuthPage })))
-const ForgotPasswordPage = lazy(() => import('./pages/ForgotPasswordPage').then((module) => ({ default: module.ForgotPasswordPage })))
-const ResetPasswordPage = lazy(() => import('./pages/ResetPasswordPage').then((module) => ({ default: module.ResetPasswordPage })))
-const NotFoundPage = lazy(() => import('./pages/NotFoundPage').then((module) => ({ default: module.NotFoundPage })))
-const AnalyticsPage = lazy(() => import('./pages/dashboard/AnalyticsPage').then((module) => ({ default: module.AnalyticsPage })))
-const NotificationsPage = lazy(() => import('./pages/dashboard/NotificationsPage').then((module) => ({ default: module.NotificationsPage })))
-const CancellationAssistantPage = lazy(() => import('./pages/dashboard/CancellationAssistantPage').then((module) => ({ default: module.CancellationAssistantPage })))
-const SavingsPage = lazy(() => import('./pages/dashboard/SavingsPage').then((module) => ({ default: module.SavingsPage })))
-const ImportPage = lazy(() => import('./pages/dashboard/ImportPage').then((module) => ({ default: module.ImportPage })))
-const BillsPage = lazy(() => import('./pages/dashboard/BillsPage').then((module) => ({ default: module.BillsPage })))
-const InfoPage = lazy(() => import('./pages/info/InfoPage').then((module) => ({ default: module.InfoPage })))
-const HelpPage = lazy(() => import('./pages/help/HelpPage').then((module) => ({ default: module.HelpPage })))
-const PrivacyPage = lazy(() => import('./pages/legal/PrivacyPage').then((module) => ({ default: module.PrivacyPage })))
-const TermsPage = lazy(() => import('./pages/legal/TermsPage').then((module) => ({ default: module.TermsPage })))
-const CancellationCheckPage = lazy(() => import('./pages/pro/CancellationCheckPage').then((module) => ({ default: module.CancellationCheckPage })))
-const UsagePage = lazy(() => import('./pages/pro/UsagePage').then((module) => ({ default: module.UsagePage })))
-const RotationPage = lazy(() => import('./pages/pro/RotationPage').then((module) => ({ default: module.RotationPage })))
-const SavingsReportPage = lazy(() => import('./pages/pro/SavingsReportPage').then((module) => ({ default: module.SavingsReportPage })))
-const LegalNoticePage = lazy(() => import('./pages/legal/LegalNoticePage').then((module) => ({ default: module.LegalNoticePage })))
-const SalesTermsPage = lazy(() => import('./pages/legal/SalesTermsPage').then((module) => ({ default: module.SalesTermsPage })))
-const PlanRequestPage = lazy(() => import('./pages/legal/PlanRequestPage').then((module) => ({ default: module.PlanRequestPage })))
+const LandingPage = lazyPage(() => import('./pages/LandingPage').then((module) => ({ default: module.LandingPage })))
+const PricingPage = lazyPage(() => import('./pages/PricingPage').then((module) => ({ default: module.PricingPage })))
+const CustomPlanPage = lazyPage(() => import('./pages/CustomPlanPage').then((module) => ({ default: module.CustomPlanPage })))
+const FeaturesPage = lazyPage(() => import('./pages/FeaturesPage').then((module) => ({ default: module.FeaturesPage })))
+const AuthPage = lazyPage(() => import('./pages/AuthPage').then((module) => ({ default: module.AuthPage })))
+const ForgotPasswordPage = lazyPage(() => import('./pages/ForgotPasswordPage').then((module) => ({ default: module.ForgotPasswordPage })))
+const ResetPasswordPage = lazyPage(() => import('./pages/ResetPasswordPage').then((module) => ({ default: module.ResetPasswordPage })))
+const NotFoundPage = lazyPage(() => import('./pages/NotFoundPage').then((module) => ({ default: module.NotFoundPage })))
+const AnalyticsPage = lazyPage(() => import('./pages/dashboard/AnalyticsPage').then((module) => ({ default: module.AnalyticsPage })))
+const NotificationsPage = lazyPage(() => import('./pages/dashboard/NotificationsPage').then((module) => ({ default: module.NotificationsPage })))
+const CancellationAssistantPage = lazyPage(() => import('./pages/dashboard/CancellationAssistantPage').then((module) => ({ default: module.CancellationAssistantPage })))
+const SavingsPage = lazyPage(() => import('./pages/dashboard/SavingsPage').then((module) => ({ default: module.SavingsPage })))
+const ImportPage = lazyPage(() => import('./pages/dashboard/ImportPage').then((module) => ({ default: module.ImportPage })))
+const BillsPage = lazyPage(() => import('./pages/dashboard/BillsPage').then((module) => ({ default: module.BillsPage })))
+const InfoPage = lazyPage(() => import('./pages/info/InfoPage').then((module) => ({ default: module.InfoPage })))
+const HelpPage = lazyPage(() => import('./pages/help/HelpPage').then((module) => ({ default: module.HelpPage })))
+const PrivacyPage = lazyPage(() => import('./pages/legal/PrivacyPage').then((module) => ({ default: module.PrivacyPage })))
+const TermsPage = lazyPage(() => import('./pages/legal/TermsPage').then((module) => ({ default: module.TermsPage })))
+const CancellationCheckPage = lazyPage(() => import('./pages/pro/CancellationCheckPage').then((module) => ({ default: module.CancellationCheckPage })))
+const UsagePage = lazyPage(() => import('./pages/pro/UsagePage').then((module) => ({ default: module.UsagePage })))
+const RotationPage = lazyPage(() => import('./pages/pro/RotationPage').then((module) => ({ default: module.RotationPage })))
+const SavingsReportPage = lazyPage(() => import('./pages/pro/SavingsReportPage').then((module) => ({ default: module.SavingsReportPage })))
+const LegalNoticePage = lazyPage(() => import('./pages/legal/LegalNoticePage').then((module) => ({ default: module.LegalNoticePage })))
+const SalesTermsPage = lazyPage(() => import('./pages/legal/SalesTermsPage').then((module) => ({ default: module.SalesTermsPage })))
+const PlanRequestPage = lazyPage(() => import('./pages/legal/PlanRequestPage').then((module) => ({ default: module.PlanRequestPage })))
 
 function RouteLoading() {
   return <BootScreen />
 }
 
+/** Fetched once the dashboard is idle: they open at once, even if a release or a cut happens meanwhile. */
+const TOOL_PAGES = [ImportPage, BillsPage, AnalyticsPage, SavingsPage, SavingsReportPage, CancellationAssistantPage, CancellationCheckPage, UsagePage, RotationPage, NotificationsPage]
+
 function CorbelPage() {
+  useEffect(() => {
+    const timer = window.setTimeout(() => TOOL_PAGES.forEach((page) => page.preload()), 4000)
+    return () => window.clearTimeout(timer)
+  }, [])
+
   return (
     <Suspense fallback={<RouteLoading />}>
       <CorbelDashboard />
@@ -150,6 +160,7 @@ export default function App() {
       <LanguageProvider>
       <AuthProvider>
       <AccessProvider>
+        <PageErrorBoundary>
         <Suspense fallback={<RouteLoading />}>
           <Routes>
             <Route element={<GuestOnly />}>
@@ -217,6 +228,7 @@ export default function App() {
             </Route>
           </Routes>
         </Suspense>
+        </PageErrorBoundary>
         <BootController />
       </AccessProvider>
       </AuthProvider>

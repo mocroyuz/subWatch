@@ -11,7 +11,7 @@ import { AccountData } from "./AccountData";
 import { PlanSettings } from "./PlanSettings";
 import { HelpCenter } from "./help/HelpCenter";
 import { ToolsMenu } from "./layout/ToolsMenu";
-import { BootScreen } from "./ui/BootScreen";
+import { PageErrorBoundary } from "./ui/PageErrorBoundary";
 import { STYLE } from "./corbelStyle";
 import { useAccess } from "../context/AccessContext";
 import { isTourDone } from "../lib/access";
@@ -3140,7 +3140,7 @@ export default function CorbelDashboard({
 
             <AnimatePresence mode="wait" initial={false}>
               <motion.div key={onToolPath ? pathname : view === "dashboard" ? activeTab : view} className={locked || view === "settings" ? "flex flex-col lg:flex-1" : undefined} exit={{ opacity: 0, y: -8, transition: { duration: 0.2 } }}>
-                {onToolPath && <Suspense fallback={<BootScreen />}>{toolPage}</Suspense>}
+                {onToolPath && <PageErrorBoundary><Suspense fallback={<p role="status" className="cb-muted mx-auto max-w-[860px] text-[16px]">{tr(language, "Loading…", "Chargement…")}</p>}>{toolPage}</Suspense></PageErrorBoundary>}
                 {view === "dashboard" && activeTab === "overview" && !onToolPath && <DashboardView onAddSubscription={openAddSubscription} subscriptions={subscriptions} language={language} />}
                 {view === "dashboard" && onSubscriptionsPath && <SubscriptionsView language={language} subscriptions={subscriptions} loading={loadingSubs} onAdd={openAddSubscription} onSetRenewal={handleSetRenewal} onEdit={setEditTarget} onDelete={(sub) => { setConfirmText(""); setDeleteTarget(sub); }} />}
                 {view === "dashboard" && onCalendarPath && <CalendarView language={language} subscriptions={subscriptions} loading={loadingSubs} onAdd={openAddSubscription} onSetRenewal={handleSetRenewal} onSetPeriod={handleSetPeriod} onEdit={setEditTarget} />}
