@@ -1,4 +1,6 @@
 import { supabase } from "../lib/supabase";
+import { PRICES_CHECKED_ON, suggestAlternatives } from "../lib/alternatives";
+import type { TrackedSubscription } from "../types";
 
 export type NotificationType =
   | "price_increase"
@@ -72,6 +74,56 @@ export async function saveNotificationPreferences(preferences: NotificationPrefe
     data: { notification_preferences: preferences },
   });
   if (error) throw error;
+}
+
+export async function ensureCheaperAlternativeNotifications(subscriptions: TrackedSubscription[]): Promise<void> {
+  const user = await currentUser();
+  const preferences = normalizeNotificationPreferences(user.user_metadata?.notification_preferences);
+  if (!preferences.cheaper_alternative_reminders || !subscriptions.length) return;
+
+  // Offers come from the same France price list displayed on the Subscriptions page.
+  // Prices are public estimates; the notification does not claim independent checkout verification.
+  const recommendations = suggestAlternatives(subscriptions, "fr")
+    .map(({ sub, offers }) => ({ sub, offer: offers[0] }))
+    .filter((entry) => Boolean(entry.offer));
+
+  if (!recommendations.length) return;
+
+  const keys = recommendations.map(({ sub, offer }) => {
+    const offerKey = offer!.name.toLowerCase().replace(/[^a-z0-9]+/g, "-");
+    return `automatic-alternative:${sub.id}:${PRICES_CHECKED_ON}:${offerKey}`;
+  });
+  const { data: existing, error: existingError } = await supabase
+    .from("alerts")
+    .select("dedupe_key")
+    .eq("user_id", user.id)
+    .in("dedupe_key", keys);
+  if (existingError) throw existingError;
+  const seen = new Set((existing ?? []).map((row) => row.dedupe_key));
+
+  const rows = recommendations.flatMap(({ sub, offer }) => {
+    if (!offer) return [];
+    const offerKey = offer.name.toLowerCase().replace(/[^a-z0-9]+/g, "-");
+    const dedupeKey = `automatic-alternative:${sub.id}:${PRICES_CHECKED_ON}:${offerKey}`;
+    if (seen.has(dedupeKey)) return [];
+
+    const monthlyFactor = { month: 1, year: 1 / 12, four_weeks: 13 / 12 } as const;
+    const monthlyPrice = offer.price * monthlyFactor[offer.per];
+    const formatter = new Intl.NumberFormat("fr-FR", { style: "currency", currency: "EUR" });
+    return [{
+      user_id: user.id,
+      subscription_id: sub.id,
+      alert_type: "alternative_found",
+      title: "Alternative moins chère disponible",
+      message: `Offre moins chère pour ${sub.name} : ${offer.name} revient à ${formatter.format(monthlyPrice)}/mois, économie estimée de ${formatter.format(offer.monthlySaving)}/mois. Prix public en France relevé le ${PRICES_CHECKED_ON}. Vérifiez les conditions et le prix final sur le site.`,
+      dedupe_key: dedupeKey,
+    }];
+  });
+
+  if (rows.length) {
+    const { error } = await supabase.from("alerts").insert(rows);
+    if (error && error.code !== "23505") throw error;
+  }
 }
 
 export async function createSubscriptionPriceChangeAlert(input: {
