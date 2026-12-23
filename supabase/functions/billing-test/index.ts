@@ -17,8 +17,22 @@ const STRIPE_SECRET_KEY = Deno.env.get("STRIPE_SECRET_KEY") ?? "";
 const PLANS = {
   pro: { name: "SubWatch Pro", amount: 499 },
   premium: { name: "SubWatch Premium", amount: 899 },
-  custom: { name: "SubWatch Custom", amount: 699 },
 } as const;
+
+const BASE_CUSTOM_AMOUNT = 699;
+const CUSTOM_FEATURES = {
+  cheaper_alternatives: { name: "Cheaper alternatives", amount: 30 },
+  savings_recommendations: { name: "Savings recommendations", amount: 30 },
+  spending_analytics: { name: "Spending analytics", amount: 50 },
+  verified_cancellation: { name: "Verified cancellation with claim file", amount: 75 },
+  cost_per_use_rotation: { name: "Cost per use and rotation planner", amount: 50 },
+  cost_splitting_report: { name: "Cost splitting and savings report", amount: 50 },
+  unlimited_subscriptions: { name: "Unlimited subscriptions", amount: 100 },
+  shared_household_workspace: { name: "Shared household workspace", amount: 75 },
+  priority_support: { name: "Priority support", amount: 40 },
+} as const;
+
+type CustomFeatureKey = keyof typeof CUSTOM_FEATURES;
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -142,9 +156,34 @@ Deno.serve(async (req: Request) => {
     const appOrigin = getAppOrigin(req);
 
     if (action === "checkout") {
-      const planKey = body?.planKey as keyof typeof PLANS;
+      const requestedPlanKey = body?.planKey;
+      if (requestedPlanKey !== "pro" && requestedPlanKey !== "premium" && requestedPlanKey !== "custom") {
+        return response({ error: "Unknown subscription plan." }, 400);
+      }
+      const planKey = requestedPlanKey as "pro" | "premium" | "custom";
       const requestId = String(body?.requestId ?? "");
-      if (!(planKey in PLANS)) return response({ error: "Unknown subscription plan." }, 400);
+      let customFeatureKeys: CustomFeatureKey[] = [];
+      let customAmount = BASE_CUSTOM_AMOUNT;
+      if (planKey === "custom") {
+        const requestedFeatures = body?.customFeatureKeys;
+        if (
+          !Array.isArray(requestedFeatures) ||
+          requestedFeatures.length > Object.keys(CUSTOM_FEATURES).length ||
+          requestedFeatures.some((key: unknown) =>
+            typeof key !== "string" || !Object.prototype.hasOwnProperty.call(CUSTOM_FEATURES, key)
+          )
+        ) {
+          return response({ error: "The Custom plan contains an unknown feature. Refresh the page and try again." }, 400);
+        }
+        if (new Set(requestedFeatures).size !== requestedFeatures.length) {
+          return response({ error: "A Custom plan feature cannot be selected more than once." }, 400);
+        }
+        customFeatureKeys = requestedFeatures as CustomFeatureKey[];
+        customAmount += customFeatureKeys.reduce((total, key) => total + CUSTOM_FEATURES[key].amount, 0);
+        if (customAmount < BASE_CUSTOM_AMOUNT) {
+          return response({ error: "The Custom plan cannot cost less than €6.99 per month." }, 400);
+        }
+      }
       if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(requestId)) {
         return response({ error: "A valid requestId is required." }, 400);
       }
@@ -196,11 +235,30 @@ Deno.serve(async (req: Request) => {
         if (inserted) operation = inserted;
       }
 
-      const priceId = await getPriceId(planKey);
       const params = new URLSearchParams();
       params.set("mode", "subscription");
-      params.set("line_items[0][price]", priceId);
       params.set("line_items[0][quantity]", "1");
+      if (planKey === "custom") {
+        const baseSubscriptionLimit = customFeatureKeys.includes("unlimited_subscriptions")
+          ? "Unlimited subscriptions"
+          : "Up to 5 subscriptions";
+        const selectedNames = customFeatureKeys.map((key) => CUSTOM_FEATURES[key].name);
+        const description = [
+          baseSubscriptionLimit,
+          "Monthly and yearly totals",
+          "Renewal calendar",
+          "In-app renewal alerts",
+          ...selectedNames,
+        ].join(" · ");
+        params.set("line_items[0][price_data][currency]", "eur");
+        params.set("line_items[0][price_data][unit_amount]", String(customAmount));
+        params.set("line_items[0][price_data][recurring][interval]", "month");
+        params.set("line_items[0][price_data][product_data][name]", "Banana Sub Custom");
+        params.set("line_items[0][price_data][product_data][description]", description.slice(0, 500));
+      } else {
+        const priceId = await getPriceId(planKey);
+        params.set("line_items[0][price]", priceId);
+      }
       params.set("client_reference_id", user.id);
       if (user.email) params.set("customer_email", user.email);
       params.set("allow_promotion_codes", "true");
@@ -211,6 +269,13 @@ Deno.serve(async (req: Request) => {
       params.set("metadata[plan_key]", planKey);
       params.set("subscription_data[metadata][subwatch_user_id]", user.id);
       params.set("subscription_data[metadata][plan_key]", planKey);
+      if (planKey === "custom") {
+        const featureKeyList = customFeatureKeys.join(",");
+        params.set("metadata[custom_feature_keys]", featureKeyList);
+        params.set("metadata[custom_monthly_amount_cents]", String(customAmount));
+        params.set("subscription_data[metadata][custom_feature_keys]", featureKeyList);
+        params.set("subscription_data[metadata][custom_monthly_amount_cents]", String(customAmount));
+      }
 
       const session = await stripeRequest("checkout/sessions", "POST", params, idempotencyKey);
       if (!session?.url || !session?.id) throw new Error("Stripe did not return a valid Checkout URL.");
