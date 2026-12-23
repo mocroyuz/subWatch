@@ -1,8 +1,10 @@
 import { useEffect, useRef, useState } from 'react'
 import { NavLink, useNavigate } from 'react-router-dom'
 import { LogOut } from 'lucide-react'
+import { useAccess } from '../../context/AccessContext'
 import { useAuth } from '../../context/AuthContext'
 import { useLanguage } from '../../context/LanguageContext'
+import { canOpen } from '../../lib/access'
 import { initials } from '../../lib/format'
 import { Logo } from '../ui/Logo'
 import { navSections } from './navigation'
@@ -15,6 +17,10 @@ export function Sidebar({ onNavigate }: SidebarProps) {
   const { user, logout } = useAuth()
   const { language } = useLanguage()
   const fr = language === "fr"
+  const access = useAccess()
+  const sections = navSections
+    .map((section) => ({ ...section, items: section.items.filter((item) => access.status !== 'plan' || canOpen(access.access, item.to)) }))
+    .filter((section) => section.items.length > 0)
   const navigate = useNavigate()
   const profileRef = useRef<HTMLDivElement>(null)
   const [profileMenuOpen, setProfileMenuOpen] = useState(false)
@@ -60,7 +66,7 @@ export function Sidebar({ onNavigate }: SidebarProps) {
       </div>
 
       <nav aria-label={fr ? "Navigation principale" : "Main"} className="flex-1 overflow-y-auto px-3 pb-5">
-        {navSections.map((section) => (
+        {sections.map((section) => (
           <div key={section.title} className="mt-6 first:mt-4">
             <p className="px-3 pb-2 text-[10px] font-semibold uppercase tracking-[.15em] text-ink-3">{fr ? ({ Overview: "Vue d’ensemble", Intelligence: "Intelligence", "Pro tools": "Outils Pro", Settings: "Paramètres" } as const)[section.title as "Overview" | "Intelligence" | "Pro tools" | "Settings"] : section.title}</p>
             <ul className="space-y-1">

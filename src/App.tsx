@@ -2,9 +2,10 @@ import { lazy, Suspense, useEffect, useRef, useState } from 'react'
 import { BrowserRouter, Navigate, Route, Routes, useLocation } from 'react-router-dom'
 import { AppLayout } from './components/layout/AppLayout'
 import { BootScreen } from './components/ui/BootScreen'
-import { GuestOnly, RequireAuth } from './components/layout/RouteGuards'
+import { GuestOnly, RequireAuth, RequirePlan } from './components/layout/RouteGuards'
 import { SiteLayout } from './components/layout/SiteLayout'
 import { AuthProvider, useAuth } from './context/AuthContext'
+import { AccessProvider } from './context/AccessContext'
 import { LanguageProvider } from './context/LanguageContext'
 import { aboutContent } from './data/content'
 
@@ -149,6 +150,7 @@ export default function App() {
     <BrowserRouter>
       <LanguageProvider>
       <AuthProvider>
+      <AccessProvider>
         <Suspense fallback={<RouteLoading />}>
           <Routes>
             <Route element={<GuestOnly />}>
@@ -184,6 +186,7 @@ export default function App() {
             <Route path="setting" element={<Navigate to="/app/settings" replace />} />
 
             <Route path="app" element={<RequireAuth />}>
+              <Route element={<RequirePlan />}>
               {/* One Corbel shell owns the Overview, subscriptions and calendar tabs. */}
               <Route index element={<CorbelPage />} />
               <Route path="settings" element={<CorbelPage />} />
@@ -208,6 +211,7 @@ export default function App() {
                 <Route path="split" element={<SplitPage />} />
                 <Route path="savings-report" element={<SavingsReportPage />} />
               </Route>
+              </Route>
             </Route>
 
             <Route element={<SiteLayout />}>
@@ -216,6 +220,7 @@ export default function App() {
           </Routes>
         </Suspense>
         <BootController />
+      </AccessProvider>
       </AuthProvider>
       </LanguageProvider>
     </BrowserRouter>

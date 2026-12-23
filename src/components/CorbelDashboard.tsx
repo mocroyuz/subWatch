@@ -8,6 +8,7 @@ import { useLocation, useNavigate } from "react-router-dom";
 import { CalendarView } from "./subscriptions/CalendarView";
 import { SubscriptionsView } from "./SubscriptionViews";
 import { STYLE } from "./corbelStyle";
+import { useAccess } from "../context/AccessContext";
 import { useAuth } from "../context/AuthContext";
 import { useLanguage, type AppLanguage } from "../context/LanguageContext";
 import { localizeNotification } from "../lib/localization";
@@ -2547,12 +2548,15 @@ export default function CorbelDashboard({
     setTourStep(0);
   }, [user?.id]);
 
+  const { status: accessStatus } = useAccess();
   const completeProductTour = () => {
     if (user?.id) {
       try { window.localStorage.setItem(`subwatch.guided-tour.v2:${user.id}`, "completed"); }
       catch { /* the guide can still be dismissed when storage is unavailable */ }
     }
     setTourStep(null);
+    /* Without a plan, the visit always leads to the plan choice. */
+    if (accessStatus === "none") navigate("/pricing", { replace: true });
   };
 
   const openAddSubscription = () => {
@@ -2576,7 +2580,7 @@ export default function CorbelDashboard({
     if (tourStep < TOUR_STEPS.length - 1) return goToTourStep(tourStep + 1);
     completeProductTour();
     /* The plan choice comes once the user has seen what the app does. */
-    if (createdInTour.current) navigate("/pricing", { state: { fromOnboarding: true } });
+    if (createdInTour.current && accessStatus !== "none") navigate("/pricing", { state: { fromOnboarding: true } });
   };
   const [storeName, setStoreName] = useState(storeProp);
   useEffect(() => { setStoreName(storeProp); }, [storeProp]);
@@ -3159,7 +3163,9 @@ export default function CorbelDashboard({
 
         <CorbelAddSubscriptionModal open={addOpen || editTarget !== null} onClose={closeAdd} triggerRef={addBtnRef} onSave={onboardingAddFlow ? handleGuidedSave : handleSaveSubscription} guided={onboardingAddFlow} intro="never" editing={editTarget} language={language} />
 
-        {tourStep !== null && !addOpen && <GuidedProductTour step={tourStep} onNext={advanceProductTour} onLater={() => goToTourStep(1)} onSkip={completeProductTour} finishLabel={createdInTour.current ? tr(language, "Choose my plan", "Choisir mon forfait") : tr(language, "Finish", "Terminer")} locationKey={location.pathname} language={language} />}
+        <AnimatePresence>
+          {tourStep !== null && !addOpen && <GuidedProductTour key="tour" step={tourStep} onNext={advanceProductTour} onLater={() => goToTourStep(1)} onSkip={completeProductTour} finishLabel={createdInTour.current || accessStatus === "none" ? tr(language, "Choose my plan", "Choisir mon forfait") : tr(language, "Finish", "Terminer")} locationKey={location.pathname} language={language} />}
+        </AnimatePresence>
 
         {/* "…" menu next to a subscription icon: edit or delete */}
         <AnimatePresence>

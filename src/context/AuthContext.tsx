@@ -110,6 +110,8 @@ export function AuthProvider({ children, service = supabaseAuthService }: AuthPr
   }, [service])
 
   const logout = useCallback(async () => {
+    // An account that never paid is not kept. The server decides; before the paywall is active this call does nothing.
+    await (supabase as any).rpc('discard_unpaid_account').then(() => undefined, () => undefined)
     await service.logout()
     setUser(null)
   }, [service])

@@ -42,7 +42,9 @@ export const glowStyles = `
 .gl-btn-main:hover:not(:disabled) { background: #e4e1ff; }
 .gl-btn-main::after { display: none; }
 @media (max-width: 640px) { .gl-page { height: 330px; } .gl-page i { scale: .62; transform-origin: 100% 0; } }
-@media (prefers-reduced-motion: reduce) { .gl-btn { transition: none; } }
+.gl-enter { animation: gl-enter .7s cubic-bezier(.22,1,.36,1); }
+@keyframes gl-enter { from { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .gl-btn { transition: none; } .gl-enter { animation: none; } }
 `;
 
 export function PlanColumns({ plans, language, disabled = false, onSelect }: {

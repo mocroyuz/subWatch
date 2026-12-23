@@ -21,14 +21,14 @@ export const TOUR_STEPS: Step[] = [
   },
   {
     page: "overview",
-    target: '[aria-label="Active subscriptions"]',
+    target: '[aria-label="Active subscriptions"], [aria-label="Abonnements actifs"]',
     title: "Overview · Tes applications",
     text: "La liste de tes abonnements actifs. Le petit + permet d’en ajouter un autre.",
     art: "overview",
   },
   {
     page: "overview",
-    target: '[aria-label="Spending forecast"]',
+    target: '[aria-label="Spending forecast"], [aria-label="Prévision des dépenses"]',
     title: "Overview · Tes prévisions",
     text: "Ce graphique cumule ce que tu vas dépenser sur les 12 prochains mois.",
     art: "overview",

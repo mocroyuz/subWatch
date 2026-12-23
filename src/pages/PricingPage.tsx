@@ -1,6 +1,8 @@
 import { useEffect, useState } from "react";
+import { LoaderCircle } from "lucide-react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { glowStyles, PlanColumns, type PlanColumn } from "../components/pricing/PlanColumns";
+import { useAccess } from "../context/AccessContext";
 import { useAuth } from "../context/AuthContext";
 import { useLanguage } from "../context/LanguageContext";
 import { plans, plansFr } from "../data/mock";
@@ -50,6 +52,9 @@ export function PricingPage() {
   const navigate = useNavigate();
   const location = useLocation();
   const testMode = true;
+  const { status: accessStatus, refresh: refreshAccess } = useAccess();
+  const mustPay = accessStatus === "none";
+  const [confirming, setConfirming] = useState(false);
   const [signingOut, setSigningOut] = useState(false);
   const [error, setError] = useState("");
   const [billingBusy, setBillingBusy] = useState(false);
@@ -91,6 +96,24 @@ export function PricingPage() {
       setBillingMessage(fr ? "Paiement annulé. Aucun abonnement n’a été démarré." : "Checkout was cancelled. No subscription was started.");
     }
   }, [location.search, fr]);
+
+  // Back from Stripe: the plan opens as soon as the webhook has recorded the payment.
+  useEffect(() => {
+    if (new URLSearchParams(location.search).get("billing") !== "success") return;
+    let active = true;
+    let timer: number | undefined;
+    let tries = 0;
+    setConfirming(true);
+    const check = async () => {
+      const status = await refreshAccess();
+      if (!active) return;
+      if (status === "plan") return navigate("/app", { replace: true });
+      if (status === "off" || ++tries >= 30) return setConfirming(false);
+      timer = window.setTimeout(() => void check(), 2000);
+    };
+    void check();
+    return () => { active = false; window.clearTimeout(timer); };
+  }, [location.search, refreshAccess, navigate]);
 
   async function openBillingPortal() {
     setBillingBusy(true);
@@ -177,14 +200,18 @@ export function PricingPage() {
   const notice = "mb-3 flex flex-wrap items-center justify-between gap-3 rounded-[24px] border border-white/15 bg-white/[0.06] px-6 py-4 text-[13px]";
 
   return (
-    <main className="relative isolate min-h-screen overflow-x-clip bg-black px-3 pb-6 text-white [&_:focus-visible]:outline-white sm:px-8">
+    <main className="gl-enter relative isolate min-h-screen overflow-x-clip bg-black px-3 pb-6 text-white [&_:focus-visible]:outline-white sm:px-8">
       <style>{glowStyles}</style>
       <div className="gl gl-page -z-10" aria-hidden="true"><i /><i /><i /></div>
       <div className="mx-auto w-full max-w-[1180px]">
         <div className="flex items-center justify-between gap-4 py-2">
-          <Link to="/app" aria-label={text("Back to the dashboard", "Retour au tableau de bord")} className="block">
-            <img src="/banana_logo.png" alt="" draggable={false} className="h-[72px] w-[112px] object-cover" />
-          </Link>
+          {mustPay ? (
+            <img src="/banana_logo.png" alt="SubWatch" draggable={false} className="h-[72px] w-[112px] object-cover" />
+          ) : (
+            <Link to="/app" aria-label={text("Back to the dashboard", "Retour au tableau de bord")} className="block">
+              <img src="/banana_logo.png" alt="" draggable={false} className="h-[72px] w-[112px] object-cover" />
+            </Link>
+          )}
           <div role="group" aria-label={text("Language", "Langue")} className="flex gap-1 rounded-full bg-black/70 p-1 text-[13px] font-medium">
             {([["fr", "Français"], ["en", "English"]] as const).map(([id, label]) => (
               <button key={id} type="button" lang={id} aria-pressed={language === id} onClick={() => setLanguage(id)}
@@ -200,6 +227,9 @@ export function PricingPage() {
           <header className="mb-12">
             <h1 className="max-w-[560px] text-[38px] font-medium leading-[1.05] tracking-[-0.045em] sm:text-[54px]">{text("Smart pricing for every subscription", "Le bon prix pour tous tes abonnements")}</h1>
             <p className="mt-4 max-w-[520px] text-[15px] leading-6 text-white/75">{text("Choose the level of control that fits the way you manage your subscriptions.", "Choisis l’offre qui correspond à ta façon de gérer tes abonnements.")}</p>
+            {mustPay && (
+              <p className="mt-3 max-w-[520px] text-[15px] leading-6">{text("A plan is needed to open the app. Without payment, your account and what you added are deleted.", "Une offre est nécessaire pour accéder à l’application. Sans paiement, ton compte et ce que tu as ajouté sont supprimés.")}</p>
+            )}
           </header>
 
           {currentSubscription && (
@@ -218,10 +248,15 @@ export function PricingPage() {
               </button>
             </section>
           )}
-          {billingMessage && <p role="status" className={notice}>{billingMessage}</p>}
+          {billingMessage && (
+            <p role="status" className={notice}>
+              {billingMessage}
+              {confirming && <LoaderCircle size={16} className="animate-spin motion-reduce:animate-none" aria-hidden="true" />}
+            </p>
+          )}
           {error && <p role="alert" className="mb-3 rounded-[24px] border border-red-400/40 bg-[#2a1111] px-4 py-3.5 text-[13px] text-red-200">{error}</p>}
 
-          <PlanColumns plans={planColumns} language={language} disabled={!PAYMENTS_ENABLED || billingBusy} onSelect={(plan) => void handlePlanSelect(plan)} />
+          <PlanColumns plans={planColumns} language={language} disabled={!PAYMENTS_ENABLED || billingBusy || confirming} onSelect={(plan) => void handlePlanSelect(plan)} />
 
           {testMode && (
             <p role="status" className="mt-6 text-center text-[13px] text-white/65">{text("Test mode: no real payment will be collected.", "Mode test : aucun paiement réel ne sera prélevé.")}</p>

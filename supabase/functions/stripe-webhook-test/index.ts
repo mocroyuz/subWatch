@@ -178,6 +178,9 @@ Deno.serve(async (req: Request) => {
             stripe_product_id: productId,
             stripe_price_id: priceId,
             plan_key: planKey,
+            custom_feature_keys: planKey === "custom"
+              ? String(subscription.metadata?.custom_feature_keys ?? "").split(",").filter(Boolean)
+              : [],
             status,
             cancel_at_period_end: Boolean(subscription.cancel_at_period_end),
             current_period_start: periodStart ? new Date(periodStart * 1000).toISOString() : null,

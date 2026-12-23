@@ -1,4 +1,5 @@
-import { useLayoutEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
+import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { Plus, X } from "lucide-react";
 import { TOUR_STEPS, type ArtKind } from "./tourSteps";
 
@@ -118,6 +119,32 @@ function placeCard(hole: Box | null, width: number, height: number, viewW: numbe
   return { side: "none" as Side, left: maxLeft, top: maxTop, arrow: 0 };
 }
 
+/* -------------------------------------------------------------------------- */
+/*  Movement                                                                   */
+/* -------------------------------------------------------------------------- */
+
+const EASE: [number, number, number, number] = [0.22, 1, 0.36, 1];
+/** Time constant of the glide, in ms: about half a second to settle. */
+const GLIDE = 110;
+
+/** One frame closer to the target. Returns the target itself once the difference cannot be seen. */
+function glide(from: Layout, to: Layout, elapsed: number): Layout {
+  const part = 1 - Math.exp(-elapsed / GLIDE);
+  let moving = false;
+  const mix = (a: number, b: number) => {
+    if (Math.abs(b - a) < 0.4) return b;
+    moving = true;
+    return a + (b - a) * part;
+  };
+  const holes = to.holes.map((hole, index) => {
+    /* A new hole opens from its own centre. */
+    const start = from.holes[index] ?? { top: hole.top + hole.height / 2, left: hole.left + hole.width / 2, width: 0, height: 0, radius: hole.radius };
+    return { top: mix(start.top, hole.top), left: mix(start.left, hole.left), width: mix(start.width, hole.width), height: mix(start.height, hole.height), radius: mix(start.radius, hole.radius) };
+  });
+  const next = { ...to, holes, top: mix(from.top, to.top), left: mix(from.left, to.left), arrow: mix(from.arrow, to.arrow) };
+  return moving ? next : to;
+}
+
 /** The whole screen minus a rounded rectangle for each hole. */
 function cutout({ width, height, holes }: Layout) {
   const shapes = holes.map(({ top, left, width: w, height: h, radius }) => {
@@ -151,6 +178,10 @@ export function GuidedProductTour({
 }) {
   const card = useRef<HTMLElement>(null);
   const [layout, setLayout] = useState<Layout | null>(null);
+  const shown = useRef<Layout | null>(null);
+  const reduce = useReducedMotion();
+  const content = useRef<HTMLDivElement>(null);
+  const [height, setHeight] = useState<number | "auto">("auto");
   const current = TOUR_STEPS[step]!;
   const creating = step === 0;
   const englishCopy = [
@@ -165,16 +196,32 @@ export function GuidedProductTour({
   const copy = language === "fr" ? current : englishCopy;
   const action = creating ? (language === "fr" ? "Créer mon abonnement" : "Create my subscription") : step === TOUR_STEPS.length - 1 ? finishLabel : (language === "fr" ? "Suivant" : "Next");
 
+  /* The card grows or shrinks with its text instead of jumping. */
+  useEffect(() => {
+    const element = content.current;
+    if (!element) return;
+    const observer = new ResizeObserver(() => setHeight(element.offsetHeight));
+    observer.observe(element);
+    return () => observer.disconnect();
+  }, []);
+
   useLayoutEffect(() => {
     let frame = 0;
+    let last = performance.now();
+    const since = last;
     let scrollUntil = 0;
     let previous = "";
 
     /* Pages animate in and move, so the targets are followed frame by frame. */
     const update = () => {
+      const now = performance.now();
+      const elapsed = Math.min(64, now - last);
+      last = now;
       const element = card.current;
-      if (element) {
-        const target = findVisible(current.target);
+      const target = findVisible(current.target);
+      /* While the next page is loading, everything waits where it is. */
+      const waiting = !target && shown.current !== null && now - since < 900;
+      if (element && !waiting) {
         const tab = creating ? undefined : findVisible(`[data-tab="${current.page}"]`);
         if (target && !scrollUntil) scrollUntil = performance.now() + 1200;
         if (target && performance.now() < scrollUntil) reveal(target, element.offsetHeight);
@@ -193,10 +240,12 @@ export function GuidedProductTour({
           holes: [...(hole ? [hole] : []), ...(tab ? [toBox(tab, 999)] : [])],
           ...placed,
         };
-        const key = JSON.stringify(next);
+        const moved = shown.current && !reduce ? glide(shown.current, next, elapsed) : next;
+        shown.current = moved;
+        const key = JSON.stringify(moved);
         if (key !== previous) {
           previous = key;
-          setLayout(next);
+          setLayout(moved);
         }
       }
       frame = window.requestAnimationFrame(update);
@@ -204,7 +253,7 @@ export function GuidedProductTour({
 
     update();
     return () => window.cancelAnimationFrame(frame);
-  }, [current, creating, locationKey]);
+  }, [current, creating, locationKey, reduce]);
 
   const arrow =
     layout?.side === "bottom"
@@ -221,24 +270,36 @@ export function GuidedProductTour({
   return (
     <>
       {/* blur and dim everything except the holes; clicks stop here */}
-      <div
+      <motion.div
         aria-hidden="true"
         className="fixed inset-0 z-[120] bg-black/30 backdrop-blur-[6px]"
         style={{ clipPath: path }}
+        initial={{ opacity: 0 }}
+        animate={{ opacity: 1 }}
+        exit={{ opacity: 0 }}
+        transition={{ duration: 0.45, ease: "easeOut" }}
       />
       {/* only the + of the first step stays clickable */}
       {!creating && <div aria-hidden="true" className="fixed inset-0 z-[121]" />}
       {layout?.holes.map((hole, index) => (
-        <span
+        <motion.span
           key={index}
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          exit={{ opacity: 0 }}
+          transition={{ duration: 0.45, ease: "easeOut" }}
           aria-hidden="true"
           className="pointer-events-none fixed z-[122] shadow-[0_0_0_2px_rgba(255,255,255,.9)]"
           style={{ top: hole.top, left: hole.left, width: hole.width, height: hole.height, borderRadius: hole.radius }}
         />
       ))}
 
-      <section
+      <motion.section
         ref={card}
+        initial={{ opacity: 0, scale: 0.96 }}
+        animate={{ opacity: 1, scale: 1 }}
+        exit={{ opacity: 0, scale: 0.97, transition: { duration: 0.2 } }}
+        transition={{ duration: 0.5, ease: EASE }}
         role="dialog"
         aria-modal="false"
         aria-labelledby="guided-tour-title"
@@ -248,26 +309,32 @@ export function GuidedProductTour({
       >
         {arrow && <span aria-hidden="true" className="absolute h-3.5 w-3.5 rotate-45 rounded-[3px] bg-[#171717]" style={arrow} />}
 
-        <div className="relative max-h-[calc(100dvh-24px)] overflow-y-auto p-3.5">
-          <div className="flex items-start justify-between gap-2">
-            <h2 id="guided-tour-title" className="pt-0.5 text-[13.5px] font-semibold leading-snug">
-              {copy.title}
-            </h2>
-            <button
-              type="button"
-              onClick={onSkip}
-              aria-label={language === "fr" ? "Fermer le guide" : "Close the guide"}
-              className="-mr-1 -mt-0.5 grid h-7 w-7 shrink-0 place-items-center rounded-full text-[#a3a3a3] transition-colors hover:bg-white/10 hover:text-white"
+        <motion.div initial={false} animate={{ height }} transition={{ duration: 0.45, ease: EASE }} className="relative max-h-[calc(100dvh-24px)] overflow-y-auto overflow-x-hidden">
+        <div ref={content} className="relative p-3.5">
+          <button
+            type="button"
+            onClick={onSkip}
+            aria-label={language === "fr" ? "Fermer le guide" : "Close the guide"}
+            className="absolute right-2.5 top-3 z-10 grid h-7 w-7 place-items-center rounded-full text-[#a3a3a3] transition-colors hover:bg-white/10 hover:text-white"
+          >
+            <X size={14} aria-hidden="true" />
+          </button>
+          <AnimatePresence mode="wait" initial={false}>
+            <motion.div
+              key={step}
+              initial={{ opacity: 0, x: 18 }}
+              animate={{ opacity: 1, x: 0, transition: { duration: 0.42, ease: EASE } }}
+              exit={{ opacity: 0, x: -14, transition: { duration: 0.16, ease: "easeIn" } }}
             >
-              <X size={14} aria-hidden="true" />
-            </button>
+              <h2 id="guided-tour-title" className="pr-8 pt-0.5 text-[13.5px] font-semibold leading-snug">{copy.title}</h2>
+              <Art kind={current.art} />
+              <p id="guided-tour-text" className="mt-2.5 text-[12.5px] leading-[1.55] text-[#b4b4b4]">{copy.text}</p>
+            </motion.div>
+          </AnimatePresence>
+
+          <div aria-hidden="true" className="mt-3 h-[3px] overflow-hidden rounded-full bg-white/10">
+            <motion.div className="h-full origin-left rounded-full bg-[#bfb8fc]" initial={false} animate={{ scaleX: (step + 1) / TOUR_STEPS.length }} transition={{ duration: 0.6, ease: EASE }} />
           </div>
-
-          <Art kind={current.art} />
-
-          <p id="guided-tour-text" className="mt-2.5 text-[12.5px] leading-[1.55] text-[#b4b4b4]">
-            {copy.text}
-          </p>
 
           <button
             type="button"
@@ -284,7 +351,8 @@ export function GuidedProductTour({
             </button>
           )}
         </div>
-      </section>
+        </motion.div>
+      </motion.section>
     </>
   );
 }

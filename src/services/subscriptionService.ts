@@ -272,6 +272,10 @@ export async function saveTrackedSubscription(
       .insert({ ...payload, user_id: user.id })
       .select(SELECT_COLUMNS)
       .single();
+    if (error?.message.includes("SUBSCRIPTION_LIMIT_REACHED")) {
+      const plan = await getManagedSubscriptionLimit(user.id);
+      throw new SubscriptionLimitError(plan.planKey === "pro" ? "pro" : "free", plan.limit ?? 0);
+    }
     if (error) throw error;
     savedRow = data as SubscriptionRow;
   }

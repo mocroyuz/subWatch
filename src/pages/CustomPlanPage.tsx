@@ -161,8 +161,8 @@ export function CustomPlanPage() {
               </div>
               <p className="custom-note">
                 {isFr
-                  ? "La base inclut les fonctionnalités essentielles de l’offre Free actuelle."
-                  : "The base includes the essential features already listed in the current Free plan."}
+                  ? "La base inclut les fonctionnalités essentielles de l’application."
+                  : "The base includes the essential features of the app."}
               </p>
             </section>
 

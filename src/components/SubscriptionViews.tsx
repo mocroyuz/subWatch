@@ -5,6 +5,7 @@ import { AutomaticAlternatives } from "./subscriptions/AutomaticAlternatives";
 import { DatePopover } from "./subscriptions/DatePopover";
 import { DailyBars, PaidProgress, Segmented, UpcomingPayments } from "./subscriptions/PaymentParts";
 import { chargesBetween, daysBetween, isBilled, isPaid, iso, nextCharge, startOfToday } from "../lib/schedule";
+import { useAccess } from "../context/AccessContext";
 import type { TrackedSubscription } from "../types";
 import { listAlternativeSuggestions, type AlternativeSuggestion, type BillCycle } from "../services/financeService";
 
@@ -152,6 +153,7 @@ export function SubscriptionsView({ language, subscriptions, loading, onAdd, onS
   onDelete: (sub: TrackedSubscription) => void;
 }) {
   const text = (english: string, french: string) => language === "fr" ? french : english;
+  const { can } = useAccess();
   const [period, setPeriod] = useState<"thisMonth" | "lastMonth" | "7days">("thisMonth");
   const [filter, setFilter] = useState<Filter>("all");
   const [query, setQuery] = useState("");
@@ -402,7 +404,7 @@ export function SubscriptionsView({ language, subscriptions, loading, onAdd, onS
         )}
       </section>
 
-      <AlternativesSection subscriptions={subscriptions} subscriptionsLoading={loading} language={language} />
+      {can("cheaper_alternatives") && <AlternativesSection subscriptions={subscriptions} subscriptionsLoading={loading} language={language} />}
     </div>
   );
 }
