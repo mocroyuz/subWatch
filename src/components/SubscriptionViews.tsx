@@ -22,8 +22,8 @@ const PER_MONTH: Record<TrackedSubscription["frequency"], number> = {
 };
 const STEP_MONTHS = { monthly: 1, quarterly: 3, yearly: 12 } as const;
 
-const money = (n: number, currency: string) => new Intl.NumberFormat("en-GB", { style: "currency", currency }).format(n);
-const shortDate = (d: Date) => d.toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
+const money = (n: number, currency: string, language: "en" | "fr" = "en") => new Intl.NumberFormat(language === "fr" ? "fr-FR" : "en-GB", { style: "currency", currency }).format(n);
+const shortDate = (d: Date, language: "en" | "fr" = "en") => d.toLocaleDateString(language === "fr" ? "fr-FR" : "en-GB", { day: "numeric", month: "short", year: "numeric" });
 const iso = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 const parseISO = (value: string) => {
   const [y, m, d] = value.split("-").map(Number);
@@ -88,7 +88,8 @@ function totals(items: { amount: number; currency: string }[]) {
   return sums.size ? [...sums].map(([currency, amount]) => money(amount, currency)).join(" + ") : money(0, "EUR");
 }
 
-function RenewalInput({ sub, onSetRenewal }: { sub: TrackedSubscription; onSetRenewal: ViewProps["onSetRenewal"] }) {
+function RenewalInput({ sub, onSetRenewal, language = "en" }: { sub: TrackedSubscription; onSetRenewal: ViewProps["onSetRenewal"]; language?: "en" | "fr" }) {
+  const text = (english: string, french: string) => language === "fr" ? french : english;
   const [calendarOpen, setCalendarOpen] = useState(false);
   const [position, setPosition] = useState<{ top: number; left: number; maxHeight: number } | null>(null);
   const buttonRef = useRef<HTMLButtonElement>(null);
@@ -96,8 +97,8 @@ function RenewalInput({ sub, onSetRenewal }: { sub: TrackedSubscription; onSetRe
   const next = nextCharge(sub);
   const shown = next ? iso(next) : sub.nextRenewal ?? "";
   const label = shown
-    ? parseISO(shown).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" })
-    : "Choose date";
+    ? parseISO(shown).toLocaleDateString(language === "fr" ? "fr-FR" : "en-GB", { day: "numeric", month: "short", year: "numeric" })
+    : text("Choose date", "Choisir une date");
   const popupId = `renewal-calendar-${sub.id}`;
 
   useLayoutEffect(() => {
@@ -160,7 +161,7 @@ function RenewalInput({ sub, onSetRenewal }: { sub: TrackedSubscription; onSetRe
       <button
         ref={buttonRef}
         type="button"
-        aria-label={`Choose next renewal date for ${sub.name}`}
+        aria-label={text(`Choose next renewal date for ${sub.name}`, `Choisir la prochaine date de renouvellement pour ${sub.name}`)}
         aria-expanded={calendarOpen}
         aria-controls={popupId}
         aria-haspopup="dialog"
@@ -175,7 +176,7 @@ function RenewalInput({ sub, onSetRenewal }: { sub: TrackedSubscription; onSetRe
           ref={popupRef}
           id={popupId}
           role="dialog"
-          aria-label={`Next renewal date for ${sub.name}`}
+          aria-label={text(`Next renewal date for ${sub.name}`, `Prochaine date de renouvellement pour ${sub.name}`)}
           className="cb-float fixed z-[9999] text-[var(--cb-text)] w-[min(380px,calc(100vw-24px))] overflow-y-auto rounded-[18px] p-2"
           style={{
             top: position.top,
@@ -216,9 +217,9 @@ function sumByCurrency(items: { amount: number; currency: string }[]) {
   return sums;
 }
 
-function formatCurrencyMap(values: Map<string, number>) {
+function formatCurrencyMap(values: Map<string, number>, language: "en" | "fr" = "en") {
   return values.size
-    ? [...values.entries()].map(([currency, amount]) => money(amount, currency)).join(" · ")
+    ? [...values.entries()].map(([currency, amount]) => money(amount, currency, language)).join(" · ")
     : "—";
 }
 
@@ -283,7 +284,7 @@ export function SubscriptionsView({ language, subscriptions, loading, onAdd, onS
   const shown = subscriptions
     .filter((sub) => matchesFilter(sub))
     .filter((sub) =>
-      [sub.name, sub.note, CYCLE_LABEL[sub.frequency], sub.status]
+      [sub.name, sub.note, text(CYCLE_LABEL[sub.frequency], ({ weekly: "Hebdomadaire", monthly: "Mensuel", quarterly: "Trimestriel", yearly: "Annuel", one_time: "Unique" } as const)[sub.frequency]), sub.status]
         .join(" ")
         .toLowerCase()
         .includes(needle),
@@ -307,29 +308,29 @@ export function SubscriptionsView({ language, subscriptions, loading, onAdd, onS
 
   const stats = [
     {
-      label: "Monthly recurring",
-      value: formatCurrencyMap(monthlyByCurrency),
-      note: "Estimated equivalent · one-time payments excluded",
+      label: text("Monthly recurring", "Dépenses mensuelles récurrentes"),
+      value: formatCurrencyMap(monthlyByCurrency, language),
+      note: text("Estimated equivalent · one-time payments excluded", "Équivalent estimé · hors paiements uniques"),
       icon: Wallet,
     },
     {
-      label: "Annual projection",
-      value: formatCurrencyMap(annualByCurrency),
-      note: "Based on your current recurring prices",
+      label: text("Annual projection", "Projection annuelle"),
+      value: formatCurrencyMap(annualByCurrency, language),
+      note: text("Based on your current recurring prices", "Calculée à partir de vos tarifs récurrents actuels"),
       icon: TrendingUp,
     },
     {
-      label: "Due in the next 30 days",
-      value: formatCurrencyMap(dueSoonByCurrency),
-      note: dueSoon.length + " scheduled payment" + (dueSoon.length === 1 ? "" : "s"),
+      label: text("Due in the next 30 days", "À payer dans les 30 prochains jours"),
+      value: formatCurrencyMap(dueSoonByCurrency, language),
+      note: language === "fr" ? `${dueSoon.length} paiement${dueSoon.length > 1 ? "s" : ""} prévu${dueSoon.length > 1 ? "s" : ""}` : `${dueSoon.length} scheduled payment${dueSoon.length === 1 ? "" : "s"}`,
       icon: CalendarClock,
     },
     {
-      label: "Next payment",
-      value: nextPayment ? shortDate(nextPayment.date) : "—",
+      label: text("Next payment", "Prochain paiement"),
+      value: nextPayment ? shortDate(nextPayment.date, language) : "—",
       note: nextPayment
-        ? nextPayment.sub.name + " · " + money(nextPayment.sub.amount, nextPayment.sub.currency)
-        : "No upcoming payment date",
+        ? nextPayment.sub.name + " · " + money(nextPayment.sub.amount, nextPayment.sub.currency, language)
+        : text("No upcoming payment date", "Aucune date de paiement à venir"),
       icon: Clock3,
     },
   ];
@@ -347,7 +348,7 @@ export function SubscriptionsView({ language, subscriptions, loading, onAdd, onS
         </button>
       </header>
 
-      <section data-onboarding-target="subscriptions-summary" className="grid min-w-0 grid-cols-1 gap-3 sm:grid-cols-2 2xl:grid-cols-4" aria-label="Subscription summary">
+      <section data-onboarding-target="subscriptions-summary" className="grid min-w-0 grid-cols-1 gap-3 sm:grid-cols-2 2xl:grid-cols-4" aria-label={text("Subscription summary", "Résumé des abonnements")}>
         {stats.map((stat) => {
           const Icon = stat.icon;
           return (
@@ -386,7 +387,7 @@ export function SubscriptionsView({ language, subscriptions, loading, onAdd, onS
                 <div key={group.currency} className="min-w-0">
                   <div className="mb-3 flex items-center justify-between gap-3">
                     <p className="cb-muted text-[11px] font-bold uppercase tracking-[0.12em]">{group.currency}</p>
-                    <p className="text-[12px] font-semibold">{money(monthlyByCurrency.get(group.currency) ?? 0, group.currency)} / mo</p>
+                    <p className="text-[12px] font-semibold">{money(monthlyByCurrency.get(group.currency) ?? 0, group.currency, language)} {text("/ mo", "/ mois")}</p>
                   </div>
                   <div className="grid gap-3">
                     {group.entries.map(({ sub, monthly }) => (
@@ -403,14 +404,14 @@ export function SubscriptionsView({ language, subscriptions, loading, onAdd, onS
                     ))}
                   </div>
                   {recurring.filter((sub) => sub.currency === group.currency).length > group.entries.length && (
-                    <p className="cb-faint mt-2 text-[10.5px]">Showing the top {group.entries.length} of {recurring.filter((sub) => sub.currency === group.currency).length} plans in this currency.</p>
+                    <p className="cb-faint mt-2 text-[10.5px]">{text(`Showing the top ${group.entries.length} of ${recurring.filter((sub) => sub.currency === group.currency).length} plans in this currency.`, `Affichage des ${group.entries.length} offres les plus coûteuses sur ${recurring.filter((sub) => sub.currency === group.currency).length} dans cette devise.`)}</p>
                   )}
                 </div>
               ))}
             </div>
           )}
           <p className="cb-faint mt-4 border-t border-[var(--cb-line)] pt-3 text-[10.5px] leading-5">
-            Weekly prices are multiplied by 52 and divided by 12. Quarterly and yearly prices are spread over their billing period. Different currencies are never added together.
+            {text("Weekly prices are multiplied by 52 and divided by 12. Quarterly and yearly prices are spread over their billing period. Different currencies are never added together.", "Les prix hebdomadaires sont multipliés par 52 puis divisés par 12. Les prix trimestriels et annuels sont répartis sur leur période de facturation. Les devises différentes ne sont jamais additionnées entre elles.")}
           </p>
         </section>
 
@@ -432,35 +433,35 @@ export function SubscriptionsView({ language, subscriptions, loading, onAdd, onS
             <ul className="mt-3 m-0 list-none divide-y divide-[var(--cb-line)] p-0">
               {dueSoon.slice(0, 6).map(({ sub, date }, index) => {
                 const remaining = daysBetween(today, date);
-                const when = remaining === 0 ? "Today" : remaining === 1 ? "Tomorrow" : "In " + remaining + " days";
+                const when = remaining === 0 ? text("Today", "Aujourd’hui") : remaining === 1 ? text("Tomorrow", "Demain") : text(`In ${remaining} days`, `Dans ${remaining} jours`);
                 return (
                   <li key={sub.id + "-" + iso(date) + "-" + index} className="flex min-w-0 items-center gap-3 py-3">
                     <div className="cb-well grid h-10 w-10 shrink-0 content-center justify-items-center rounded-xl">
                       <span className="text-[14px] font-bold leading-none">{date.getDate()}</span>
-                      <span className="cb-faint mt-1 text-[9px] font-semibold uppercase">{date.toLocaleDateString("en-GB", { month: "short" })}</span>
+                      <span className="cb-faint mt-1 text-[9px] font-semibold uppercase">{date.toLocaleDateString(language === "fr" ? "fr-FR" : "en-GB", { month: "short" })}</span>
                     </div>
                     <SubscriptionLogo name={sub.name} className="h-8 w-8 shrink-0 rounded-[10px]" />
                     <div className="min-w-0 flex-1">
                       <p className="truncate text-[12px] font-semibold">{sub.name}</p>
-                      <p className="cb-faint mt-0.5 text-[10.5px]">{when} · {CYCLE_LABEL[sub.frequency]}</p>
+                      <p className="cb-faint mt-0.5 text-[10.5px]">{when} · {text(CYCLE_LABEL[sub.frequency], ({ weekly: "Hebdomadaire", monthly: "Mensuel", quarterly: "Trimestriel", yearly: "Annuel", one_time: "Unique" } as const)[sub.frequency])}</p>
                     </div>
-                    <p className="shrink-0 text-[12px] font-semibold">{money(sub.amount, sub.currency)}</p>
+                    <p className="shrink-0 text-[12px] font-semibold">{money(sub.amount, sub.currency, language)}</p>
                   </li>
                 );
               })}
             </ul>
           )}
           {dueSoon.length > 6 && (
-            <p className="cb-faint mt-2 text-[10.5px]">And {dueSoon.length - 6} more scheduled payment{dueSoon.length - 6 === 1 ? "" : "s"}.</p>
+            <p className="cb-faint mt-2 text-[10.5px]">{text(`And ${dueSoon.length - 6} more scheduled payment${dueSoon.length - 6 === 1 ? "" : "s"}.`, `Et ${dueSoon.length - 6} autre${dueSoon.length - 6 === 1 ? "" : "s"} paiement${dueSoon.length - 6 === 1 ? "" : "s"} prévu${dueSoon.length - 6 === 1 ? "" : "s"}.`)}</p>
           )}
         </section>
       </div>
 
       {missingDates.length > 0 && (
-        <aside className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[var(--cb-line-2)] bg-[var(--cb-well)] px-4 py-3.5" aria-label="Subscriptions missing payment dates">
+        <aside className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[var(--cb-line-2)] bg-[var(--cb-well)] px-4 py-3.5" aria-label={text("Subscriptions missing payment dates", "Abonnements sans date de paiement")}>
           <div className="min-w-0">
-            <p className="text-[12px] font-semibold">{missingDates.length} subscription{missingDates.length === 1 ? "" : "s"} need a payment date</p>
-            <p className="cb-muted mt-0.5 text-[11px]">Add the next renewal date to include {missingDates.length === 1 ? "it" : "them"} in your upcoming payment forecast.</p>
+            <p className="text-[12px] font-semibold">{text(`${missingDates.length} subscription${missingDates.length === 1 ? "" : "s"} need a payment date`, `${missingDates.length} abonnement${missingDates.length === 1 ? "" : "s"} nécessite${missingDates.length === 1 ? "" : "nt"} une date de paiement`)}</p>
+            <p className="cb-muted mt-0.5 text-[11px]">{text(`Add the next renewal date to include ${missingDates.length === 1 ? "it" : "them"} in your upcoming payment forecast.`, "Ajoutez la prochaine date de renouvellement pour inclure ces abonnements dans les prévisions de paiement.")}</p>
           </div>
           <button type="button" onClick={() => { setFilter("active"); setQuery(""); }} className="cb-btn !h-9 !px-3 text-[11.5px]">
             Review subscriptions
@@ -520,7 +521,7 @@ export function SubscriptionsView({ language, subscriptions, loading, onAdd, onS
           <ul className="m-0 list-none divide-y divide-[var(--cb-line)] p-0">
             {shown.map((sub) => {
               const monthly = sub.frequency === "one_time" ? null : sub.amount * PER_MONTH[sub.frequency];
-              const statusLabel = sub.status === "trial" ? "Trial" : sub.status.charAt(0).toUpperCase() + sub.status.slice(1);
+              const statusLabel = sub.status === "trial" ? text("Trial", "Essai") : text(({ active: "Active", paused: "Paused", cancelled: "Cancelled" } as const)[sub.status as "active" | "paused" | "cancelled"] ?? sub.status, ({ active: "Actif", paused: "En pause", cancelled: "Résilié" } as const)[sub.status as "active" | "paused" | "cancelled"] ?? sub.status);
               return (
                 <li key={sub.id} className="flex min-w-0 flex-col gap-3 px-4 py-4 sm:grid sm:grid-cols-[minmax(0,1.45fr)_minmax(115px,.7fr)_minmax(150px,.9fr)_auto] sm:items-center sm:gap-4 sm:px-5">
                   <div className="flex min-w-0 items-center gap-3">
@@ -530,22 +531,22 @@ export function SubscriptionsView({ language, subscriptions, loading, onAdd, onS
                         <p className="truncate text-[12.5px] font-semibold">{sub.name}</p>
                         <span className="cb-well rounded-full px-2 py-0.5 text-[9.5px] font-semibold">{statusLabel}</span>
                       </div>
-                      <p className="cb-faint mt-1 truncate text-[10.5px]">{CYCLE_LABEL[sub.frequency]}{sub.note ? " · " + sub.note : ""}</p>
+                      <p className="cb-faint mt-1 truncate text-[10.5px]">{text(CYCLE_LABEL[sub.frequency], ({ weekly: "Hebdomadaire", monthly: "Mensuel", quarterly: "Trimestriel", yearly: "Annuel", one_time: "Unique" } as const)[sub.frequency])}{sub.note ? " · " + sub.note : ""}</p>
                     </div>
                   </div>
 
                   <div className="flex items-baseline justify-between gap-2 sm:block">
-                    <span className="cb-faint text-[10px] sm:hidden">Price</span>
+                    <span className="cb-faint text-[10px] sm:hidden">{text("Price", "Prix")}</span>
                     <div>
-                      <p className="text-[12.5px] font-semibold">{money(sub.amount, sub.currency)}</p>
-                      <p className="cb-faint mt-0.5 text-[10px]">{monthly === null ? "One-time" : money(monthly, sub.currency) + " / mo est."}</p>
+                      <p className="text-[12.5px] font-semibold">{money(sub.amount, sub.currency, language)}</p>
+                      <p className="cb-faint mt-0.5 text-[10px]">{monthly === null ? text("One-time", "Paiement unique") : money(monthly, sub.currency, language) + text(" / mo est.", " / mois estimés")}</p>
                     </div>
                   </div>
 
                   <div className="flex items-center justify-between gap-2 sm:block">
-                    <span className="cb-faint text-[10px] sm:hidden">{isBilled(sub) ? "Next payment" : "Status"}</span>
+                    <span className="cb-faint text-[10px] sm:hidden">{isBilled(sub) ? text("Next payment", "Prochain paiement") : text("Status", "Statut")}</span>
                     {isBilled(sub) ? (
-                      <RenewalInput sub={sub} onSetRenewal={onSetRenewal} />
+                      <RenewalInput sub={sub} onSetRenewal={onSetRenewal} language={language} />
                     ) : (
                       <span className="cb-muted text-[11px]">{statusLabel}</span>
                     )}
@@ -555,8 +556,8 @@ export function SubscriptionsView({ language, subscriptions, loading, onAdd, onS
                     <button
                       type="button"
                       onClick={() => onEdit(sub)}
-                      aria-label={"Edit " + sub.name}
-                      title="Edit subscription"
+                      aria-label={text("Edit ", "Modifier ") + sub.name}
+                      title={text("Edit subscription", "Modifier l’abonnement")}
                       className="cb-well grid h-9 w-9 place-items-center rounded-full hover:bg-[var(--cb-glass-3)]"
                     >
                       <Pencil size={14} aria-hidden="true" />
@@ -564,8 +565,8 @@ export function SubscriptionsView({ language, subscriptions, loading, onAdd, onS
                     <button
                       type="button"
                       onClick={() => onDelete(sub)}
-                      aria-label={"Delete " + sub.name}
-                      title="Delete subscription"
+                      aria-label={text("Delete ", "Supprimer ") + sub.name}
+                      title={text("Delete subscription", "Supprimer l’abonnement")}
                       className="grid h-9 w-9 place-items-center rounded-full text-red-500 hover:bg-red-500/10"
                     >
                       <Trash2 size={14} aria-hidden="true" />
@@ -629,11 +630,12 @@ function useTodayISO() {
   return today;
 }
 
-const inDays = (n: number) => (n === 0 ? "today" : n === 1 ? "tomorrow" : `in ${n} days`);
+const inDays = (n: number, language: "en" | "fr" = "en") => language === "fr" ? (n === 0 ? "aujourd’hui" : n === 1 ? "demain" : `dans ${n} jours`) : (n === 0 ? "today" : n === 1 ? "tomorrow" : `in ${n} days`);
 
-function SubscriptionGrid({ sub, todayISO, onEdit, onboardingTarget }: {
-  sub: TrackedSubscription; todayISO: string; onEdit: (sub: TrackedSubscription) => void; onboardingTarget?: string;
+function SubscriptionGrid({ sub, todayISO, onEdit, onboardingTarget, language }: {
+  sub: TrackedSubscription; todayISO: string; onEdit: (sub: TrackedSubscription) => void; onboardingTarget?: string; language?: "en" | "fr";
 }) {
+  const text = (english: string, french: string) => language === "fr" ? french : english;
   const [picked, setPicked] = useState<number | null>(null);
   const gridRef = useRef<HTMLDivElement>(null);
   const [selected, setSelected] = useState<string | null>(null);
@@ -664,7 +666,7 @@ function SubscriptionGrid({ sub, todayISO, onEdit, onboardingTarget }: {
     const col = Math.floor((offset + i) / 7);
     const previous = labels[labels.length - 1];
     if (previous && col - previous.col < 3) labels.pop();
-    labels.push({ col, text: d.toLocaleDateString("en-GB", { month: "short" }) });
+    labels.push({ col, text: d.toLocaleDateString(language === "fr" ? "fr-FR" : "en-GB", { month: "short" }) });
   });
 
   const charges = new Set(chargesBetween(sub, from, to).map(iso).filter((d) => isBilled(sub) || isPaid(sub, d)));
@@ -687,9 +689,9 @@ function SubscriptionGrid({ sub, todayISO, onEdit, onboardingTarget }: {
   const slots: (Date | null)[] = [...Array<null>(offset).fill(null), ...days];
 
   let headline = start <= today ? duration(start, today) : `In ${daysBetween(today, start)} d`;
-  let caption = sub.lastPaymentDate ? "since last payment" : "until next payment";
+  let caption = sub.lastPaymentDate ? text("since last payment", "depuis le dernier paiement") : text("until next payment", "avant le prochain paiement");
   if (halted) {
-    headline = "Stopped";
+    headline = text("Stopped", "Arrêté");
     caption = sub.status;
   }
 
@@ -701,8 +703,8 @@ function SubscriptionGrid({ sub, todayISO, onEdit, onboardingTarget }: {
   const arrow = "grid size-7 shrink-0 place-items-center rounded-full transition hover:bg-[var(--subscription-well)] disabled:opacity-30";
   const capital = (text: string) => text[0]!.toUpperCase() + text.slice(1);
   const facts = [
-    { label: "Last payment", value: sub.lastPaymentDate ? shortDate(parseISO(sub.lastPaymentDate)) : "Not recorded", detail: "" },
-    { label: "Next charge", value: next ? capital(inDays(daysBetween(today, next))) : "None", detail: next ? shortDate(next) : "" },
+    { label: text("Last payment", "Dernier paiement"), value: sub.lastPaymentDate ? shortDate(parseISO(sub.lastPaymentDate), language) : text("Not recorded", "Non renseigné"), detail: "" },
+    { label: text("Next charge", "Prochain paiement"), value: next ? capital(inDays(daysBetween(today, next), language)) : text("None", "Aucun"), detail: next ? shortDate(next, language) : "" },
   ];
   const share = halted ? 100 : start > today ? 0 : passedShare;
 
@@ -712,13 +714,13 @@ function SubscriptionGrid({ sub, todayISO, onEdit, onboardingTarget }: {
         <SubscriptionLogo name={sub.name} className="!size-11 shrink-0 !rounded-[13px]" />
         <div className="min-w-0 flex-1">
           <h2 className="truncate text-[16px] font-semibold tracking-[-0.015em]">{sub.name}</h2>
-          <p className="subscription-muted truncate text-[12.5px]">{money(sub.amount, sub.currency)}, {CYCLE_LABEL[sub.frequency].toLowerCase()}</p>
+          <p className="subscription-muted truncate text-[12.5px]">{money(sub.amount, sub.currency, language)}, {text(CYCLE_LABEL[sub.frequency], ({ weekly: "Hebdomadaire", monthly: "Mensuel", quarterly: "Trimestriel", yearly: "Annuel", one_time: "Unique" } as const)[sub.frequency]).toLowerCase()}</p>
         </div>
         <div className="text-right">
           <p className="text-[24px] font-semibold leading-none tracking-[-0.035em] max-sm:text-[18px]">{headline}</p>
           <p className="subscription-faint mt-1 text-[12px]">{caption}</p>
         </div>
-        <button type="button" onClick={() => onEdit(sub)} aria-label={`Edit ${sub.name}`} className={`${arrow} subscription-muted self-start`}>
+        <button type="button" onClick={() => onEdit(sub)} aria-label={text(`Edit ${sub.name}`, `Modifier ${sub.name}`)} className={`${arrow} subscription-muted self-start`}>
           <Pencil size={13} aria-hidden="true" />
         </button>
       </header>
@@ -739,14 +741,14 @@ function SubscriptionGrid({ sub, todayISO, onEdit, onboardingTarget }: {
         <div className="subscription-faint flex shrink-0 flex-col gap-3 text-[10px]" aria-hidden="true">
           {Array.from({ length: blocks }, (_, b) => (
             <div key={b} className="grid pt-5" style={{ gridTemplateRows: `repeat(7, ${cell}px)`, rowGap: GAP }}>
-              {["Mon", "", "Wed", "", "Fri", "", ""].map((d, i) => <span key={i} style={{ lineHeight: `${cell}px` }}>{d}</span>)}
+              {(language === "fr" ? ["Lun", "", "Mer", "", "Ven", "", ""] : ["Mon", "", "Wed", "", "Fri", "", ""]).map((d, i) => <span key={i} style={{ lineHeight: `${cell}px` }}>{d}</span>)}
             </div>
           ))}
         </div>
         <div
           ref={gridRef}
           role="img"
-          aria-label={`${sub.name}: ${days.filter((d) => !halted && d >= today).length} days remaining in this view`}
+          aria-label={text(`${sub.name}: ${days.filter((d) => !halted && d >= today).length} days remaining in this view`, `${sub.name} : ${days.filter((d) => !halted && d >= today).length} jours restants dans cette vue`)}
           className="flex min-w-0 flex-1 flex-col gap-3"
         >
           {Array.from({ length: blocks }, (_, b) => (
@@ -764,7 +766,7 @@ function SubscriptionGrid({ sub, todayISO, onEdit, onboardingTarget }: {
                   return (
                     <span
                       key={key}
-                      title={`${shortDate(d)}${charges.has(key) ? `, charge ${money(sub.amount, sub.currency)}` : ""}`}
+                      title={`${shortDate(d)}${charges.has(key) ? `, charge ${money(sub.amount, sub.currency, language)}` : ""}`}
                       onClick={() => setSelected(selected === key ? null : key)}
                       className="cursor-pointer transition-transform hover:scale-125"
                       style={{
@@ -787,17 +789,17 @@ function SubscriptionGrid({ sub, todayISO, onEdit, onboardingTarget }: {
         <p className="subscription-muted" aria-live="polite">
           {picking ? (
             <>
-              <b>{shortDate(parseISO(picking))}</b>: day {daysBetween(start, parseISO(picking)) + 1},{" "}
-              {halted || picking < todayISO ? "passed" : picking === todayISO ? "today" : "remaining"}
-              {charges.has(picking) && `, charge of ${money(sub.amount, sub.currency)}`}
+              <b>{shortDate(parseISO(picking), language)}</b>: day {daysBetween(start, parseISO(picking)) + 1},{" "}
+              {halted || picking < todayISO ? text("passed", "écoulé") : picking === todayISO ? text("today", "aujourd’hui") : text("remaining", "restant")}
+              {charges.has(picking) && `, charge of ${money(sub.amount, sub.currency, language)}`}
             </>
-          ) : halted ? "Stopped" : start > today ? "Not started yet" : `${passedShare}% of this year passed`}
+          ) : halted ? text("Stopped", "Arrêté") : start > today ? text("Not started yet", "Pas encore commencé") : `${passedShare}% ${text("of this year passed", "de l’année écoulée")}`}
         </p>
         {lastPage > 0 && (
           <span className="subscription-faint flex items-center gap-1">
-            <button type="button" className={arrow} disabled={page === 0} aria-label="Previous year" onClick={() => setPicked(page - 1)}><ChevronLeft size={14} /></button>
-            {shortDate(from)} to {shortDate(to)}
-            <button type="button" className={arrow} disabled={page === lastPage} aria-label="Next year" onClick={() => setPicked(page + 1)}><ChevronRight size={14} /></button>
+            <button type="button" className={arrow} disabled={page === 0} aria-label={text("Previous year", "Année précédente")} onClick={() => setPicked(page - 1)}><ChevronLeft size={14} /></button>
+            {shortDate(from, language)} {text("to", "au")} {shortDate(to, language)}
+            <button type="button" className={arrow} disabled={page === lastPage} aria-label={text("Next year", "Année suivante")} onClick={() => setPicked(page + 1)}><ChevronRight size={14} /></button>
           </span>
         )}
       </footer>
@@ -840,7 +842,7 @@ export function CalendarView({ language, subscriptions, loading, onEdit }: ViewP
       <dl data-onboarding-target="calendar-summary" className="subscription-pane m-0 grid divide-[var(--subscription-line)] max-sm:divide-y sm:grid-cols-3 sm:divide-x">
         {[
           { label: text("Per month", "Par mois"), value: totals(active.map((s) => ({ amount: s.amount * PER_MONTH[s.frequency], currency: s.currency }))), meta: `${active.length} ${text("active", "actifs")}` },
-          { label: text("Next charge", "Prochain paiement"), value: first ? capital(inDays(daysBetween(today, first.date))) : "—", meta: first ? `${first.sub.name}, ${money(first.sub.amount, first.sub.currency)}` : text("No payment date yet", "Aucune date de paiement") },
+          { label: text("Next charge", "Prochain paiement"), value: first ? capital(inDays(daysBetween(today, first.date), language)) : "—", meta: first ? `${first.sub.name}, ${money(first.sub.amount, first.sub.currency, language)}` : text("No payment date yet", "Aucune date de paiement") },
           { label: text("Active subscriptions", "Abonnements actifs"), value: String(active.length), meta: text("Currently active", "Actuellement actifs") },
         ].map((f) => (
           <div key={f.label} className="min-w-0 px-5 py-4">
