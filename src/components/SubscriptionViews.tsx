@@ -229,6 +229,7 @@ export function SubscriptionsView({ language, subscriptions, loading, onAdd, onS
   onDelete: (sub: TrackedSubscription) => void;
 }) {
   const text = (english: string, french: string) => language === "fr" ? french : english;
+  const meterTone = (index: number) => ["var(--cb-primary)", "var(--cb-c1)", "var(--cb-c2)", "var(--cb-c3)", "var(--cb-faint)"][index % 5]!;
   const [period, setPeriod] = useState<"thisMonth" | "lastMonth" | "7days">("thisMonth");
   const [filter, setFilter] = useState<Filter>("all");
   const [query, setQuery] = useState("");
