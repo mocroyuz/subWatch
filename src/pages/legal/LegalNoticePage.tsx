@@ -1,31 +1,81 @@
+import { useLanguage } from '../../context/LanguageContext'
 import { legal } from '../../data/legal'
 import { ContactEmail, LegalDocument, LegalLink, type LegalSectionDef } from './LegalDocument'
 
 const { editor, hosting } = legal
-const or = (value: string) => value || 'To be completed before launch'
-
-const sections: LegalSectionDef[] = [
-  { id: 'publisher', title: 'Publisher', body: (
-    <p>
-      {legal.productName} is published by {or(editor.name)}.<br />
-      Legal status: {or(editor.status)}<br />
-      Address: {or(editor.address)}<br />
-      Registration: {or(editor.registration)}<br />
-      Publication director: {or(editor.publicationDirector || editor.name)}<br />
-      Contact: <ContactEmail fallback="To be completed before launch" />
-    </p>
-  ) },
-  { id: 'hosting', title: 'Hosting', body: (
-    <p>
-      Website host: {or(hosting.name)}<br />Address: {or(hosting.address)}<br />Website: {or(hosting.url)}<br />
-      Database, authentication and file storage: Supabase (supabase.com).
-    </p>
-  ) },
-  { id: 'more', title: 'Related documents', body: (
-    <p><LegalLink to="/terms">Terms of Service</LegalLink> · <LegalLink to="/sales-terms">Terms of Sale</LegalLink> · <LegalLink to="/privacy">Privacy Policy</LegalLink></p>
-  ) },
-]
+const missing = (value: string, label: string) => value || label
 
 export function LegalNoticePage() {
-  return <LegalDocument title="Legal notice" intro={`Who publishes and hosts ${legal.productName}.`} sections={sections} />
+  const { language } = useLanguage()
+  const fr = language === 'fr'
+  const sections: LegalSectionDef[] = [
+    {
+      id: 'publisher',
+      title: fr ? 'Éditeur du site' : 'Website publisher',
+      body: (
+        <>
+          <p>
+            {legal.productName} est édité par {missing(editor.name, fr ? 'IDENTITÉ LÉGALE À COMPLÉTER AVANT PUBLICATION' : 'LEGAL IDENTITY TO BE COMPLETED BEFORE PUBLICATION')}.
+          </p>
+          <dl className="grid gap-x-6 gap-y-2 sm:grid-cols-[190px_minmax(0,1fr)]">
+            <dt className="text-ink-3">{fr ? 'Statut / forme juridique' : 'Legal status / form'}</dt>
+            <dd className="text-ink">{missing(editor.status, fr ? 'À compléter' : 'To be completed')}</dd>
+            <dt className="text-ink-3">{fr ? 'Adresse' : 'Address'}</dt>
+            <dd className="text-ink">{missing(editor.address, fr ? 'À compléter' : 'To be completed')}</dd>
+            <dt className="text-ink-3">{fr ? 'Téléphone' : 'Telephone'}</dt>
+            <dd className="text-ink">{missing(editor.phone, fr ? 'À compléter' : 'To be completed')}</dd>
+            <dt className="text-ink-3">{fr ? 'SIRET / RCS' : 'Business registration'}</dt>
+            <dd className="text-ink">{missing(editor.registration, fr ? 'À compléter si applicable' : 'To be completed if applicable')}</dd>
+            <dt className="text-ink-3">{fr ? 'TVA intracommunautaire' : 'VAT number'}</dt>
+            <dd className="text-ink">{missing(editor.vatNumber, fr ? 'À compléter si applicable' : 'To be completed if applicable')}</dd>
+            <dt className="text-ink-3">{fr ? 'Capital social' : 'Share capital'}</dt>
+            <dd className="text-ink">{missing(editor.shareCapital, fr ? 'À compléter si société' : 'To be completed if a company')}</dd>
+            <dt className="text-ink-3">{fr ? 'Directeur de publication' : 'Publication director'}</dt>
+            <dd className="text-ink">{missing(editor.publicationDirector || editor.name, fr ? 'À compléter' : 'To be completed')}</dd>
+            <dt className="text-ink-3">E-mail</dt>
+            <dd className="text-ink"><ContactEmail fallback={fr ? 'Adresse à publier avant le lancement' : 'Address to be published before launch'} /></dd>
+          </dl>
+          <p className="text-ink-3">
+            {fr
+              ? 'Les mentions signalées « à compléter » doivent être renseignées selon le statut réel de l’éditeur avant publication.'
+              : 'Fields marked “to be completed” must be filled in according to the publisher’s actual legal status before publication.'}
+          </p>
+        </>
+      ),
+    },
+    {
+      id: 'hosting',
+      title: fr ? 'Hébergement et infrastructure' : 'Hosting and infrastructure',
+      body: (
+        <p>
+          {fr ? 'Hébergement du site : ' : 'Website host: '}{hosting.name}, {hosting.address} · {hosting.url}.
+          <br />
+          {fr
+            ? 'Base de données, authentification et stockage de fichiers : Supabase. Région de la base de données : Paris (eu-west-3).'
+            : 'Database, authentication and file storage: Supabase. Database region: Paris (eu-west-3).'}
+        </p>
+      ),
+    },
+    {
+      id: 'documents',
+      title: fr ? 'Documents contractuels' : 'Legal documents',
+      body: (
+        <p>
+          <LegalLink to="/terms">{fr ? 'Conditions générales d’utilisation' : 'Terms of Service'}</LegalLink>
+          {' · '}
+          <LegalLink to="/sales-terms">{fr ? 'Conditions générales de vente' : 'Terms of Sale'}</LegalLink>
+          {' · '}
+          <LegalLink to="/privacy">{fr ? 'Politique de confidentialité' : 'Privacy Policy'}</LegalLink>
+        </p>
+      ),
+    },
+  ]
+
+  return (
+    <LegalDocument
+      title={fr ? 'Mentions légales' : 'Legal notice'}
+      intro={fr ? 'Informations relatives à l’éditeur et à l’hébergement de ' + legal.productName + '.' : 'Information about the publisher and hosting of ' + legal.productName + '.'}
+      sections={sections}
+    />
+  )
 }
