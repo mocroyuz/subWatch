@@ -29,6 +29,7 @@ interface CorbelAddSubscriptionModalProps {
   intro?: IntroMode;
   /** Si défini à l'ouverture, le modal modifie cet abonnement (le service ne change pas). */
   editing?: { name: string; amount: number; currency: string; note: string; frequency: string; lastPaymentDate?: string | null } | null;
+  language?: "en" | "fr";
 }
 
 const SEEN_KEY = "subwatch-onboarding-seen";
@@ -142,8 +143,8 @@ const normalize = (value: string) =>
 
 const cleanName = (value: string) => value.replace(/\s+/g, " ").trim();
 
-const formatMoney = (value: number, currency: string) =>
-  new Intl.NumberFormat("fr-FR", { style: "currency", currency }).format(value);
+const formatMoney = (value: number, currency: string, language: "en" | "fr" = "en") =>
+  new Intl.NumberFormat(language === "fr" ? "fr-FR" : "en-US", { style: "currency", currency }).format(value);
 
 const frequencyLabel = (frequency: Frequency) =>
   FREQUENCIES.find((item) => item.value === frequency)?.label.toLowerCase() ?? "";
@@ -356,7 +357,18 @@ export function CorbelAddSubscriptionModal({
   guided = false,
   intro = "auto",
   editing = null,
+  language = "en",
 }: CorbelAddSubscriptionModalProps) {
+  const text = (english: string, french: string) => language === "fr" ? french : english;
+  const frequencies = FREQUENCIES.map((item) => ({ ...item, label: item.value === "weekly" ? text("Weekly", "Par semaine") : item.value === "monthly" ? text("Monthly", "Par mois") : text("Yearly", "Par an") }));
+  const tags = language === "fr" ? TAGS : ["Shared", "Free trial", "Commitment"];
+  const frequencyName = (value: Frequency) => frequencies.find((item) => item.value === value)?.label.toLowerCase() ?? "";
+  const guide = language === "fr" ? GUIDE[step] : ({
+    pick: { title: "1/4 · Choose your service", text: "Select its logo, then choose Continue. Not listed? Search for its name and select Add." },
+    price: { title: "2/4 · Enter the price", text: "Enter the amount charged each time, then choose the billing frequency: weekly, monthly or yearly." },
+    date: { title: "3/4 · Last payment date", text: "Select the date of your last payment. It helps place future payments in the calendar. Not sure? Skip this question." },
+    note: { title: "4/4 · Optional note", text: "Add a reminder or leave this blank, then select Add to save." },
+  } as const)[step];
   const reduce = useReducedMotion() ?? false;
   const panel = useRef<HTMLDivElement>(null);
   const amountRef = useRef<HTMLInputElement>(null);
@@ -408,7 +420,7 @@ export function CorbelAddSubscriptionModal({
   const invalidAmount = amount.trim() !== "" && value === null;
   const monthlyEquivalent =
     value === null ? null : frequency === "weekly" ? (value * 52) / 12 : frequency === "yearly" ? value / 12 : null;
-  const priceSummary = value !== null ? `${formatMoney(value, currency)} ${frequencyLabel(frequency)}` : "";
+  const priceSummary = value !== null ? `${formatMoney(value, currency, language)} ${frequencyName(frequency)}` : "";
 
   const barSteps: Step[] = editMode ? ["price", "date", "note"] : ["pick", "price", "date", "note"];
   const invalidDate = lastPayment !== "" && (lastPayment < "2000-01-01" || lastPayment > isoDay());
@@ -632,7 +644,7 @@ export function CorbelAddSubscriptionModal({
               ref={panel}
               role="dialog"
               aria-modal="true"
-              aria-label={editMode ? "Modifier un abonnement" : "Ajouter un abonnement"}
+              aria-label={editMode ? text("Edit subscription", "Modifier un abonnement") : text("Add subscription", "Ajouter un abonnement")}
               tabIndex={-1}
               className={`relative flex ${guided ? "h-[min(760px,calc(100dvh-24px))]" : "h-[min(660px,calc(100dvh-24px))]"} w-full max-w-[480px] flex-col overflow-hidden rounded-[22px] border border-[var(--cb-line)] bg-[var(--cb-float)] text-[var(--cb-text)] shadow-[0_28px_90px_rgba(0,0,0,.32)] outline-none [--hero-h:clamp(216px,36dvh,290px)]`}
               initial={{ opacity: 0, y: 24, scale: 0.96 }}
@@ -645,14 +657,14 @@ export function CorbelAddSubscriptionModal({
               <header className="relative z-10 flex h-16 shrink-0 items-center gap-3 px-4">
                 <div className="h-9 w-9 shrink-0">
                   {showBack && (
-                    <button type="button" onClick={back} aria-label="Retour" className={iconBtn}>
+                    <button type="button" onClick={back} aria-label={text("Back", "Retour")} className={iconBtn}>
                       <ArrowLeft size={19} />
                     </button>
                   )}
                 </div>
                 <motion.div
                   role="progressbar"
-                  aria-label={`Étape ${Math.max(barIndex, 0) + 1} sur ${barSteps.length}`}
+                  aria-label={text(`Step ${Math.max(barIndex, 0) + 1} of ${barSteps.length}`, `Étape ${Math.max(barIndex, 0) + 1} sur ${barSteps.length}`)}
                   aria-valuemin={0}
                   aria-valuemax={100}
                   aria-valuenow={Math.round(progress)}
@@ -668,16 +680,16 @@ export function CorbelAddSubscriptionModal({
                     <span className="absolute inset-x-2 top-[3px] h-[3px] rounded-full bg-white/30" />
                   </motion.div>
                 </motion.div>
-                <button type="button" onClick={close} aria-label="Fermer" className={iconBtn}>
+                <button type="button" onClick={close} aria-label={text("Close", "Fermer")} className={iconBtn}>
                   <X size={18} />
                 </button>
               </header>
 
-              {guided && GUIDE[step] && (
+              {guided && guide && (
                 <div role="note" aria-live="polite" className={`relative z-10 mb-2 shrink-0 ${pad}`}>
                   <div className="rounded-[12px] bg-[#171717] px-3.5 py-2.5 text-white [.cb[data-theme=dark]_&]:bg-black/40">
-                    <p className="text-[12.5px] font-semibold text-[#bfb8fc]">{GUIDE[step].title}</p>
-                    <p className="mt-0.5 text-[12px] leading-[1.5] text-[#d4d4d4]">{GUIDE[step].text}</p>
+                    <p className="text-[12.5px] font-semibold text-[#bfb8fc]">{guide.title}</p>
+                    <p className="mt-0.5 text-[12px] leading-[1.5] text-[#d4d4d4]">{guide.text}</p>
                   </div>
                 </div>
               )}
@@ -691,14 +703,14 @@ export function CorbelAddSubscriptionModal({
                       </motion.div>
                       <div className={`${pad} pb-4 pt-6`}>
                         <motion.h2 variants={rise} className={titleClass}>
-                          Garde un œil sur tous tes abonnements
+                          {text("Keep all your subscriptions under control", "Garde un œil sur tous tes abonnements")}
                         </motion.h2>
                         <motion.p variants={rise} className={descClass}>
-                          Ajoute un service, son prix et sa fréquence de paiement. Tu sauras toujours ce que tu dépenses.
+                          {text("Add a service, its price and billing frequency. You will always know what you spend.", "Ajoute un service, son prix et sa fréquence de paiement. Tu sauras toujours ce que tu dépenses.")}
                         </motion.p>
                         <motion.p variants={rise} className="mt-4 flex items-center gap-2 text-[13px] text-[var(--cb-muted)]">
                           <Lock size={14} aria-hidden="true" />
-                          Tes abonnements sont enregistrés dans ton compte SubWatch.
+                          {text("Your subscriptions are saved to your SubWatch account.", "Tes abonnements sont enregistrés dans ton compte SubWatch.")}
                         </motion.p>
                       </div>
                     </motion.div>
@@ -707,7 +719,7 @@ export function CorbelAddSubscriptionModal({
                   {step === "pick" && (
                     <motion.div key="pick" {...stepMotion} className={`flex h-full flex-col pt-2 ${pad}`}>
                       <motion.div variants={rise} className="shrink-0">
-                        <h2 className={titleClass}>Quel abonnement veux-tu ajouter ?</h2>
+                        <h2 className={titleClass}>{text("Which subscription would you like to add?", "Quel abonnement veux-tu ajouter ?")}</h2>
                         <div className="relative mt-5">
                           <Search
                             size={17}
@@ -717,7 +729,7 @@ export function CorbelAddSubscriptionModal({
                           <input
                             // Sur écran tactile on laisse la grille visible au lieu d'ouvrir le clavier.
                             autoFocus={prefersFinePointer()}
-                            aria-label="Rechercher un service ou saisir un autre nom"
+                            aria-label={text("Search for a service or enter another name", "Rechercher un service ou saisir un autre nom")}
                             value={query}
                             onChange={(event) => setQuery(event.target.value)}
                             onKeyDown={(event) => {
@@ -728,7 +740,7 @@ export function CorbelAddSubscriptionModal({
                             }}
                             maxLength={60}
                             autoComplete="off"
-                            placeholder="Rechercher ou saisir un autre service"
+                            placeholder={text("Search or enter another service", "Rechercher ou saisir un autre service")}
                             className="h-12 w-full rounded-[12px] border-2 border-transparent bg-[var(--cb-well)]/60 pl-11 pr-4 text-[15px] outline-none transition-colors placeholder:text-[var(--cb-muted)] focus:border-[#f7d11e] focus:bg-transparent"
                           />
                         </div>
@@ -741,7 +753,7 @@ export function CorbelAddSubscriptionModal({
                           WebkitMaskImage: "linear-gradient(to bottom, black calc(100% - 28px), transparent)",
                         }}
                       >
-                        <div role="radiogroup" aria-label="Services" className="relative grid grid-cols-3 gap-2.5 pb-7">
+                        <div role="radiogroup" aria-label={text("Services", "Services")} className="relative grid grid-cols-3 gap-2.5 pb-7">
                           <AnimatePresence mode="popLayout" initial={false}>
                             {items.map((item) => (
                               <ServiceTile
@@ -764,7 +776,7 @@ export function CorbelAddSubscriptionModal({
                         <SubscriptionLogo name={serviceName} className="h-14 w-14 rounded-[16px]" />
                       </motion.div>
                       <motion.h2 variants={rise} className={`${titleClass} mt-5`}>
-                        Combien coûte {serviceName} ?
+                        {text(`How much does ${serviceName} cost?`, `Combien coûte ${serviceName} ?`)}
                       </motion.h2>
 
                       <motion.div variants={rise}>
@@ -772,7 +784,7 @@ export function CorbelAddSubscriptionModal({
                           animate={shake}
                           className="mx-auto mt-7 flex w-fit max-w-full items-end justify-center gap-3 border-b-2 border-[var(--cb-line-2)] pb-2 transition-colors focus-within:border-[#f7d11e]"
                         >
-                          <label htmlFor="subwatch-amount" className="sr-only">Montant</label>
+                          <label htmlFor="subwatch-amount" className="sr-only">{text("Amount", "Montant")}</label>
                           <input
                             ref={amountRef}
                             id="subwatch-amount"
@@ -792,14 +804,14 @@ export function CorbelAddSubscriptionModal({
                             }}
                             aria-invalid={invalidAmount ? true : undefined}
                             aria-describedby={invalidAmount ? "subwatch-amount-error" : undefined}
-                            placeholder="0,00"
+                            placeholder={language === "fr" ? "0,00" : "0.00"}
                             style={{ width: `${Math.min(Math.max(amount.length, 4), 9)}ch` }}
                             className="max-w-[260px] bg-transparent text-center text-[56px] font-semibold leading-none tabular-nums tracking-[-.04em] outline-none placeholder:text-[var(--cb-faint)]"
                           />
                           <select
                             value={currency}
                             onChange={(event) => setCurrency(event.target.value)}
-                            aria-label="Devise"
+                            aria-label={text("Currency", "Devise")}
                             className={`mb-1 h-9 rounded-full bg-[var(--cb-well)] px-3 text-[13px] font-medium ${focusRing}`}
                           >
                             {CURRENCIES.map((item) => (
@@ -809,15 +821,15 @@ export function CorbelAddSubscriptionModal({
                         </motion.div>
                         {invalidAmount && (
                           <p id="subwatch-amount-error" role="alert" className="mt-3 text-[13px] font-medium text-[var(--cb-down)]">
-                            Saisis un montant supérieur à 0.
+                            {text("Enter an amount greater than 0.", "Saisis un montant supérieur à 0.")}
                           </p>
                         )}
                       </motion.div>
 
                       <motion.fieldset variants={rise} className="mt-8">
-                        <legend className="sr-only">Fréquence de paiement</legend>
+                        <legend className="sr-only">{text("Billing frequency", "Fréquence de paiement")}</legend>
                         <div className="grid grid-cols-3 gap-1 rounded-[12px] bg-[var(--cb-well)] p-1">
-                          {FREQUENCIES.map((item) => {
+                          {frequencies.map((item) => {
                             const active = frequency === item.value;
                             return (
                               <label key={item.value} className="relative cursor-pointer">
@@ -857,7 +869,7 @@ export function CorbelAddSubscriptionModal({
                                 transition={{ duration: 0.2 }}
                                 className="overflow-hidden pt-3 text-[14px] text-[var(--cb-muted)]"
                               >
-                                Soit environ {formatMoney(monthlyEquivalent, currency)} par mois.
+                                {text(`About ${formatMoney(monthlyEquivalent, currency, language)} per month.`, `Soit environ ${formatMoney(monthlyEquivalent, currency, language)} par mois.`)}
                               </motion.p>
                             )}
                           </AnimatePresence>
@@ -877,11 +889,11 @@ export function CorbelAddSubscriptionModal({
                         </motion.div>
                       )}
                       <motion.h2 variants={rise} className={`${titleClass} ${guided ? "" : "mt-5"}`}>
-                        Quand a eu lieu ton dernier paiement ?
+                        {text("When was your last payment?", "Quand a eu lieu ton dernier paiement ?")}
                       </motion.h2>
                       {!guided && (
                         <motion.p variants={rise} className={descClass}>
-                          Il sert à placer les paiements dans le calendrier. Tu peux passer cette question.
+                          {text("This date is used to place upcoming payments in the calendar. You can skip this question.", "Il sert à placer les paiements dans le calendrier. Tu peux passer cette question.")}
                         </motion.p>
                       )}
                       <motion.div variants={rise}>
@@ -891,7 +903,7 @@ export function CorbelAddSubscriptionModal({
                           minDate="2000-01-01"
                           maxDate={isoDay()}
                         />
-                        {invalidDate && <p role="alert" className="mt-3 text-[13px] font-medium text-[var(--cb-down)]">Choisis une date passée ou celle d’aujourd’hui.</p>}
+                        {invalidDate && <p role="alert" className="mt-3 text-[13px] font-medium text-[var(--cb-down)]">{text("Choose a date in the past or today.", "Choisis une date passée ou celle d’aujourd’hui.")}</p>}
                       </motion.div>
                     </motion.div>
                   )}
@@ -907,15 +919,15 @@ export function CorbelAddSubscriptionModal({
                         <span className="shrink-0 text-[14px] tabular-nums text-[var(--cb-muted)]">{priceSummary}</span>
                       </motion.div>
                       <motion.h2 variants={rise} className={`${titleClass} mt-5`}>
-                        Un détail à retenir ?
+                        {text("Anything to remember?", "Un détail à retenir ?")}
                       </motion.h2>
                       {!guided && (
                         <motion.p variants={rise} className={descClass}>
-                          C’est facultatif. Une note t’aidera à te souvenir pourquoi tu paies ce service.
+                          {text("This is optional. Add a note to remember why you pay for this service.", "C’est facultatif. Une note t’aidera à te souvenir pourquoi tu paies ce service.")}
                         </motion.p>
                       )}
                       <motion.div variants={rise}>
-                        <label htmlFor="subwatch-note" className="sr-only">Note</label>
+                        <label htmlFor="subwatch-note" className="sr-only">{text("Note", "Note")}</label>
                         <textarea
                           id="subwatch-note"
                           value={note}
@@ -928,11 +940,11 @@ export function CorbelAddSubscriptionModal({
                           }}
                           rows={3}
                           maxLength={240}
-                          placeholder="Ex. partagé à deux, engagement jusqu’en mars"
+                          placeholder={text("E.g. shared with someone, commitment until March", "Ex. partagé à deux, engagement jusqu’en mars")}
                           className="mt-5 w-full resize-none rounded-[14px] border-2 border-transparent bg-[var(--cb-well)]/60 px-4 py-3 text-[15px] leading-relaxed outline-none transition-colors placeholder:text-[var(--cb-muted)] focus:border-[#f7d11e] focus:bg-transparent"
                         />
                         <div className="mt-3 flex flex-wrap items-center gap-2">
-                          {TAGS.map((tag) => {
+                          {tags.map((tag) => {
                             const used = note.toLowerCase().includes(tag.toLowerCase());
                             return (
                               <motion.button
@@ -963,14 +975,14 @@ export function CorbelAddSubscriptionModal({
                       </motion.div>
                       <div className={`${pad} pb-4 pt-6 text-center`}>
                         <motion.h2 variants={rise} className={titleClass}>
-                          {result.entry.name} {result.replaced ? "mis à jour" : "ajouté"}
+                          {result.entry.name} {result.replaced ? text("updated", "mis à jour") : text("added", "ajouté")}
                         </motion.h2>
                         <motion.p variants={rise} className={descClass}>
                           <span className="tabular-nums">
                             <CountUp to={result.entry.amount} currency={result.entry.currency} reduce={reduce} />
                           </span>{" "}
-                          {frequencyLabel(result.entry.frequency)}.
-                          {result.replaced && " L’ancienne entrée a été remplacée."}
+                          {frequencyName(result.entry.frequency)}.
+                          {result.replaced && text(" The previous entry has been replaced.", " L’ancienne entrée a été remplacée.")}
                         </motion.p>
                       </div>
                     </motion.div>
@@ -982,7 +994,7 @@ export function CorbelAddSubscriptionModal({
                 {step === "saved" ? (
                   <>
                     <button type="button" onClick={close} className={ctaClass(true)}>
-                      {guided ? "Découvrir mon tableau de bord" : "Terminer"}
+                      {guided ? text("Explore my dashboard", "Découvrir mon tableau de bord") : text("Finish", "Terminer")}
                     </button>
                     {!editMode && !guided && (
                       <button
@@ -1004,7 +1016,7 @@ export function CorbelAddSubscriptionModal({
                       whileTap={canContinue && !saving ? { scale: 0.985 } : undefined}
                       className={ctaClass(canContinue && !saving)}
                     >
-                      {saving ? "Enregistrement…" : step === "intro" ? "Commencer" : step === "note" ? (editMode ? "Enregistrer" : "Ajouter") : "Continuer"}
+                      {saving ? text("Saving…", "Enregistrement…") : step === "intro" ? text("Get started", "Commencer") : step === "note" ? (editMode ? text("Save", "Enregistrer") : text("Add", "Ajouter")) : text("Continue", "Continuer")}
                     </motion.button>
                     {step === "date" ? (
                       <button type="button" onClick={skipDate} className={`mt-2 h-7 w-full rounded-[8px] text-[14px] font-medium text-[var(--cb-muted)] transition-colors hover:text-[var(--cb-text)] ${focusRing}`}>
