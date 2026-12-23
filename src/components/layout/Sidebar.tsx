@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { NavLink, useNavigate } from 'react-router-dom'
 import { LogOut } from 'lucide-react'
 import { useAuth } from '../../context/AuthContext'
+import { useLanguage } from '../../context/LanguageContext'
 import { initials } from '../../lib/format'
 import { Logo } from '../ui/Logo'
 import { navSections } from './navigation'
@@ -12,6 +13,8 @@ interface SidebarProps {
 
 export function Sidebar({ onNavigate }: SidebarProps) {
   const { user, logout } = useAuth()
+  const { language } = useLanguage()
+  const fr = language === "fr"
   const navigate = useNavigate()
   const profileRef = useRef<HTMLDivElement>(null)
   const [profileMenuOpen, setProfileMenuOpen] = useState(false)
@@ -56,10 +59,10 @@ export function Sidebar({ onNavigate }: SidebarProps) {
         <Logo to="/app" />
       </div>
 
-      <nav aria-label="Main" className="flex-1 overflow-y-auto px-3 pb-5">
+      <nav aria-label={fr ? "Navigation principale" : "Main"} className="flex-1 overflow-y-auto px-3 pb-5">
         {navSections.map((section) => (
           <div key={section.title} className="mt-6 first:mt-4">
-            <p className="px-3 pb-2 text-[10px] font-semibold uppercase tracking-[.15em] text-ink-3">{section.title}</p>
+            <p className="px-3 pb-2 text-[10px] font-semibold uppercase tracking-[.15em] text-ink-3">{fr ? ({ Overview: "Vue d’ensemble", Intelligence: "Intelligence", "Pro tools": "Outils Pro", Settings: "Paramètres" } as const)[section.title as "Overview" | "Intelligence" | "Pro tools" | "Settings"] : section.title}</p>
             <ul className="space-y-1">
               {section.items.map((item) => (
                 <li key={item.to}>
@@ -76,7 +79,7 @@ export function Sidebar({ onNavigate }: SidebarProps) {
                     }
                   >
                     <item.icon className="size-[17px] shrink-0" strokeWidth={1.8} />
-                    {item.label}
+                    {fr ? ({ Dashboard: "Tableau de bord", "My Subscriptions": "Mes abonnements", Calendar: "Calendrier", "Bank Import": "Import bancaire", Bills: "Factures", "Family Sharing": "Partage familial", Alternatives: "Alternatives", Savings: "Économies", "Cancellation Assistant": "Assistant de résiliation", Analytics: "Analyses", "Verified Cancellation": "Résiliation vérifiée", "Cost per Use": "Coût par utilisation", "Rotation Planner": "Planificateur de rotation", "Split Costs": "Partage des coûts", "Savings Report": "Rapport d’économies", Notifications: "Notifications", Settings: "Paramètres" } as const)[item.label as "Dashboard" | "My Subscriptions" | "Calendar" | "Bank Import" | "Bills" | "Family Sharing" | "Alternatives" | "Savings" | "Cancellation Assistant" | "Analytics" | "Verified Cancellation" | "Cost per Use" | "Rotation Planner" | "Split Costs" | "Savings Report" | "Notifications" | "Settings"] : item.label}
                   </NavLink>
                 </li>
               ))}
@@ -90,7 +93,7 @@ export function Sidebar({ onNavigate }: SidebarProps) {
           <button
             type="button"
             onClick={() => setProfileMenuOpen((open) => !open)}
-            aria-label="Open profile menu"
+            {/* profile menu trigger */} aria-label={fr ? "Ouvrir le menu du profil" : "Open profile menu"}
             aria-haspopup="menu"
             aria-expanded={profileMenuOpen}
             className="flex w-full items-center gap-2.5 rounded-xl px-1 py-1 text-left transition-colors duration-200 hover:bg-[#f0f0f0] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
@@ -110,7 +113,7 @@ export function Sidebar({ onNavigate }: SidebarProps) {
           {profileMenuOpen && (
             <div
               role="menu"
-              aria-label="Profile actions"
+              aria-label={fr ? "Actions du profil" : "Profile actions"}
               className="absolute bottom-[calc(100%+9px)] left-0 right-0 z-40 overflow-hidden rounded-xl border border-line bg-white p-1.5 shadow-[0_12px_32px_rgba(0,0,0,0.12)]"
             >
               <button
@@ -121,7 +124,7 @@ export function Sidebar({ onNavigate }: SidebarProps) {
                 className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2.5 text-left text-[13px] font-semibold text-ink-2 transition-colors duration-200 hover:bg-[#f2f2f2] hover:text-ink disabled:cursor-wait disabled:opacity-50"
               >
                 <LogOut className="size-4 shrink-0" />
-                {loggingOut ? 'Signing out…' : 'Sign out'}
+                {loggingOut ? (fr ? 'Déconnexion…' : 'Signing out…') : (fr ? 'Se déconnecter' : 'Sign out')}
               </button>
             </div>
           )}
