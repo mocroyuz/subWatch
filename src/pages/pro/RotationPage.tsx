@@ -66,7 +66,7 @@ export function RotationPage() {
                   <th scope="row" className="px-5 py-3 font-medium">{s.name}</th>
                   {months.map((m) => (
                     <td key={m} className="px-2 py-3 text-center">
-                      <input type="checkbox" aria-label={`${s.name} in ${label(m, language)}`} className="size-5 accent-[#f7d11e]"
+                      <input type="checkbox" aria-label={text(`${s.name} in ${label(m, language)}`, `${s.name} en ${label(m, language)}`)} className="size-5 accent-[#f7d11e]"
                         checked={s.activeMonths.includes(m)} onChange={() => toggle(s.id, m, s.activeMonths)} />
                     </td>
                   ))}
