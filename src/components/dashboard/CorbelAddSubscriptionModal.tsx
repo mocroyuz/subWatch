@@ -900,6 +900,7 @@ export function CorbelAddSubscriptionModal({
                           onChange={setLastPayment}
                           minDate="2000-01-01"
                           maxDate={isoDay()}
+                          language={language}
                         />
                         {invalidDate && <p role="alert" className="mt-3 text-[13px] font-medium text-[var(--cb-down)]">{text("Choose a date in the past or today.", "Choisis une date passée ou celle d’aujourd’hui.")}</p>}
                       </motion.div>
