@@ -138,6 +138,7 @@ export function GuidedProductTour({
   onSkip,
   finishLabel,
   locationKey,
+  language = "en",
 }: {
   step: number;
   onNext: () => void;
@@ -146,12 +147,23 @@ export function GuidedProductTour({
   onSkip: () => void;
   finishLabel: string;
   locationKey: string;
+  language?: "en" | "fr";
 }) {
   const card = useRef<HTMLElement>(null);
   const [layout, setLayout] = useState<Layout | null>(null);
   const current = TOUR_STEPS[step]!;
   const creating = step === 0;
-  const action = creating ? "Créer mon abonnement" : step === TOUR_STEPS.length - 1 ? finishLabel : "Suivant";
+  const englishCopy = [
+    { title: "Add your first subscription", text: "This is where you start. The + button opens the form, and I’ll guide you through it step by step." },
+    { title: "Overview · Your services", text: "Your list of active subscriptions. Use the small + to add another one." },
+    { title: "Overview · Your forecast", text: "This chart adds up what you are expected to spend over the next 12 months." },
+    { title: "Subscriptions · Summary", text: "Your key figures: recurring costs and payments coming up soon." },
+    { title: "Subscriptions · List", text: "All your subscriptions. Search, filter, edit or delete each one." },
+    { title: "Calendar · Monthly view", text: "Your monthly total, next payment and number of active subscriptions." },
+    { title: "Calendar · Payments", text: "Payment days for each subscription. Add a missing date here." },
+  ][step]!;
+  const copy = language === "fr" ? current : englishCopy;
+  const action = creating ? (language === "fr" ? "Créer mon abonnement" : "Create my subscription") : step === TOUR_STEPS.length - 1 ? finishLabel : (language === "fr" ? "Suivant" : "Next");
 
   useLayoutEffect(() => {
     let frame = 0;
@@ -239,12 +251,12 @@ export function GuidedProductTour({
         <div className="relative max-h-[calc(100dvh-24px)] overflow-y-auto p-3.5">
           <div className="flex items-start justify-between gap-2">
             <h2 id="guided-tour-title" className="pt-0.5 text-[13.5px] font-semibold leading-snug">
-              {current.title}
+              {copy.title}
             </h2>
             <button
               type="button"
               onClick={onSkip}
-              aria-label="Fermer le guide"
+              aria-label={language === "fr" ? "Fermer le guide" : "Close the guide"}
               className="-mr-1 -mt-0.5 grid h-7 w-7 shrink-0 place-items-center rounded-full text-[#a3a3a3] transition-colors hover:bg-white/10 hover:text-white"
             >
               <X size={14} aria-hidden="true" />
@@ -254,7 +266,7 @@ export function GuidedProductTour({
           <Art kind={current.art} />
 
           <p id="guided-tour-text" className="mt-2.5 text-[12.5px] leading-[1.55] text-[#b4b4b4]">
-            {current.text}
+            {copy.text}
           </p>
 
           <button
@@ -268,7 +280,7 @@ export function GuidedProductTour({
 
           {creating && (
             <button type="button" onClick={onLater} className="mt-2 h-6 w-full text-[11.5px] font-medium text-[#8f8f8f] transition-colors hover:text-white">
-              Je le ferai plus tard
+              {language === "fr" ? "Je le ferai plus tard" : "I’ll do this later"}
             </button>
           )}
         </div>
