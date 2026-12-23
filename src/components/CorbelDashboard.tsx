@@ -7,6 +7,7 @@
 import { useLocation, useNavigate } from "react-router-dom";
 import { CalendarView, SubscriptionsView } from "./SubscriptionViews";
 import { useAuth } from "../context/AuthContext";
+import { useLanguage, type AppLanguage } from "../context/LanguageContext";
 import { CorbelAddSubscriptionModal } from "./dashboard/CorbelAddSubscriptionModal";
 import { GuidedProductTour } from "./dashboard/GuidedProductTour";
 import { TOUR_STEPS } from "./dashboard/tourSteps";
@@ -102,7 +103,6 @@ import {
    ========================================================================= */
 
 export type CorbelTheme = "light" | "dark";
-type AppLanguage = "en" | "fr";
 const tr = (language: AppLanguage, english: string, french: string) => language === "fr" ? french : english;
 
 export interface CorbelDashboardProps {
@@ -2598,14 +2598,7 @@ export default function CorbelDashboard({
       return themeProp;
     }
   });
-  const [language, setLanguage] = useState<AppLanguage>(() => {
-    try { return window.localStorage.getItem("subwatch-language") === "fr" ? "fr" : "en"; }
-    catch { return "en"; }
-  });
-  useEffect(() => {
-    document.documentElement.lang = language;
-    try { window.localStorage.setItem("subwatch-language", language); } catch { /* storage may be unavailable */ }
-  }, [language]);
+  const { language, setLanguage } = useLanguage();
   useEffect(() => {
     document.documentElement.dataset.theme = theme;
     document.documentElement.style.colorScheme = theme;
