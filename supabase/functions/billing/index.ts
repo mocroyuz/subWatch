@@ -52,6 +52,9 @@ async function stripeRequest(path: string, method: "GET" | "POST", params?: URLS
   if (!STRIPE_SECRET_KEY) {
     throw new Error("Stripe is not configured. Add the Stripe TEST key as STRIPE_SECRET_KEY in Supabase Edge Function Secrets.");
   }
+  if (!/^(sk|rk)_test_/.test(STRIPE_SECRET_KEY)) {
+    throw new Error("SubWatch Sandbox only accepts Stripe test-mode secret keys (sk_test_ or rk_test_). Live keys are rejected.");
+  }
   const headers: Record<string, string> = {
     Authorization: "Bearer " + STRIPE_SECRET_KEY,
   };
