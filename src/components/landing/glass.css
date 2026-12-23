@@ -1,0 +1,131 @@
+/*
+ * The landing page is made of one material: smoked glass with a body.
+ *   .g   a raised sheet: where the banana passes it blurs it (.g-live), its rim catches the light, its top swells a little
+ *   .w   a hollow pressed into a sheet
+ *   .b   a button: a bead of glass that goes down under the finger
+ * The light comes from above left, as on the banana. With a mouse it leans toward the pointer (--mx, --my).
+ */
+@layer components {
+.lg {
+  --soft: #d2cec4;
+  --dim: #a19d93;
+  --banana: #f7d11e;
+  background: #020202;
+  color: #ffffff;
+  font-feature-settings: 'cv11', 'ss03';
+}
+.lg :focus-visible { outline: 2px solid #ffffff; outline-offset: 3px; }
+
+/* The room: two wide, very faint lights and the grain of frosted glass, so that black keeps some depth. */
+.lg-room { position: fixed; inset: 0; pointer-events: none; background:
+  radial-gradient(70vw 60vh at 12% -12%, rgba(255, 255, 255, .085), transparent 72%),
+  radial-gradient(60vw 60vh at 104% 78%, rgba(226, 230, 240, .05), transparent 70%); }
+.lg-room::after { content: ''; position: absolute; inset: 0; opacity: .05;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 1 0'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23n)'/%3E%3C/svg%3E"); }
+
+.g {
+  --mx: 22%; --my: -8%; --lit: .07;
+  position: relative;
+  border-radius: 24px;
+  background:
+    radial-gradient(460px circle at var(--mx) var(--my), rgba(255, 255, 255, var(--lit)), transparent 72%),
+    linear-gradient(158deg, rgba(255, 255, 255, .125), rgba(255, 255, 255, .05) 34%, rgba(255, 255, 255, .025) 64%, rgba(255, 255, 255, .075)),
+    rgba(12, 12, 12, .26);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, .13),
+    inset 0 26px 36px -30px rgba(255, 255, 255, .34),
+    inset 0 -26px 36px -28px rgba(0, 0, 0, .7),
+    0 1px 2px rgba(0, 0, 0, .4),
+    0 16px 34px -14px rgba(0, 0, 0, .62),
+    0 54px 80px -44px rgba(0, 0, 0, .9);
+}
+/* The rim: a hairline of light, bright where the lamp is, almost gone on the far side. */
+.g::before {
+  content: ''; position: absolute; inset: 0; z-index: 1; padding: 1px; border-radius: inherit; pointer-events: none;
+  background:
+    radial-gradient(240px circle at var(--mx) var(--my), rgba(255, 255, 255, .72), transparent 78%),
+    linear-gradient(152deg, rgba(255, 255, 255, .42), rgba(255, 255, 255, .1) 28%, rgba(255, 255, 255, .045) 62%, rgba(255, 255, 255, .24));
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor;
+  mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+}
+.g[data-near] { --lit: .13; }
+
+/* Blur is costly and only shows where something passes behind: the bar, the sheets around the banana. */
+.g-live { -webkit-backdrop-filter: blur(18px) saturate(1.6) brightness(.68); backdrop-filter: blur(18px) saturate(1.6) brightness(.68); }
+.g-live.g-slab { -webkit-backdrop-filter: blur(13px) saturate(1.6) brightness(.74); backdrop-filter: blur(13px) saturate(1.6) brightness(.74); }
+@media (max-width: 1023px) { .g-live-wide { -webkit-backdrop-filter: none; backdrop-filter: none; } }
+
+/* A thick slab: a border of clear glass around a second, darker sheet. */
+.g-slab { padding: 8px; border-radius: 30px; }
+.g-in {
+  position: relative; border-radius: 22px;
+  background: linear-gradient(165deg, rgba(46, 46, 45, .5), rgba(12, 12, 12, .58) 46%, rgba(26, 26, 25, .54));
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .14), inset 0 24px 40px -32px rgba(255, 255, 255, .34), 0 0 0 1px rgba(0, 0, 0, .4), 0 -1px 1px rgba(0, 0, 0, .5), 0 1px 0 rgba(255, 255, 255, .1);
+}
+
+/* A smaller piece lying on a sheet. It only needs relief: the sheet already blurs. */
+.p {
+  background: linear-gradient(180deg, rgba(255, 255, 255, .115), rgba(255, 255, 255, .05));
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .17), inset 0 -10px 14px -12px rgba(0, 0, 0, .5), 0 1px 2px rgba(0, 0, 0, .35), 0 8px 16px -10px rgba(0, 0, 0, .7);
+}
+
+.w, .lg-step[data-active='true'] {
+  background: rgba(0, 0, 0, .3);
+  box-shadow: inset 0 2px 5px rgba(0, 0, 0, .5), inset 0 14px 22px -18px rgba(0, 0, 0, .75), inset 0 -1px 0 rgba(255, 255, 255, .1), inset 0 0 0 1px rgba(255, 255, 255, .025);
+}
+
+.b {
+  position: relative; display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: 46px; padding: 0 22px; border-radius: 999px;
+  color: #ffffff; font-size: 15px; font-weight: 600; letter-spacing: -.01em; white-space: nowrap; cursor: pointer; user-select: none; -webkit-tap-highlight-color: transparent;
+  background: linear-gradient(180deg, rgba(255, 255, 255, .2), rgba(255, 255, 255, .075) 52%, rgba(255, 255, 255, .125));
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, .34), inset 0 0 0 1px rgba(255, 255, 255, .07), inset 0 9px 12px -9px rgba(255, 255, 255, .34), inset 0 -9px 12px -8px rgba(0, 0, 0, .46),
+    0 1px 2px rgba(0, 0, 0, .5), 0 12px 22px -12px rgba(0, 0, 0, .85);
+  transition: transform .42s cubic-bezier(.3, 1.7, .5, 1), box-shadow .3s ease, filter .3s ease;
+}
+.b-milk {
+  color: #11110f;
+  background: linear-gradient(180deg, rgba(255, 255, 254, .97), rgba(233, 230, 221, .93) 58%, rgba(244, 242, 235, .95));
+  box-shadow:
+    inset 0 1px 0 #ffffff, inset 0 9px 10px -8px #ffffff, inset 0 -10px 13px -9px rgba(110, 101, 78, .5), inset 0 -1px 0 rgba(255, 255, 255, .5),
+    0 1px 2px rgba(0, 0, 0, .5), 0 14px 26px -14px rgba(0, 0, 0, .9);
+}
+.b-small { height: 40px; padding: 0 17px; font-size: 14.5px; }
+@media (hover: hover) {
+  .b:hover { transform: translateY(-1px); filter: brightness(1.1); }
+  .b-milk:hover { filter: brightness(1.035); }
+}
+.b:active {
+  transform: translateY(1.5px) scale(.982); filter: brightness(.97); transition-duration: .07s;
+  box-shadow: inset 0 3px 8px rgba(0, 0, 0, .55), inset 0 1px 2px rgba(0, 0, 0, .4), inset 0 -1px 0 rgba(255, 255, 255, .22), 0 0 0 rgba(0, 0, 0, 0);
+}
+.b-milk:active { box-shadow: inset 0 3px 7px rgba(80, 72, 52, .5), inset 0 1px 2px rgba(80, 72, 52, .45), inset 0 -1px 0 #ffffff, 0 0 0 rgba(0, 0, 0, 0); }
+
+/* The slider: a groove, a thread of light, and a glass bead to push along it. */
+.r { --v: 50%; appearance: none; display: block; width: 100%; height: 44px; margin: 0; background: none; cursor: grab; touch-action: pan-y; }
+.r:active { cursor: grabbing; }
+.r:focus-visible { outline: none; }
+.r::-webkit-slider-runnable-track { height: 12px; border-radius: 99px; background: linear-gradient(180deg, #c9c4b6, #f4f2ec) 0 / var(--v) 100% no-repeat, rgba(0, 0, 0, .38); box-shadow: inset 0 2px 4px rgba(0, 0, 0, .55), inset 0 -1px 0 rgba(255, 255, 255, .12); }
+.r::-moz-range-track { height: 12px; border-radius: 99px; background: linear-gradient(180deg, #c9c4b6, #f4f2ec) 0 / var(--v) 100% no-repeat, rgba(0, 0, 0, .38); box-shadow: inset 0 2px 4px rgba(0, 0, 0, .55), inset 0 -1px 0 rgba(255, 255, 255, .12); }
+.r::-webkit-slider-thumb {
+  appearance: none; width: 34px; height: 34px; margin-top: -11px; border: 0; border-radius: 50%;
+  background: radial-gradient(circle at 50% 50%, var(--banana) 0 3.5px, transparent 4.5px), radial-gradient(circle at 36% 26%, rgba(255, 255, 255, .95), rgba(226, 223, 214, .8) 44%, rgba(168, 163, 150, .86));
+  box-shadow: inset 0 1px 1px #ffffff, inset 0 -5px 8px -3px rgba(70, 64, 48, .55), 0 2px 4px rgba(0, 0, 0, .5), 0 10px 18px -6px rgba(0, 0, 0, .8);
+  transition: transform .35s cubic-bezier(.3, 1.7, .5, 1);
+}
+.r::-moz-range-thumb {
+  width: 34px; height: 34px; border: 0; border-radius: 50%;
+  background: radial-gradient(circle at 50% 50%, var(--banana) 0 3.5px, transparent 4.5px), radial-gradient(circle at 36% 26%, rgba(255, 255, 255, .95), rgba(226, 223, 214, .8) 44%, rgba(168, 163, 150, .86));
+  box-shadow: inset 0 1px 1px #ffffff, inset 0 -5px 8px -3px rgba(70, 64, 48, .55), 0 2px 4px rgba(0, 0, 0, .5), 0 10px 18px -6px rgba(0, 0, 0, .8);
+}
+.r:active::-webkit-slider-thumb { transform: scale(.93); }
+.r:focus-visible::-webkit-slider-thumb { outline: 2px solid #ffffff; outline-offset: 3px; }
+.r:focus-visible::-moz-range-thumb { outline: 2px solid #ffffff; outline-offset: 3px; }
+
+@media (max-width: 1023px) { .lg .lg-step[data-active] { background: none; box-shadow: none; } }
+
+/* Without blur, a sheet must still hide what is behind its text. */
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) { .g-live { background-color: rgba(20, 20, 20, .93); } }
+@media (prefers-reduced-transparency: reduce) { .g-live { -webkit-backdrop-filter: none; backdrop-filter: none; background-color: #161616; } }
+@media (prefers-reduced-motion: reduce) { .b, .r::-webkit-slider-thumb { transition: none; } }
+}
