@@ -1403,7 +1403,7 @@ function ThemePicker({ value, onChange, language }: { value: CorbelTheme; onChan
   );
 }
 
-function LanguagePicker({ value, onChange }: { value: AppLanguage; onChange: (language: AppLanguage) => void }) {
+function LanguagePicker({ value, onChange, language }: { value: AppLanguage; onChange: (language: AppLanguage) => void; language: AppLanguage }) {
   return (
     <div role="radiogroup" aria-label="Language" className="inline-flex items-center gap-1 rounded-xl border border-[var(--cb-line)] bg-[var(--cb-glass-2)] p-1">
       {([{ id: "en", label: "English" }, { id: "fr", label: "Français" }] as const).map((option) => {
@@ -1702,7 +1702,7 @@ function SettingsView({ theme, onTheme, language, onLanguage, user, toast, onAva
                   <p className="cb-faint mt-0.5 text-[12px]">{text("Choose the language used across SubWatch.", "Choisissez la langue utilisée dans SubWatch.")}</p>
                 </div>
               </header>
-              <LanguagePicker value={language} onChange={onLanguage} />
+              <LanguagePicker value={language} onChange={onLanguage} language={language} />
             </section>
 
             <div aria-hidden="true" className="h-px bg-[var(--cb-line)]" />
