@@ -93,7 +93,7 @@ export function Sidebar({ onNavigate }: SidebarProps) {
           <button
             type="button"
             onClick={() => setProfileMenuOpen((open) => !open)}
-            {/* profile menu trigger */} aria-label={fr ? "Ouvrir le menu du profil" : "Open profile menu"}
+            aria-label={fr ? "Ouvrir le menu du profil" : "Open profile menu"}
             aria-haspopup="menu"
             aria-expanded={profileMenuOpen}
             className="flex w-full items-center gap-2.5 rounded-xl px-1 py-1 text-left transition-colors duration-200 hover:bg-[#f0f0f0] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
