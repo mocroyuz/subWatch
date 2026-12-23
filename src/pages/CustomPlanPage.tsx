@@ -6,14 +6,13 @@ import { supabase } from "../lib/supabase";
 
 type CustomFeatureKey =
   | "cheaper_alternatives"
-  | "savings_recommendations"
+  | "savings_calculations"
   | "spending_analytics"
   | "verified_cancellation"
   | "cost_per_use_rotation"
   | "cost_splitting_report"
-  | "unlimited_subscriptions"
   | "shared_household_workspace"
-  | "priority_support";
+;
 
 const BASE_PRICE_CENTS = 699;
 
@@ -24,14 +23,12 @@ const featureOptions: {
   source: "Pro" | "Premium";
 }[] = [
   { key: "cheaper_alternatives", priceCents: 30, name: { en: "Cheaper alternatives", fr: "Alternatives moins chères" }, source: "Pro" },
-  { key: "savings_recommendations", priceCents: 30, name: { en: "Savings recommendations", fr: "Recommandations d’économies" }, source: "Pro" },
+  { key: "savings_calculations", priceCents: 30, name: { en: "Savings calculations from saved alternatives", fr: "Calcul des économies à partir des alternatives enregistrées" }, source: "Pro" },
   { key: "spending_analytics", priceCents: 50, name: { en: "Spending analytics", fr: "Analyses des dépenses" }, source: "Pro" },
   { key: "verified_cancellation", priceCents: 75, name: { en: "Verified cancellation with claim file", fr: "Résiliation vérifiée avec dossier de preuve" }, source: "Pro" },
   { key: "cost_per_use_rotation", priceCents: 50, name: { en: "Cost per use and rotation planner", fr: "Coût par utilisation et planificateur de rotation" }, source: "Pro" },
   { key: "cost_splitting_report", priceCents: 50, name: { en: "Cost splitting and savings report", fr: "Répartition des coûts et rapport d’économies" }, source: "Pro" },
-  { key: "unlimited_subscriptions", priceCents: 100, name: { en: "Unlimited subscriptions", fr: "Abonnements illimités" }, source: "Premium" },
   { key: "shared_household_workspace", priceCents: 75, name: { en: "Shared household workspace", fr: "Espace partagé pour le foyer" }, source: "Premium" },
-  { key: "priority_support", priceCents: 40, name: { en: "Priority support", fr: "Assistance prioritaire" }, source: "Premium" },
 ];
 
 async function getFunctionErrorMessage(cause: unknown) {
@@ -100,9 +97,7 @@ export function CustomPlanPage() {
   }
 
   const includedFeatures = [
-    selectedFeatures.includes("unlimited_subscriptions")
-      ? (isFr ? "Abonnements illimités" : "Unlimited subscriptions")
-      : (isFr ? "Jusqu’à 5 abonnements" : "Up to 5 subscriptions"),
+    isFr ? "Jusqu’à 5 abonnements" : "Up to 5 subscriptions",
     isFr ? "Totaux mensuels et annuels" : "Monthly and yearly totals",
     isFr ? "Calendrier des renouvellements" : "Renewal calendar",
     isFr ? "Alertes de renouvellement dans l’application" : "In-app renewal alerts",
