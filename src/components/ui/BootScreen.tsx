@@ -54,8 +54,16 @@ export function BootScreen({ leaving = false }: BootScreenProps) {
       aria-label="Chargement de Banana Sub"
     >
       <div className="boot-screen__logo-stage" aria-hidden="true">
-        <div className="boot-screen__logo--muted">Banana Sub</div>
-        <div ref={colorLayerRef} className="boot-screen__logo--color">Banana Sub</div>
+        <img
+          className="boot-screen__logo boot-screen__logo--muted"
+          src="/banana_logo.png"
+          alt=""
+          draggable={false}
+        />
+        <div
+          ref={colorLayerRef}
+          className="boot-screen__logo boot-screen__logo--color"
+        />
       </div>
     </div>
   )

@@ -1,4 +1,4 @@
-const CACHE_NAME = "banana-sub-shell-v2";
+const CACHE_NAME = "banana-sub-shell-v3";
 const APP_SHELL = ["/", "/index.html", "/manifest.webmanifest", "/favicon.ico", "/favicon-32.png"];
 
 self.addEventListener("install", (event) => {

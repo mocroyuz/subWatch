@@ -2,6 +2,7 @@ import { SubscriptionTable } from '../dashboard/SubscriptionTable'
 import { StatCard } from '../ui/StatCard'
 import { initialSubscriptions } from '../../data/mock'
 import { formatCurrency, toMonthly } from '../../lib/format'
+import { LogoMark } from '../ui/Logo'
 
 /** Static, non-interactive rendering of the real dashboard components with mock data. */
 export function DashboardPreview() {
@@ -13,6 +14,7 @@ export function DashboardPreview() {
       className="pointer-events-none mx-auto max-w-5xl select-none overflow-hidden rounded-lg border border-line-strong bg-canvas shadow-md"
     >
       <div className="flex items-center gap-2 border-b border-line bg-surface px-4 py-2.5">
+        <LogoMark className="h-3.5 w-auto" />
         <span className="text-xs font-medium text-ink-2">Banana Sub</span>
         <span className="text-xs text-ink-3">/ Dashboard</span>
       </div>
