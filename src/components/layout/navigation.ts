@@ -1,4 +1,4 @@
-import { ClipboardCheck, FileUp, Gauge, HandCoins, LineChart, PiggyBank, ReceiptText, RefreshCw, ShieldCheck, Trophy, Users, type LucideIcon } from 'lucide-react'
+import { ClipboardCheck, FileUp, Gauge, LineChart, PiggyBank, ReceiptText, RefreshCw, ShieldCheck, Trophy, type LucideIcon } from 'lucide-react'
 
 type Label = readonly [en: string, fr: string]
 
@@ -22,12 +22,10 @@ export const toolSections: { title: Label; items: { label: Label; to: string; ic
     ],
   },
   {
-    title: ['Use and share', 'Utiliser et partager'],
+    title: ['Use', 'Utilisation'],
     items: [
       { label: ['Cost per use', 'Coût par utilisation'], to: '/app/usage', icon: Gauge },
       { label: ['Rotation planner', 'Planificateur de rotation'], to: '/app/rotation', icon: RefreshCw },
-      { label: ['Split costs', 'Partage des coûts'], to: '/app/split', icon: HandCoins },
-      { label: ['Family sharing', 'Partage familial'], to: '/app/family', icon: Users },
     ],
   },
 ]

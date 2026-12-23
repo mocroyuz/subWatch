@@ -25,7 +25,6 @@ const CancellationAssistantPage = lazy(() => import('./pages/dashboard/Cancellat
 const SavingsPage = lazy(() => import('./pages/dashboard/SavingsPage').then((module) => ({ default: module.SavingsPage })))
 const ImportPage = lazy(() => import('./pages/dashboard/ImportPage').then((module) => ({ default: module.ImportPage })))
 const BillsPage = lazy(() => import('./pages/dashboard/BillsPage').then((module) => ({ default: module.BillsPage })))
-const FamilyPage = lazy(() => import('./pages/dashboard/FamilyPage').then((module) => ({ default: module.FamilyPage })))
 const InfoPage = lazy(() => import('./pages/info/InfoPage').then((module) => ({ default: module.InfoPage })))
 const HelpPage = lazy(() => import('./pages/help/HelpPage').then((module) => ({ default: module.HelpPage })))
 const PrivacyPage = lazy(() => import('./pages/legal/PrivacyPage').then((module) => ({ default: module.PrivacyPage })))
@@ -33,7 +32,6 @@ const TermsPage = lazy(() => import('./pages/legal/TermsPage').then((module) => 
 const CancellationCheckPage = lazy(() => import('./pages/pro/CancellationCheckPage').then((module) => ({ default: module.CancellationCheckPage })))
 const UsagePage = lazy(() => import('./pages/pro/UsagePage').then((module) => ({ default: module.UsagePage })))
 const RotationPage = lazy(() => import('./pages/pro/RotationPage').then((module) => ({ default: module.RotationPage })))
-const SplitPage = lazy(() => import('./pages/pro/SplitPage').then((module) => ({ default: module.SplitPage })))
 const SavingsReportPage = lazy(() => import('./pages/pro/SavingsReportPage').then((module) => ({ default: module.SavingsReportPage })))
 const LegalNoticePage = lazy(() => import('./pages/legal/LegalNoticePage').then((module) => ({ default: module.LegalNoticePage })))
 const SalesTermsPage = lazy(() => import('./pages/legal/SalesTermsPage').then((module) => ({ default: module.SalesTermsPage })))
@@ -201,13 +199,14 @@ export default function App() {
                 <Route path="analytics" element={<AnalyticsPage />} />
                 <Route path="import" element={<ImportPage />} />
                 <Route path="bills" element={<BillsPage />} />
-                <Route path="family" element={<FamilyPage />} />
+                {/* Removed pages: old links and invitations open the dashboard. */}
+                <Route path="family" element={<Navigate to="/app" replace />} />
                 <Route path="notifications" element={<NotificationsPage />} />
                 <Route path="cancellation-assistant" element={<CancellationAssistantPage />} />
                 <Route path="cancellation-check" element={<CancellationCheckPage />} />
                 <Route path="usage" element={<UsagePage />} />
                 <Route path="rotation" element={<RotationPage />} />
-                <Route path="split" element={<SplitPage />} />
+                <Route path="split" element={<Navigate to="/app" replace />} />
                 <Route path="savings-report" element={<SavingsReportPage />} />
               </Route>
               </Route>

@@ -26,7 +26,7 @@ export const helpCategories = [
   { id: 'start', title: ['Getting started', 'Premiers pas'] },
   { id: 'dates', title: ['Dates, payments and alerts', 'Dates, paiements et alertes'] },
   { id: 'save', title: ['Save money and cancel', 'Économiser et résilier'] },
-  { id: 'share', title: ['Household and bills', 'Foyer et factures'] },
+  { id: 'share', title: ['Bills', 'Factures'] },
   { id: 'plan', title: ['Your Banana Sub plan', 'Votre offre Banana Sub'] },
   { id: 'account', title: ['Account and data', 'Compte et données'] },
 ] as const satisfies readonly { id: string; title: HelpText }[]
@@ -235,39 +235,7 @@ export const helpArticles: HelpArticle[] = [
     related: ['cancel-a-service', 'cheaper-offers'],
   },
 
-  // Household and bills
-  {
-    id: 'share-with-household', category: 'share',
-    title: ['Share subscriptions with your household', 'Partager des abonnements avec votre foyer'],
-    summary: ['Invite someone by link. They only see what you choose to share.', 'Invitez une personne par lien. Elle ne voit que ce que vous choisissez de partager.'],
-    keywords: 'family household invite member link premium famille foyer inviter membre lien partager couple colocation',
-    steps: [
-      ['Open Family sharing and create your household.', 'Ouvrez « Partage familial » et créez votre foyer.'],
-      ['Select Invite someone, enter the person’s email address and create the link.', 'Cliquez sur « Inviter quelqu’un », saisissez l’adresse e-mail de la personne et créez le lien.'],
-      ['Copy the link and send it to them yourself: Banana Sub does not email it.', 'Copiez le lien et envoyez-le-lui vous-même : Banana Sub ne l’envoie pas par e-mail.'],
-      ['Choose the subscriptions to share with the Share button.', 'Choisissez les abonnements à partager avec le bouton « Partager ».'],
-    ],
-    details: [
-      ['The link works for seven days, and only for the address you entered. If it has expired, create another one.', 'Le lien est valable sept jours, et seulement pour l’adresse saisie. S’il a expiré, créez-en un autre.'],
-      ['This page comes with Premium, or with Custom when you add the option.', 'Cette page est comprise dans Premium, ou dans Custom si vous ajoutez l’option.'],
-    ],
-    action: { to: '/app/family', label: ['Open Family sharing', 'Ouvrir Partage familial'] },
-    related: ['split-costs', 'choose-a-plan', 'household-bills'],
-  },
-  {
-    id: 'split-costs', category: 'share',
-    title: ['Get paid back by people you share with', 'Vous faire rembourser par ceux avec qui vous partagez'],
-    summary: ['Note each person’s share and who has paid this month.', 'Notez la part de chacun et qui a payé ce mois-ci.'],
-    keywords: 'split share owe friend roommate payback partage frais rembourser part ami colocataire doit rappel',
-    steps: [
-      ['Open Split costs and add a person, the subscription and their monthly share.', 'Ouvrez « Partage des coûts » et ajoutez une personne, l’abonnement et sa part mensuelle.'],
-      ['Select Reminder to copy a ready-made message, and send it the way you like.', 'Cliquez sur « Rappel » pour copier un message tout prêt, et envoyez-le comme vous voulez.'],
-      ['Select Mark as paid once the money has arrived.', 'Cliquez sur « Marquer payé » quand l’argent est arrivé.'],
-    ],
-    details: [['No money goes through Banana Sub: it only keeps track. The person does not need an account.', 'Aucun argent ne passe par Banana Sub : l’app garde seulement le compte. La personne n’a pas besoin d’avoir un compte.']],
-    action: { to: '/app/split', label: ['Open Split costs', 'Ouvrir Partage des coûts'] },
-    related: ['share-with-household', 'household-bills'],
-  },
+  // Bills
   {
     id: 'household-bills', category: 'share',
     title: ['Follow rent, electricity and other bills', 'Suivre le loyer, l’électricité et les autres factures'],
@@ -280,7 +248,7 @@ export const helpArticles: HelpArticle[] = [
     ],
     details: [['Marking a bill as paid pays nothing. You still pay it the usual way.', 'Marquer une facture comme payée ne paie rien. Vous la réglez toujours comme d’habitude.']],
     action: { to: '/app/bills', label: ['Open Bills', 'Ouvrir Factures'] },
-    related: ['renewal-alerts', 'split-costs'],
+    related: ['renewal-alerts', 'import-bank-file'],
   },
 
   // Your Banana Sub plan
@@ -304,8 +272,8 @@ export const helpArticles: HelpArticle[] = [
     summary: ['What changes from one plan to another.', 'Ce qui change d’une offre à l’autre.'],
     keywords: 'price plan compare free trial difference prix tarif offre comparer gratuit essai différence',
     details: [
-      ['Pro, €4.99 a month: up to 3 subscriptions and every tool except the shared household.', 'Pro, 4,99 € par mois : jusqu’à 3 abonnements et tous les outils, sauf l’espace partagé du foyer.'],
-      ['Premium, €8.99 a month: unlimited subscriptions and every tool, including the shared household.', 'Premium, 8,99 € par mois : abonnements illimités et tous les outils, y compris l’espace partagé du foyer.'],
+      ['Pro, €4.99 a month: up to 3 subscriptions, and every tool.', 'Pro, 4,99 € par mois : jusqu’à 3 abonnements, et tous les outils.'],
+      ['Premium, €8.99 a month: unlimited subscriptions, every tool and priority support.', 'Premium, 8,99 € par mois : abonnements illimités, tous les outils et une assistance prioritaire.'],
       ['Custom, from €6.99 a month: up to 5 subscriptions, and you add only the tools you want.', 'Custom, à partir de 6,99 € par mois : jusqu’à 5 abonnements, et vous ajoutez seulement les outils que vous voulez.'],
       ['There is no free plan: a paid plan is needed to open the app. You can change plan later.', 'Il n’y a pas d’offre gratuite : une offre payante est nécessaire pour ouvrir l’app. Vous pourrez changer d’offre plus tard.'],
     ],

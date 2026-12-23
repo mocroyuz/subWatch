@@ -43,7 +43,7 @@ export function CustomPlanPage() {
     void readRecordedPlan(userId).catch(() => null).then((plan) => {
       if (!active) return;
       setPaid(plan);
-      if (plan?.plan === "custom") setSelectedFeatures(plan.customFeatureKeys);
+      if (plan?.plan === "custom") setSelectedFeatures(plan.customFeatureKeys.filter((key) => featureOptions.some((option) => option.key === key)));
     });
     return () => { active = false; };
   }, [userId]);

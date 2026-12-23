@@ -12,7 +12,6 @@ import {
 } from './LegalDocument'
 
 const { editor, productName } = legal
-const paymentInTestMode = legal.paymentMode === 'test'
 
 export function PrivacyPage() {
   const { language } = useLanguage()
@@ -84,14 +83,13 @@ export function PrivacyPage() {
               Internet, score de compatibilité, source et notes.
             </li>
             <li>
-              <strong className="font-medium text-ink">Foyer et partage.</strong> Nom du foyer, adresse e-mail des
-              personnes invitées, rôle et statut d’adhésion, ainsi que les informations d’abonnement que vous choisissez
-              de partager. Les invitations sont limitées à l’adresse indiquée et expirent après sept jours.
+              <strong className="font-medium text-ink">Anciennes fonctions de foyer et de partage.</strong> Ces fonctions ont
+              été retirées et ne collectent plus rien. Ce que vous y aviez saisi (nom du foyer, adresses invitées,
+              abonnements partagés, noms et parts) reste enregistré jusqu’à la suppression de votre compte ou à votre demande.
             </li>
             <li>
-              <strong className="font-medium text-ink">Utilisation et répartition des coûts.</strong> Nom du service,
-              jour et nombre d’utilisations ; noms saisis pour les personnes avec lesquelles vous répartissez un coût,
-              montant de leur part et mois déclarés comme payés. L’extension transmet ses relevés dans le fragment
+              <strong className="font-medium text-ink">Utilisation.</strong> Nom du service, jour et nombre
+              d’utilisations. L’extension transmet ses relevés dans le fragment
               d’URL ; rien n’est enregistré dans votre compte tant que vous ne confirmez pas l’import.
             </li>
             <li>
@@ -143,7 +141,7 @@ export function PrivacyPage() {
               ['Créer et sécuriser votre compte, gérer votre session et votre profil', 'Identité, e-mail, authentification, photo', 'Exécution du contrat (RGPD, art. 6(1)(b))'],
               ['Fournir le tableau de bord, les abonnements, le calendrier, les analyses, les factures et les alertes', 'Données d’abonnement, de dépenses et préférences', 'Exécution du contrat (art. 6(1)(b))'],
               ['Analyser les lignes bancaires que vous choisissez d’importer', 'Date, libellé, commerçant, montant, devise, sens', 'Exécution du contrat, à votre demande (art. 6(1)(b))'],
-              ['Permettre les fonctions de foyer, de partage et de répartition', 'E-mails d’invitation, membres, abonnements partagés, noms et parts', 'Exécution du service demandé et intérêts légitimes liés au partage volontaire (art. 6(1)(b) et, pour les invités, 6(1)(f))'],
+              ['Conserver, jusqu’à leur suppression, les données des anciennes fonctions de foyer et de partage', 'E-mails d’invitation, membres, abonnements partagés, noms et parts', 'Exécution du contrat et, pour les invités, intérêt légitime (art. 6(1)(b) et (f))'],
               ['Gérer les offres payantes et obligations comptables, lorsque les paiements réels sont activés', 'Données de plan, identifiants Stripe et factures', 'Exécution du contrat et obligations légales (art. 6(1)(b) et (c))'],
               ['Répondre aux demandes, réclamations et signalements de guides', 'E-mail, contenu du message ou du signalement', 'Exécution de votre demande et intérêt légitime à améliorer et sécuriser le service (art. 6(1)(b) ou (f), selon le cas)'],
               ['Prévenir les abus, protéger les comptes et diagnostiquer les erreurs', 'Journaux techniques et données de sécurité', 'Intérêt légitime à sécuriser le service (art. 6(1)(f))'],
@@ -168,8 +166,7 @@ export function PrivacyPage() {
             {PAYMENTS_ENABLED && <li><strong className="font-medium text-ink">Stripe</strong> : traitement des paiements et gestion des abonnements Banana Sub. À la date de mise à jour, le parcours est en environnement de test et ne doit pas prélever de paiement réel.</li>}
           </LegalList>
           <p>
-            Les personnes que vous invitez dans un foyer peuvent consulter les informations d’abonnement que vous avez
-            explicitement partagées avec ce foyer. Les fournisseurs d’abonnements que vous suivez ne reçoivent pas
+            Les fournisseurs d’abonnements que vous suivez ne reçoivent pas
             automatiquement les données de votre compte Banana Sub.
           </p>
           <p>
@@ -210,7 +207,7 @@ export function PrivacyPage() {
               ['Demandes de résiliation, rétractation et réclamations', 'Le temps nécessaire à leur traitement, puis archivage limité lorsqu’il est nécessaire pour prouver leur traitement ou défendre des droits.'],
               ['Factures et pièces comptables, lorsque la réglementation l’impose', 'Pendant la durée légale applicable, pouvant atteindre dix ans en France pour les documents comptables.'],
               ['Journaux techniques et de sécurité', 'Pendant la durée nécessaire à la sécurité, au diagnostic et à la prévention des abus, selon les paramètres contractuels des prestataires.'],
-              ['Invitations de foyer', 'Le lien d’invitation expire après sept jours ; les données restantes sont conservées le temps nécessaire à la gestion du foyer et à la sécurité.'],
+              ['Données des anciennes fonctions de foyer et de partage', 'Jusqu’à la suppression du compte ou jusqu’à votre demande de suppression.'],
             ]}
           />
           <p>Les durées exactes des journaux techniques et des archives doivent être configurées avec les prestataires et
@@ -379,13 +376,12 @@ export function PrivacyPage() {
               and notes.
             </li>
             <li>
-              <strong className="font-medium text-ink">Household and sharing.</strong> Household name, email addresses
-              of invitees, membership role and status, and subscription details you choose to share. Invitations are
-              limited to the email address entered and expire after seven days.
+              <strong className="font-medium text-ink">Former household and sharing features.</strong> These features have
+              been removed and no longer collect anything. What you had entered (household name, invited addresses, shared
+              subscriptions, names and shares) stays stored until you delete your account or ask for its deletion.
             </li>
             <li>
-              <strong className="font-medium text-ink">Usage and cost splitting.</strong> Service name, date and visit
-              count; names you enter for people with whom you split a cost, their share and months marked as paid.
+              <strong className="font-medium text-ink">Usage.</strong> Service name, date and visit count.
               The browser extension sends usage information in a URL fragment; nothing is stored in your account until
               you confirm the import.
             </li>
@@ -437,7 +433,7 @@ export function PrivacyPage() {
               ['Create and secure your account, manage your session and profile', 'Identity, email, authentication, photo', 'Performance of a contract (GDPR Art. 6(1)(b))'],
               ['Provide the dashboard, subscriptions, calendar, analytics, bills and alerts', 'Subscription, spending and preference data', 'Performance of a contract (Art. 6(1)(b))'],
               ['Analyse bank-statement rows that you choose to import', 'Date, description, merchant, amount, currency, direction', 'Performance of the service you request (Art. 6(1)(b))'],
-              ['Enable household, sharing and cost-splitting features', 'Invite emails, members, shared subscriptions, names and shares', 'Requested service and legitimate interests in voluntary sharing (Art. 6(1)(b) and, for invitees, 6(1)(f))'],
+              ['Keep, until deletion, the data of the former household and sharing features', 'Invite emails, members, shared subscriptions, names and shares', 'Contract and, for invitees, legitimate interest (Art. 6(1)(b) and (f))'],
               ['Manage paid plans and accounting obligations when live payments are enabled', 'Plan data, Stripe identifiers and invoices', 'Contract and legal obligations (Art. 6(1)(b) and (c))'],
               ['Answer requests, complaints and guide reports', 'Email address, message or report details', 'Your request and legitimate interest in improving and securing the service (Art. 6(1)(b) or (f), as applicable)'],
               ['Prevent abuse, protect accounts and diagnose errors', 'Technical and security logs', 'Legitimate interest in service security (Art. 6(1)(f))'],
@@ -461,8 +457,7 @@ export function PrivacyPage() {
             {PAYMENTS_ENABLED && <li><strong className="font-medium text-ink">Stripe</strong>: payment processing and management of Banana Sub plans. As of the update date, checkout is in test mode and should not collect real payments.</li>}
           </LegalList>
           <p>
-            People you invite to a household may see the subscription information you explicitly share with that
-            household. Subscription providers you track do not automatically receive your Banana Sub account data.
+            Subscription providers you track do not automatically receive your Banana Sub account data.
           </p>
           <p>We may disclose data where required by law or in response to a legally valid request from a competent authority.</p>
         </>
@@ -499,7 +494,7 @@ export function PrivacyPage() {
               ['Cancellation, withdrawal and complaint requests', 'For as long as needed to process the request, then limited archiving where necessary to evidence handling or defend legal claims.'],
               ['Invoices and accounting records, where legally required', 'For the applicable statutory period, which may be up to ten years in France for accounting records.'],
               ['Technical and security logs', 'For the period needed for security, troubleshooting and abuse prevention, according to the providers’ contractual settings.'],
-              ['Household invitations', 'The invitation link expires after seven days; remaining records are kept only as needed to manage the household and maintain security.'],
+              ['Data of the former household and sharing features', 'Until the account is deleted or until you ask for its deletion.'],
             ]}
           />
           <p>Exact retention settings for technical logs and archives must be configured with the providers and reviewed

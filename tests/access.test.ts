@@ -6,9 +6,8 @@ import { ALL_FEATURES, canOpen, accessFromSubscription, openDuringTour, parseAcc
 test('each plan only opens its own pages', () => {
   const pro = { plan: 'pro' as const, features: ALL_FEATURES.filter((f) => f !== 'shared_household_workspace') }
   assert.equal(canOpen(pro, '/app/savings'), true)
-  assert.equal(canOpen(pro, '/app/family/'), false)
   const custom = { plan: 'custom' as const, features: ['spending_analytics'] as Feature[] }
-  assert.deepEqual(['/app', '/app/analytics', '/app/import', '/app/usage', '/app/family'].map((p) => canOpen(custom, p)), [true, true, true, false, false])
+  assert.deepEqual(['/app', '/app/analytics/', '/app/import', '/app/usage'].map((p) => canOpen(custom, p)), [true, true, true, false])
 })
 
 test('anything but a known plan means no access', () => {

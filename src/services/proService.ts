@@ -3,7 +3,7 @@ import type { CancellationClaim, UsageDay } from '../lib/insights'
 
 export interface CancellationCheck extends CancellationClaim { id: string; channel: string; reference: string; notes: string }
 export interface RotationRow { subscription_id: string; active_months: string[] }
-export interface SplitMember { id: string; subscription_id: string; name: string; share_amount: number; paid_months: string[] }
+
 
 function unwrap<T>({ data, error }: { data: T | null; error: unknown }): T {
   if (error) throw error
@@ -30,12 +30,3 @@ export const clearUsage = async (userId: string) => unwrap(await supabase.from('
 export const listRotation = async () => unwrap<RotationRow[]>(await supabase.from('rotation_services').select('subscription_id,active_months'))
 export const saveRotation = async (row: RotationRow) =>
   unwrap(await supabase.from('rotation_services').upsert(row, { onConflict: 'user_id,subscription_id' }))
-
-export const listSplits = async () =>
-  numeric(unwrap<SplitMember[]>(await supabase.from('split_members').select('id,subscription_id,name,share_amount,paid_months').order('created_at')), 'share_amount')
-export const addSplit = async (row: Pick<SplitMember, 'subscription_id' | 'name' | 'share_amount'>) =>
-  unwrap(await supabase.from('split_members').insert(row))
-export const setPaidMonths = async (id: string, paid_months: string[]) =>
-  unwrap(await supabase.from('split_members').update({ paid_months }).eq('id', id))
-export const removeSplit = async (id: string) => unwrap(await supabase.from('split_members').delete().eq('id', id))
-

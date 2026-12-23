@@ -85,7 +85,7 @@ export function TermsPage() {
             <li>comparer des alternatives et enregistrer vos propres propositions de prix et liens sources ;</li>
             <li>importer un relevé bancaire CSV, OFX ou QFX : le fichier est lu dans votre navigateur. Si vous confirmez l’import, les lignes retenues (date, libellé, commerçant, montant, devise et sens débit/crédit) sont enregistrées dans votre compte. Le fichier original n’est pas envoyé ni conservé par l’application ;</li>
             <li>consulter des guides de résiliation, préparer un modèle de message et enregistrer une résiliation que vous avez effectuée ;</li>
-            <li>utiliser, si votre offre le prévoit, les fonctions de foyer, de partage volontaire d’abonnements, de répartition de coûts et de suivi d’usage.</li>
+            <li>utiliser, si votre offre le prévoit, les fonctions de suivi d’usage et de planification.</li>
           </LegalList>
           <p>
             {productName} ne se connecte pas à votre banque, ne récupère pas automatiquement vos opérations bancaires,
@@ -185,17 +185,6 @@ export function TermsPage() {
           <p>La suppression de votre compte Banana Sub est distincte de la résiliation de votre plan payant et des
             abonnements que vous avez chez des fournisseurs tiers. Pensez à résilier séparément les contrats concernés.</p>
         </>
-      ),
-    },
-    {
-      id: 'sharing',
-      title: 'Partage et informations fournies',
-      body: (
-        <p>Vous choisissez les abonnements que vous partagez avec votre foyer. Avant d’ajouter l’adresse e-mail d’une
-          autre personne ou de partager une information la concernant, assurez-vous d’être autorisé à le faire.
-          Les membres invités ne voient que les informations volontairement partagées avec le foyer. Les noms et montants
-          de répartition que vous saisissez sont enregistrés dans votre compte pour le suivi ; {productName} ne collecte
-          pas les paiements et ne transfère pas d’argent entre les membres.</p>
       ),
     },
     {
@@ -322,7 +311,7 @@ export function TermsPage() {
             <li>compare alternatives and save your own alternative prices and source links;</li>
             <li>import a CSV, OFX or QFX bank export: the file is read in your browser. If you confirm the import, the selected rows (date, description, merchant, amount, currency and debit/credit direction) are saved to your account. The original file is not uploaded to or retained by the application;</li>
             <li>read cancellation guides, prepare a message template and record a cancellation you have made;</li>
-            <li>use, where included in your plan, household sharing, voluntary subscription sharing, cost-splitting and usage-tracking tools.</li>
+            <li>use, where included in your plan, usage-tracking and planning tools.</li>
           </LegalList>
           <p>{productName} does not connect to your bank, retrieve bank transactions automatically, hold your banking
             credentials, pay subscription providers on your behalf or cancel contracts with them. Guides, messages and
@@ -405,16 +394,6 @@ export function TermsPage() {
           <p>Deleting your {productName} account is separate from cancelling a paid plan and from cancelling subscriptions
             you have with third-party providers. You must cancel each relevant contract separately.</p>
         </>
-      ),
-    },
-    {
-      id: 'sharing',
-      title: 'Sharing and information you provide',
-      body: (
-        <p>You choose which subscriptions to share with your household. Before entering another person’s email address
-          or sharing information about them, make sure you are authorised to do so. Invited members can see only the
-          information intentionally shared with that household. Names and cost shares that you enter are stored in your
-          account for tracking; {productName} does not collect payments or transfer money between members.</p>
       ),
     },
     {

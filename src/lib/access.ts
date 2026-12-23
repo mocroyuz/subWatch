@@ -1,4 +1,5 @@
-/** What each plan opens. The database applies the same rules (see the paywall migration): keep both in step. */
+/** What each plan opens. The database applies the same rules (see the paywall migration): keep both in step.
+    `shared_household_workspace` opens nothing any more: the key stays because the database and past Custom plans still hold it. */
 export const ALL_FEATURES = [
   'cheaper_alternatives', 'savings_calculations', 'spending_analytics', 'verified_cancellation',
   'cost_per_use_rotation', 'cost_splitting_report', 'shared_household_workspace',
@@ -17,9 +18,7 @@ const PAGE_FEATURES: Record<string, Feature[]> = {
   '/app/cancellation-check': ['verified_cancellation'],
   '/app/usage': ['cost_per_use_rotation'],
   '/app/rotation': ['cost_per_use_rotation'],
-  '/app/split': ['cost_splitting_report'],
   '/app/savings-report': ['cost_splitting_report'],
-  '/app/family': ['shared_household_workspace'],
 }
 
 /** Pages shown by the guided tour, open to a new account until it reaches the plan choice. */

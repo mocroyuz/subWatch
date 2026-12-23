@@ -11,7 +11,6 @@ test('a question in plain words finds its article', () => {
   assert.equal(first('mot de passe oublie'), 'sign-in-problem')
   assert.equal(first('supprimer mon compte'), 'export-or-delete')
   assert.equal(first('pas reçu d’alerte'), 'no-alert')
-  assert.equal(first('inviter ma famille'), 'share-with-household')
   assert.equal(first('annuler mon offre'), 'change-or-cancel-plan')
   assert.equal(first('how do I get an invoice', 'en'), 'card-and-invoices')
   assert.equal(first('dark mode', 'en'), 'language-and-theme')
