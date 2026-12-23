@@ -1,7 +1,6 @@
-import { useEffect, useMemo, useState, type CSSProperties } from "react";
-import { useLocation, useNavigate } from "react-router-dom";
-import { LogOut } from "lucide-react";
-import VitraPricing, { type VitraPlan } from "../components/VitraPricing";
+import { useEffect, useState } from "react";
+import { Link, useLocation, useNavigate } from "react-router-dom";
+import { BananaPricing, type BananaPlan } from "../components/pricing/BananaPricing";
 import { useAuth } from "../context/AuthContext";
 import { useLanguage } from "../context/LanguageContext";
 import { plans, plansFr } from "../data/mock";
@@ -36,8 +35,6 @@ function readPendingSubscription(userId?: string): PendingSubscription | null {
   }
 }
 
-const delay = (ms: number) => ({ "--d": `${ms}ms` }) as CSSProperties;
-
 async function getFunctionErrorMessage(cause: unknown) {
   const fallback = cause instanceof Error ? cause.message : "Stripe checkout failed.";
   const context = (cause as { context?: unknown } | null)?.context;
@@ -63,18 +60,24 @@ function getBillingErrorMessage(cause: unknown) {
 }
 
 const pageStyles = `
-.sw-rise { animation: sw-rise .85s cubic-bezier(.22,.61,.36,1) var(--d, 0ms) both; }
-.sw-line { display: block; overflow: hidden; padding: 0 .1em .08em; }
-.sw-line > span { display: block; animation: sw-line .9s cubic-bezier(.22,.61,.36,1) var(--d, 0ms) both; }
-.sw-line > span.sw-shine { color: rgba(255,255,255,.9); }
-.sw-shake { animation: none; }
-.sw-link { border-radius: 999px; transition: color .25s ease; }
-@keyframes sw-rise { from { opacity: 0; transform: translateY(8px); } }
-@keyframes sw-line { from { opacity: 0; transform: translateY(10px); } }
-@media (prefers-reduced-motion: reduce) {
-  .sw-rise, .sw-line > span, .sw-shine { animation: none; }
-  .sw-link { transition: none; }
-}
+@font-face { font-family: "Bagel Fat One"; src: url("/fonts/bagel-fat-one-latin-400-normal.woff2") format("woff2"); font-display: swap; }
+.bn-page { background: #ffd21f; color: #3a2710; }
+.bn-page :focus-visible { outline: 3px solid #3a2710; outline-offset: 3px; }
+.bn-fat { font-family: "Bagel Fat One", "Inter Variable", sans-serif; font-weight: 400; letter-spacing: -.01em; }
+.bn-stage { container-type: inline-size; }
+.bn-sticker { position: absolute; translate: -50% -50%; display: grid; place-content: center; justify-items: center; width: clamp(97px, 21cqw, 214px); aspect-ratio: 1.32; border-radius: 50%; border: clamp(4px, .7cqw, 7px) solid #fff; color: #fff; text-align: center; cursor: pointer; box-shadow: 0 2px 0 rgba(58,39,16,.35), 0 8px 14px -6px rgba(58,39,16,.55); transition: scale .25s cubic-bezier(.3,1.6,.5,1); }
+.bn-sticker::before { content: ""; position: absolute; inset: 5%; border-radius: 50%; border: 1.5px solid rgba(255,255,255,.55); }
+.bn-sticker:hover { scale: 1.05; }
+.bn-sticker:has(:checked) { scale: 1.08; z-index: 1; outline: clamp(3px, .5cqw, 5px) solid #3a2710; }
+.bn-sticker:has(:focus-visible) { outline: 5px solid #3a2710; outline-offset: 4px; }
+.bn-sticker-name { font-size: clamp(18px, 4cqw, 40px); line-height: 1; }
+.bn-sticker-price { margin-top: .25em; font-size: clamp(12px, 1.9cqw, 18px); font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.bn-cta { margin-top: 28px; width: 100%; min-height: 68px; padding: 14px 28px; border-radius: 999px; background: #3a2710; color: #ffd21f; font-size: 24px; line-height: 1.15; transition: background .2s; }
+.bn-cta:hover { background: #221607; }
+.bn-cta:disabled { opacity: .55; cursor: default; }
+.bn-open { animation: bn-open .35s cubic-bezier(.22,1,.36,1); }
+@keyframes bn-open { from { clip-path: inset(0 0 100% 0); } to { clip-path: inset(0 0 -20px 0); } }
+@media (prefers-reduced-motion: reduce) { .bn-sticker, .bn-cta { transition: none; } .bn-open { animation: none; } }
 `;
 
 const STATUS_FR: Record<string, string> = {
@@ -157,7 +160,7 @@ export function PricingPage() {
     }
   }
 
-  async function handlePlanSelect(plan: VitraPlan) {
+  async function handlePlanSelect(plan: BananaPlan) {
     if (currentSubscription) {
       await openBillingPortal();
       return;
@@ -198,15 +201,15 @@ export function PricingPage() {
     }
   }
 
-  const visiblePlans = useMemo(() => plans.filter((plan) => plan.id === "pro" || plan.id === "premium"), []);
-  const vitraPlans: VitraPlan[] = [
-    ...visiblePlans.map((plan) => ({
+  const billingLabel = billingBusy ? text("Please wait…", "Un instant…") : currentSubscription ? text("Manage billing", "Gérer la facturation") : null;
+  const bananaPlans: BananaPlan[] = [
+    ...plans.filter((plan) => plan.id === "pro" || plan.id === "premium").map((plan) => ({
       id: plan.id,
       name: plan.name,
       description: fr ? plansFr[plan.id].description : plan.description,
       monthly: plan.price,
       features: fr ? plansFr[plan.id].features : plan.features,
-      popular: Boolean(plan.highlighted),
+      cta: billingLabel ?? text(`Subscribe to ${plan.name}`, `S’abonner à ${plan.name}`),
     })),
     {
       id: "custom",
@@ -220,130 +223,94 @@ export function PricingPage() {
         text("Flexible configuration", "Configuration flexible"),
         text("Personalised pricing", "Prix personnalisé"),
       ],
+      cta: billingLabel ?? text("Build my plan", "Composer mon offre"),
     },
   ];
+  const note = "mx-auto mt-6 flex w-full max-w-2xl flex-wrap items-center justify-between gap-4 rounded-[28px] border-[3px] border-[#3a2710] bg-[#fff4c7] px-6 py-4";
+  const footerLink = "inline-flex min-h-11 items-center underline-offset-4 hover:underline";
 
   return (
-    <main className="relative min-h-screen overflow-hidden bg-[#060606] text-white">
+    <main className="bn-page min-h-screen overflow-x-clip">
       <style>{pageStyles}</style>
-      <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-0 h-[460px] bg-[radial-gradient(ellipse_at_top,rgba(255,255,255,0.07),transparent_68%)]" />
+      {testMode && (
+        <p role="status" className="bg-[#3a2710] px-4 py-2.5 text-center text-[13px] font-semibold text-[#ffe98a]">
+          {text("Test mode, Stripe Sandbox. No real payment will be collected.", "Mode test, Stripe Sandbox. Aucun paiement réel ne sera prélevé.")}
+        </p>
+      )}
 
-      <div className="relative z-10 mx-auto w-full max-w-6xl px-4 pb-2 pt-10 sm:px-6 sm:pt-14">
-        {testMode && (
-          <div role="status" className="mx-auto mb-6 max-w-2xl rounded-xl border border-amber-400/35 bg-amber-300/10 px-4 py-3 text-center text-xs font-semibold tracking-wide text-amber-100">
-            {text("TEST MODE — Sandbox Stripe. No real payment will be collected.", "MODE TEST — Stripe Sandbox. Aucun paiement réel ne sera prélevé.")}
-          </div>
-        )}
-        <div role="group" aria-label={text("Language", "Langue")} className="mb-6 flex justify-end gap-1 text-xs font-semibold">
-          {([["fr", "Français"], ["en", "English"]] as const).map(([id, label]) => (
-            <button
-              key={id}
-              type="button"
-              lang={id}
-              aria-pressed={language === id}
-              onClick={() => setLanguage(id)}
-              className={`h-9 rounded-full px-3 focus-visible:outline focus-visible:outline-2 focus-visible:outline-white ${language === id ? "bg-white/15 text-white" : "text-white/60 hover:text-white"}`}
-            >
-              {label}
-            </button>
-          ))}
-        </div>
-        <header className="relative mx-auto flex max-w-3xl flex-col items-center text-center">
-          <h1 className="text-4xl font-semibold leading-[1.05] tracking-[-0.06em] sm:text-5xl md:text-[72px]">
-            <span className="sw-line">
-              <span style={delay(100)}>{text("Every subscription.", "Tes abonnements.")}</span>
-            </span>
-            <span className="sw-line">
-              <span className="sw-shine" style={delay(220)}>{text("Under control.", "Sous contrôle.")}</span>
-            </span>
-          </h1>
-          <p style={delay(360)} className="sw-rise mt-5 max-w-xl text-sm leading-7 text-white/55 sm:text-[15px]">
-            {text("Choose the level of control that fits the way you manage your subscriptions.", "Choisis l’offre qui correspond à ta façon de gérer tes abonnements.")}
-          </p>
-
-          {user && (
-            <div style={delay(440)} className="sw-rise mt-7 inline-flex max-w-full items-center gap-3 rounded-full border border-white/15 bg-white/[0.065] py-1.5 pl-4 pr-1.5 shadow-[0_12px_40px_rgba(0,0,0,0.24)] backdrop-blur-2xl">
-              <span className="max-w-[220px] truncate text-xs text-white/70">{user.email}</span>
-              <button
-                type="button"
-                onClick={() => void handleLogout()}
-                disabled={signingOut}
-                className="inline-flex h-8 items-center gap-1.5 rounded-full border border-white/10 bg-white/10 px-3 text-[11px] font-semibold text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-white disabled:pointer-events-none disabled:opacity-50"
-              >
-                <LogOut size={13} aria-hidden="true" />
-                {signingOut ? text("Signing out…", "Déconnexion…") : text("Log out", "Se déconnecter")}
+      <div className="mx-auto w-full max-w-6xl px-4 pt-4 sm:px-6">
+        <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-1 text-[14px] font-semibold">
+          <Link to="/app" className={footerLink}>{text("Back to the app", "Retour à l’application")}</Link>
+          <div role="group" aria-label={text("Language", "Langue")} className="flex gap-1">
+            {([["fr", "Français"], ["en", "English"]] as const).map(([id, label]) => (
+              <button key={id} type="button" lang={id} aria-pressed={language === id} onClick={() => setLanguage(id)}
+                className={`h-10 rounded-full px-4 ${language === id ? "bg-[#3a2710] text-[#ffd21f]" : "hover:bg-[#3a2710]/10"}`}>
+                {label}
               </button>
-            </div>
-          )}
+            ))}
+          </div>
+        </div>
+
+        <header className="mx-auto max-w-4xl pt-8 text-center sm:pt-10">
+          <h1 className="bn-fat text-[52px] leading-[.95] sm:text-[84px] lg:text-[112px]">{text("Pick your banana", "Choisis ta banane")}</h1>
+          <p className="mx-auto mt-6 max-w-lg text-balance sm:mt-8 text-[17px] font-medium leading-7">
+            {text("Each sticker is a plan. Tap one to see what is inside.", "Chaque autocollant est une offre. Touche-le pour voir ce qu’il y a dedans.")}
+          </p>
         </header>
 
         {pending && (
-          <div style={delay(540)} className="sw-rise mx-auto mt-8 flex max-w-2xl flex-wrap items-center justify-between gap-3 rounded-2xl border border-white/15 bg-white/[0.07] p-4 text-left text-sm text-white/80 shadow-[0_16px_50px_rgba(0,0,0,0.22)] backdrop-blur-2xl">
+          <div className={note}>
             <p>
-              <span className="block text-xs text-white/50">{text("Your first subscription", "Ton premier abonnement")}</span>
-              <span className="font-semibold text-white">{pending.name}</span>
+              <span className="block text-[13px]">{text("Your first subscription", "Ton premier abonnement")}</span>
+              <span className="text-[17px] font-semibold">{pending.name}</span>
             </p>
-            <p className="text-lg font-semibold tabular-nums text-white">
+            <p className="text-[20px] font-semibold tabular-nums">
               {new Intl.NumberFormat(fr ? "fr-FR" : "en-GB", { style: "currency", currency: pending.currency }).format(pending.amount)}
             </p>
           </div>
         )}
         {currentSubscription && (
-          <div style={delay(560)} className="sw-rise mx-auto mt-6 flex w-full max-w-2xl flex-wrap items-center justify-between gap-4 rounded-2xl border border-white/15 bg-white/[0.07] p-4 text-left shadow-[0_16px_50px_rgba(0,0,0,0.22)] backdrop-blur-2xl">
+          <div className={note}>
             <div>
-              <p className="text-xs text-white/50">{text("Your current plan", "Ton offre actuelle")}</p>
-              <p className="mt-1 text-sm font-semibold capitalize text-white">{currentSubscription.plan_key}</p>
-              <p className="mt-1 text-xs text-white/50">
+              <p className="text-[13px]">{text("Your current plan", "Ton offre actuelle")}</p>
+              <p className="text-[17px] font-semibold capitalize">{currentSubscription.plan_key}</p>
+              <p className="text-[13px]">
                 {currentSubscription.cancel_at_period_end
                   ? text("Scheduled to end at the current billing period.", "Prend fin au terme de la période de facturation en cours.")
                   : text("Your subscription is " + currentSubscription.status + ".", "Ton abonnement est " + (STATUS_FR[currentSubscription.status] ?? currentSubscription.status) + ".")}
               </p>
             </div>
-            <button
-              type="button"
-              onClick={() => void openBillingPortal()}
-              disabled={billingBusy}
-              className="rounded-full border border-white/20 px-4 py-2 text-xs font-semibold text-white transition-colors hover:bg-white/10 disabled:opacity-50"
-            >
+            <button type="button" onClick={() => void openBillingPortal()} disabled={billingBusy} className="min-h-11 rounded-full bg-[#3a2710] px-5 text-[14px] font-semibold text-[#ffd21f] disabled:opacity-50">
               {text("Manage subscription", "Gérer mon abonnement")}
             </button>
           </div>
         )}
       </div>
 
-      <div style={delay(620)} className="sw-rise relative z-10">
-        <VitraPricing
-          plans={vitraPlans}
-          image="/banana-pricing.png"
-          currency="€"
-          ctaLabel={billingBusy ? text("Please wait…", "Un instant…") : currentSubscription ? text("Manage billing", "Gérer la facturation") : text("Subscribe", "S’abonner")}
-          language={language}
-          disabled={!PAYMENTS_ENABLED || billingBusy}
-          onSelect={handlePlanSelect}
-          className="subwatch-vitra-pricing"
-        />
+      <div className="mt-8 sm:mt-6">
+        <BananaPricing plans={bananaPlans} language={language} disabled={!PAYMENTS_ENABLED || billingBusy} onSelect={(plan) => void handlePlanSelect(plan)} />
       </div>
 
-      <div className="relative z-10 mx-auto flex w-full max-w-6xl flex-col items-center gap-5 px-4 pb-10 pt-1 sm:px-6">
+      <div className="bg-[#fff4c7] px-4 pb-10 text-center">
         {!PAYMENTS_ENABLED && (
-          <p className="max-w-2xl text-center text-[11px] leading-5 text-white/40">
+          <p className="mx-auto max-w-2xl pb-6 text-[14px]">
             {text("Plan selection and online payment will be available when checkout is connected.", "Le choix d’une offre et le paiement en ligne seront disponibles une fois le paiement connecté.")}
           </p>
         )}
-        {billingMessage && (
-          <p role="status" className="max-w-2xl rounded-xl border border-white/15 bg-white/[0.07] px-4 py-3 text-center text-xs text-white/75">
-            {billingMessage}
+        {billingMessage && <p role="status" className="mx-auto mb-8 max-w-2xl rounded-[20px] border-[3px] border-[#3a2710] px-5 py-3 text-[15px] font-medium">{billingMessage}</p>}
+        {error && <p role="alert" className="mx-auto mb-8 max-w-2xl rounded-[20px] bg-[#b9301f] px-5 py-3 text-[15px] font-medium text-white">{error}</p>}
+        {user && (
+          <p className="flex flex-wrap items-center justify-center gap-x-3 text-[14px]">
+            <span className="break-all">{user.email}</span>
+            <button type="button" onClick={() => void handleLogout()} disabled={signingOut} className={`${footerLink} font-semibold underline disabled:opacity-50`}>
+              {signingOut ? text("Signing out…", "Déconnexion…") : text("Log out", "Se déconnecter")}
+            </button>
           </p>
         )}
-        {error && (
-          <p role="alert" className="sw-shake rounded-xl border border-red-400/20 bg-red-400/10 px-4 py-3 text-sm text-red-200">
-            {error}
-          </p>
-        )}
-        <footer className="flex flex-wrap justify-center gap-x-6 gap-y-2 border-t border-white/10 pt-6 text-[10px] text-white/40">
-          <a className="sw-link px-3 py-1.5" href="/sales-terms">{text("Terms of Sale", "Conditions de vente")}</a>
-          <a className="sw-link px-3 py-1.5 hover:text-white/90" href="/cancel-subscription">{text("Cancel your contract", "Résilier votre contrat")}</a>
-          <a className="sw-link px-3 py-1.5 hover:text-white/90" href="/withdraw">{text("Withdraw from contract", "Se rétracter du contrat")}</a>
+        <footer className="mt-2 flex flex-wrap justify-center gap-x-8 text-[14px]">
+          <a className={footerLink} href="/sales-terms">{text("Terms of Sale", "Conditions de vente")}</a>
+          <a className={footerLink} href="/cancel-subscription">{text("Cancel your contract", "Résilier votre contrat")}</a>
+          <a className={footerLink} href="/withdraw">{text("Withdraw from contract", "Se rétracter du contrat")}</a>
         </footer>
       </div>
     </main>
