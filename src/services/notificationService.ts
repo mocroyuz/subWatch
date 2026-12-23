@@ -18,11 +18,52 @@ export interface AppNotification {
   created_at: string;
 }
 
-async function currentUserId() {
+async function currentUser() {
   const { data, error } = await supabase.auth.getUser();
   if (error) throw error;
   if (!data.user) throw new Error("Connecte-toi pour consulter tes notifications.");
-  return data.user.id;
+  return data.user;
+}
+
+async function currentUserId() {
+  return (await currentUser()).id;
+}
+
+export interface NotificationPreferences {
+  renewal_reminders: boolean;
+  trial_ending_reminders: boolean;
+}
+
+export const DEFAULT_NOTIFICATION_PREFERENCES: NotificationPreferences = {
+  renewal_reminders: true,
+  trial_ending_reminders: true,
+};
+
+function normalizeNotificationPreferences(value: unknown): NotificationPreferences {
+  const stored = value && typeof value === "object"
+    ? value as Record<string, unknown>
+    : {};
+
+  return {
+    renewal_reminders: typeof stored.renewal_reminders === "boolean"
+      ? stored.renewal_reminders
+      : DEFAULT_NOTIFICATION_PREFERENCES.renewal_reminders,
+    trial_ending_reminders: typeof stored.trial_ending_reminders === "boolean"
+      ? stored.trial_ending_reminders
+      : DEFAULT_NOTIFICATION_PREFERENCES.trial_ending_reminders,
+  };
+}
+
+export async function getNotificationPreferences(): Promise<NotificationPreferences> {
+  const user = await currentUser();
+  return normalizeNotificationPreferences(user.user_metadata?.notification_preferences);
+}
+
+export async function saveNotificationPreferences(preferences: NotificationPreferences): Promise<void> {
+  const { error } = await supabase.auth.updateUser({
+    data: { notification_preferences: preferences },
+  });
+  if (error) throw error;
 }
 
 export async function listNotifications(): Promise<AppNotification[]> {
@@ -59,7 +100,14 @@ export async function markAllNotificationsRead() {
 }
 
 export async function ensureUpcomingRenewalNotifications() {
-  const userId = await currentUserId();
+  const user = await currentUser();
+  const userId = user.id;
+  const preferences = normalizeNotificationPreferences(user.user_metadata?.notification_preferences);
+  const statuses: string[] = [];
+  if (preferences.renewal_reminders) statuses.push("active");
+  if (preferences.trial_ending_reminders) statuses.push("trial");
+  if (!statuses.length) return;
+
   const today = new Date();
   const end = new Date(today);
   end.setDate(end.getDate() + 3);
@@ -75,7 +123,7 @@ export async function ensureUpcomingRenewalNotifications() {
     .from("subscriptions")
     .select("id,service_name,next_renewal,amount,currency,status")
     .eq("user_id", userId)
-    .in("status", ["active", "trial"])
+    .in("status", statuses)
     .gte("next_renewal", startDate)
     .lte("next_renewal", endDate);
   if (error) throw error;
