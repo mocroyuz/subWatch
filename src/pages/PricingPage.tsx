@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
-import { BananaPricing, type BananaPlan } from "../components/pricing/BananaPricing";
+import { PlanColumns, type PlanColumn } from "../components/pricing/PlanColumns";
 import { Segmented } from "../components/subscriptions/PaymentParts";
 import { STYLE } from "../components/corbelStyle";
 import { useAuth } from "../context/AuthContext";
@@ -60,17 +60,6 @@ function getBillingErrorMessage(cause: unknown) {
   }
   return message;
 }
-
-/** Only what the dashboard styles do not cover: the labels stuck on the banana. */
-const pageStyles = `
-.bn-stage { container-type: inline-size; }
-.bn-label { position: absolute; translate: -50% -50%; display: grid; justify-items: center; min-width: clamp(92px, 19cqw, 150px); padding: clamp(7px, 1.5cqw, 12px) clamp(12px, 2.6cqw, 22px); border-radius: 999px; background: var(--cb-float); color: var(--cb-text); box-shadow: var(--cb-shadow-lift); cursor: pointer; transition: background-color .45s cubic-bezier(.22,1,.36,1), color .45s cubic-bezier(.22,1,.36,1); }
-.bn-label:has(:checked) { background: var(--cb-pill); color: var(--cb-on-pill); }
-.bn-label:has(:focus-visible) { outline: 2px solid var(--cb-text); outline-offset: 3px; }
-.bn-name { font-size: clamp(14px, 2.5cqw, 19px); font-weight: 600; line-height: 1.2; letter-spacing: -.02em; }
-.bn-price { font-size: clamp(11.5px, 1.7cqw, 13px); line-height: 1.3; opacity: .75; white-space: nowrap; font-variant-numeric: tabular-nums; }
-@media (prefers-reduced-motion: reduce) { .bn-label { transition: none; } }
-`;
 
 function savedTheme() {
   try { return window.localStorage.getItem("subwatch-theme") === "dark" ? "dark" : "light"; }
@@ -158,7 +147,7 @@ export function PricingPage() {
     }
   }
 
-  async function handlePlanSelect(plan: BananaPlan) {
+  async function handlePlanSelect(plan: PlanColumn) {
     if (currentSubscription) {
       await openBillingPortal();
       return;
@@ -200,12 +189,13 @@ export function PricingPage() {
   }
 
   const billingLabel = billingBusy ? text("Please wait…", "Un instant…") : currentSubscription ? text("Manage billing", "Gérer la facturation") : null;
-  const bananaPlans: BananaPlan[] = [
+  const planColumns: PlanColumn[] = [
     ...plans.filter((plan) => plan.id === "pro" || plan.id === "premium").map((plan) => ({
       id: plan.id,
       name: plan.name,
       description: fr ? plansFr[plan.id].description : plan.description,
       monthly: plan.price,
+      main: Boolean(plan.highlighted),
       features: fr ? plansFr[plan.id].features : plan.features,
       cta: billingLabel ?? text(`Subscribe to ${plan.name}`, `S’abonner à ${plan.name}`),
     })),
@@ -229,7 +219,6 @@ export function PricingPage() {
   return (
     <main className="cb relative min-h-screen w-full overflow-x-clip" data-theme={theme} data-palette="mono">
       <style>{STYLE}</style>
-      <style>{pageStyles}</style>
       <div className="mx-auto flex w-full max-w-[1100px] flex-col gap-5 px-4 pb-8 sm:px-6">
         <div className="flex items-center justify-between gap-4 pt-2">
           <Link to="/app" aria-label={text("Back to the dashboard", "Retour au tableau de bord")} className="-ml-4 block rounded-[14px]">
@@ -241,7 +230,6 @@ export function PricingPage() {
         <header className="flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
           <div>
             <h1 className="text-[30px] font-semibold leading-tight tracking-[-0.045em] max-sm:text-[25px]">{text("Choose your plan", "Choisis ton offre")}</h1>
-            <p className="cb-muted mt-1 text-[13.5px]">{text("Select a label on the banana to see what the plan includes.", "Sélectionne une étiquette sur la banane pour voir ce que l’offre contient.")}</p>
           </div>
           {testMode && (
             <p role="status" className="rounded-full bg-[var(--cb-accent-soft)] px-4 py-2 text-[12px] font-semibold">
@@ -281,7 +269,7 @@ export function PricingPage() {
         {billingMessage && <p role="status" className="cb-pane px-5 py-3.5 text-[13px] font-medium">{billingMessage}</p>}
         {error && <p role="alert" className="rounded-[22px] bg-[var(--cb-down-soft)] px-5 py-3.5 text-[13px] font-medium text-[var(--cb-down)]">{error}</p>}
 
-        <BananaPricing plans={bananaPlans} language={language} disabled={!PAYMENTS_ENABLED || billingBusy} onSelect={(plan) => void handlePlanSelect(plan)} />
+        <PlanColumns plans={planColumns} language={language} disabled={!PAYMENTS_ENABLED || billingBusy} onSelect={(plan) => void handlePlanSelect(plan)} />
 
         {!PAYMENTS_ENABLED && (
           <p className="cb-faint text-[12px]">
