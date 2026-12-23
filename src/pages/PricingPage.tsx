@@ -1,6 +1,8 @@
 import { useEffect, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { BananaPricing, type BananaPlan } from "../components/pricing/BananaPricing";
+import { Segmented } from "../components/subscriptions/PaymentParts";
+import { STYLE } from "../components/corbelStyle";
 import { useAuth } from "../context/AuthContext";
 import { useLanguage } from "../context/LanguageContext";
 import { plans, plansFr } from "../data/mock";
@@ -59,26 +61,21 @@ function getBillingErrorMessage(cause: unknown) {
   return message;
 }
 
+/** Only what the dashboard styles do not cover: the labels stuck on the banana. */
 const pageStyles = `
-@font-face { font-family: "Bagel Fat One"; src: url("/fonts/bagel-fat-one-latin-400-normal.woff2") format("woff2"); font-display: swap; }
-.bn-page { background: #ffd21f; color: #3a2710; }
-.bn-page :focus-visible { outline: 3px solid #3a2710; outline-offset: 3px; }
-.bn-fat { font-family: "Bagel Fat One", "Inter Variable", sans-serif; font-weight: 400; letter-spacing: -.01em; }
 .bn-stage { container-type: inline-size; }
-.bn-sticker { position: absolute; translate: -50% -50%; display: grid; place-content: center; justify-items: center; width: clamp(97px, 21cqw, 214px); aspect-ratio: 1.32; border-radius: 50%; border: clamp(4px, .7cqw, 7px) solid #fff; color: #fff; text-align: center; cursor: pointer; box-shadow: 0 2px 0 rgba(58,39,16,.35), 0 8px 14px -6px rgba(58,39,16,.55); transition: scale .25s cubic-bezier(.3,1.6,.5,1); }
-.bn-sticker::before { content: ""; position: absolute; inset: 5%; border-radius: 50%; border: 1.5px solid rgba(255,255,255,.55); }
-.bn-sticker:hover { scale: 1.05; }
-.bn-sticker:has(:checked) { scale: 1.08; z-index: 1; outline: clamp(3px, .5cqw, 5px) solid #3a2710; }
-.bn-sticker:has(:focus-visible) { outline: 5px solid #3a2710; outline-offset: 4px; }
-.bn-sticker-name { font-size: clamp(18px, 4cqw, 40px); line-height: 1; }
-.bn-sticker-price { margin-top: .25em; font-size: clamp(12px, 1.9cqw, 18px); font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; }
-.bn-cta { margin-top: 28px; width: 100%; min-height: 68px; padding: 14px 28px; border-radius: 999px; background: #3a2710; color: #ffd21f; font-size: 24px; line-height: 1.15; transition: background .2s; }
-.bn-cta:hover { background: #221607; }
-.bn-cta:disabled { opacity: .55; cursor: default; }
-.bn-open { animation: bn-open .35s cubic-bezier(.22,1,.36,1); }
-@keyframes bn-open { from { clip-path: inset(0 0 100% 0); } to { clip-path: inset(0 0 -20px 0); } }
-@media (prefers-reduced-motion: reduce) { .bn-sticker, .bn-cta { transition: none; } .bn-open { animation: none; } }
+.bn-label { position: absolute; translate: -50% -50%; display: grid; justify-items: center; min-width: clamp(92px, 19cqw, 150px); padding: clamp(7px, 1.5cqw, 12px) clamp(12px, 2.6cqw, 22px); border-radius: 999px; background: var(--cb-float); color: var(--cb-text); box-shadow: var(--cb-shadow-lift); cursor: pointer; transition: background-color .45s cubic-bezier(.22,1,.36,1), color .45s cubic-bezier(.22,1,.36,1); }
+.bn-label:has(:checked) { background: var(--cb-pill); color: var(--cb-on-pill); }
+.bn-label:has(:focus-visible) { outline: 2px solid var(--cb-text); outline-offset: 3px; }
+.bn-name { font-size: clamp(14px, 2.5cqw, 19px); font-weight: 600; line-height: 1.2; letter-spacing: -.02em; }
+.bn-price { font-size: clamp(11.5px, 1.7cqw, 13px); line-height: 1.3; opacity: .75; white-space: nowrap; font-variant-numeric: tabular-nums; }
+@media (prefers-reduced-motion: reduce) { .bn-label { transition: none; } }
 `;
+
+function savedTheme() {
+  try { return window.localStorage.getItem("subwatch-theme") === "dark" ? "dark" : "light"; }
+  catch { return "light"; }
+}
 
 const STATUS_FR: Record<string, string> = {
   active: "actif", trialing: "en période d’essai", past_due: "en retard de paiement", unpaid: "impayé", paused: "en pause",
@@ -99,6 +96,7 @@ export function PricingPage() {
   const navigate = useNavigate();
   const location = useLocation();
   const testMode = true;
+  const [theme] = useState(savedTheme);
   const [pending, setPending] = useState<PendingSubscription | null>(() => readPendingSubscription(user?.id));
   const [signingOut, setSigningOut] = useState(false);
   const [error, setError] = useState("");
@@ -226,91 +224,85 @@ export function PricingPage() {
       cta: billingLabel ?? text("Build my plan", "Composer mon offre"),
     },
   ];
-  const note = "mx-auto mt-6 flex w-full max-w-2xl flex-wrap items-center justify-between gap-4 rounded-[28px] border-[3px] border-[#3a2710] bg-[#fff4c7] px-6 py-4";
   const footerLink = "inline-flex min-h-11 items-center underline-offset-4 hover:underline";
 
   return (
-    <main className="bn-page min-h-screen overflow-x-clip">
+    <main className="cb relative min-h-screen w-full overflow-x-clip" data-theme={theme} data-palette="mono">
+      <style>{STYLE}</style>
       <style>{pageStyles}</style>
-      {testMode && (
-        <p role="status" className="bg-[#3a2710] px-4 py-2.5 text-center text-[13px] font-semibold text-[#ffe98a]">
-          {text("Test mode, Stripe Sandbox. No real payment will be collected.", "Mode test, Stripe Sandbox. Aucun paiement réel ne sera prélevé.")}
-        </p>
-      )}
-
-      <div className="mx-auto w-full max-w-6xl px-4 pt-4 sm:px-6">
-        <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-1 text-[14px] font-semibold">
-          <Link to="/app" className={footerLink}>{text("Back to the app", "Retour à l’application")}</Link>
-          <div role="group" aria-label={text("Language", "Langue")} className="flex gap-1">
-            {([["fr", "Français"], ["en", "English"]] as const).map(([id, label]) => (
-              <button key={id} type="button" lang={id} aria-pressed={language === id} onClick={() => setLanguage(id)}
-                className={`h-10 rounded-full px-4 ${language === id ? "bg-[#3a2710] text-[#ffd21f]" : "hover:bg-[#3a2710]/10"}`}>
-                {label}
-              </button>
-            ))}
-          </div>
+      <div className="mx-auto flex w-full max-w-[1100px] flex-col gap-5 px-4 pb-8 sm:px-6">
+        <div className="flex items-center justify-between gap-4 pt-2">
+          <Link to="/app" aria-label={text("Back to the dashboard", "Retour au tableau de bord")} className="-ml-4 block rounded-[14px]">
+            <img src="/banana_logo.png" alt="" draggable={false} className="h-[96px] w-[140px] object-cover" />
+          </Link>
+          <Segmented label={text("Language", "Langue")} value={language} onChange={setLanguage} options={[{ id: "fr", label: "Français" }, { id: "en", label: "English" }]} />
         </div>
 
-        <header className="mx-auto max-w-4xl pt-8 text-center sm:pt-10">
-          <h1 className="bn-fat text-[52px] leading-[.95] sm:text-[84px] lg:text-[112px]">{text("Pick your banana", "Choisis ta banane")}</h1>
-          <p className="mx-auto mt-6 max-w-lg text-balance sm:mt-8 text-[17px] font-medium leading-7">
-            {text("Each sticker is a plan. Tap one to see what is inside.", "Chaque autocollant est une offre. Touche-le pour voir ce qu’il y a dedans.")}
-          </p>
+        <header className="flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
+          <div>
+            <h1 className="text-[30px] font-semibold leading-tight tracking-[-0.045em] max-sm:text-[25px]">{text("Choose your plan", "Choisis ton offre")}</h1>
+            <p className="cb-muted mt-1 text-[13.5px]">{text("Select a label on the banana to see what the plan includes.", "Sélectionne une étiquette sur la banane pour voir ce que l’offre contient.")}</p>
+          </div>
+          {testMode && (
+            <p role="status" className="rounded-full bg-[var(--cb-accent-soft)] px-4 py-2 text-[12px] font-semibold">
+              {text("Test mode: no real payment will be collected", "Mode test : aucun paiement réel ne sera prélevé")}
+            </p>
+          )}
         </header>
 
         {pending && (
-          <div className={note}>
-            <p>
-              <span className="block text-[13px]">{text("Your first subscription", "Ton premier abonnement")}</span>
-              <span className="text-[17px] font-semibold">{pending.name}</span>
-            </p>
-            <p className="text-[20px] font-semibold tabular-nums">
+          <section className="cb-pane flex flex-wrap items-center justify-between gap-3 px-5 py-4">
+            <div>
+              <p className="cb-muted text-[12px]">{text("Your first subscription", "Ton premier abonnement")}</p>
+              <p className="text-[14px] font-semibold">{pending.name}</p>
+            </div>
+            <p className="text-[16px] font-semibold tabular-nums">
               {new Intl.NumberFormat(fr ? "fr-FR" : "en-GB", { style: "currency", currency: pending.currency }).format(pending.amount)}
             </p>
-          </div>
+          </section>
         )}
         {currentSubscription && (
-          <div className={note}>
+          <section className="cb-pane flex flex-wrap items-center justify-between gap-3 px-5 py-4">
             <div>
-              <p className="text-[13px]">{text("Your current plan", "Ton offre actuelle")}</p>
-              <p className="text-[17px] font-semibold capitalize">{currentSubscription.plan_key}</p>
-              <p className="text-[13px]">
+              <p className="cb-muted text-[12px]">{text("Your current plan", "Ton offre actuelle")}</p>
+              <p className="text-[16px] font-semibold capitalize">{currentSubscription.plan_key}</p>
+              <p className="cb-faint text-[12px]">
                 {currentSubscription.cancel_at_period_end
                   ? text("Scheduled to end at the current billing period.", "Prend fin au terme de la période de facturation en cours.")
                   : text("Your subscription is " + currentSubscription.status + ".", "Ton abonnement est " + (STATUS_FR[currentSubscription.status] ?? currentSubscription.status) + ".")}
               </p>
             </div>
-            <button type="button" onClick={() => void openBillingPortal()} disabled={billingBusy} className="min-h-11 rounded-full bg-[#3a2710] px-5 text-[14px] font-semibold text-[#ffd21f] disabled:opacity-50">
+            <button type="button" onClick={() => void openBillingPortal()} disabled={billingBusy} className="cb-btn disabled:opacity-40">
               {text("Manage subscription", "Gérer mon abonnement")}
             </button>
-          </div>
+          </section>
         )}
-      </div>
 
-      <div className="mt-8 sm:mt-6">
+        {billingMessage && <p role="status" className="cb-pane px-5 py-3.5 text-[13px] font-medium">{billingMessage}</p>}
+        {error && <p role="alert" className="rounded-[22px] bg-[var(--cb-down-soft)] px-5 py-3.5 text-[13px] font-medium text-[var(--cb-down)]">{error}</p>}
+
         <BananaPricing plans={bananaPlans} language={language} disabled={!PAYMENTS_ENABLED || billingBusy} onSelect={(plan) => void handlePlanSelect(plan)} />
-      </div>
 
-      <div className="bg-[#fff4c7] px-4 pb-10 text-center">
         {!PAYMENTS_ENABLED && (
-          <p className="mx-auto max-w-2xl pb-6 text-[14px]">
+          <p className="cb-faint text-[12px]">
             {text("Plan selection and online payment will be available when checkout is connected.", "Le choix d’une offre et le paiement en ligne seront disponibles une fois le paiement connecté.")}
           </p>
         )}
-        {billingMessage && <p role="status" className="mx-auto mb-8 max-w-2xl rounded-[20px] border-[3px] border-[#3a2710] px-5 py-3 text-[15px] font-medium">{billingMessage}</p>}
-        {error && <p role="alert" className="mx-auto mb-8 max-w-2xl rounded-[20px] bg-[#b9301f] px-5 py-3 text-[15px] font-medium text-white">{error}</p>}
-        {user && (
-          <p className="flex flex-wrap items-center justify-center gap-x-3 text-[14px]">
-            <span className="break-all">{user.email}</span>
-            <button type="button" onClick={() => void handleLogout()} disabled={signingOut} className={`${footerLink} font-semibold underline disabled:opacity-50`}>
-              {signingOut ? text("Signing out…", "Déconnexion…") : text("Log out", "Se déconnecter")}
-            </button>
-          </p>
-        )}
-        <footer className="mt-2 flex flex-wrap justify-center gap-x-8 text-[14px]">
-          <a className={footerLink} href="/sales-terms">{text("Terms of Sale", "Conditions de vente")}</a>
-          <a className={footerLink} href="/cancel-subscription">{text("Cancel your contract", "Résilier votre contrat")}</a>
-          <a className={footerLink} href="/withdraw">{text("Withdraw from contract", "Se rétracter du contrat")}</a>
+
+        <footer className="cb-muted flex flex-wrap items-center justify-between gap-x-8 text-[12.5px]">
+          <div className="flex flex-wrap gap-x-6">
+            <a className={footerLink} href="/sales-terms">{text("Terms of Sale", "Conditions de vente")}</a>
+            <a className={footerLink} href="/cancel-subscription">{text("Cancel your contract", "Résilier votre contrat")}</a>
+            <a className={footerLink} href="/withdraw">{text("Withdraw from contract", "Se rétracter du contrat")}</a>
+          </div>
+          {user && (
+            <p className="flex flex-wrap items-center gap-x-3">
+              <span className="break-all">{user.email}</span>
+              <button type="button" onClick={() => void handleLogout()} disabled={signingOut} className={`${footerLink} font-semibold text-[var(--cb-text)] disabled:opacity-50`}>
+                {signingOut ? text("Signing out…", "Déconnexion…") : text("Log out", "Se déconnecter")}
+              </button>
+            </p>
+          )}
         </footer>
       </div>
     </main>
