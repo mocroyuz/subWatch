@@ -230,7 +230,7 @@ export function PricingPage() {
       <div className="gl gl-page -z-10" aria-hidden="true"><i /><i /><i /></div>
       <div className="mx-auto w-full max-w-[1180px]">
         {/* Wider than the plans, so the logo sits near the edge of the window. */}
-        <div className="relative left-1/2 flex w-[calc(100vw-1.5rem)] -translate-x-1/2 items-center justify-between gap-4 py-4">
+        <div className="flex w-full items-center justify-between gap-4 px-3 py-5 sm:px-5">
           {mustPay ? (
             <img src="/banana_logo.png" alt="Banana Sub" draggable={false} className="h-8 w-auto" />
           ) : (
