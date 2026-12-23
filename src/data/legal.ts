@@ -11,10 +11,10 @@ export const legal = {
   productName: 'Banana Sub',
 
   /** Date of the last substantive change to the Terms and the Privacy Policy. Update it whenever either text changes. */
-  lastUpdated: '22 December 2026',
+  lastUpdated: '23 December 2026',
 
   /** Stored with each acceptance. Change it when the Terms change, to ask users to accept again. */
-  termsVersion: '2026-12-22',
+  termsVersion: '2026-12-23',
 
   /** The publisher of the site and controller of personal data (GDPR art. 4(7)). */
   editor: {
@@ -26,8 +26,12 @@ export const legal = {
     country: 'France',
     /** REQUIRED for a business. Postal address (may be omitted by a private individual, see LCEN art. 6-III). */
     address: '',
+    /** REQUIRED. Public telephone contact required for the applicable legal notice. */
+    phone: '',
     /** Company registration number (SIRET / RCS) and VAT number, if any. */
     registration: '',
+    /** VAT identification number, where applicable. */
+    vatNumber: '',
     /** Director of publication, if different from the editor. */
     publicationDirector: '',
   },
@@ -52,6 +56,9 @@ export const legal = {
   /** Payment provider for paid plans. */
   paymentProvider: 'Stripe',
 
+  /** Current checkout environment. Update only when Stripe Live is actually configured and tested. */
+  paymentMode: 'test' as 'test' | 'live',
+
   /** Law that governs the Terms. Consumers always keep the mandatory protections of the country where they live. */
   governingLaw: 'French law',
 
@@ -70,6 +77,7 @@ if (import.meta.env.DEV) {
   if (!legal.editor.name) missing.push('editor.name')
   if (!legal.editor.status) missing.push('editor.status')
   if (!legal.editor.address) missing.push('editor.address')
+  if (!legal.editor.phone) missing.push('editor.phone')
   if (!legal.supportEmail) missing.push('supportEmail')
   if (!legal.hosting.name) missing.push('hosting.name')
   if (!legal.consumerMediator.name) missing.push('consumerMediator.name')
