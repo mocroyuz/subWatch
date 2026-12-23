@@ -24,10 +24,13 @@ import {
 } from "../services/subscriptionService";
 import type { TrackedSubscription } from "../types";
 import {
+  DEFAULT_NOTIFICATION_PREFERENCES,
   ensureUpcomingRenewalNotifications,
+  getNotificationPreferences,
   listNotifications,
   markAllNotificationsRead,
   markNotificationRead,
+  saveNotificationPreferences,
   subscribeToNotifications,
   type AppNotification,
 } from "../services/notificationService";
@@ -1316,13 +1319,22 @@ function OrderSheet({ order, onClose, onAdvance }: { order: Order | null; onClos
    Settings: Profile, Appearance and Notifications in one continuous page.
    Theme changes apply immediately; profile and notification preferences save together.
    ========================================================================= */
-type NotifyKey = "orders" | "stock" | "messages" | "weekly" | "marketing";
-const NOTIFY: { id: NotifyKey; label: string; desc: string }[] = [
-  { id: "orders", label: "New orders", desc: "A ping for every order, online or in the shops." },
-  { id: "stock", label: "Low stock", desc: "When a product falls below its reorder point." },
-  { id: "messages", label: "Customer messages", desc: "New chats, emails and Instagram messages." },
-  { id: "weekly", label: "Weekly report", desc: "Sales, top products and visits, every Monday at 8 AM." },
-  { id: "marketing", label: "Product news", desc: "New Corbel features and tips, about once a month." },
+type NotifyKey = "renewal_reminders" | "trial_ending_reminders";
+const NOTIFY: { id: NotifyKey; label: string; desc: string; frLabel: string; frDesc: string }[] = [
+  {
+    id: "renewal_reminders",
+    label: "Upcoming renewals",
+    desc: "A reminder when an active subscription is due within the next 3 days.",
+    frLabel: "Renouvellements à venir",
+    frDesc: "Un rappel lorsqu’un abonnement actif doit être renouvelé dans les 3 prochains jours.",
+  },
+  {
+    id: "trial_ending_reminders",
+    label: "Free trials ending",
+    desc: "A reminder when a free trial ends within the next 3 days.",
+    frLabel: "Fin de période d’essai",
+    frDesc: "Un rappel lorsqu’une période d’essai se termine dans les 3 prochains jours.",
+  },
 ];
 const CALM: [number, number, number, number] = [0.22, 1, 0.36, 1];
 
@@ -1330,15 +1342,16 @@ interface SetDraft {
   notify: Record<NotifyKey, boolean>;
 }
 
-function Switch({ on, onChange, label }: { on: boolean; onChange: (v: boolean) => void; label: string }) {
+function Switch({ on, onChange, label, disabled = false }: { on: boolean; onChange: (v: boolean) => void; label: string; disabled?: boolean }) {
   return (
     <button
       type="button"
       role="switch"
       aria-checked={on}
       aria-label={label}
+      disabled={disabled}
       onClick={() => onChange(!on)}
-      className={`relative inline-flex h-7 w-12 flex-none items-center rounded-full p-[3px] transition-colors duration-300 ${on ? "bg-[var(--cb-accent)]" : "bg-[var(--cb-line-2)]"}`}
+      className={`relative inline-flex h-7 w-12 flex-none items-center rounded-full p-[3px] transition-colors duration-300 disabled:cursor-not-allowed disabled:opacity-50 ${on ? "bg-[var(--cb-accent)]" : "bg-[var(--cb-line-2)]"}`}
     >
       <motion.span
         aria-hidden="true"
@@ -1440,10 +1453,13 @@ function SettingsView({ theme, onTheme, language, onLanguage, user, toast, onAva
 }) {
   const text = (english: string, french: string) => tr(language, english, french);
   const seed = useCallback((): SetDraft => ({
-    notify: { orders: true, stock: true, messages: true, weekly: true, marketing: false },
+    notify: { ...DEFAULT_NOTIFICATION_PREFERENCES },
   }), []);
   const [saved, setSaved] = useState<SetDraft>(seed);
   const [draft, setDraft] = useState<SetDraft>(seed);
+  const [preferencesLoading, setPreferencesLoading] = useState(true);
+  const [preferencesSaving, setPreferencesSaving] = useState(false);
+  const [preferencesLoadError, setPreferencesLoadError] = useState("");
   const dirty = JSON.stringify(draft) !== JSON.stringify(saved);
   const displayName = user?.name?.trim() || "SubWatch user";
   const displayEmail = user?.email?.trim() || "—";
@@ -1478,6 +1494,35 @@ function SettingsView({ theme, onTheme, language, onLanguage, user, toast, onAva
     setSavedProfile(nextProfile);
     setEmailNotice(null);
   }, [user?.id]);
+
+  useEffect(() => {
+    let active = true;
+    if (!user?.id) {
+      setPreferencesLoading(false);
+      return () => { active = false; };
+    }
+
+    setPreferencesLoading(true);
+    setPreferencesLoadError("");
+    void getNotificationPreferences()
+      .then((notify) => {
+        if (!active) return;
+        const next = { notify };
+        setDraft(next);
+        setSaved(next);
+      })
+      .catch((error) => {
+        if (!active) return;
+        setPreferencesLoadError(error instanceof Error
+          ? error.message
+          : tr(language, "Could not load notification preferences.", "Impossible de charger les préférences de notification."));
+      })
+      .finally(() => {
+        if (active) setPreferencesLoading(false);
+      });
+
+    return () => { active = false; };
+  }, [user?.id, language]);
 
   useEffect(() => {
     if (!avatarPreview) return;
@@ -1542,9 +1587,21 @@ function SettingsView({ theme, onTheme, language, onLanguage, user, toast, onAva
 
   const set = <K extends keyof SetDraft>(k: K, v: SetDraft[K]) => setDraft((d) => ({ ...d, [k]: v }));
 
-  const save = () => {
-    setSaved(draft);
-    toast(text("Notification preferences saved", "Préférences de notification enregistrées"));
+  const save = async () => {
+    if (preferencesSaving || preferencesLoading || !dirty) return;
+    setPreferencesSaving(true);
+    try {
+      await saveNotificationPreferences(draft.notify);
+      setSaved(draft);
+      setPreferencesLoadError("");
+      toast(text("Notification preferences saved", "Préférences de notification enregistrées"));
+    } catch (error) {
+      toast(error instanceof Error
+        ? error.message
+        : text("Could not save notification preferences.", "Impossible d’enregistrer les préférences de notification."));
+    } finally {
+      setPreferencesSaving(false);
+    }
   };
 
   const discard = () => {
@@ -1679,10 +1736,18 @@ function SettingsView({ theme, onTheme, language, onLanguage, user, toast, onAva
                 </span>
                 <div className="min-w-0 pt-0.5">
                   <h2 id="settings-notifications" className="text-[16px] font-semibold tracking-[-.02em]">{text("Notifications", "Notifications")}</h2>
-                  <p className="cb-faint mt-0.5 text-[12.5px]">{text("Choose which updates you receive by email.", "Choisissez les mises à jour que vous souhaitez recevoir par e-mail.")}</p>
+                  <p className="cb-faint mt-0.5 text-[12.5px]">{text("Choose which subscription alerts SubWatch creates. These are in-app notifications.", "Choisissez les alertes d’abonnement générées par SubWatch. Ce sont des notifications dans l’application.")}</p>
                 </div>
               </header>
 
+              {preferencesLoading && (
+                <p className="cb-faint mt-4 text-[12px]" role="status">
+                  {text("Loading your saved notification preferences…", "Chargement de vos préférences de notification…")}
+                </p>
+              )}
+              {preferencesLoadError && (
+                <p className="mt-3 text-[12px] text-red-500" role="alert">{preferencesLoadError}</p>
+              )}
               <ul className="mt-5 m-0 grid list-none gap-1 p-0">
                 {NOTIFY.map((n) => (
                   <li
@@ -1690,10 +1755,15 @@ function SettingsView({ theme, onTheme, language, onLanguage, user, toast, onAva
                     className="group flex items-center justify-between gap-4 rounded-[13px] px-3.5 py-3 transition-colors duration-200 hover:bg-[var(--cb-glass-2)] sm:px-4"
                   >
                     <span className="grid min-w-0 gap-0.5">
-                      <b className="text-[13px] font-semibold">{language === "fr" ? ({ orders: "Nouvelles commandes", stock: "Stock faible", messages: "Messages clients", weekly: "Rapport hebdomadaire", marketing: "Actualités produit" } as const)[n.id] : n.label}</b>
-                      <small className="cb-faint text-[11.5px] leading-relaxed">{language === "fr" ? ({ orders: "Une notification pour chaque commande, en ligne ou en boutique.", stock: "Lorsqu’un produit passe sous son seuil de réapprovisionnement.", messages: "Nouveaux chats, e-mails et messages Instagram.", weekly: "Ventes, meilleurs produits et visites, chaque lundi à 8 h.", marketing: "Nouvelles fonctionnalités SubWatch et conseils, environ une fois par mois." } as const)[n.id] : n.desc}</small>
+                      <b className="text-[13px] font-semibold">{text(n.label, n.frLabel)}</b>
+                      <small className="cb-faint text-[11.5px] leading-relaxed">{text(n.desc, n.frDesc)}</small>
                     </span>
-                    <Switch on={draft.notify[n.id]} label={language === "fr" ? ({ orders: "Nouvelles commandes", stock: "Stock faible", messages: "Messages clients", weekly: "Rapport hebdomadaire", marketing: "Actualités produit" } as const)[n.id] : n.label} onChange={(v) => set("notify", { ...draft.notify, [n.id]: v })} />
+                    <Switch
+                      on={draft.notify[n.id]}
+                      label={text(n.label, n.frLabel)}
+                      disabled={preferencesLoading || preferencesSaving}
+                      onChange={(value) => set("notify", { ...draft.notify, [n.id]: value })}
+                    />
                   </li>
                 ))}
               </ul>
@@ -1735,10 +1805,10 @@ function SettingsView({ theme, onTheme, language, onLanguage, user, toast, onAva
                 </p>
               )}
               <div className="flex items-center justify-end gap-2.5">
-                <button type="button" className="cb-btn cb-btn-ghost disabled:cursor-not-allowed disabled:opacity-40" disabled={!dirty} onClick={discard}>{text("Discard", "Annuler")}</button>
-                <button type="button" className="cb-btn cb-btn-ink disabled:cursor-not-allowed disabled:opacity-40" disabled={!dirty} onClick={save}>
-                  {text("Save changes", "Enregistrer les modifications")}
-                  <Check size={14} className="ml-1" aria-hidden="true" />
+                <button type="button" className="cb-btn cb-btn-ghost disabled:cursor-not-allowed disabled:opacity-40" disabled={!dirty || preferencesLoading || preferencesSaving} onClick={discard}>{text("Discard", "Annuler")}</button>
+                <button type="button" className="cb-btn cb-btn-ink disabled:cursor-not-allowed disabled:opacity-40" disabled={!dirty || preferencesLoading || preferencesSaving} onClick={() => void save()}>
+                  {preferencesSaving ? text("Saving...", "Enregistrement...") : text("Save changes", "Enregistrer les modifications")}
+                  {preferencesSaving ? <LoaderCircle size={14} className="ml-1 animate-spin" aria-hidden="true" /> : <Check size={14} className="ml-1" aria-hidden="true" />}
                 </button>
               </div>
             </footer>
