@@ -30,6 +30,34 @@ const SELECT_COLUMNS = "id,user_id,service_name,amount,currency,billing_cycle,no
 
 const SUBSCRIPTION_CACHE_TTL_MS = 20_000;
 
+export class SubscriptionLimitError extends Error {
+  constructor(
+    public readonly planKey: "free" | "pro",
+    public readonly limit: number,
+  ) {
+    super("SUBSCRIPTION_LIMIT_REACHED");
+    this.name = "SubscriptionLimitError";
+  }
+}
+
+async function getManagedSubscriptionLimit(userId: string): Promise<{ planKey: "free" | "pro" | "premium"; limit: number | null }> {
+  const billingClient = supabase as any;
+  const { data, error } = await billingClient
+    .from("billing_test_subscriptions")
+    .select("plan_key,status,cancel_at_period_end,current_period_end")
+    .eq("user_id", userId)
+    .in("status", ["active", "trialing", "past_due", "unpaid", "paused"])
+    .order("created_at", { ascending: false })
+    .limit(1)
+    .maybeSingle();
+
+  if (error) throw new Error("Unable to verify your current plan. Please try again.");
+
+  if (data?.plan_key === "premium") return { planKey: "premium", limit: null };
+  if (data?.plan_key === "pro") return { planKey: "pro", limit: 3 };
+  return { planKey: "free", limit: 5 };
+}
+
 type SubscriptionCache = {
   userId: string;
   fetchedAt: number;
@@ -174,6 +202,15 @@ export async function saveTrackedSubscription(
   const existing = (currentRows ?? []).find(
     (row) => normalizeName(row.service_name) === normalizeName(name),
   );
+
+  // Existing subscriptions can always be edited; the plan limit only applies
+  // when the user creates another managed subscription.
+  if (!existing) {
+    const plan = await getManagedSubscriptionLimit(user.id);
+    if (plan.limit !== null && (currentRows ?? []).length >= plan.limit) {
+      throw new SubscriptionLimitError(plan.planKey as "free" | "pro", plan.limit);
+    }
+  }
 
   const payload = {
     service_name: name,
