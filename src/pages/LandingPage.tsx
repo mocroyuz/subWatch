@@ -1,113 +1,141 @@
-import { useEffect, useRef, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
-import { motion, useReducedMotion, useScroll, useTransform } from 'motion/react'
-import { ArrowUpRight, BellRing, FileText, Scissors, Sparkles, type LucideIcon } from 'lucide-react'
-import { OverviewPhone, PaymentsPhone } from '../components/landing/Phone'
-import { Slats } from '../components/landing/Slats'
+import '@fontsource-variable/dm-sans'
+import { AnimatePresence, motion, useReducedMotion } from 'motion/react'
+import { ArrowRight, BellRing, ChevronDown, FileText, Menu, Scissors, TrendingDown, X, type LucideIcon } from 'lucide-react'
+import { SubscriptionLogo } from '../components/dashboard/subscriptionLogos'
 import { useText } from '../components/tools/kit'
 import { useLanguage } from '../context/LanguageContext'
 
-const shell = 'mx-auto w-full max-w-[1320px] px-5 sm:px-10'
-const column = 'relative mx-auto w-full max-w-[1160px] px-5 sm:px-10'
-const grey = 'text-[#a3a29b]'
-const heading = 'text-[clamp(29px,3.5vw,46px)] font-normal leading-[1.16] tracking-[-.042em]'
-const yellow = 'inline-flex items-center justify-center rounded-full bg-[#f7d11e] font-medium text-[#171717] transition-colors hover:bg-[#ffe15a]'
+const shell = 'mx-auto w-full max-w-[1280px] px-5 sm:px-10'
+const title = 'text-[clamp(31px,3.9vw,52px)] font-normal leading-[1.1] tracking-[-.04em] text-balance'
+const grey = 'text-[#66645e]'
+const white = 'inline-flex h-12 items-center justify-center gap-2 rounded-full bg-[#ffffff] px-6 text-[16px] font-medium text-[#141412] transition-colors hover:bg-[#fff1b0]'
 
 export function LandingPage() {
-  const still = useReducedMotion() ?? false
   useEffect(() => {
-    // The app may be in its light theme: the window around this page stays black.
+    // This page has its own black and white sections: the saved theme of the app must not repaint them.
     const root = document.documentElement, scheme = root.style.colorScheme, theme = root.dataset.theme
-    root.style.colorScheme = root.dataset.theme = 'dark'
+    root.style.colorScheme = root.dataset.theme = 'light'
     return () => { root.style.colorScheme = scheme; root.dataset.theme = theme }
   }, [])
   return (
-    <div className="overflow-x-clip bg-[#000000] text-[#ffffff] antialiased [&_:focus-visible]:outline-2 [&_:focus-visible]:outline-offset-3 [&_:focus-visible]:outline-[#ffffff]">
-      <div className="relative flex min-h-svh flex-col p-2">
+    <div style={{ fontFamily: '"DM Sans Variable", "Inter Variable", sans-serif' }} className="overflow-x-clip bg-[#ffffff] text-[#141412] antialiased [&_:focus-visible]:outline-2 [&_:focus-visible]:outline-offset-3 [&_:focus-visible]:outline-current">
+      <div className="relative isolate overflow-hidden bg-[#0e0d0b] text-[#ffffff]">
+        <Glow />
         <Header />
-        <Hero still={still} />
+        <Hero />
       </div>
-      <div className="relative">
-        <Wave className="-left-[300px] top-[420px]" />
-        <Wave className="-right-[310px] top-[980px] -scale-x-100" />
-        <Figures still={still} />
-        <Showcase />
-        <Pocket />
-        <Closing />
-      </div>
+      <main>
+        <Help />
+        <Tools />
+        <Services />
+        <Questions />
+      </main>
       <Footer />
     </div>
   )
 }
 
-/** Two capsules held together by a drop. */
+const YEAR = new Date().getFullYear()
+const GRAIN = `url("data:image/svg+xml,${encodeURIComponent("<svg xmlns='http://www.w3.org/2000/svg' width='180' height='180'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2'/><feColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 .5 0'/></filter><rect width='180' height='180' filter='url(#n)'/></svg>")}")`
+
+/** Banana light coming up from under the section. It stays dark behind the text, which is white. */
+function Glow({ low = false }: { low?: boolean }) {
+  return (
+    <div aria-hidden="true" className={`absolute inset-0 -z-10 overflow-hidden ${low ? '[--light:190%_33%] sm:[--light:105%_62%]' : '[--light:170%_60%] md:[--light:120%_74%] lg:[--light:92%_88%]'}`}>
+      <div className="landing-glow absolute inset-x-0 -bottom-1 top-0" style={{ background: `radial-gradient(var(--light) at 50% 116%, #fffbe3 0%, #fff0a2 17%, #f9d62c 33%, #e3a40a 47%, #935b06 61%, #45290a 76%, rgba(14,13,11,0) 100%)` }} />
+      <div className="absolute inset-0 opacity-[.07] mix-blend-overlay" style={{ backgroundImage: GRAIN }} />
+    </div>
+  )
+}
+
 function Header() {
   const { text } = useText()
-  const capsule = 'flex h-12 items-center rounded-full bg-[#242426]'
-  const link = 'flex h-11 items-center px-3.5 text-[15px] text-[#cfcfd4] transition-colors hover:text-[#ffffff]'
+  const [open, setOpen] = useState(false)
+  const box = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    if (!open) return
+    const key = (event: KeyboardEvent) => { if (event.key === 'Escape') { setOpen(false); box.current?.querySelector('button')?.focus() } }
+    const outside = (event: PointerEvent) => { if (!box.current?.contains(event.target as Node)) setOpen(false) }
+    addEventListener('keydown', key); addEventListener('pointerdown', outside)
+    return () => { removeEventListener('keydown', key); removeEventListener('pointerdown', outside) }
+  }, [open])
+  const sections = [['#features', text('Features', 'Fonctionnalités')], ['#services', text('Services', 'Services')], ['#questions', text('Questions', 'Questions')]]
+  const link = 'flex h-11 items-center px-3.5 text-[15.5px] transition-colors hover:text-[#fbe06a]'
+  const row = 'flex min-h-12 items-center rounded-[10px] px-3.5 text-[16.5px] transition-colors hover:bg-[#f3f2ee]'
   return (
-    <header className="absolute inset-x-0 top-2.5 z-20 flex justify-center px-3">
-      <Link to="/" aria-label="Banana Sub" className={`${capsule} gap-2 pl-4 pr-5 max-[359px]:pr-4`}>
-        <img src="/banana_logo.png" alt="" width={36} height={22} draggable={false} className="h-[22px] w-auto" />
-        <span className="whitespace-nowrap text-[16px] font-semibold tracking-[-.03em] max-[359px]:hidden">Banana Sub</span>
+    <header className={`${shell} relative z-20 flex h-[76px] items-center justify-between`}>
+      <Link to="/" aria-label="Banana Sub" className="flex items-center gap-2.5">
+        <img src="/banana_logo.png" alt="" width={42} height={26} draggable={false} className="h-[26px] w-auto" />
+        <span className="text-[17px] font-medium tracking-[-.02em]">Banana Sub</span>
       </Link>
-      <svg aria-hidden="true" viewBox="0 0 16 48" className="-mx-[4px] h-12 w-4 shrink-0 text-[#242426]"><path fill="currentColor" d="M0 11.5C4 19.5 12 19.5 16 11.5V36.5C12 28.5 4 28.5 0 36.5Z" /></svg>
-      <div className={`${capsule} pl-1.5 pr-1`}>
-        <nav aria-label={text('Main', 'Principale')} className="flex">
-          <a href="#features" className={`${link} max-md:hidden`}>{text('Features', 'Fonctionnalités')}</a>
-          <Link to="/about" className={`${link} max-md:hidden`}>{text('About', 'À propos')}</Link>
-          <Link to="/help" className={`${link} max-md:hidden`}>{text('Help', 'Aide')}</Link>
-          <Link to="/login" className={link}>{text('Log in', 'Connexion')}</Link>
-        </nav>
-        <Link to="/signup" className={`${yellow} ml-8 h-10 whitespace-nowrap px-4 text-[15px] max-md:hidden`}>{text('Create my account', 'Créer mon compte')}</Link>
+      <nav aria-label={text('Main', 'Principale')} className="-mr-3.5 hidden md:flex">
+        {sections.map(([href, label]) => <a key={href} href={href} className={link}>{label}</a>)}
+        <Link to="/help" className={link}>{text('Help', 'Aide')}</Link>
+        <Link to="/login" className={link}>{text('Log in', 'Connexion')}</Link>
+      </nav>
+      <div ref={box} className="relative md:hidden">
+        <button type="button" aria-expanded={open} aria-controls="landing-menu" aria-label={text('Menu', 'Menu')} onClick={() => setOpen(!open)} className="-mr-2.5 grid size-11 place-items-center">{open ? <X size={23} aria-hidden="true" /> : <Menu size={23} aria-hidden="true" />}</button>
+        <div id="landing-menu" inert={!open} className={`absolute -right-2 top-[52px] w-[252px] rounded-[18px] bg-[#ffffff] p-2 text-[#141412] shadow-[0_24px_60px_-16px_rgba(0,0,0,.6)] transition-[opacity,transform] duration-200 ${open ? '' : '-translate-y-1.5 opacity-0'}`}>
+          {sections.map(([href, label]) => <a key={href} href={href} onClick={() => setOpen(false)} className={row}>{label}</a>)}
+          <Link to="/help" className={row}>{text('Help', 'Aide')}</Link>
+          <Link to="/login" className={row}>{text('Log in', 'Connexion')}</Link>
+        </div>
       </div>
     </header>
   )
 }
 
-function Hero({ still }: { still: boolean }) {
+function Hero() {
   const { text } = useText()
   return (
-    <main className="relative flex flex-1 flex-col items-center overflow-hidden rounded-[26px] bg-[linear-gradient(#000000_10%,#0d0d0e_38%,#1e1e20)] px-4 pb-[46svh] pt-[clamp(128px,25svh,250px)] text-center">
-      <Slats still={still} className="absolute inset-0" />
-      <h1 className="relative text-[min(7.2vw,40px)] md:text-[clamp(40px,4.4vw,60px)] font-medium leading-[1.09] tracking-[-.05em]">
-        <span className="block">{text('Take back control', 'Reprenez le contrôle')}</span>
-        <span className="block">{text('of all your subscriptions.', 'de tous vos abonnements.')}</span>
-      </h1>
-      <p className="relative mt-4 max-w-[46ch] text-[16.5px] leading-[1.5] text-balance text-[#e4e4e8]">{text('See what you pay and get warned before each payment. From €4.99 per month.', 'Voyez ce que vous payez et soyez prévenu avant chaque paiement. Dès\u00a04,99 € par mois.')}</p>
-      <Link to="/signup" className={`${yellow} relative mt-6 h-12 px-6 text-[16px] shadow-[0_0_0_4px_rgba(0,0,0,.55)]`}>{text('Create my account', 'Créer mon compte')}</Link>
-    </main>
+    <section className={`${shell} grid min-h-[min(calc(100svh-76px),820px)] content-center gap-x-10 gap-y-8 pb-[clamp(200px,31svh,290px)] pt-14 lg:grid-cols-[1.5fr_1fr] lg:items-end`}>
+      <div>
+        <p className="inline-flex h-9 items-center gap-2 rounded-[10px] bg-[rgba(255,255,255,.13)] px-3.5 text-[14.5px] before:size-1.5 before:rounded-full before:bg-[#fbd945]">{text('Track, compare, cancel', 'Suivre, comparer, résilier')}</p>
+        <h1 className="mt-5 text-[clamp(43px,6.3vw,84px)] font-light leading-[1.01] tracking-[-.05em]">
+          <span className="block">{text('Keep all your', 'Suivez et gérez')}</span>
+          <span className="block">{text('subscriptions', 'vos abonnements')}</span>
+          <span className="block">{text('under control', 'sans effort')}</span>
+        </h1>
+      </div>
+      <div className="lg:pb-2">
+        <p className="max-w-[42ch] text-[17px] leading-[1.5] text-pretty">{text('See what you pay, get warned before each payment and cancel in time what you no longer use.', 'Voyez ce que vous payez, soyez prévenu avant chaque paiement et résiliez à temps ce qui ne vous sert plus.')}</p>
+        <div className="mt-6 flex flex-wrap items-center gap-x-4 gap-y-4">
+          <Link to="/signup" className={white}>{text('Create my account', 'Créer mon compte')}</Link>
+          <p className="flex items-center gap-2.5 text-[15px] font-medium">
+            <span className="flex -space-x-2">{['Netflix', 'Spotify', 'iCloud+'].map((name) => <SubscriptionLogo key={name} name={name} className="!size-9 !rounded-full ring-2 ring-[#2c1c08]" />)}</span>
+            {text('From €4.99 a month', 'Dès 4,99 € par mois')}
+          </p>
+        </div>
+      </div>
+    </section>
   )
 }
 
-/** Folded glass along the sides of the page, on wide screens only. */
-const Wave = ({ className }: { className: string }) => (
-  <img src="/landing/glass-wave.webp" alt="" width={720} height={1300} loading="lazy" decoding="async" draggable={false} className={`pointer-events-none absolute w-[480px] max-w-none select-none opacity-75 [mask-image:linear-gradient(transparent,#000_18%,#000_80%,transparent)] max-xl:hidden ${className}`} />
-)
-
-/** Facts about the product. The guides and the compared services are counted in data/cancellationGuides.ts and lib/alternatives.ts. */
-function Figures({ still }: { still: boolean }) {
+function Help() {
   const { text } = useText()
-  const section = useRef<HTMLElement>(null)
-  const { scrollYProgress } = useScroll({ target: section, offset: ['start end', 'end start'] })
-  const ringY = useTransform(scrollYProgress, [0, 1], [70, -90])
-  const ringTurn = useTransform(scrollYProgress, [0, 1], [-10, 14])
-  const dropY = useTransform(scrollYProgress, [0, 1], [20, 120])
+  // Counted in data/cancellationGuides.ts and lib/alternatives.ts: update them together.
   const figures = [
-    ['24', text('cancellation guides', 'guides de résiliation')],
-    ['25', text('services compared', 'services comparés')],
-    ['0', text('access to your bank', 'accès à votre banque')],
-    [text('€4.99', '4,99 €'), text('a month to start', 'par mois pour commencer')],
+    ['24', text('step-by-step guides to cancel common services', 'guides pas à pas pour résilier les services courants')],
+    ['25', text('services compared with cheaper public offers', 'services comparés à des offres publiques moins chères')],
+    ['0', text('access to your bank: you give a file, or type it in', 'accès à votre banque : vous donnez un fichier, ou vous saisissez')],
   ]
   return (
-    <section ref={section} className={`${column} pt-[230px] sm:pt-[330px]`}>
-      <motion.img src="/landing/glass-ring.webp" alt="" width={1000} height={720} draggable={false} style={still ? undefined : { y: ringY, rotate: ringTurn }} className="pointer-events-none absolute left-1/2 top-0 w-[min(82vw,520px)] -translate-x-[60%] select-none mix-blend-screen sm:-top-6" />
-      <motion.img src="/landing/glass-drop.webp" alt="" width={720} height={720} draggable={false} style={still ? undefined : { y: dropY }} className="pointer-events-none absolute right-[3%] top-2 w-[min(30vw,190px)] select-none mix-blend-screen" />
-      <dl className="relative m-0 grid grid-cols-2 gap-y-10 md:grid-cols-4">
+    <section className={`${shell} pt-20 sm:pt-28`}>
+      <div className="grid gap-x-10 gap-y-7 lg:grid-cols-2">
+        <h2 className={`${title} max-w-[15ch]`}>{text('How we help you pay less', 'Comment on vous aide à payer moins')}</h2>
+        <div className="max-w-[58ch] text-[17.5px] leading-[1.58]">
+          <p>{text('Subscriptions add up quietly: a series, some storage, a tool you tried once. Banana Sub puts them all on one page, with their price, the day they began and the day they take money again.', 'Les abonnements s’accumulent sans bruit : une série, du stockage, un outil essayé une fois. Banana Sub les réunit sur une seule page, avec leur prix, le jour où ils ont commencé et celui du prochain prélèvement.')}</p>
+          <p className={`mt-5 ${grey}`}>{text('You then see what costs less elsewhere, and what you can stop. For each service, you get the last day to act, the steps in order and the official page.', 'Vous voyez ensuite ce qui coûte moins cher ailleurs, et ce que vous pouvez arrêter. Pour chaque service, vous avez le dernier jour pour agir, les étapes dans l’ordre et la page officielle.')}</p>
+          <a href="#features" className="group mt-7 inline-flex h-11 items-center gap-2 border-b border-[#141412] text-[16px] font-medium">{text('See the features', 'Voir les fonctionnalités')}<ArrowRight size={18} strokeWidth={1.9} aria-hidden="true" className="transition-transform duration-200 group-hover:translate-x-1" /></a>
+        </div>
+      </div>
+      <dl className="m-0 mt-16 grid gap-y-9 sm:mt-20 md:grid-cols-3">
         {figures.map(([value, name], index) => (
-          <div key={name} className={`flex flex-col-reverse px-2 text-center ${index ? 'md:border-l md:border-[rgba(255,255,255,.13)]' : ''} ${index % 2 ? 'max-md:border-l max-md:border-[rgba(255,255,255,.13)]' : ''}`}>
-            <dt className={`mt-2 text-[15px] ${grey}`}>{name}</dt>
-            <dd className="m-0 whitespace-nowrap text-[clamp(38px,4.6vw,58px)] font-normal leading-none tracking-[-.05em] text-[#f7d11e]">{value}</dd>
+          <div key={value} className={`flex flex-col-reverse justify-end ${index ? 'md:border-l md:border-[#dcdad3] md:pl-[clamp(24px,5vw,72px)]' : ''}`}>
+            <dt className={`mt-2.5 max-w-[27ch] text-[16.5px] leading-[1.45] text-pretty ${grey}`}>{name}</dt>
+            <dd className="m-0 text-[clamp(46px,5vw,66px)] font-light leading-none tracking-[-.05em]">{value}</dd>
           </div>
         ))}
       </dl>
@@ -115,101 +143,113 @@ function Figures({ still }: { still: boolean }) {
   )
 }
 
-/** The light and the phone of the panel. Drawn again, shifted, in each band of glass at its foot. */
-function Scene({ described = false }: { described?: boolean }) {
-  return (
-    <div className="absolute inset-x-0 top-0 h-[var(--h)]">
-      <div className="absolute -inset-x-8 inset-y-0 bg-[radial-gradient(46%_54%_at_50%_0%,rgba(246,176,32,.5),transparent),radial-gradient(52%_50%_at_30%_100%,rgba(244,168,24,.46),transparent),linear-gradient(100deg,transparent_4%,rgba(88,54,8,.55)_42%,rgba(38,24,6,.6)_70%,transparent)]" />
-      <div className="absolute left-1/2 top-[316px] -translate-x-1/2 md:left-auto md:right-[8%] md:top-11 md:translate-x-0 lg:right-[11%]"><OverviewPhone described={described} /></div>
-    </div>
-  )
-}
-
-/** One band is as tall as one row of the phone: each shows a whole payment, pushed sideways like glass would. */
-const BAND = 67
-const PUSH = [16, -12, 24]
-function Showcase() {
+function Tools() {
   const { text } = useText()
+  const cards: { icon: LucideIcon; tint: string; name: string; note: string }[] = [
+    { icon: FileText, tint: 'bg-[#fbdc4a]', name: text('Bank statement import', 'Import du relevé bancaire'), note: text('Drop the file: the payments that come back are found for you. It stays on your device.', 'Déposez le fichier : les paiements qui reviennent sont repérés. Il reste sur votre appareil.') },
+    { icon: BellRing, tint: 'bg-[#cdeecb]', name: text('Alerts before each payment', 'Alertes avant chaque paiement'), note: text('A notification arrives while there is still time to act, not after the money has gone.', 'Une notification arrive tant qu’il est encore temps d’agir, pas une fois l’argent parti.') },
+    { icon: TrendingDown, tint: 'bg-[#cbe5fb]', name: text('Cheaper offers elsewhere', 'Offres moins chères ailleurs'), note: text('Your prices are set against public offers in France, with the saving over a year.', 'Vos prix sont comparés aux offres publiques en France, avec l’économie sur un an.') },
+    { icon: Scissors, tint: 'bg-[#ffd0c4]', name: text('Guided, checked cancellation', 'Résiliation guidée et vérifiée'), note: text('The steps, the official page and, if the service still charges you, a claim letter.', 'Les étapes, la page officielle et, si le service prélève encore, une réclamation prête.') },
+  ]
   return (
-    <section id="features" className={`${column} scroll-mt-4 pt-28 sm:pt-40`}>
-      <div className="grid items-end gap-5 md:grid-cols-[1.35fr_1fr] md:gap-12">
-        <h2 className={`${heading} max-w-[17ch]`}>{text('Everything to follow, compare and cancel', 'Tout pour suivre, comparer et résilier')}</h2>
-        <p className={`max-w-[44ch] text-[16px] leading-[1.6] text-pretty ${grey}`}>{text('One place for what you pay, what costs less elsewhere, and what you no longer use.', 'Un seul endroit pour ce que vous payez, ce qui coûte moins cher ailleurs et ce qui ne vous sert plus.')}</p>
+    <section id="features" className={`${shell} scroll-mt-2 pb-24 pt-28 sm:pb-32 sm:pt-36`}>
+      <div className="mx-auto max-w-[640px] text-center">
+        <h2 className={title}>{text('Four tools against forgotten payments', 'Quatre outils contre les paiements oubliés')}</h2>
+        <p className={`mx-auto mt-4 max-w-[44ch] text-[17.5px] leading-[1.5] text-pretty ${grey}`}>{text('From the first bank statement to the last payment, all in one place.', 'Du premier relevé au dernier prélèvement, tout au même endroit.')}</p>
       </div>
-      <div className="relative mt-10 h-[var(--h)] overflow-hidden rounded-[10px] [--h:892px] [mask-image:linear-gradient(90deg,transparent,#000_7%,#000_93%,transparent)] md:[--h:620px]">
-        <Scene described />
-        {PUSH.map((push, index) => (
-          <div key={index} aria-hidden="true" className="absolute inset-x-0 overflow-hidden bg-[#000000]" style={{ height: BAND + 1, bottom: (2 - index) * BAND }}>
-            <div className="absolute inset-x-0 h-[var(--h)] blur-[.6px]" style={{ top: `calc(${(3 - index) * BAND + 12}px - var(--h))`, transform: `translateX(${push}px)` }}><Scene /></div>
-            <div className="absolute inset-0 bg-[linear-gradient(rgba(255,255,255,.05),rgba(0,0,0,.1)_30%,rgba(0,0,0,.34))]" />
-            <div className="absolute inset-x-0 top-0 h-px bg-[linear-gradient(90deg,transparent,rgba(255,232,150,.5)_30%,rgba(255,232,150,.32)_70%,transparent)]" />
-          </div>
+      <ul className="m-0 mt-12 grid list-none gap-3.5 p-0 sm:grid-cols-2 lg:grid-cols-4">
+        {cards.map(({ icon: Icon, tint, name, note }) => (
+          <li key={name} className="flex flex-col rounded-[20px] bg-[#f5f4f0] p-6 lg:min-h-[340px]">
+            <span aria-hidden="true" className={`grid size-12 place-items-center rounded-full ${tint}`}><Icon size={21} strokeWidth={1.8} /></span>
+            <h3 className="mt-5 max-w-[13ch] text-[24px] font-normal leading-[1.17] tracking-[-.03em]">{name}</h3>
+            <p className={`mt-auto pt-8 text-[15.5px] leading-[1.52] text-pretty ${grey}`}>{note}</p>
+          </li>
         ))}
-        <div className="absolute left-7 top-9 max-w-[390px] pr-7 md:left-[7%] md:top-[130px] md:w-[36%] md:pr-0 lg:top-[150px]">
-          <Glyph icon={FileText} />
-          <h3 className="mt-4 text-[25px] font-normal leading-[1.2] tracking-[-.035em] text-balance">{text('One bank statement is enough', 'Un relevé bancaire suffit')}</h3>
-          <p className="mt-2.5 text-[16px] leading-[1.6] text-pretty text-[#dcd7c6] md:max-w-[34ch]">{text('Drop the file: the payments that come back are found for you. It stays on your device.', 'Déposez le fichier : les paiements qui reviennent sont repérés pour vous. Il reste sur votre appareil.')}</p>
-          <Link to="/signup" className="mt-3 inline-flex h-11 items-center gap-1.5 text-[15.5px] font-medium underline decoration-transparent underline-offset-4 transition-colors hover:decoration-current">{text('Create my account', 'Créer mon compte')}<ArrowUpRight size={17} aria-hidden="true" /></Link>
-        </div>
-      </div>
-      <div className="mt-9 text-center"><Link to="/features" className="inline-flex h-11 items-center rounded-full px-5 text-[15px] shadow-[inset_0_0_0_1px_rgba(255,255,255,.2)] transition-colors hover:bg-[rgba(255,255,255,.08)]">{text('See what is coming next', 'Voir les fonctions à venir')}</Link></div>
+      </ul>
     </section>
   )
 }
 
-const Glyph = ({ icon: Icon }: { icon: LucideIcon }) => (
-  <span aria-hidden="true" className="grid size-10 place-items-center rounded-full bg-[#f7d11e] text-[#171717]"><Icon size={17} strokeWidth={1.8} /></span>
-)
+/** The logos are filed under plan names. */
+const shown = (name: string) => name.replace(/ (Pro|Advanced|Plus)$/, '')
 
-function Benefit({ icon, title, children }: { icon: LucideIcon; title: string; children: ReactNode }) {
-  return (
-    <div>
-      <Glyph icon={icon} />
-      <h3 className="mt-3.5 text-[21px] font-normal tracking-[-.03em]">{title}</h3>
-      <p className={`mt-2 max-w-[34ch] text-[15.5px] leading-[1.58] text-pretty ${grey}`}>{children}</p>
-    </div>
-  )
-}
-
-function Pocket() {
+/** Pointing at a family brings up two services of that family. */
+function Services() {
   const { text } = useText()
-  const side = 'grid content-center gap-10 sm:max-lg:grid-cols-2 lg:gap-16'
-  return (
-    <section className={`${column} pt-32 sm:pt-44`}>
-      <div className="mx-auto max-w-[620px] text-center">
-        <h2 className={`${heading} text-balance`}>{text('Your subscriptions in your pocket', 'Vos abonnements dans votre poche')}</h2>
-        <p className={`mx-auto mt-4 max-w-[46ch] text-[16px] leading-[1.6] text-pretty ${grey}`}>{text('The site adapts to your phone, and you can add it to your home screen like an app.', 'Le site s’adapte à votre téléphone, et vous pouvez l’ajouter à l’écran d’accueil comme une application.')}</p>
+  const still = useReducedMotion()
+  const [active, setActive] = useState(2)
+  const families: [string, [string, string]][] = [
+    [text('Series and films', 'Séries et films'), ['Netflix', 'Crunchyroll']],
+    [text('Music', 'Musique'), ['Spotify', 'Deezer']],
+    [text('Artificial intelligence', 'Intelligence artificielle'), ['Claude Pro', 'Gemini Advanced']],
+    [text('Storage and work', 'Stockage et travail'), ['iCloud+', 'Dropbox']],
+    [text('Games and audiobooks', 'Jeux et livres audio'), ['PlayStation Plus', 'Audible']],
+  ]
+  const photo = (side: 0 | 1) => {
+    const name = families[active]![1][side]
+    return (
+      <div aria-hidden="true" className={`absolute top-1/2 hidden h-[230px] w-[270px] -translate-y-1/2 lg:block ${side ? 'right-0 rotate-[-7deg]' : 'left-0 mt-10 rotate-[7deg]'}`}>
+        <AnimatePresence initial={false}>
+          <motion.div key={name} initial={still ? false : { opacity: 0, scale: .94 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0 }} transition={{ duration: .35, ease: [.22, 1, .36, 1] }} className="absolute inset-0 flex flex-col items-center justify-center gap-4 rounded-[18px] bg-[linear-gradient(160deg,#2b2823,#1b1916)]">
+            <SubscriptionLogo name={name} className="!size-[84px] !rounded-[22px]" />
+            <span className="text-[17px] text-[#cfccc3]">{shown(name)}</span>
+          </motion.div>
+        </AnimatePresence>
       </div>
-      <div className="mt-12 grid gap-12 lg:grid-cols-[1fr_auto_1fr] lg:gap-14">
-        <div className={`${side} max-lg:order-2`}>
-          <Benefit icon={BellRing} title={text('Warned before you pay', 'Prévenu avant de payer')}>{text('An alert arrives before each payment, while there is still time to act.', 'Une alerte arrive avant chaque paiement, tant qu’il est encore temps d’agir.')}</Benefit>
-          <Benefit icon={Sparkles} title={text('Cheaper offers', 'Offres moins chères')}>{text('Your prices are set against public offers in France, with the saving over a year.', 'Vos prix sont comparés aux offres publiques en France, avec l’économie sur un an.')}</Benefit>
+    )
+  }
+  return (
+    <section id="services" className="bg-[#121110] text-[#ffffff]">
+      <div className={`${shell} py-24 sm:py-28`}>
+        <div className="mx-auto max-w-[600px] text-center">
+          <h2 className={title}>{text('The services you already pay for', 'Les services que vous payez déjà')}</h2>
+          <p className="mx-auto mt-4 max-w-[42ch] text-[17px] leading-[1.5] text-pretty text-[#aeaba2]">{text('Add any subscription. The common ones come with their price comparison and their guide.', 'Ajoutez n’importe quel abonnement. Les plus courants ont leur comparaison de prix et leur guide.')}</p>
         </div>
-        <div className="relative justify-self-center">
-          <div aria-hidden="true" className="absolute -inset-x-24 top-4 h-[380px] rounded-full bg-[#e89a10] opacity-[.17] blur-[90px]" />
-          <div className="relative h-[560px] overflow-hidden [mask-image:linear-gradient(#000_56%,transparent_96%)]"><PaymentsPhone /></div>
-          <Link to="/signup" className={`${yellow} absolute bottom-6 left-1/2 h-12 -translate-x-1/2 whitespace-nowrap px-6 text-[15.5px]`}>{text('Create my account', 'Créer mon compte')}</Link>
-        </div>
-        <div className={`${side} max-lg:order-3`}>
-          <Benefit icon={Scissors} title={text('Guided cancellation', 'Résiliation guidée')}>{text('The last day to act, the steps in order and the official page of the service.', 'Le dernier jour pour agir, les étapes dans l’ordre et la page officielle du service.')}</Benefit>
-          <Benefit icon={FileText} title={text('Proof if it goes on', 'Des preuves si ça continue')}>{text('If a cancelled service still charges you, a claim letter is ready to send.', 'Si un service résilié prélève encore, une réclamation est prête à envoyer.')}</Benefit>
+        <div className="relative mt-12">
+          {photo(0)}{photo(1)}
+          <ul className="relative m-0 list-none p-0 text-center">
+            {families.map(([name, services], index) => (
+              <li key={name}>
+                <button type="button" aria-pressed={active === index} onPointerEnter={(event) => { if (event.pointerType === 'mouse') setActive(index) }} onFocus={() => setActive(index)} onClick={() => setActive(index)}
+                  className={`min-h-12 px-3 py-1.5 text-[clamp(27px,4.3vw,56px)] font-light leading-[1.18] tracking-[-.042em] transition-colors duration-300 ${active === index ? 'text-[#fbd945]' : 'text-[#827f77] hover:text-[#c9c6bd]'}`}>{name}</button>
+                {active === index && <p className="flex items-center justify-center gap-5 pb-3 pt-1 text-[15px] text-[#cfccc3] lg:sr-only">{services.map((service) => <span key={service} className="flex items-center gap-2"><SubscriptionLogo name={service} className="!size-7 !rounded-[8px]" />{shown(service)}</span>)}</p>}
+              </li>
+            ))}
+          </ul>
         </div>
       </div>
     </section>
   )
 }
 
-function Closing() {
+function Questions() {
   const { text } = useText()
+  const [open, setOpen] = useState(0)
+  const list = [
+    [text('How much does it cost?', 'Combien ça coûte ?'), text('Pro costs €4.99 a month for up to 3 subscriptions, and Premium €8.99 without a limit. Custom starts at €6.99: you only pay for the tools you choose. There is no free plan.', 'Pro coûte 4,99 € par mois pour 3 abonnements au plus, et Premium 8,99 € sans limite. Custom commence à 6,99 € : vous ne payez que les outils choisis. Il n’y a pas d’offre gratuite.')],
+    [text('Do you have access to my bank?', 'Avez-vous accès à ma banque ?'), text('No. We never ask for your bank login. You type in your subscriptions, or give a file yourself.', 'Non. Nous ne demandons jamais vos identifiants bancaires. Vous saisissez vos abonnements, ou vous donnez un fichier vous-même.')],
+    [text('Do you cancel my subscriptions for me?', 'Résiliez-vous mes abonnements à ma place ?'), text('No. We show you the official page, the steps and the last day to act. You keep control of your accounts.', 'Non. Nous vous donnons la page officielle, les étapes et le dernier jour pour agir. Vous gardez la main sur vos comptes.')],
+    [text('Can I leave with my data?', 'Puis-je partir avec mes données ?'), text('Yes. Export everything whenever you like, and delete your account yourself in Settings.', 'Oui. Exportez tout quand vous voulez, et supprimez votre compte vous-même dans les paramètres.')],
+    [text('Can I use it on my phone?', 'Puis-je l’utiliser sur mon téléphone ?'), text('Yes. The site adapts to your phone, and you can add it to your home screen like an app.', 'Oui. Le site s’adapte à votre téléphone, et vous pouvez l’ajouter à l’écran d’accueil comme une application.')],
+  ]
   return (
-    <section className={`${column} pb-24 pt-[250px] sm:pt-[330px]`}>
-      <div className="relative">
-        <img src="/landing/glass-drop.webp" alt="" width={720} height={720} loading="lazy" decoding="async" draggable={false} className="pointer-events-none absolute left-1/2 top-[-178px] w-[min(92vw,420px)] -translate-x-1/2 select-none sm:top-[-210px]" />
-        <div className="relative overflow-hidden rounded-[26px] bg-[linear-gradient(rgba(138,90,14,.5),rgba(28,19,8,.8)_55%,rgba(8,7,5,.92))] px-6 py-16 text-center shadow-[inset_0_0_0_1px_rgba(255,255,255,.12)] backdrop-blur-[16px] sm:py-24">
-          <h2 className={`${heading} mx-auto max-w-[19ch] text-balance`}>{text('Know where your money goes every month', 'Sachez où part votre argent chaque mois')}</h2>
-          <p className="mx-auto mt-4 max-w-[44ch] text-[16px] leading-[1.6] text-pretty text-[#c9c5b8]">{text('From €4.99 per month. You stop whenever you like.', 'Dès\u00a04,99 € par mois. Vous arrêtez quand vous voulez.')}</p>
-          <Link to="/signup" className={`${yellow} mt-7 h-12 px-6 text-[16px]`}>{text('Create my account', 'Créer mon compte')}</Link>
-        </div>
+    <section id="questions" className={`${shell} grid scroll-mt-2 gap-x-10 gap-y-10 py-24 sm:py-32 lg:grid-cols-[1fr_1.15fr]`}>
+      <div>
+        <h2 className={`${title} max-w-[12ch]`}>{text('Frequently asked questions', 'Questions fréquentes')}</h2>
+        <p className={`mt-4 max-w-[34ch] text-[17px] leading-[1.5] ${grey}`}>{text('Something else?', 'Une autre question ?')} <Link to="/help" className="text-[#141412] underline underline-offset-4">{text('Visit the help center', 'Consultez le centre d’aide')}</Link>.</p>
+      </div>
+      <div>
+        {list.map(([question, answer], index) => {
+          const on = open === index
+          return (
+            <div key={question} className={`transition-colors duration-300 ${on ? 'rounded-[16px] bg-[#f5f4f0]' : 'border-b border-[#e3e1da]'}`}>
+              <h3><button type="button" aria-expanded={on} aria-controls={`answer-${index}`} onClick={() => setOpen(on ? -1 : index)} className="flex min-h-[70px] w-full items-center justify-between gap-6 px-5 py-4 text-left text-[18px] font-medium tracking-[-.015em]">{question}<ChevronDown size={20} strokeWidth={1.8} aria-hidden="true" className={`shrink-0 transition-transform duration-300 ${on ? 'rotate-180' : ''}`} /></button></h3>
+              <div id={`answer-${index}`} inert={!on} className={`grid transition-[grid-template-rows,opacity] duration-300 ease-[cubic-bezier(.22,1,.36,1)] ${on ? 'grid-rows-[1fr]' : 'grid-rows-[0fr] opacity-0'}`}>
+                <div className="overflow-hidden"><p className={`max-w-[60ch] px-5 pb-6 text-[16.5px] leading-[1.58] text-pretty ${grey}`}>{answer}</p></div>
+              </div>
+            </div>
+          )
+        })}
       </div>
     </section>
   )
@@ -218,15 +258,44 @@ function Closing() {
 function Footer() {
   const { text } = useText()
   const { language, setLanguage } = useLanguage()
-  const links = [['/about', text('About', 'À propos')], ['/help', text('Help', 'Aide')], ['/legal-notice', text('Legal notice', 'Mentions légales')], ['/terms', text('Terms of Service', 'Conditions d’utilisation')], ['/sales-terms', text('Terms of Sale', 'Conditions de vente')], ['/privacy', text('Privacy', 'Confidentialité')], ['/cancel-subscription', text('Cancel your contract', 'Résilier votre contrat')], ['/withdraw', text('Withdraw from contract', 'Se rétracter du contrat')]]
-  const quiet = 'text-[14px] text-[#92929c] transition-colors hover:text-[#ffffff]'
+  const groups: [string, [string, string][]][] = [
+    [text('Product', 'Produit'), [['#features', text('Features', 'Fonctionnalités')], ['#services', 'Services'], ['/features', text('Coming next', 'Prochainement')], ['/about', text('About', 'À propos')]]],
+    [text('Your contract', 'Votre contrat'), [['/sales-terms', text('Terms of Sale', 'Conditions de vente')], ['/cancel-subscription', text('Cancel your contract', 'Résilier votre contrat')], ['/withdraw', text('Withdraw from contract', 'Se rétracter du contrat')]]],
+    [text('Support', 'Assistance'), [['/help', text('Help center', 'Centre d’aide')], ['#questions', 'Questions'], ['/login', text('Log in', 'Connexion')]]],
+  ]
+  const link = 'inline-flex min-h-9 items-center text-[15.5px] leading-snug text-[#c4c1b8] transition-colors hover:text-[#ffffff] max-sm:min-h-11'
+  const entry = ([to, label]: [string, string]): ReactNode => to.startsWith('#') ? <a href={to} className={link}>{label}</a> : <Link to={to} className={link}>{label}</Link>
   return (
-    <footer className="relative z-10 bg-[#000000]">
-      <div className={`${shell} flex flex-wrap items-center justify-between gap-x-8 gap-y-3 py-6`}>
-        <nav aria-label={text('Legal', 'Informations légales')} className="flex flex-wrap gap-x-6">{links.map(([to, label]) => <Link key={to} to={to!} className={`${quiet} inline-flex min-h-11 items-center`}>{label}</Link>)}</nav>
-        <div role="group" aria-label={text('Language', 'Langue')} className="-mx-2 flex">
-          {(['fr', 'en'] as const).map((id) => <button key={id} type="button" lang={id} aria-label={id === 'fr' ? 'Français' : 'English'} aria-pressed={language === id} onClick={() => setLanguage(id)} className={`h-11 min-w-10 px-2 ${language === id ? 'text-[14px] text-[#ffffff]' : quiet}`}>{id.toUpperCase()}</button>)}
+    <footer className="relative isolate overflow-hidden bg-[#0e0d0b] text-[#ffffff]">
+      <Glow low />
+      <div className={`${shell} pt-20 sm:pt-24`}>
+        <div className="flex flex-wrap justify-between gap-x-16 gap-y-12">
+          <div>
+            <h2 className={`${title} max-w-[13ch]`}>{text('Take back control of your money', 'Reprenez la main sur votre argent')}</h2>
+            <Link to="/signup" className={`${white} mt-7`}>{text('Create my account', 'Créer mon compte')}<ArrowRight size={18} strokeWidth={1.9} aria-hidden="true" /></Link>
+          </div>
+          <div className="grid grid-cols-2 gap-x-14 gap-y-9 sm:grid-cols-3">
+            {groups.map(([name, links]) => (
+              <nav key={name} aria-label={name}>
+                <p className="text-[16px] font-medium">{name}</p>
+                <ul className="m-0 mt-2 list-none p-0">{links.map((item) => <li key={item[0]}>{entry(item)}</li>)}</ul>
+              </nav>
+            ))}
+          </div>
         </div>
+        <div className="mt-16 flex flex-wrap items-center justify-between gap-x-7 gap-y-1 border-t border-[rgba(255,255,255,.16)] pt-4">
+          <p className="py-2 text-[15px] text-[#c4c1b8]">© {YEAR} Banana Sub</p>
+          <div className="flex flex-wrap items-center gap-x-6">
+            {([['/legal-notice', text('Legal notice', 'Mentions légales')], ['/terms', text('Terms of Service', 'Conditions d’utilisation')], ['/privacy', text('Privacy', 'Confidentialité')]] as [string, string][]).map((item) => <span key={item[0]}>{entry(item)}</span>)}
+            <span role="group" aria-label={text('Language', 'Langue')} className="-mr-2 flex">
+              {(['fr', 'en'] as const).map((id) => <button key={id} type="button" lang={id} aria-label={id === 'fr' ? 'Français' : 'English'} aria-pressed={language === id} onClick={() => setLanguage(id)} className={`h-11 min-w-10 px-2 text-[15px] ${language === id ? 'font-medium' : 'text-[#c4c1b8] hover:text-[#ffffff]'}`}>{id.toUpperCase()}</button>)}
+            </span>
+          </div>
+        </div>
+      </div>
+      <div aria-hidden="true" className="mx-auto flex w-full max-w-[1280px] select-none items-center justify-center gap-[2.2vw] px-5 pb-[clamp(56px,11vw,150px)] pt-[clamp(28px,4vw,56px)] sm:px-10">
+        <img src="/banana_logo.png" alt="" width={715} height={433} loading="lazy" draggable={false} className="h-auto w-[23%]" />
+        <span className="whitespace-nowrap text-[clamp(50px,13.2vw,172px)] font-medium leading-[.9] tracking-[-.065em]">Banana Sub</span>
       </div>
     </footer>
   )
