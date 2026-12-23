@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { suggestAlternatives, type ComparableSubscription } from '../src/lib/alternatives.ts'
+import { bestSavings, suggestAlternatives, type ComparableSubscription } from '../src/lib/alternatives.ts'
 
 const sub = (name: string, amount: number, extra: Partial<ComparableSubscription> = {}): ComparableSubscription =>
   ({ id: name, name, amount, currency: 'EUR', frequency: 'monthly', status: 'active', ...extra })
@@ -29,4 +29,13 @@ test('skips owned services, inactive plans, other currencies and unknown names',
   assert.deepEqual(names(sub('Netflix', 14.99), sub('Disney+', 6.99)), [['Netflix', ['HBO Max Basic', 'Netflix with ads']]])
   assert.deepEqual(names(sub('Netflix', 14.99, { status: 'paused' }), sub('Netflix', 14.99, { currency: 'USD' }), sub('Ma salle', 50)), [])
   assert.deepEqual(names(sub('YouTube Music', 10.99)), [])
+})
+
+test('savings count one option per subscription, automatic or added by hand', () => {
+  const saved = (provider_name: string, estimated_amount: number, currency = 'EUR') =>
+    ({ subscription_id: 'Netflix', provider_name, estimated_amount, currency, billing_cycle: 'monthly' as const, source_url: null, website_url: null })
+  const total = (...args: Parameters<typeof bestSavings>) => bestSavings(...args).map((r) => [r.provider, r.saving])
+  assert.deepEqual(total([sub('Netflix', 14.99)], []), [['Disney+ with ads', 8]])
+  assert.deepEqual(total([sub('Netflix', 14.99)], [saved('Mine', 2), saved('Dollars', 1, 'USD')]), [['Mine', 12.99]])
+  assert.deepEqual(total([sub('Netflix', 14.99, { status: 'cancelled' })], [saved('Mine', 2)]), [])
 })

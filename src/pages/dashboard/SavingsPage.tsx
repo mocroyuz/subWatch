@@ -1,20 +1,19 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { ArrowDownRight, PiggyBank, TrendingDown } from "lucide-react";
+import { ExternalLink } from "lucide-react";
+import { SubscriptionLogo } from "../../components/dashboard/subscriptionLogos";
 import { PageHeader } from "../../components/ui/PageHeader";
 import { Panel } from "../../components/ui/Panel";
 import { StatCard } from "../../components/ui/StatCard";
 import {
   listAlternativeSuggestions,
   type AlternativeSuggestion,
-  type BillCycle,
 } from "../../services/financeService";
+import { bestSavings, PRICES_CHECKED_ON } from "../../lib/alternatives";
 import { listTrackedSubscriptions } from "../../services/subscriptionService";
 import type { TrackedSubscription } from "../../types";
 import { useLanguage } from "../../context/LanguageContext";
 
 const formatCurrency = (amount: number, currency: string, language: "en" | "fr") => new Intl.NumberFormat(language === "fr" ? "fr-FR" : "en-GB", { style: "currency", currency }).format(amount);
-const monthlyFactors: Record<TrackedSubscription["frequency"], number> = { weekly: 52 / 12, monthly: 1, quarterly: 1 / 3, yearly: 1 / 12, one_time: 0 };
-const cycleFactors: Record<BillCycle, number> = { weekly: 52 / 12, monthly: 1, quarterly: 1 / 3, yearly: 1 / 12 };
 
 export function SavingsPage() {
   const { language } = useLanguage();
@@ -38,22 +37,7 @@ export function SavingsPage() {
 
   useEffect(() => { void refresh(); }, [refresh]);
 
-  const comparisons = useMemo(() => suggestions.flatMap((item) => {
-    const subscription = subscriptions.find((sub) => sub.id === item.subscription_id);
-    if (!subscription || item.estimated_amount === null || item.currency !== subscription.currency) return [];
-    const currentMonthly = subscription.amount * monthlyFactors[subscription.frequency];
-    const alternativeMonthly = item.estimated_amount * cycleFactors[item.billing_cycle];
-    return [{
-      id: item.id,
-      subscription: subscription.name,
-      provider: item.provider_name,
-      currency: subscription.currency,
-      currentMonthly,
-      alternativeMonthly,
-      saving: currentMonthly - alternativeMonthly,
-      sourceChecked: Boolean(item.source_checked_at),
-    }];
-  }).filter((item) => item.saving > 0), [suggestions, subscriptions]);
+  const comparisons = useMemo(() => bestSavings(subscriptions, suggestions, language), [subscriptions, suggestions, language]);
 
   const totals = useMemo(() => {
     const byCurrency = new Map<string, number>();
@@ -63,29 +47,40 @@ export function SavingsPage() {
   const monthlyValue = totals.map(([currency, value]) => formatCurrency(value, currency, language)).join(" + ") || "—";
   const yearlyValue = totals.map(([currency, value]) => formatCurrency(value * 12, currency, language)).join(" + ") || "—";
 
+  const checkedOn = new Date(`${PRICES_CHECKED_ON}T12:00:00`).toLocaleDateString(fr ? "fr-FR" : "en-GB", { day: "numeric", month: "long", year: "numeric" });
+
   return (
     <>
-      <PageHeader title={text("Savings", "Économies")} description={text("Potential savings calculated from the alternative prices you have saved, compared with your current subscriptions.", "Économies potentielles calculées à partir des prix alternatifs enregistrés, comparés à vos abonnements actuels.")} />
+      <PageHeader title={text("Savings", "Économies")} description={text("What you could save by moving each subscription to its cheapest alternative.", "Ce que vous pourriez économiser en passant chaque abonnement à son alternative la moins chère.")} />
       {error && <p role="alert" className="mb-4 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">{error}</p>}
-      <div className="mb-5 grid gap-3 sm:grid-cols-3">
-        <StatCard label={text("Potential per month", "Économies potentielles par mois")} value={loading ? "…" : monthlyValue} tone="positive" />
-        <StatCard label={text("Potential per year", "Économies potentielles par an")} value={loading ? "…" : yearlyValue} tone="positive" />
-        <StatCard label={text("Cheaper comparisons", "Alternatives moins chères")} value={loading ? "…" : String(comparisons.length)} />
+      <div className="mb-5 grid gap-3 sm:grid-cols-2">
+        <StatCard label={text("Possible savings per month", "Économies possibles par mois")} value={loading ? "…" : monthlyValue} tone="positive" />
+        <StatCard label={text("Possible savings per year", "Économies possibles par an")} value={loading ? "…" : yearlyValue} tone="positive" />
       </div>
-      <div className="mb-5 rounded-xl border border-[#e6e6e6] bg-[#f5f5f5] px-4 py-3 text-xs leading-5 text-[#555555]">
-        {text("Estimates only: prices are entered by users and may change. Different currencies are not combined. Savings are not counted unless the saved alternative is cheaper at the same currency.", "Estimations uniquement : les prix sont saisis par les utilisateurs et peuvent évoluer. Les devises différentes ne sont pas additionnées. Une économie n’est comptabilisée que si l’alternative enregistrée est moins chère dans la même devise.")}
-      </div>
-      <Panel title={text("Your savings opportunities", "Vos possibilités d’économies")} description={text("Based on saved alternatives — no demonstration prices.", "Basé sur les alternatives enregistrées — aucun prix fictif.")} flush>
+      <Panel title={text("Best option for each subscription", "Meilleure option par abonnement")} flush>
         {loading ? <p className="px-5 py-10 text-sm text-ink-3">{text("Calculating…", "Calcul en cours…")}</p> : comparisons.length === 0 ? (
-          <div className="px-5 py-12 text-center"><PiggyBank className="mx-auto size-8 text-ink-3" /><p className="mt-3 text-sm font-medium text-ink">{text("No savings calculated yet", "Aucune économie calculée pour le moment")}</p><p className="mt-1 text-xs text-ink-3">{text("Save a lower-priced alternative on the Alternatives page to see the potential savings here.", "Enregistrez une alternative moins chère sur la page Alternatives pour afficher ici les économies potentielles.")}</p></div>
+          <p className="px-5 py-10 text-sm text-ink-2 sm:px-6">{subscriptions.length
+            ? text("No cheaper offer found for your current subscriptions.", "Aucune offre moins chère trouvée pour vos abonnements actuels.")
+            : text("Add a subscription to see what you could save.", "Ajoutez un abonnement pour voir ce que vous pourriez économiser.")}</p>
         ) : (
-          <ul className="divide-y divide-line">{comparisons.map((item) => <li key={item.id} className="flex flex-wrap items-center gap-3 px-4 py-4 sm:px-5">
-            <span className="inline-grid size-9 place-items-center rounded-xl bg-[#f1f1f1] text-[#444444]"><TrendingDown className="size-4" /></span>
-            <div className="min-w-0 flex-1"><p className="truncate text-sm font-semibold text-ink">{item.subscription} <span className="font-normal text-ink-3">→ {item.provider}</span></p><p className="mt-0.5 text-xs text-ink-3">{formatCurrency(item.currentMonthly, item.currency, language)} → {formatCurrency(item.alternativeMonthly, item.currency, language)} {text("per month", "par mois")} · {item.sourceChecked ? text("Source marked checked by you", "Source vérifiée par vous") : text("Source not checked", "Source non vérifiée")}</p></div>
-            <div className="text-right"><p className="inline-flex items-center gap-1 text-sm font-semibold tabular-nums text-[#444444]"><ArrowDownRight className="size-4" /> {formatCurrency(item.saving, item.currency, language)}</p><p className="text-[11px] text-ink-3">{text("potential / month", "potentiel / mois")}</p></div>
+          <ul className="divide-y divide-line">{comparisons.map((item) => <li key={item.id} className="flex items-center gap-3 px-5 py-4 sm:px-6">
+            <SubscriptionLogo name={item.subscription} className="h-10 w-10 shrink-0" />
+            <div className="min-w-0 flex-1">
+              <p className="text-sm font-semibold text-ink">{item.subscription} <span className="font-normal text-ink-3">{formatCurrency(item.currentMonthly, item.currency, language)} {text("a month", "par mois")}</span></p>
+              <p className="mt-0.5 text-xs text-ink-2">
+                {text("Switch to", "Passer à")}{" "}
+                {item.url ? <a href={item.url} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 font-medium text-ink underline underline-offset-2">{item.provider}<ExternalLink className="size-3" aria-hidden="true" /></a> : <span className="font-medium text-ink">{item.provider}</span>}
+              </p>
+              <p className="mt-0.5 text-xs text-ink-3">{item.addedByUser ? text("Price you entered", "Prix saisi par vous") : item.note}</p>
+            </div>
+            <div className="shrink-0 text-right">
+              <p className="text-sm font-semibold tabular-nums text-ink">{formatCurrency(item.saving * 12, item.currency, language)}</p>
+              <p className="text-[11px] text-ink-3">{text("saved a year", "d’économie par an")}</p>
+            </div>
           </li>)}</ul>
         )}
       </Panel>
+      {comparisons.length > 0 && <p className="mt-3 text-xs leading-5 text-ink-3">{text(`Estimates based on public prices in France collected on ${checkedOn} and on prices you entered. Check the provider’s site before switching.`, `Estimations fondées sur les prix publics en France relevés le ${checkedOn} et sur les prix que vous avez saisis. Vérifiez sur le site du fournisseur avant de changer.`)}</p>}
     </>
   );
 }

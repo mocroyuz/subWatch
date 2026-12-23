@@ -192,3 +192,37 @@ export function suggestAlternatives<T extends ComparableSubscription>(subscripti
     })
     .sort((a, b) => b.offers[0]!.monthlySaving - a.offers[0]!.monthlySaving)
 }
+
+export interface SavedAlternative {
+  subscription_id: string
+  provider_name: string
+  estimated_amount: number | null
+  currency: string
+  billing_cycle: 'weekly' | 'monthly' | 'quarterly' | 'yearly'
+  source_url: string | null
+  website_url: string | null
+}
+
+/**
+ * One line per subscription: its cheapest option, automatic or added by the user.
+ * Counting a single option avoids adding up several replacements of the same subscription.
+ */
+export function bestSavings<T extends ComparableSubscription>(subscriptions: T[], saved: SavedAlternative[], language: 'en' | 'fr' = 'en') {
+  const automatic = new Map(suggestAlternatives(subscriptions, language).map((r) => [r.sub.id, r.offers[0]!]))
+  return subscriptions
+    .filter((sub) => sub.status === 'active' || sub.status === 'trial')
+    .flatMap((sub) => {
+      const currentMonthly = sub.amount * PER_MONTH[sub.frequency]
+      const offer = automatic.get(sub.id)
+      const options = saved
+        .filter((item) => item.subscription_id === sub.id && item.currency === sub.currency && item.estimated_amount !== null)
+        .map((item) => ({
+          provider: item.provider_name, note: '', url: item.source_url ?? item.website_url, addedByUser: true,
+          saving: round(currentMonthly - item.estimated_amount! * PER_MONTH[item.billing_cycle]),
+        }))
+      if (offer) options.push({ provider: offer.name, note: offer.note, url: offer.url, addedByUser: false, saving: offer.monthlySaving })
+      const best = options.filter((o) => o.saving > 0).sort((x, y) => y.saving - x.saving)[0]
+      return best ? [{ ...best, id: sub.id, subscription: sub.name, currency: sub.currency, currentMonthly: round(currentMonthly) }] : []
+    })
+    .sort((x, y) => y.saving - x.saving)
+}
