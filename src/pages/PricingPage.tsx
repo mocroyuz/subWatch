@@ -7,34 +7,6 @@ import { plans, plansFr } from "../data/mock";
 import { PAYMENTS_ENABLED } from "../lib/pro";
 import { supabase } from "../lib/supabase";
 
-type PendingSubscription = {
-  name: string;
-  amount: number;
-  currency: string;
-  note: string;
-  frequency: string;
-  lastPaymentDate?: string | null;
-  createdAt?: string;
-};
-
-function readPendingSubscription(userId?: string): PendingSubscription | null {
-  if (!userId || typeof window === "undefined") return null;
-  try {
-    const raw = window.sessionStorage.getItem("subwatch.pending-subscription:" + userId);
-    if (!raw) return null;
-    const value = JSON.parse(raw) as Partial<PendingSubscription>;
-    if (
-      typeof value.name !== "string" ||
-      typeof value.amount !== "number" ||
-      typeof value.currency !== "string" ||
-      typeof value.frequency !== "string"
-    ) return null;
-    return value as PendingSubscription;
-  } catch {
-    return null;
-  }
-}
-
 async function getFunctionErrorMessage(cause: unknown) {
   const fallback = cause instanceof Error ? cause.message : "Stripe checkout failed.";
   const context = (cause as { context?: unknown } | null)?.context;
@@ -78,7 +50,6 @@ export function PricingPage() {
   const navigate = useNavigate();
   const location = useLocation();
   const testMode = true;
-  const [pending, setPending] = useState<PendingSubscription | null>(() => readPendingSubscription(user?.id));
   const [signingOut, setSigningOut] = useState(false);
   const [error, setError] = useState("");
   const [billingBusy, setBillingBusy] = useState(false);
@@ -86,7 +57,6 @@ export function PricingPage() {
   const [currentSubscription, setCurrentSubscription] = useState<BillingSubscription | null>(null);
 
   useEffect(() => {
-    setPending(readPendingSubscription(user?.id));
     let active = true;
     if (!user?.id) {
       setCurrentSubscription(null);
@@ -207,17 +177,18 @@ export function PricingPage() {
   const notice = "mb-3 flex flex-wrap items-center justify-between gap-3 rounded-[24px] border border-white/15 bg-white/[0.06] px-6 py-4 text-[13px]";
 
   return (
-    <main className="min-h-screen bg-black px-3 pb-6 text-white [&_:focus-visible]:outline-white sm:px-8">
+    <main className="relative isolate min-h-screen overflow-x-clip bg-black px-3 pb-6 text-white [&_:focus-visible]:outline-white sm:px-8">
       <style>{glowStyles}</style>
+      <div className="gl gl-page -z-10" aria-hidden="true"><i /><i /><i /></div>
       <div className="mx-auto w-full max-w-[1180px]">
         <div className="flex items-center justify-between gap-4 py-2">
           <Link to="/app" aria-label={text("Back to the dashboard", "Retour au tableau de bord")} className="block">
             <img src="/banana_logo.png" alt="" draggable={false} className="h-[72px] w-[112px] object-cover" />
           </Link>
-          <div role="group" aria-label={text("Language", "Langue")} className="flex gap-1 text-[13px] font-medium">
+          <div role="group" aria-label={text("Language", "Langue")} className="flex gap-1 rounded-full bg-black/70 p-1 text-[13px] font-medium">
             {([["fr", "Français"], ["en", "English"]] as const).map(([id, label]) => (
               <button key={id} type="button" lang={id} aria-pressed={language === id} onClick={() => setLanguage(id)}
-                className={`h-10 rounded-full px-4 ${language === id ? "bg-[#262626] text-white" : "text-white/65 hover:text-white"}`}>
+                className={`h-10 rounded-full px-4 ${language === id ? "bg-white text-black" : "text-white/80 hover:text-white"}`}>
                 {label}
               </button>
             ))}
@@ -231,14 +202,6 @@ export function PricingPage() {
             <p className="mt-4 max-w-[520px] text-[15px] leading-6 text-white/75">{text("Choose the level of control that fits the way you manage your subscriptions.", "Choisis l’offre qui correspond à ta façon de gérer tes abonnements.")}</p>
           </header>
 
-          {pending && (
-            <section className={notice}>
-              <p><span className="block text-white/65">{text("Your first subscription", "Ton premier abonnement")}</span><span className="text-[15px] font-medium">{pending.name}</span></p>
-              <p className="text-[16px] font-medium tabular-nums">
-                {new Intl.NumberFormat(fr ? "fr-FR" : "en-GB", { style: "currency", currency: pending.currency }).format(pending.amount)}
-              </p>
-            </section>
-          )}
           {currentSubscription && (
             <section className={notice}>
               <div>
