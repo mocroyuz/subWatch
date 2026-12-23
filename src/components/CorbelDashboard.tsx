@@ -1319,7 +1319,13 @@ function OrderSheet({ order, onClose, onAdvance }: { order: Order | null; onClos
    Settings: Profile, Appearance and Notifications in one continuous page.
    Theme changes apply immediately; profile and notification preferences save together.
    ========================================================================= */
-type NotifyKey = "renewal_reminders" | "trial_ending_reminders";
+type NotifyKey =
+  | "renewal_reminders"
+  | "trial_ending_reminders"
+  | "bill_due_reminders"
+  | "price_increase_reminders"
+  | "price_decrease_reminders"
+  | "cheaper_alternative_reminders";
 const NOTIFY: { id: NotifyKey; label: string; desc: string; frLabel: string; frDesc: string }[] = [
   {
     id: "renewal_reminders",
@@ -1334,6 +1340,34 @@ const NOTIFY: { id: NotifyKey; label: string; desc: string; frLabel: string; frD
     desc: "A reminder when a free trial ends within the next 3 days.",
     frLabel: "Fin de période d’essai",
     frDesc: "Un rappel lorsqu’une période d’essai se termine dans les 3 prochains jours.",
+  },
+  {
+    id: "bill_due_reminders",
+    label: "Household bills due",
+    desc: "A reminder for an active household bill due within the next 3 days.",
+    frLabel: "Factures du foyer à payer",
+    frDesc: "Un rappel lorsqu’une facture active du foyer arrive à échéance dans les 3 prochains jours.",
+  },
+  {
+    id: "price_increase_reminders",
+    label: "Subscription price increases",
+    desc: "An alert when an imported bank statement shows a recurring payment above its saved price.",
+    frLabel: "Hausse du prix d’un abonnement",
+    frDesc: "Une alerte lorsqu’un relevé bancaire importé montre un paiement récurrent supérieur au prix enregistré.",
+  },
+  {
+    id: "price_decrease_reminders",
+    label: "Subscription price decreases",
+    desc: "An alert when an imported bank statement shows a recurring payment below its saved price.",
+    frLabel: "Baisse du prix d’un abonnement",
+    frDesc: "Une alerte lorsqu’un relevé bancaire importé montre un paiement récurrent inférieur au prix enregistré.",
+  },
+  {
+    id: "cheaper_alternative_reminders",
+    label: "Cheaper alternatives saved",
+    desc: "An alert when you save an alternative with a lower estimated monthly price. Prices are user-entered, not verified.",
+    frLabel: "Alternatives moins chères enregistrées",
+    frDesc: "Une alerte lorsque vous enregistrez une alternative au coût mensuel estimé inférieur. Les prix sont saisis par vous et ne sont pas vérifiés.",
   },
 ];
 const CALM: [number, number, number, number] = [0.22, 1, 0.36, 1];
