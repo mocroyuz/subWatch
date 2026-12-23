@@ -690,17 +690,21 @@ function SubscriptionGrid({ sub, todayISO, onEdit, onboardingTarget, language }:
   const slots: (Date | null)[] = [...Array<null>(offset).fill(null), ...days];
   const columns = Math.ceil(slots.length / 7);
 
-  // Month labels stay attached to the continuous timeline. A subtle divider
-  // is inserted after every four week-columns (about one month).
-  const labels: { col: number; text: string }[] = [];
-  days.forEach((date, index) => {
-    if (index !== 0 && date.getDate() !== 1) return;
-    const col = Math.floor((offset + index) / 7);
+  // Center each month label over the exact week-columns occupied by that month.
+  // The timeline remains continuous, with its existing divider every four weeks.
+  const labels: { startCol: number; endCol: number; text: string }[] = [];
+  for (let month = new Date(from.getFullYear(), from.getMonth(), 1); month <= to; month = new Date(month.getFullYear(), month.getMonth() + 1, 1)) {
+    const monthStart = month < from ? from : month;
+    const calendarMonthEnd = new Date(month.getFullYear(), month.getMonth() + 1, 0);
+    const monthEnd = calendarMonthEnd > to ? to : calendarMonthEnd;
+    const firstDayIndex = daysBetween(from, monthStart);
+    const lastDayIndex = daysBetween(from, monthEnd);
     labels.push({
-      col,
-      text: date.toLocaleDateString(language === "fr" ? "fr-FR" : "en-GB", { month: "short" }),
+      startCol: Math.floor((offset + firstDayIndex) / 7),
+      endCol: Math.floor((offset + lastDayIndex) / 7),
+      text: month.toLocaleDateString(language === "fr" ? "fr-FR" : "en-GB", { month: "short" }),
     });
-  });
+  }
 
   const charges = new Set(chargesBetween(sub, from, to).map(iso).filter((d) => isBilled(sub) || isPaid(sub, d)));
   const color = subscriptionColor(sub);
@@ -785,9 +789,14 @@ function SubscriptionGrid({ sub, todayISO, onEdit, onboardingTarget, language }:
         >
           <div style={{ width: Math.max(gridWidth, 1) }}>
             <div className="subscription-muted relative h-5 text-[11px] font-medium" aria-hidden="true">
-              {labels.map((label, index) => (
-                <span key={index} className="absolute" style={{ left: weekOffset(label.col) }}>{label.text}</span>
-              ))}
+              {labels.map((label, index) => {
+                const center = (weekOffset(label.startCol) + weekOffset(label.endCol) + cell) / 2;
+                return (
+                  <span key={index} className="absolute -translate-x-1/2 whitespace-nowrap" style={{ left: center }}>
+                    {label.text}
+                  </span>
+                );
+              })}
             </div>
             <div className="flex items-start">
               {Array.from({ length: columns }, (_, week) => (
