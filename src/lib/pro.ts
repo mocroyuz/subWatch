@@ -6,13 +6,13 @@ export const today = () => {
   return new Date(d.getTime() - d.getTimezoneOffset() * 60_000).toISOString().slice(0, 10)
 }
 
-export const formatMoney = (amount: number, currency: string) =>
-  new Intl.NumberFormat('fr-FR', { style: 'currency', currency }).format(amount)
+export const formatMoney = (amount: number, currency: string, language: 'en' | 'fr' = 'en') =>
+  new Intl.NumberFormat(language === 'fr' ? 'fr-FR' : 'en-GB', { style: 'currency', currency }).format(amount)
 
-export const sumByCurrency = (rows: { amount: number; currency: string }[]) => {
+export const sumByCurrency = (rows: { amount: number; currency: string }[], language: 'en' | 'fr' = 'en') => {
   const totals = new Map<string, number>()
   for (const row of rows) totals.set(row.currency, (totals.get(row.currency) ?? 0) + row.amount)
-  return [...totals].map(([currency, amount]) => formatMoney(amount, currency)).join(' + ') || formatMoney(0, 'EUR')
+  return [...totals].map(([currency, amount]) => formatMoney(amount, currency, language)).join(' + ') || formatMoney(0, 'EUR', language)
 }
 
 export function downloadFile(name: string, content: string, type: string) {
