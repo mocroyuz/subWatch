@@ -10,40 +10,66 @@ export function localizeNotification(
   notification: LocalizableNotification,
   language: AppLanguage,
 ): { title: string; message: string | null } {
-  if (language === "fr") {
-    return { title: notification.title, message: notification.message };
-  }
-
   const message = notification.message ?? "";
 
   if (notification.alert_type === "trial_ending") {
-    const match = message.match(/^La période d'essai de (.+) se termine (aujourd'hui|dans (\d+) jours)\.?$/i);
-    if (match) {
-      const timing = match[2] === "aujourd'hui" ? "today" : `in ${match[3]} days`;
+    const match = message.match(/^La période d'essai de (.+) se termine (aujourd'hui|dans (\\d+) jours)\\.?$/i);
+    if (language === "en") {
+      const timing = match ? (match[2] === "aujourd'hui" ? "today" : `in ${match[3]} days`) : null;
       return {
         title: "Trial ending soon",
-        message: `The ${match[1]} trial ends ${timing}.`,
+        message: match ? `The ${match[1]} trial ends ${timing}.` : message || null,
       };
     }
-    return { title: "Trial ending soon", message: message || null };
+    return { title: "Fin d’essai bientôt", message: message || null };
   }
 
   if (notification.alert_type === "renewal") {
-    const match = message.match(/^(.+) sera renouvelé (aujourd'hui|dans (\d+) jours) pour (.+)\.?$/i);
-    if (match) {
-      const timing = match[2] === "aujourd'hui" ? "today" : `in ${match[3]} days`;
+    const match = message.match(/^(.+) sera renouvelé (aujourd'hui|dans (\\d+) jours) pour (.+)\\.?$/i);
+    if (language === "en") {
+      const timing = match ? (match[2] === "aujourd'hui" ? "today" : `in ${match[3]} days`) : null;
       return {
         title: "Upcoming renewal",
-        message: `${match[1]} will renew ${timing} for ${match[4]}.`,
+        message: match ? `${match[1]} will renew ${timing} for ${match[4]}.` : message || null,
       };
     }
-    return { title: "Upcoming renewal", message: message || null };
+    return { title: "Renouvellement imminent", message: message || null };
+  }
+
+  if (notification.alert_type === "price_increase" || notification.alert_type === "price_decrease") {
+    const match = message.match(/^Le prix de (.+) (est passé|a baissé) de (.+) à (.+) selon les opérations bancaires importées\\.?$/i);
+    if (language === "en" && match) {
+      const verb = notification.alert_type === "price_increase" ? "increased" : "decreased";
+      return {
+        title: notification.alert_type === "price_increase" ? "Subscription price increased" : "Subscription price decreased",
+        message: `${match[1]} ${verb} from ${match[3]} to ${match[4]} according to your imported bank transactions.`,
+      };
+    }
+    return {
+      title: notification.alert_type === "price_increase" ? "Hausse de prix détectée" : "Baisse de prix détectée",
+      message: message || null,
+    };
   }
 
   if (notification.alert_type === "alternative_found") {
+    const match = message.match(/^Alternative moins chère pour (.+) : (.+) revient à (.+)\\/mois, soit (.+) d’économie estimée par mois\\. Prix saisi manuellement, non vérifié\\.$/i);
+    if (language === "en" && match) {
+      return {
+        title: "Cheaper alternative saved",
+        message: `A lower-cost alternative for ${match[1]} was saved: ${match[2]} is estimated at ${match[3]}/month, around ${match[4]} less per month. Price entered manually and not verified.`,
+      };
+    }
     return {
-      title: "Cheaper alternative found",
+      title: language === "en" ? "Cheaper alternative saved" : "Alternative moins chère enregistrée",
       message: message || null,
+    };
+  }
+
+  if (notification.alert_type === "general" && notification.title === "Household bill due soon" && language === "fr") {
+    const match = message.match(/^(.+) is due on (.+) for (.+)\\.?$/i);
+    return {
+      title: "Facture du foyer bientôt due",
+      message: match ? `${match[1]} arrive à échéance le ${match[2]} pour ${match[3]}.` : message || null,
     };
   }
 
