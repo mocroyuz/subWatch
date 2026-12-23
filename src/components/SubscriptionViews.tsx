@@ -766,40 +766,44 @@ function SubscriptionGrid({ sub, todayISO, onEdit, onboardingTarget, language }:
                 <span key={index} className="absolute" style={{ left: weekOffset(label.col) }}>{label.text}</span>
               ))}
             </div>
-            <div
-              className="grid grid-flow-col justify-start"
-              style={{ gridTemplateRows: `repeat(7, ${cell}px)`, gridAutoColumns: cell, gap: GAP }}
-            >
-              {slots.map((date, index) => {
-                const week = Math.floor(index / 7);
-                const isGroupEnd = week % 4 === 3;
-                if (!date) {
-                  return <span key={`pad-${index}`} style={{ marginRight: isGroupEnd ? separatorGap : 0 }} />;
-                }
-                const key = iso(date);
-                const nextChargeISO = next ? iso(next) : null;
-                const nextMonthlyPeriodIsUnpaid = sub.frequency === "monthly" && nextChargeISO !== null && key >= nextChargeISO;
-                const passed = halted || date < today || nextMonthlyPeriodIsUnpaid;
-                return (
-                  <span
-                    key={key}
-                    title={`${shortDate(date, language)}${charges.has(key) ? `, ${text("charge", "paiement")} ${money(sub.amount, sub.currency, language)}` : ""}`}
-                    onClick={() => setSelected(selected === key ? null : key)}
-                    className="cursor-pointer transition-transform hover:scale-125"
-                    style={{
-                      width: cell,
-                      height: cell,
-                      marginRight: isGroupEnd ? separatorGap : 0,
-                      borderRadius: Math.round(cell / 3.5),
-                      background: passed ? PAST : color,
-                      boxShadow: key === todayISO ? "0 0 0 2px var(--subscription-text, #171717)" : undefined,
-                      outline: key === picking ? `2px solid ${color}` : undefined,
-                      outlineOffset: 2,
-                    }}
-                  />
-                );
-              })}
-            </div>
+            <div className="flex items-start">
+              {Array.from({ length: columns }, (_, week) => (
+                <div
+                  key={week}
+                  className="flex shrink-0 flex-col"
+                  style={{
+                    width: cell,
+                    gap: GAP,
+                    marginRight: week === columns - 1 ? 0 : GAP + (week % 4 === 3 ? separatorGap : 0),
+                  }}
+                >
+                  {slots.slice(week * 7, (week + 1) * 7).map((date, dayIndex) => {
+                    if (!date) return <span key={`pad-${week}-${dayIndex}`} style={{ width: cell, height: cell }} />;
+                    const key = iso(date);
+                    const nextChargeISO = next ? iso(next) : null;
+                    const nextMonthlyPeriodIsUnpaid = sub.frequency === "monthly" && nextChargeISO !== null && key >= nextChargeISO;
+                    const passed = halted || date < today || nextMonthlyPeriodIsUnpaid;
+                    return (
+                      <span
+                        key={key}
+                        title={`${shortDate(date, language)}${charges.has(key) ? `, ${text("charge", "paiement")} ${money(sub.amount, sub.currency, language)}` : ""}`}
+                        onClick={() => setSelected(selected === key ? null : key)}
+                        className="cursor-pointer transition-transform hover:scale-125"
+                        style={{
+                          width: cell,
+                          height: cell,
+                          borderRadius: Math.round(cell / 3.5),
+                          background: passed ? PAST : color,
+                          boxShadow: key === todayISO ? "0 0 0 2px var(--subscription-text, #171717)" : undefined,
+                          outline: key === picking ? `2px solid ${color}` : undefined,
+                          outlineOffset: 2,
+                        }}
+                      />
+                    );
+                  })}
+                </div>
+              ))}
+            </div>            </div>
           </div>
         </div>
       </div>
