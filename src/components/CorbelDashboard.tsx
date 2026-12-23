@@ -896,27 +896,33 @@ function SubscriptionCostChart({ subscriptions, onAdd, language }: { subscriptio
 
 /* ── Feature cards ──────────────────────────────────────────────────────── */
 const FEATURE_CARDS = [
-  { label: "Control", image: "/features/mcp.webp", position: "object-[64%_top]" },
-  { label: "Teamwork", image: "/features/team.webp", position: "object-[72%_top]" },
-  { label: "Reminders", image: "/features/alerts.webp", position: "object-[70%_top]" },
+  { label: "Control", french: "Contrôle", image: "/features/mcp.webp", position: "object-[64%_top]" },
+  { label: "Teamwork", french: "Équipe", image: "/features/team.webp", position: "object-[72%_top]" },
+  { label: "Reminders", french: "Rappels", image: "/features/alerts.webp", position: "object-[70%_top]" },
 ];
 
 function FeaturesSection({ i, language }: { i: number; language: AppLanguage }) {
   const navigate = useNavigate();
   return (
-    <Land i={i} className="mt-3" label="Features">
+    <Land i={i} className="mt-3" label={tr(language, "Features", "Fonctionnalités")}>
       <div className="mb-4">
         <h2 className="text-[17px] font-semibold tracking-[-.035em]">{tr(language, "Features", "Fonctionnalités")}</h2>
         <p className="cb-muted mt-1 text-[12px]">{tr(language, "A clearer view of every recurring expense.", "Une vue plus claire de toutes vos dépenses récurrentes.")}</p>
       </div>
 
       <div className="grid grid-cols-1 gap-3 min-[560px]:grid-cols-2 lg:grid-cols-3">
-        {features.slice(0, 3).map((feature, index) => (
+        {features.slice(0, 3).map((feature, index) => {
+          const localizedFeature = language === "fr" ? [
+            { title: "Serveur MCP pour l’IA", description: "Connectez SubWatch à des assistants IA et accédez à vos données d’abonnement via MCP." },
+            { title: "Collaboration d’équipe", description: "Partagez la visibilité sur les abonnements et gérez ensemble les coûts récurrents." },
+            { title: "Alertes de renouvellement intelligentes", description: "Recevez des rappels avant les renouvellements et la fin des périodes d’essai pour ne pas être pris au dépourvu." },
+          ][index] : feature;
+          return (
           <motion.button
             key={feature.title}
             type="button"
             onClick={() => navigate("/features")}
-            aria-label={`Explore ${feature.title}`}
+            aria-label={tr(language, `Explore ${feature.title}`, `Découvrir ${localizedFeature.title}`)}
             className="relative isolate flex min-h-[300px] min-w-0 cursor-pointer flex-col justify-end overflow-hidden rounded-[19px] border-0 bg-black p-0 text-left shadow-[0_14px_34px_-25px_rgba(0,0,0,.8)] hover:cursor-pointer"
             initial={{ opacity: 0, y: 18 }}
             animate={{ opacity: 1, y: 0 }}
@@ -924,12 +930,13 @@ function FeaturesSection({ i, language }: { i: number; language: AppLanguage }) 
           >
             <img src={FEATURE_CARDS[index]!.image} alt="" width={1100} height={716} loading="lazy" decoding="async" className={`absolute inset-0 -z-10 h-full w-full object-cover ${FEATURE_CARDS[index]!.position}`} />
             <div className="border-t border-white/10 bg-white/[.12] px-4 py-3.5 backdrop-blur-2xl backdrop-saturate-150 lg:min-h-[136px]">
-              <p className="text-[11px] text-white/80">{FEATURE_CARDS[index]!.label}</p>
-              <h3 className="mt-1 text-[14px] font-semibold leading-tight tracking-[-.02em] text-white">{feature.title}</h3>
-              <p className="mt-1.5 text-[11px] leading-[1.5] text-white/75">{feature.description}</p>
+              <p className="text-[11px] text-white/80">{language === "fr" ? FEATURE_CARDS[index]!.french : FEATURE_CARDS[index]!.label}</p>
+              <h3 className="mt-1 text-[14px] font-semibold leading-tight tracking-[-.02em] text-white">{localizedFeature.title}</h3>
+              <p className="mt-1.5 text-[11px] leading-[1.5] text-white/75">{localizedFeature.description}</p>
             </div>
           </motion.button>
-        ))}
+          );
+        })}
       </div>
     </Land>
   );
@@ -946,7 +953,7 @@ function AlternativePanel({ onAdd, subscriptions, language }: { onAdd: () => voi
       <Land
         i={1}
         className="cb-pane flex min-w-0 flex-col overflow-hidden p-5 max-sm:p-4 lg:h-0 lg:min-h-full"
-        label="Active subscriptions"
+        label={tr(language, "Active subscriptions", "Abonnements actifs")}
       >
         <div className="mb-4 flex items-center justify-between gap-3">
           <div className="min-w-0">
@@ -956,7 +963,7 @@ function AlternativePanel({ onAdd, subscriptions, language }: { onAdd: () => voi
           <button
             type="button"
             onClick={onAdd}
-            aria-label="Add subscription"
+            aria-label={tr(language, "Add subscription", "Ajouter un abonnement")}
             className="cb-muted grid h-8 w-8 shrink-0 place-items-center rounded-full border border-[var(--cb-line)] transition-colors hover:bg-[var(--cb-well)]"
           >
             <Plus size={15} aria-hidden="true" />
@@ -1001,7 +1008,7 @@ function DashboardView({ onAddSubscription, subscriptions, language }: { onAddSu
 
       <div className="@container">
         <div className="grid grid-cols-12 gap-4 max-sm:gap-3">
-          <section aria-label="Subscription overview" className="col-span-12 grid grid-cols-2 gap-4 max-sm:gap-2.5 @[760px]:grid-cols-3">
+          <section aria-label={tr(language, "Subscription overview", "Vue d’ensemble des abonnements")} className="col-span-12 grid grid-cols-2 gap-4 max-sm:gap-2.5 @[760px]:grid-cols-3">
             {[
               { label: tr(language, "Monthly spending", "Dépenses mensuelles"), target: "overview-spending", tip: tr(language, "Total cost of your active subscriptions per month.", "Coût total mensuel de vos abonnements actifs."), value: 124.9, format: (n: number) => `€${n.toFixed(2)}`, meta: tr(language, "€1,498.80 / year", "1 498,80 € / an"), tone: "sky" as const, chart: <MiniBars values={[92, 108, 124.9]} delay={0.45} /> },
               { label: tr(language, "Active subscriptions", "Abonnements actifs"), target: "overview-active", tip: tr(language, "Subscriptions that are currently active.", "Abonnements actuellement actifs."), value: 12, format: num, meta: tr(language, "Currently active", "Actuellement actifs"), tone: "mint" as const, chart: <MiniRing share={0.75} delay={0.45} /> },
@@ -2907,7 +2914,7 @@ export default function CorbelDashboard({
               ref={addBtnRef}
               type="button"
               onClick={openAddSubscription}
-              aria-label="Add subscription"
+              aria-label={tr(language, "Add subscription", "Ajouter un abonnement")}
               data-onboarding-target="add-subscription"
               aria-haspopup="dialog"
               aria-expanded={addOpen}
@@ -2937,7 +2944,7 @@ export default function CorbelDashboard({
                     type="button"
                     
                     onClick={(e) => b.onClick(e.currentTarget)}
-                    aria-label={b.count ? `${b.label}, ${b.count} open cards` : b.locked ? `${b.label}, full template page` : b.label}
+                    aria-label={b.count ? `${b.label}, ${b.count} ${tr(language, "open cards", "éléments ouverts")}` : b.locked ? `${b.label}, ${tr(language, "full template page", "page complète du modèle")}` : b.label}
                     aria-current={b.current ? "page" : undefined}
                     aria-expanded={b.bell ? b.expanded : undefined}
                     aria-haspopup={b.bell ? "dialog" : undefined}
@@ -2971,7 +2978,7 @@ export default function CorbelDashboard({
                       </span>
                       <button
                         type="button"
-                        aria-label={`${subscription.name}: more actions`}
+                        aria-label={tr(language, `${subscription.name}: more actions`, `${subscription.name} : plus d’actions`)}
                         aria-haspopup="menu"
                         aria-expanded={hoverSub?.sub.id === subscription.id}
                         onClick={(e) => openSubMenu(subscription, e.currentTarget.parentElement ?? e.currentTarget)}
@@ -3002,7 +3009,7 @@ export default function CorbelDashboard({
                   {profileMenu && (
                     <motion.div
                       role="menu"
-                      aria-label="Account"
+                      aria-label={tr(language, "Account", "Compte")}
                       className="cb-float absolute bottom-[calc(100%+10px)] left-1/2 z-50 min-w-[210px] -translate-x-1/2 overflow-hidden rounded-[16px] p-1.5 text-[var(--cb-text)] lg:bottom-0 lg:left-[calc(100%+12px)] lg:translate-x-0"
                       initial={{ opacity: 0, y: 6, scale: 0.97 }}
                       animate={{ opacity: 1, y: 0, scale: 1 }}
