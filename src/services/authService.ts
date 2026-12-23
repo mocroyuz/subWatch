@@ -1,4 +1,5 @@
 import type { User } from '../types'
+import { legal } from '../data/legal'
 import { supabase } from '../lib/supabase'
 
 export interface AuthService {
@@ -83,7 +84,8 @@ export const supabaseAuthService: AuthService = {
     const { data, error } = await supabase.auth.signUp({
       email: email.trim(),
       password,
-      options: { data: { full_name: name.trim() }, emailRedirectTo: window.location.origin + '/login' },
+      // The sign-up form requires ticking the Terms: keep which version was accepted.
+      options: { data: { full_name: name.trim(), terms_version: legal.termsVersion }, emailRedirectTo: window.location.origin + '/login' },
     })
     if (error) throw error
     return data.session?.user ? mapUser(data.session.user) : null

@@ -3,7 +3,6 @@ import { useAccess } from '../../context/AccessContext'
 import { useAuth } from '../../context/AuthContext'
 import { useLanguage } from '../../context/LanguageContext'
 import { canOpen, isTourDone, openDuringTour } from '../../lib/access'
-import { AcceptanceGate } from './AcceptanceGate'
 import { Button } from '../ui/Button'
 import { buttonStyles } from '../ui/buttonStyles'
 
@@ -21,7 +20,7 @@ export function RequireAuth() {
   const location = useLocation()
   if (isLoading) return <AuthLoading />
   if (!isAuthenticated) return <Navigate to="/login" replace state={{ from: location.pathname }} />
-  return <AcceptanceGate><Outlet /></AcceptanceGate>
+  return <Outlet />
 }
 
 /** The app opens with a paid plan, and only the pages of that plan. The guided tour comes before the plan choice. */
