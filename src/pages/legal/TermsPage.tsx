@@ -193,8 +193,9 @@ export function TermsPage() {
       body: (
         <p>Vous choisissez les abonnements que vous partagez avec votre foyer. Avant d’ajouter l’adresse e-mail d’une
           autre personne ou de partager une information la concernant, assurez-vous d’être autorisé à le faire.
-          Les membres invités ne voient que les informations volontairement partagées avec le foyer. Les fonctions
-          de répartition de coûts servent au suivi entre personnes : {productName} ne collecte ni ne transfère ces parts.</p>
+          Les membres invités ne voient que les informations volontairement partagées avec le foyer. Les noms et montants
+          de répartition que vous saisissez sont enregistrés dans votre compte pour le suivi ; {productName} ne collecte
+          pas les paiements et ne transfère pas d’argent entre les membres.</p>
       ),
     },
     {
@@ -412,8 +413,8 @@ export function TermsPage() {
       body: (
         <p>You choose which subscriptions to share with your household. Before entering another person’s email address
           or sharing information about them, make sure you are authorised to do so. Invited members can see only the
-          information intentionally shared with that household. Cost-splitting tools are for tracking amounts between
-          people; {productName} does not collect or transfer those amounts.</p>
+          information intentionally shared with that household. Names and cost shares that you enter are stored in your
+          account for tracking; {productName} does not collect payments or transfer money between members.</p>
       ),
     },
     {
