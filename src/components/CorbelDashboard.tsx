@@ -19,6 +19,7 @@ import {
   listTrackedSubscriptions,
   updateTrackedSubscriptionRenewal,
   saveTrackedSubscription,
+  SubscriptionLimitError,
   type NewTrackedSubscriptionInput,
 } from "../services/subscriptionService";
 import type { TrackedSubscription } from "../types";
@@ -2808,7 +2809,18 @@ export default function CorbelDashboard({
   }, [toast]);
 
   const handleSaveSubscription = useCallback(async (entry: NewTrackedSubscriptionInput) => {
-    const result = await saveTrackedSubscription(entry);
+    let result;
+    try {
+      result = await saveTrackedSubscription(entry);
+    } catch (error) {
+      if (error instanceof SubscriptionLimitError) {
+        const message = error.planKey === "pro"
+          ? tr(language, "The Pro plan allows up to 3 managed subscriptions. Upgrade to Premium to manage an unlimited number.", "L’offre Pro permet de gérer jusqu’à 3 abonnements. Passe à Premium pour en gérer un nombre illimité.")
+          : tr(language, "The Free plan allows up to 5 managed subscriptions. Remove an existing subscription or choose another plan.", "L’offre Free permet de gérer jusqu’à 5 abonnements. Supprime un abonnement existant ou choisis une autre offre.");
+        throw new Error(message);
+      }
+      throw error;
+    }
     setSubscriptions((current) => {
       if (current.some((item) => item.id === result.subscription.id)) {
         return current.map((item) => item.id === result.subscription.id ? result.subscription : item);
@@ -2816,7 +2828,7 @@ export default function CorbelDashboard({
       return [...current, result.subscription];
     });
     return { replaced: result.replaced };
-  }, []);
+  }, [language]);
 
   const handleGuidedSave = useCallback(async (entry: NewTrackedSubscriptionInput) => {
     const result = await handleSaveSubscription(entry);
