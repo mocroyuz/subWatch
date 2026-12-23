@@ -475,7 +475,7 @@ export function SubscriptionsView({ language, subscriptions, loading, onAdd, onS
         <div className="flex flex-wrap items-end justify-between gap-3 border-b border-[var(--cb-line)] px-4 py-4 sm:px-5">
           <div>
             <h2 id="subscription-list-title" className="text-[15px] font-semibold tracking-[-0.02em]">{text("All subscriptions", "Tous les abonnements")}</h2>
-            <p className="cb-faint mt-1 text-[11px]">{language === "fr" ? `${subscriptions.length} abonnement${subscriptions.length === 1 ? "" : "s"} enregistré${subscriptions.length === 1 ? "" : "s"} · ${activeCount} actif${activeCount === 1 ? "" : "s"}${trialCount ? ` · ${trialCount} essai${trialCount === 1 ? "" : "s"}` : ""}` : `${subscriptions.length} saved plan${subscriptions.length === 1 ? "" : "s"} · ${activeCount} active${trialCount ? " · " + trialCount + " trial" + (trialCount === 1 ? "" : "s") : ""}}</p>
+            <p className="cb-faint mt-1 text-[11px]">{language === "fr" ? `${subscriptions.length} abonnement${subscriptions.length === 1 ? "" : "s"} enregistré${subscriptions.length === 1 ? "" : "s"} · ${activeCount} actif${activeCount === 1 ? "" : "s"}${trialCount ? ` · ${trialCount} essai${trialCount === 1 ? "" : "s"}` : ""}` : `${subscriptions.length} saved plan${subscriptions.length === 1 ? "" : "s"} · ${activeCount} active${trialCount ? " · " + trialCount + " trial" + (trialCount === 1 ? "" : "s") : ""}`}</p>
           </div>
           <label className="relative block w-full sm:w-[250px]">
             <Search size={14} className="cb-faint pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2" aria-hidden="true" />
