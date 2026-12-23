@@ -360,6 +360,7 @@ export function SubscriptionsView({ language, subscriptions, loading, onAdd, onS
               {periodPayments.length} {text(periodPayments.length === 1 ? "payment" : "payments", periodPayments.length === 1 ? "paiement" : "paiements")}
               <span className="mx-1.5">·</span>
               {text("Monthly recurring estimate", "Estimation mensuelle récurrente")} : {monthlyEquivalent}
+              <span className="mx-1.5">·</span>{pausedCount} {text("paused", "en pause")}
             </p>
           </div>
           <div className="subscription-well inline-flex shrink-0 rounded-full p-1" role="group" aria-label={text("Payment period", "Période des paiements")}>
@@ -474,8 +475,9 @@ export function SubscriptionsView({ language, subscriptions, loading, onAdd, onS
             <p className="mt-1 text-[20px] font-semibold leading-none tabular-nums">{periodPayments.length}</p>
           </div>
           <div className="min-w-0 pl-3">
-            <p className="cb-faint text-[10px]">{text("Paused", "En pause")}</p>
-            <p className="mt-1 text-[20px] font-semibold leading-none tabular-nums">{pausedCount}</p>
+            <p className="cb-faint text-[10px]">{text("Next payment", "Prochain paiement")}</p>
+            <p className="mt-1 truncate text-[12px] font-semibold leading-tight">{nextPayment ? shortDate(nextPayment.date, language) : "—"}</p>
+            <p className="cb-faint mt-0.5 truncate text-[9px]">{nextPayment?.sub.name ?? text("No upcoming payment", "Aucun paiement à venir")}</p>
           </div>
         </div>
       </section>
