@@ -204,7 +204,7 @@ export function PricingPage() {
     },
   ];
   const footerLink = "inline-flex min-h-11 items-center underline-offset-4 hover:text-white hover:underline";
-  const notice = "mb-3 flex flex-wrap items-center justify-between gap-3 rounded-[10px] border border-[#262626] bg-[#111] px-4 py-3.5 text-[13px]";
+  const notice = "mb-3 flex flex-wrap items-center justify-between gap-3 rounded-[24px] border border-white/15 bg-white/[0.06] px-6 py-4 text-[13px]";
 
   return (
     <main className="min-h-screen bg-black px-3 pb-6 text-white [&_:focus-visible]:outline-white sm:px-8">
@@ -224,10 +224,7 @@ export function PricingPage() {
           </div>
         </div>
 
-        <div className="relative isolate overflow-hidden bg-[#0b0b0b] px-4 pb-10 pt-14 sm:px-10 lg:px-16 lg:pb-16 lg:pt-[72px]">
-          <span className="gl gl-page-blue -z-10" aria-hidden="true" />
-          <span className="gl gl-page-top -z-10" aria-hidden="true" />
-          <span className="gl gl-page-white -z-10" aria-hidden="true" />
+        <div className="pb-10 pt-10 lg:pt-14">
 
           <header className="mb-12">
             <h1 className="max-w-[560px] text-[38px] font-medium leading-[1.05] tracking-[-0.045em] sm:text-[54px]">{text("Smart pricing for every subscription", "Le bon prix pour tous tes abonnements")}</h1>
@@ -259,7 +256,7 @@ export function PricingPage() {
             </section>
           )}
           {billingMessage && <p role="status" className={notice}>{billingMessage}</p>}
-          {error && <p role="alert" className="mb-3 rounded-[10px] border border-red-400/40 bg-[#2a1111] px-4 py-3.5 text-[13px] text-red-200">{error}</p>}
+          {error && <p role="alert" className="mb-3 rounded-[24px] border border-red-400/40 bg-[#2a1111] px-4 py-3.5 text-[13px] text-red-200">{error}</p>}
 
           <PlanColumns plans={planColumns} language={language} disabled={!PAYMENTS_ENABLED || billingBusy} onSelect={(plan) => void handlePlanSelect(plan)} />
 
