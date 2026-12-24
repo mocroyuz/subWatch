@@ -56,7 +56,7 @@ export function BootScreen({ leaving = false }: BootScreenProps) {
       <div className="boot-screen__logo-stage" aria-hidden="true">
         <img
           className="boot-screen__logo boot-screen__logo--muted"
-          src="/banana_logo.png"
+          src="/banana_logo.webp"
           alt=""
           draggable={false}
         />

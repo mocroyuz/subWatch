@@ -5,7 +5,8 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "tsc -b && vite build",
+    "build": "tsc -b && vite build && vite build --ssr src/entry-prerender.tsx --outDir node_modules/.prerender --emptyOutDir && node scripts/prerender.mjs",
+    "check:seo": "node scripts/check-seo.mjs",
     "lint": "oxlint",
     "test": "node --experimental-strip-types --test tests/*.test.ts",
     "preview": "vite preview"

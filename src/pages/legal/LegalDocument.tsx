@@ -2,6 +2,8 @@ import { useEffect, type ReactNode } from 'react'
 import { Link, useLocation } from 'react-router-dom'
 import { legal } from '../../data/legal'
 import { useLanguage } from '../../context/LanguageContext'
+import { useSeo } from '../../seo/seo'
+import { cleanPath } from '../../seo/site'
 
 export interface LegalSectionDef {
   id: string
@@ -16,15 +18,8 @@ export const legalLinkClass =
 const number = (index: number) => String(index + 1).padStart(2, '0')
 
 /** Scrolls to the section named in the URL hash, or to the top when there is none. */
-function useHashScroll(title: string) {
+function useHashScroll() {
   const { hash } = useLocation()
-
-  useEffect(() => {
-    document.title = `${title} · ${legal.productName}`
-    return () => {
-      document.title = legal.productName
-    }
-  }, [title])
 
   useEffect(() => {
     const target = hash ? document.getElementById(decodeURIComponent(hash.slice(1))) : null
@@ -72,7 +67,13 @@ interface LegalDocumentProps {
 export function LegalDocument({ title, intro, sections }: LegalDocumentProps) {
   const { language } = useLanguage()
   const fr = language === 'fr'
-  useHashScroll(title)
+  const path = cleanPath(useLocation().pathname)
+  useHashScroll()
+  useSeo({
+    path, language, title: `${title} | ${legal.productName}`, description: intro.length > 158 ? `${intro.slice(0, intro.lastIndexOf(' ', 155))}…` : intro,
+    // These two still show fields to complete: they stay out of search results until the publisher is named in legal.ts.
+    noindex: !legal.editor.name && (path === '/legal-notice' || path === '/sales-terms'),
+  })
 
   return (
     <div className="mx-auto max-w-5xl px-4 py-14 sm:px-6 sm:py-20">

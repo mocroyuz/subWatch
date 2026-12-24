@@ -1,24 +1,29 @@
-import { useEffect, useRef, useState, type CSSProperties, type FormEvent, type ReactNode } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
+import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
+import { Link } from 'react-router-dom'
 import '@fontsource-variable/wix-madefor-display'
 import Lenis from 'lenis'
 import 'lenis/dist/lenis.css'
 import { motion, useInView, useMotionValue, useReducedMotion, useScroll, useSpring, useTransform } from 'motion/react'
-import { Menu, X } from 'lucide-react'
 import '../components/landing/landing.css'
-import { CALM, Figure, Focus, Glow, gold, Letters, Lit, Rise, Roll, Fade, Tilt, useCurtain, useNear, useTorch } from '../components/landing/motion'
+import { CALM, Figure, Focus, Glow, gold, Letters, Lit, Rise, Fade, Tilt, useCurtain, useNear, useTorch } from '../components/landing/motion'
 import { Alerts, Blinds, Checklist, Dust, Floor, Orbit, Reeds, Statement } from '../components/landing/scenes'
 import { Reeded } from '../components/landing/Reeded'
+import { matches } from '../lib/matches'
 import { useText } from '../components/tools/kit'
 import { useLanguage } from '../context/LanguageContext'
+import { Header } from '../components/landing/Header'
+import { QuickSignup } from '../components/landing/QuickSignup'
+import { Roll } from '../components/landing/Roll'
+import { footerLinks, phonePicture, shell, useLightPage } from '../components/landing/chrome'
+import { useSeo } from '../seo/seo'
+import { homeSeo } from '../seo/pages'
 
-const shell = 'mx-auto w-full px-5 sm:px-10 lg:w-[min(100vw-80px,max(83.5vw,1120px))] lg:max-w-[1603px] lg:px-0'
-const button = 'relative inline-flex h-[52px] overflow-hidden items-center justify-center whitespace-nowrap rounded-[13px] px-7 text-[16px] font-medium tracking-[-.015em] transition-[background-color,transform] duration-300 active:scale-[.98]'
 
 export function LandingPage() {
   const still = useReducedMotion() ?? false
-  const { language } = useLanguage()
-  const curtain = useCurtain(`/landing/phone-${language}.webp`)
+  const { language, setLanguage, suggestEnglish } = useLanguage()
+  useSeo(homeSeo(language))
+  const curtain = useCurtain(phonePicture(language))
   useEffect(() => document.documentElement.classList.remove('landing-first'), [])
   useEffect(() => {
     if (still) return
@@ -32,17 +37,12 @@ export function LandingPage() {
     document.querySelectorAll('main > section').forEach((section) => watch.observe(section))
     return () => watch.disconnect()
   }, [])
-  useEffect(() => {
-    // The app may be in its dark theme: the window around this page stays white.
-    const root = document.documentElement, scheme = root.style.colorScheme, theme = root.dataset.theme
-    root.style.colorScheme = root.dataset.theme = 'light'
-    return () => { root.style.colorScheme = scheme; root.dataset.theme = theme }
-  }, [])
+  useLightPage()
   return (
     <div style={{ fontFamily: '"Wix Madefor Display Variable", "Inter Variable", sans-serif' }} className="relative isolate overflow-clip bg-[#ffffff] text-[#161513] antialiased [&_:focus-visible]:outline-2 [&_:focus-visible]:outline-offset-3 [&_:focus-visible]:outline-current">
       <Dust />
       <Blinds open={curtain} />
-      <Header show={curtain} />
+      <Header show={curtain} home />
       <main>
         <Hero show={curtain} />
         <Steps />
@@ -51,79 +51,21 @@ export function LandingPage() {
         <Start />
       </main>
       <Footer />
+      {suggestEnglish && (
+        <a href="/en" lang="en" onClick={(event) => { event.preventDefault(); setLanguage('en') }} className="fixed bottom-4 left-1/2 z-40 -translate-x-1/2 whitespace-nowrap rounded-full bg-[#161513] px-5 py-3 text-[14.5px] font-medium tracking-[-.01em] text-[#ffffff] shadow-[0_14px_34px_-14px_rgba(0,0,0,.6)]">Read this page in English</a>
+      )}
     </div>
   )
 }
 
 /** The banana of the logo, reduced to its outline. */
 const Banana = ({ className, style }: { className: string; style?: CSSProperties }) => (
-  <span aria-hidden="true" className={`pointer-events-none block aspect-[715/433] ${className}`} style={{ mask: 'url(/banana_logo.png) center / contain no-repeat', ...style }} />
+  <span aria-hidden="true" className={`pointer-events-none block aspect-[715/433] ${className}`} style={{ mask: 'url(/banana_logo.webp) center / contain no-repeat', ...style }} />
 )
 
 /** Wide figures, as in the headlines of the page. */
 const Wide = ({ children, className = '' }: { children: ReactNode; className?: string }) => <span className={`inline-block scale-x-[1.2] font-medium leading-none tracking-[-.045em] ${className}`}>{children}</span>
 
-function Header({ show }: { show: boolean }) {
-  const { text } = useText()
-  const still = useReducedMotion()
-  const [open, setOpen] = useState(false)
-  const box = useRef<HTMLDivElement>(null)
-  useEffect(() => {
-    if (!open) return
-    const key = (event: KeyboardEvent) => { if (event.key === 'Escape') { setOpen(false); box.current?.querySelector('button')?.focus() } }
-    const outside = (event: PointerEvent) => { if (!box.current?.contains(event.target as Node)) setOpen(false) }
-    addEventListener('keydown', key); addEventListener('pointerdown', outside)
-    return () => { removeEventListener('keydown', key); removeEventListener('pointerdown', outside) }
-  }, [open])
-  const link = 'flex h-11 items-center whitespace-nowrap rounded-full px-3 text-[15.5px] font-medium tracking-[-.015em] lg:px-4'
-  const row = 'flex min-h-12 items-center rounded-full px-4 text-[17px] font-medium transition-colors hover:bg-[#fff3c4]'
-  const how = text('How it works', 'Comment ça marche'), features = text('Features', 'Fonctionnalités'), help = text('Help', 'Aide'), login = text('Log in', 'Connexion'), signup = text('Get started', 'Commencer')
-  return (
-    <header className="fixed inset-x-0 top-0 z-40 pl-[max(8px,env(safe-area-inset-left))] pr-[max(8px,env(safe-area-inset-right))] pt-2 sm:pl-[max(16px,env(safe-area-inset-left))] sm:pr-[max(16px,env(safe-area-inset-right))] sm:pt-3">
-      {/* A translucent white pill that floats over the page: logo, links, then the black button. */}
-      {/* The fade sits on the pill itself: on a parent, it would switch the frosted glass off until the end. */}
-      <motion.div initial={still ? false : { opacity: 0 }} animate={show ? { opacity: 1 } : undefined} transition={{ duration: .8, delay: .35, ease: 'easeInOut' }} className="relative mx-auto flex h-[60px] w-full max-w-[940px] items-center justify-between rounded-full bg-[rgba(255,255,255,.66)] pl-5 pr-1.5 text-[#161513] backdrop-blur-[22px] backdrop-saturate-[1.6] shadow-[inset_0_0_0_1px_rgba(255,255,255,.6),0_14px_34px_-18px_rgba(110,74,0,.55),0_1px_3px_rgba(110,74,0,.1)]">
-        <Link to="/" aria-label="Banana Sub" className="flex flex-none items-center gap-2.5 rounded-full">
-          <img src="/banana_logo.png" alt="" width={39} height={24} draggable={false} className="ld-peel h-6 w-auto" />
-          <span className="whitespace-nowrap text-[18.5px] font-semibold tracking-[-.035em]">Banana Sub</span>
-        </Link>
-        <nav aria-label={text('Main', 'Principale')} className="hidden items-center md:flex">
-          <a href="#how" className={`${link} max-lg:hidden`}><Roll>{how}</Roll></a>
-          <Link to="/features" className={link}><Roll>{features}</Roll></Link>
-          <Link to="/help" className={link}><Roll>{help}</Roll></Link>
-          <Link to="/login" className={link}><Roll>{login}</Roll></Link>
-        </nav>
-        <Link to="/signup" className="relative hidden h-12 flex-none items-center overflow-hidden whitespace-nowrap rounded-full bg-[#000000] px-6 text-[15.5px] font-medium tracking-[-.015em] text-[#ffffff] transition-[background-color,transform] duration-300 hover:bg-[#34302a] active:scale-[.98] md:flex"><Roll>{signup}</Roll></Link>
-        <div ref={box} className="relative md:hidden">
-          <button type="button" aria-expanded={open} aria-controls="landing-menu" aria-label={text('Menu', 'Menu')} onClick={() => setOpen(!open)} className="grid size-12 place-items-center">{open ? <X size={23} aria-hidden="true" /> : <Menu size={23} aria-hidden="true" />}</button>
-          <div id="landing-menu" inert={!open} className={`absolute right-0 top-[60px] w-[256px] origin-top-right rounded-[26px] bg-[#ffffff] p-2 text-[#161513] shadow-[inset_0_0_0_1px_rgba(150,104,0,.16),0_24px_60px_-16px_rgba(120,82,0,.5)] transition-[opacity,transform] duration-300 ease-[cubic-bezier(.19,1,.22,1)] ${open ? '' : '-translate-y-2 scale-[.97] opacity-0'}`}>
-            <a href="#how" onClick={() => setOpen(false)} className={row}>{how}</a>
-            <Link to="/features" className={row}>{features}</Link>
-            <Link to="/help" className={row}>{help}</Link>
-            <Link to="/login" className={row}>{login}</Link>
-            <Link to="/signup" className={`${button} mt-1 w-full !rounded-full bg-[#000000] text-[#ffffff]`}>{signup}</Link>
-          </div>
-        </div>
-      </motion.div>
-    </header>
-  )
-}
-
-/** Sign-up starts in the hero: the address typed here is already filled in on the sign-up page. */
-function QuickSignup() {
-  const { text } = useText()
-  const navigate = useNavigate()
-  const submit = (event: FormEvent<HTMLFormElement>) => {
-    event.preventDefault()
-    navigate('/signup', { state: { email: String(new FormData(event.currentTarget).get('email') ?? '').trim() } })
-  }
-  return (
-    <form onSubmit={submit} className="flex h-[60px] w-full max-w-[400px] items-center rounded-full bg-[#000000] p-1.5 text-[#ffffff] transition-shadow duration-300 focus-within:shadow-[0_0_0_3px_rgba(255,255,255,.85)]">
-      <input name="email" type="email" required autoComplete="email" aria-label={text('Email', 'E-mail')} placeholder={text('name@email.com', 'nom@email.com')} className="h-full min-w-0 flex-1 rounded-full bg-transparent pl-[18px] pr-3 text-[16.5px] tracking-[-.012em] !outline-none placeholder:text-[#a3a3a3]" />
-      <button type="submit" className="relative flex h-full flex-none items-center overflow-hidden whitespace-nowrap rounded-full bg-[#ffffff] px-6 text-[16px] font-medium tracking-[-.015em] text-[#161513] transition-[background-color,transform] duration-300 hover:bg-[#ffe06a] active:scale-[.97]"><Roll>{text('Sign Up', 'S’inscrire')}</Roll></button>
-    </form>
-  )
-}
 
 function Hero({ show }: { show: boolean }) {
   const { language, text } = useText()
@@ -131,11 +73,11 @@ function Hero({ show }: { show: boolean }) {
   const { scrollY } = useScroll()
   const depth = useSpring(scrollY, { stiffness: 140, damping: 32, mass: .35 })
   // On a phone the picture sits under the button: it must not climb over it.
-  const [wide] = useState(() => matchMedia('(min-width: 1024px)').matches)
+  const [wide] = useState(() => matches('(min-width: 1024px)'))
   const phoneY = useTransform(depth, [0, 900], [0, wide ? -48 : -10])
   // The white floor climbs over the words once the foot of the hero has been seen: on a phone, that is well after the first scroll.
   const section = useRef<HTMLElement>(null)
-  const leaving = useTransform(depth, (value) => Math.max(0, value - Math.max(0, (section.current?.offsetHeight ?? 0) - innerHeight)))
+  const leaving = useTransform(depth, (value) => Math.max(0, value - Math.max(0, (section.current?.offsetHeight ?? 0) - (typeof innerHeight === 'number' ? innerHeight : 0))))
   const rise = useTransform(leaving, [110, 860], [0, 1])
   // The name stays behind while the phone goes up in front of it.
   const nameY = useTransform(depth, [0, 900], ['0%', wide ? '24%' : '0%'])
@@ -192,7 +134,7 @@ function Hero({ show }: { show: boolean }) {
             {/* It comes down from above while it fades in. */}
             <motion.div initial={still ? false : { opacity: 0, y: '-12%' }} animate={show ? { opacity: 1, y: '0%' } : undefined} transition={{ duration: 1.1, delay: .35, ease: CALM }} className="origin-[50%_90%]">
               <div className="ld-float relative origin-[50%_80%]">
-                <img src={`/landing/phone-${language}.webp`} width={1800} height={2037} fetchPriority="high" draggable={false} alt={text('The calendar of the app on a phone: sample subscriptions, each with its past payments and its next one', 'Le calendrier de l’app sur un téléphone : des abonnements d’exemple, avec leurs paiements passés et le prochain')} className="block h-auto w-full select-none" />
+                <img {...phonePicture(language)} width={1800} height={2037} fetchPriority="high" draggable={false} alt={text('The calendar of the app on a phone: sample subscriptions, each with its past payments and its next one', 'Le calendrier de l’app sur un téléphone : des abonnements d’exemple, avec leurs paiements passés et le prochain')} className="block h-auto w-full select-none" />
               </div>
             </motion.div>
           </motion.div>
@@ -400,11 +342,7 @@ function Footer() {
   const still = useReducedMotion()
   const [word, seen] = useSeen<HTMLDivElement>('0%')
   const [panel, here] = useSeen<HTMLDivElement>('-12%')
-  const groups: { title: string; links: [to: string, label: string][] }[] = [
-    { title: text('Discover', 'Découvrir'), links: [['/features', text('Coming next', 'Prochainement')], ['/about', text('About', 'À propos')], ['/help', text('Help', 'Aide')]] },
-    { title: text('Your contract', 'Votre contrat'), links: [['/cancel-subscription', text('Cancel your contract', 'Résilier votre contrat')], ['/withdraw', text('Withdraw from contract', 'Se rétracter du contrat')], ['/sales-terms', text('Terms of sale', 'Conditions de vente')]] },
-    { title: text('Legal', 'Légal'), links: [['/terms', text('Terms of service', 'Conditions d’utilisation')], ['/privacy', text('Privacy', 'Confidentialité')], ['/legal-notice', text('Legal notice', 'Mentions légales')]] },
-  ]
+  const groups = footerLinks(text)
   return (
     <footer className="relative">
       {/* The yellow starts behind the section above, and has no edge at its top. */}
@@ -415,18 +353,18 @@ function Footer() {
           <div className="grid gap-10 lg:grid-cols-[1fr_auto] lg:gap-16">
             <div className="flex flex-col items-start gap-5 lg:justify-between">
               <Focus show={here} delay={.08}><Link to="/" aria-label="Banana Sub" className="flex items-center gap-2.5 rounded-full">
-                <img src="/banana_logo.png" alt="" width={52} height={32} loading="lazy" draggable={false} className="ld-peel h-8 w-auto" />
+                <img src="/banana_logo.webp" alt="" width={52} height={32} loading="lazy" draggable={false} className="ld-peel h-8 w-auto" />
                 <span className="text-[24px] font-semibold tracking-[-.04em]">Banana Sub</span>
               </Link></Focus>
               <Focus show={here} delay={.14}><div role="group" aria-label={text('Language', 'Langue')} className="flex rounded-full bg-[rgba(22,21,19,.08)] p-1">
                 {(['fr', 'en'] as const).map((id) => <button key={id} type="button" lang={id} aria-pressed={language === id} onClick={() => setLanguage(id)} className={`relative h-11 rounded-full px-5 text-[15px] font-medium tracking-[-.01em] transition-colors duration-300 ${language === id ? 'text-[#ffffff]' : ''}`}>{language === id && <motion.span layoutId="landing-language" aria-hidden="true" className="absolute inset-0 rounded-full bg-[#000000]" transition={{ type: 'spring', stiffness: 380, damping: 30 }} />}<span className="relative">{id === 'fr' ? 'Français' : 'English'}</span></button>)}
               </div></Focus>
             </div>
-            <nav aria-label={text('Footer', 'Pied de page')} className="grid grid-cols-1 gap-x-8 gap-y-8 min-[430px]:grid-cols-2 sm:grid-cols-3 lg:gap-x-[clamp(40px,4.4vw,84px)]">
+            <nav aria-label={text('Footer', 'Pied de page')} className={`grid grid-cols-1 gap-x-8 gap-y-8 min-[430px]:grid-cols-2 sm:grid-cols-3 lg:gap-x-[clamp(28px,3vw,64px)] ${groups.length > 3 ? 'sm:max-lg:grid-cols-2 lg:grid-cols-4' : ''}`}>
               {groups.map(({ title, links }, column) => (
                 <div key={title}>
                   <Focus show={here} delay={.1 + column * .06}><h3 className="text-[15px] tracking-[-.01em] text-[#5c4a12]">{title}</h3></Focus>
-                  <ul className="mt-2">{links.map(([to, label], row) => <li key={to}><Focus show={here} delay={.13 + column * .06 + row * .03}><Link to={to} className="inline-flex min-h-11 items-center text-[16.5px] font-medium tracking-[-.015em]"><Roll>{label}</Roll></Link></Focus></li>)}</ul>
+                  <ul className="mt-2">{links.map(([to, label], row) => <li key={to}><Focus show={here} delay={.13 + column * .06 + row * .03}><Link to={to} className="inline-flex min-h-11 items-center text-[16.5px] font-medium tracking-[-.015em] lg:whitespace-nowrap"><Roll>{label}</Roll></Link></Focus></li>)}</ul>
                 </div>
               ))}
             </nav>

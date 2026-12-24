@@ -1,4 +1,7 @@
 import { useEffect } from 'react'
+import { useLanguage } from '../../context/LanguageContext'
+import type { PageSeo } from '../../seo/seo'
+import { useSeo } from '../../seo/seo'
 
 export interface InfoContent {
   title: string
@@ -6,14 +9,11 @@ export interface InfoContent {
   sections: { heading: string; body: string }[]
 }
 
-export function InfoPage({ title, intro, sections }: InfoContent) {
-  useEffect(() => {
-    window.scrollTo(0, 0)
-    document.title = `${title} · Banana Sub`
-    return () => {
-      document.title = 'Banana Sub'
-    }
-  }, [title])
+export function InfoPage({ content, seo }: { content: Record<'en' | 'fr', InfoContent>; seo: (language: 'en' | 'fr') => PageSeo }) {
+  const { language } = useLanguage()
+  const { title, intro, sections } = content[language]
+  useSeo(seo(language))
+  useEffect(() => { window.scrollTo(0, 0) }, [])
 
   return (
     <div className="mx-auto max-w-2xl px-4 py-14 sm:px-6 sm:py-20">

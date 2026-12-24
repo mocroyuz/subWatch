@@ -146,7 +146,7 @@
 }
 
 .boot-screen__logo--color {
-  background: url("/banana_logo.png") center / contain no-repeat;
+  background: url("/banana_logo.webp") center / contain no-repeat;
   clip-path: inset(0 100% 0 0);
 }
 

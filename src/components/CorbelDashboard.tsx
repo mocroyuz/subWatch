@@ -246,7 +246,7 @@ function notificationTime(value: string) {
 function Logo({ className = "" }: { className?: string }) {
   return (
     <img
-      src="/banana_logo.png"
+      src="/banana_logo.webp"
       alt=""
       aria-hidden="true"
       draggable={false}

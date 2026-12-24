@@ -18,11 +18,12 @@
         const returning = /[?&#](code|access_token|refresh_token|token_hash)=/.test(location.search + location.hash);
         if (!saved(localStorage) && !saved(sessionStorage) && !returning) {
           document.documentElement.dataset.guest = '';
-          if (location.pathname === '/') {
+          const path = location.pathname.replace(/\/+$/, '') || '/';
+          if (path === '/' || path === '/en') {
             document.documentElement.classList.add('landing-first');
             // The picture of the hero, in the language that the page will use (see LanguageContext).
-            const chosen = localStorage.getItem('subwatch-language');
-            const picture = Object.assign(document.createElement('link'), { rel: 'preload', as: 'image', href: `/landing/phone-${chosen === 'fr' || chosen === 'en' ? chosen : navigator.language.toLowerCase().startsWith('fr') ? 'fr' : 'en'}.webp` });
+            const english = path === '/en' || localStorage.getItem('subwatch-language') === 'en';
+            const picture = Object.assign(document.createElement('link'), { rel: 'preload', as: 'image', href: `/landing/phone-${english ? 'en' : 'fr'}.webp`, imageSrcset: `/landing/phone-${english ? 'en' : 'fr'}-900.webp 900w, /landing/phone-${english ? 'en' : 'fr'}.webp 1800w`, imageSizes: '(min-width: 1024px) 50vw, 108vw', fetchPriority: 'high' });
             document.head.append(picture);
           }
         }
@@ -34,8 +35,8 @@
     <link rel="manifest" href="/manifest.webmanifest" />
     <meta name="theme-color" content="#080808" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-    <meta name="description" content="Suivez vos abonnements, soyez prévenu avant chaque paiement et voyez où économiser." />
     <title>Banana Sub</title>
+    <!--page-head-->
     <style>
       html[data-theme="dark"], html[data-theme="dark"] body {
         background: #000000;
@@ -101,7 +102,7 @@
         opacity: 0.52;
       }
       #initial-boot .boot-screen__logo--color {
-        background: url("/banana_logo.png") center / contain no-repeat;
+        background: url("/banana_logo.webp") center / contain no-repeat;
         clip-path: inset(0 100% 0 0);
       }
     </style>
@@ -109,7 +110,7 @@
   <body>
     <div id="initial-boot" class="boot-screen" role="status" aria-label="Chargement de Banana Sub">
       <div class="boot-screen__logo-stage" aria-hidden="true">
-        <img class="boot-screen__logo boot-screen__logo--muted" src="/banana_logo.png" alt="" fetchpriority="high" />
+        <img class="boot-screen__logo boot-screen__logo--muted" src="/banana_logo.webp" alt="" fetchpriority="high" />
         <div class="boot-screen__logo boot-screen__logo--color" aria-hidden="true"></div>
       </div>
     </div>
@@ -144,7 +145,20 @@
         window.requestAnimationFrame(animate);
       })();
     </script>
-    <div id="root"></div>
+    <div id="root"><!--page-body--></div>
+    <script>
+      // The build writes the text of the public pages in this file. The same file can answer for another address, or for a
+      // visitor who reads the page in English: the text is then taken away before it is seen, and the app draws the right page.
+      (() => {
+        const root = document.documentElement, path = location.pathname.replace(/\/+$/, '') || '/';
+        let english = false;
+        try { english = localStorage.getItem('subwatch-language') === 'en'; } catch { /* Storage is blocked. */ }
+        const other = root.dataset.page !== path;
+        if (other) delete root.dataset.page;
+        if (other || (english && !root.hasAttribute('data-one-language'))) document.getElementById('root').textContent = '';
+      })();
+    </script>
+    <noscript><style>#root [style*="opacity:0"] { opacity: 1 !important; transform: none !important; } #initial-boot { display: none !important; }</style></noscript>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

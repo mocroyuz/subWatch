@@ -232,10 +232,10 @@ export function PricingPage() {
         {/* Wider than the plans, so the logo sits near the edge of the window. */}
         <div className="flex w-full items-center justify-between gap-4 py-5 max-[23.4rem]:gap-2 sm:px-5">
           {mustPay ? (
-            <img src="/banana_logo.png" alt="Banana Sub" draggable={false} className="h-8 w-auto" />
+            <img src="/banana_logo.webp" alt="Banana Sub" draggable={false} className="h-8 w-auto" />
           ) : (
             <Link to="/app" aria-label={text("Back to the dashboard", "Retour au tableau de bord")} className="block">
-              <img src="/banana_logo.png" alt="" draggable={false} className="h-8 w-auto" />
+              <img src="/banana_logo.webp" alt="" draggable={false} className="h-8 w-auto" />
             </Link>
           )}
           <Link to="/help" className="ml-auto inline-flex min-h-11 items-center px-1 text-[13px] font-medium text-white/85 underline-offset-4 hover:text-white hover:underline">{text("Help", "Aide")}</Link>

@@ -22,6 +22,8 @@ Configure these Vite environment variables before running the app:
 - `VITE_SUPABASE_URL`
 - `VITE_SUPABASE_PUBLISHABLE_KEY` (or `VITE_SUPABASE_ANON_KEY`)
 
+- `VITE_SITE_URL` (optional): the public address, without a final slash. Canonicals, sitemap, robots.txt and sharing cards use it. Default: `https://subwatch.onrender.com`
+
 The app uses Supabase authentication and account-scoped subscription records. Sample data in `src/data/mock.ts` is intentionally retained for visual previews and demo sections; it is not a substitute for a user's persisted subscription data.
 
 ## Structure
@@ -40,6 +42,17 @@ src/
   pages/         Public pages and authenticated dashboard pages
   types/         Shared TypeScript types
 ```
+
+## Search engines and AI assistants
+
+`npm run build` ends with `scripts/prerender.mjs`, which writes the public pages as plain HTML (most AI robots do not run JavaScript), a `noindex` file for each private page, `robots.txt` and `sitemap.xml`. `npm run check:seo` then reads `dist` as a robot would.
+
+- A public page calls `useSeo` for its title, description, canonical and structured data. A page that does not is kept out of search results.
+- New public page: add its route and its file in `src/App.tsx`, its address in `src/seo/site.ts` and `src/entry-prerender.tsx`.
+- New private page: add its address to `privatePages` in `src/entry-prerender.tsx`.
+- `src/data/product.ts` lists what the product does. The features page, the guides and the structured data read it: keep it true.
+- `src/data/tools.ts` holds the sources of the comparison and the date they were read. Check them again before changing that date.
+- Prices only enter the structured data once `paymentMode` is `live` in `src/data/legal.ts`.
 
 ## Legal pages
 

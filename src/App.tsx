@@ -7,6 +7,9 @@ import { AuthProvider, useAuth } from './context/AuthContext'
 import { AccessProvider } from './context/AccessContext'
 import { LanguageProvider } from './context/LanguageContext'
 import { aboutContent } from './data/content'
+import { PrivateByDefault } from './seo/seo'
+import { aboutSeo } from './seo/pages'
+import { cleanPath } from './seo/site'
 import { useFreshVersion } from './lib/freshVersion'
 import { OPENED_AS_GUEST } from './lib/guest'
 import { lazyPage } from './lib/lazyPage'
@@ -40,9 +43,19 @@ const SavingsReportPage = lazyPage(() => import('./pages/pro/SavingsReportPage')
 const LegalNoticePage = lazyPage(() => import('./pages/legal/LegalNoticePage').then((module) => ({ default: module.LegalNoticePage })))
 const SalesTermsPage = lazyPage(() => import('./pages/legal/SalesTermsPage').then((module) => ({ default: module.SalesTermsPage })))
 const PlanRequestPage = lazyPage(() => import('./pages/legal/PlanRequestPage').then((module) => ({ default: module.PlanRequestPage })))
+const TrackerPage = lazyPage(() => import('./pages/guides/TrackerPage').then((module) => ({ default: module.TrackerPage })))
+const ManagePage = lazyPage(() => import('./pages/guides/ManagePage').then((module) => ({ default: module.ManagePage })))
+const ComparisonPage = lazyPage(() => import('./pages/guides/ComparisonPage').then((module) => ({ default: module.ComparisonPage })))
+const AlternativesGuidePage = lazyPage(() => import('./pages/guides/AlternativesGuidePage').then((module) => ({ default: module.AlternativesGuidePage })))
 
-// A visitor sees no splash: the landing page has to be there as soon as possible.
-if (OPENED_AS_GUEST && window.location.pathname === '/') LandingPage.preload()
+/** The pages that the build writes as plain HTML (see entry-prerender.tsx), by address. */
+const PAGE_FILES: Record<string, { preload: () => Promise<void> }> = {
+  '/': LandingPage, '/en': LandingPage, '/features': FeaturesPage, '/about': InfoPage, '/terms': TermsPage, '/privacy': PrivacyPage, '/legal-notice': LegalNoticePage,
+  '/sales-terms': SalesTermsPage, '/cancel-subscription': PlanRequestPage, '/withdraw': PlanRequestPage, '/help': HelpPage,
+  '/subscription-tracker': TrackerPage, '/manage-subscriptions': ManagePage, '/best-subscription-trackers': ComparisonPage, '/alternatives': AlternativesGuidePage,
+}
+/** Fetches the file of a page, so that it takes the place of its plain HTML without a blank moment in between. */
+export const preloadPage = (pathname: string) => PAGE_FILES[pathname.startsWith('/help/') ? '/help' : cleanPath(pathname)]?.preload() ?? Promise.resolve()
 
 /** Fetched once the dashboard is idle: they open at once, even if a release or a cut happens meanwhile. */
 const TOOL_PAGES = [ImportPage, BillsPage, AnalyticsPage, SavingsPage, SavingsReportPage, CancellationAssistantPage, CancellationCheckPage, UsagePage, RotationPage, NotificationsPage]
@@ -152,9 +165,14 @@ function BootController() {
 }
 
 export default function App() {
+  return <BrowserRouter><AppRoutes /></BrowserRouter>
+}
+
+/** Everything under the router. The build draws the same tree, one address at a time. */
+export function AppRoutes() {
   return (
-    <BrowserRouter>
       <LanguageProvider>
+      <PrivateByDefault />
       <AuthProvider>
       <AccessProvider>
         <PageErrorBoundary>
@@ -162,6 +180,7 @@ export default function App() {
           <Routes>
             <Route element={<GuestOnly />}>
               <Route index element={<LandingPage />} />
+              <Route path="en" element={<LandingPage />} />
 
               <Route path="login" element={<AuthPage mode="login" />} />
               <Route path="signup" element={<AuthPage mode="signup" />} />
@@ -175,7 +194,7 @@ export default function App() {
                 <Route path="pricing/customize" element={<CustomPlanPage />} />
               </Route>
               <Route path="features" element={<FeaturesPage />} />
-              <Route path="about" element={<InfoPage {...aboutContent} />} />
+              <Route path="about" element={<InfoPage content={aboutContent} seo={aboutSeo} />} />
               <Route path="terms" element={<TermsPage />} />
               <Route path="privacy" element={<PrivacyPage />} />
               <Route path="help/:articleId?" element={<HelpPage />} />
@@ -185,6 +204,12 @@ export default function App() {
               <Route path="withdraw" element={<PlanRequestPage key="withdrawal" kind="withdrawal" />} />
               <Route path="support" element={<Navigate to="/help" replace />} />
             </Route>
+
+            {/* The guides have the look of the landing page, not the plain layout above. */}
+            <Route path="subscription-tracker" element={<TrackerPage />} />
+            <Route path="manage-subscriptions" element={<ManagePage />} />
+            <Route path="best-subscription-trackers" element={<ComparisonPage />} />
+            <Route path="alternatives" element={<AlternativesGuidePage />} />
 
             <Route path="reset-password" element={<ResetPasswordPage />} />
             <Route path="settings" element={<Navigate to="/app/settings" replace />} />
@@ -230,6 +255,5 @@ export default function App() {
       </AccessProvider>
       </AuthProvider>
       </LanguageProvider>
-    </BrowserRouter>
   )
 }

@@ -4,6 +4,7 @@ import { useAuth } from '../../context/AuthContext'
 import { legal } from '../../data/legal'
 import { downloadFile, errorMessage } from '../../lib/pro'
 import { supabase } from '../../lib/supabase'
+import { useSeo } from '../../seo/seo'
 import { ContactEmail, LegalLink } from './LegalDocument'
 
 const COPY = {
@@ -21,6 +22,7 @@ const inputClass = 'h-11 w-full rounded-xl border border-line bg-white px-3 text
 export function PlanRequestPage({ kind }: { kind: keyof typeof COPY }) {
   const { user } = useAuth()
   const copy = COPY[kind]
+  useSeo({ path: kind === 'cancellation' ? '/cancel-subscription' : '/withdraw', language: 'fr', title: `${copy.french} | Banana Sub`, description: '', noindex: true })
   const [form, setForm] = useState({ full_name: '', email: '', plan: 'pro', details: '' })
   const [step, setStep] = useState<'form' | 'review' | 'done'>('form')
   const [receipt, setReceipt] = useState('')

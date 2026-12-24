@@ -7,7 +7,7 @@ import { CALM, EASE, useTorch } from './motion'
 /** The black of the opening splash fades away. Without a splash, there is nothing to fade. */
 export function Blinds({ open }: { open: boolean }) {
   const still = useReducedMotion()
-  const [gone, setGone] = useState(() => !document.getElementById('initial-boot'))
+  const [gone, setGone] = useState(() => typeof document === 'undefined' || !document.getElementById('initial-boot'))
   if (still || gone) return null
   return <motion.div aria-hidden="true" className="pointer-events-none fixed inset-0 z-50 bg-[#080808]" initial={{ opacity: 1 }} animate={open ? { opacity: 0 } : undefined} transition={{ duration: .6, ease: 'easeInOut' }} onAnimationComplete={() => setGone(true)} />
 }

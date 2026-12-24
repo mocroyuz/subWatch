@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom'
 export function LogoMark({ className = 'h-5 w-auto' }: { className?: string }) {
   return (
     <img
-      src="/banana_logo.png"
+      src="/banana_logo.webp"
       alt=""
       aria-hidden="true"
       draggable={false}

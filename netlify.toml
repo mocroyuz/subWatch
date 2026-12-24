@@ -2,7 +2,9 @@
   command = "npm run build"
   publish = "dist"
 
+# Every known page has its own file (see scripts/prerender.mjs). Only the app needs a fallback;
+# any other address is a real "page not found", answered by 404.html.
 [[redirects]]
-  from = "/*"
-  to = "/index.html"
+  from = "/app/*"
+  to = "/app/index.html"
   status = 200

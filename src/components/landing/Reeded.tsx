@@ -139,6 +139,14 @@ function start(canvas: HTMLCanvasElement, still: boolean, even: boolean) {
 export function Reeded({ even = false }: { even?: boolean }) {
   const still = useReducedMotion() ?? false
   const canvas = useRef<HTMLCanvasElement>(null)
-  useEffect(() => canvas.current ? start(canvas.current, still, even) : undefined, [still, even])
+  useEffect(() => {
+    const sheet = canvas.current
+    if (!sheet) return
+    // Nothing is prepared before the visitor comes near: it would slow the arrival on the page.
+    let stop: (() => void) | undefined
+    const near = new IntersectionObserver(([entry]) => { if (entry?.isIntersecting) { near.disconnect(); stop = start(sheet, still, even) } }, { rootMargin: '700px' })
+    near.observe(sheet)
+    return () => { near.disconnect(); stop?.() }
+  }, [still, even])
   return <canvas ref={canvas} aria-hidden="true" className="pointer-events-none absolute inset-0 h-full w-full opacity-0" />
 }

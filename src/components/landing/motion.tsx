@@ -2,12 +2,14 @@
 import { Fragment, useEffect, useRef, useState, type PointerEvent as Pointer, type ReactNode } from 'react'
 import { motion, useReducedMotion, useScroll, useSpring, useTransform, type MotionValue } from 'motion/react'
 
+import { matches } from '../../lib/matches'
+
 export const EASE = [.19, 1, .22, 1] as const
 /** Every arrival of the page uses this one: short, small, and even from start to end. */
 export const CALM = [.3, .1, .2, 1] as const
 
 /** True when the entrance can play: the opening splash is leaving or, for a visitor who sees none, the typeface and the picture are there. */
-export function useCurtain(picture: string) {
+export function useCurtain(picture: { src: string; srcSet: string; sizes: string }) {
   const [open, setOpen] = useState(false)
   const first = useRef(picture)
   useEffect(() => {
@@ -15,7 +17,9 @@ export function useCurtain(picture: string) {
     if (!document.getElementById('initial-boot')) {
       let active = true
       const image = new Image()
-      image.src = first.current
+      image.sizes = first.current.sizes
+      image.srcset = first.current.srcSet
+      image.src = first.current.src
       const start = () => { if (active) setOpen(true) }
       const late = window.setTimeout(start, 1500)
       void Promise.allSettled([document.fonts.load('600 20px "Wix Madefor Display Variable"'), image.decode()]).then(start)
@@ -47,7 +51,7 @@ export function Focus({ children, className, delay = 0, show }: { children: Reac
 /** True with a real mouse, when motion is welcome. */
 export function useMouse() {
   const still = useReducedMotion() ?? false
-  const [mouse] = useState(() => matchMedia('(hover: hover) and (pointer: fine)').matches)
+  const [mouse] = useState(() => matches('(hover: hover) and (pointer: fine)'))
   return mouse && !still
 }
 
@@ -104,18 +108,21 @@ export function useTorch<T extends HTMLElement>() {
 /** The gold of the headlines, deep enough to be read on white. */
 export const gold = (at: number) => at < .48 ? `color-mix(in oklab, #dd9d00, #cb8b00 ${Math.round(at / .48 * 100)}%)` : `color-mix(in oklab, #cb8b00, #b87900 ${Math.round((at - .48) / .52 * 100)}%)`
 
+/** The build writes whole words: a robot must not read a title letter by letter. */
+const WHOLE_WORDS = typeof document === 'undefined'
+
 /** A text cut into letters. They fade in almost together, then lift under the mouse (with useNear). The heading around it needs an `aria-label`. */
 export function Letters({ text, show, delay = 0, step = .008, edge = true, tint }: { text: string; show: boolean; delay?: number; step?: number; edge?: boolean; tint?: (at: number) => string }) {
   const still = useReducedMotion()
   const words = text.split(' ')
   const starts = words.map((_, at) => words.slice(0, at).reduce((sum, word) => sum + word.length + 1, 0))
   return (
-    <span aria-hidden="true">
+    <span aria-hidden={!WHOLE_WORDS}>
       {words.map((word, at) => (
         <Fragment key={at}>
           {at > 0 && ' '}
           <span className={`inline-block whitespace-nowrap ${edge ? '-my-[.24em] overflow-y-clip py-[.24em] align-top' : ''}`}>
-            {[...word].map((letter, spot) => {
+            {(WHOLE_WORDS ? [word] : [...word]).map((letter, spot) => {
               const index = starts[at]! + spot
               return (
                 <motion.span key={spot} className="inline-block origin-bottom-left" initial={still ? false : { y: '16%', opacity: 0 }} animate={show ? { y: '0%', opacity: 1 } : undefined} transition={{ duration: .7, delay: delay + index * step, ease: CALM }}>
@@ -153,9 +160,6 @@ export function Tilt({ children, className = '', turn = 6 }: { children: ReactNo
 
 /** The light under the pointer, on a card that leans. */
 export const Glow = ({ className = 'bg-[radial-gradient(circle_at_var(--mx,50%)_var(--my,50%),rgba(249,207,31,.22),transparent_56%)]' }: { className?: string }) => <span aria-hidden="true" className={`pointer-events-none absolute inset-0 opacity-0 transition-opacity duration-500 group-hover/tilt:opacity-100 ${className}`} />
-
-/** A label that rolls over when its link or button is hovered. */
-export const Roll = ({ children }: { children: string }) => <span className="ld-roll"><span>{children}</span><span aria-hidden="true">{children}</span></span>
 
 /** Rises softly as it enters the screen. */
 export function Rise({ children, className, delay = 0 }: { children: ReactNode; className?: string; delay?: number }) {

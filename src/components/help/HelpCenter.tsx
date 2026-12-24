@@ -6,6 +6,7 @@ import { useLanguage } from '../../context/LanguageContext'
 import { helpArticles, helpCategories, popularArticles, type HelpArticle, type HelpText } from '../../data/helpArticles'
 import { legal } from '../../data/legal'
 import { searchHelp } from '../../lib/helpSearch'
+import { useSeo } from '../../seo/seo'
 
 const byId = new Map(helpArticles.map((article) => [article.id, article]))
 const pick = (ids: string[]) => ids.flatMap((id) => byId.get(id) ?? [])
@@ -28,10 +29,11 @@ export function HelpCenter({ base, onOpenPage }: { base: '/help' | '/app/help'; 
   }, [articleId])
 
   const title = article ? say(article.title) : say(['Help center', 'Centre d’aide'])
-  useEffect(() => {
-    document.title = `${title} · ${legal.productName}`
-    return () => { document.title = legal.productName }
-  }, [title])
+  useSeo({
+    path: article ? `${base}/${article.id}` : base, language, title: title.length > 55 ? title : `${title} | ${legal.productName}`,
+    description: article ? say(article.summary) : say(['Answers about Banana Sub: adding a subscription, payment dates, alerts, cancelling, plans, account and data.', 'Les réponses sur Banana Sub : ajouter un abonnement, dates de prélèvement, alertes, résiliation, offres, compte et données.']),
+    noindex: base !== '/help' || (Boolean(articleId) && !article),
+  })
 
   return (
     <div className="help mx-auto w-full max-w-[860px] text-[var(--help-ink)]">

@@ -350,7 +350,7 @@ export const helpArticles: HelpArticle[] = [
     details: [
       ['Both are at the bottom of Settings, under Language and Appearance. The moon or sun in the sidebar also switches the theme.', 'Les deux sont dans « Paramètres », sous « Langue » et « Apparence ». La lune ou le soleil de la barre latérale change aussi le thème.'],
       ['The choice is kept in your browser, so set it once on each device.', 'Le choix est gardé dans votre navigateur : réglez-le une fois sur chaque appareil.'],
-      ['The login and legal pages are in English for now.', 'Les pages de connexion et les pages légales sont en anglais pour le moment.'],
+      ['The sign-in pages are in English for now.', 'Les pages de connexion sont en anglais pour le moment.'],
     ],
     action: { to: '/app/settings', label: ['Open Settings', 'Ouvrir Paramètres'] },
     related: ['profile-and-email', 'install-on-phone'],
