@@ -23,7 +23,7 @@ export function LandingPage() {
   useEffect(() => {
     if (still) return
     // Wheel and trackpad only. Touch screens keep their own scrolling, which is already smooth.
-    const lenis = new Lenis({ autoRaf: true, lerp: .085, anchors: true })
+    const lenis = new Lenis({ autoRaf: true, lerp: .075, anchors: true, smoothWheel: true })
     return () => lenis.destroy()
   }, [still])
   useEffect(() => {
@@ -82,7 +82,7 @@ function Header({ show }: { show: boolean }) {
     <header className="fixed inset-x-0 top-0 z-40 pl-[max(8px,env(safe-area-inset-left))] pr-[max(8px,env(safe-area-inset-right))] pt-2 sm:pl-[max(16px,env(safe-area-inset-left))] sm:pr-[max(16px,env(safe-area-inset-right))] sm:pt-3">
       {/* A translucent white pill that floats over the page: logo, links, then the black button. */}
       {/* The fade sits on the pill itself: on a parent, it would switch the frosted glass off until the end. */}
-      <motion.div initial={{ opacity: 0 }} animate={show ? { opacity: 1 } : undefined} transition={{ duration: still ? .4 : .8, delay: .35, ease: 'easeInOut' }} className="relative mx-auto flex h-[60px] w-full max-w-[940px] items-center justify-between rounded-full bg-[rgba(255,255,255,.66)] pl-5 pr-1.5 text-[#161513] backdrop-blur-[22px] backdrop-saturate-[1.6] shadow-[inset_0_0_0_1px_rgba(255,255,255,.6),0_14px_34px_-18px_rgba(110,74,0,.55),0_1px_3px_rgba(110,74,0,.1)]">
+      <motion.div initial={{ opacity: 0 }} animate={show ? { opacity: 1 } : undefined} transition={{ duration: still ? .35 : .95, delay: .35, ease: 'easeInOut' }} className="relative mx-auto flex h-[60px] w-full max-w-[940px] items-center justify-between rounded-full bg-[rgba(255,255,255,.66)] pl-5 pr-1.5 text-[#161513] backdrop-blur-[22px] backdrop-saturate-[1.6] shadow-[inset_0_0_0_1px_rgba(255,255,255,.6),0_14px_34px_-18px_rgba(110,74,0,.55),0_1px_3px_rgba(110,74,0,.1)]">
         <Link to="/" aria-label="Banana Sub" className="flex flex-none items-center gap-2.5 rounded-full">
           <img src="/banana_logo.png" alt="" width={39} height={24} draggable={false} className="ld-peel h-6 w-auto" />
           <span className="whitespace-nowrap text-[18.5px] font-semibold tracking-[-.035em]">Banana Sub</span>
