@@ -79,7 +79,7 @@ function Header({ show }: { show: boolean }) {
   }, [open])
   const link = 'flex h-11 items-center px-3.5 text-[15.5px] font-medium tracking-[-.015em] opacity-90 transition-opacity duration-300 hover:opacity-100'
   const row = 'flex min-h-12 items-center rounded-[10px] px-3.5 text-[17px] font-medium transition-colors hover:bg-[#fff3c4]'
-  const how = text('how it works', 'comment ça marche'), help = text('help', 'aide'), login = text('log in', 'connexion'), signup = text('create my account', 'créer mon compte')
+  const how = text('how it works', 'comment ça marche'), help = text('help', 'aide'), login = text('log in', 'connexion'), signup = text('Get started', 'Commencer')
   return (
     <motion.header initial={still ? false : { y: -28, opacity: 0 }} animate={show ? { y: 0, opacity: 1 } : undefined} transition={{ duration: 1.1, delay: .5, ease: EASE }} className="fixed inset-x-0 top-0 z-40 pl-[max(8px,env(safe-area-inset-left))] pr-[max(8px,env(safe-area-inset-right))] pt-2 sm:pl-[max(16px,env(safe-area-inset-left))] sm:pr-[max(16px,env(safe-area-inset-right))] sm:pt-3">
       <div className={`relative mx-auto flex h-[58px] w-full items-center justify-between rounded-[18px] transition-[max-width,background-color,box-shadow,color,padding,backdrop-filter] duration-700 ease-[cubic-bezier(.19,1,.22,1)] ${scrolled ? 'max-w-[980px] bg-[rgba(255,255,255,.92)] pl-4 pr-[5px] shadow-[inset_0_0_0_1px_rgba(150,104,0,.16),0_18px_40px_-22px_rgba(120,82,0,.5)] backdrop-blur-[18px]' : 'max-w-[1603px] px-3 sm:px-6 lg:w-[min(100vw-80px,max(83.5vw,1120px))] lg:px-0'}`}>
@@ -110,6 +110,22 @@ function Header({ show }: { show: boolean }) {
   )
 }
 
+/** Sign-up starts in the hero: the address typed here is already filled in on the sign-up page. */
+function QuickSignup() {
+  const { text } = useText()
+  const navigate = useNavigate()
+  const submit = (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault()
+    navigate('/signup', { state: { email: String(new FormData(event.currentTarget).get('email') ?? '').trim() } })
+  }
+  return (
+    <form onSubmit={submit} className="flex h-[60px] w-full max-w-[400px] items-center rounded-full bg-[#000000] p-1.5 text-[#ffffff] transition-shadow duration-300 focus-within:shadow-[0_0_0_3px_rgba(255,255,255,.85)]">
+      <input name="email" type="email" required autoComplete="email" aria-label={text('Email', 'E-mail')} placeholder={text('name@email.com', 'nom@email.com')} className="h-full min-w-0 flex-1 rounded-full bg-transparent pl-[18px] pr-3 text-[16.5px] tracking-[-.012em] !outline-none placeholder:text-[#a3a3a3]" />
+      <button type="submit" className="relative flex h-full flex-none items-center overflow-hidden whitespace-nowrap rounded-full bg-[#ffffff] px-6 text-[16px] font-medium tracking-[-.015em] text-[#161513] transition-[background-color,transform] duration-300 hover:bg-[#ffe06a] active:scale-[.97]"><Roll>{text('Sign Up', 'S’inscrire')}</Roll></button>
+    </form>
+  )
+}
+
 function Hero({ show }: { show: boolean }) {
   const { language, text } = useText()
   const still = useReducedMotion() ?? false
@@ -122,6 +138,8 @@ function Hero({ show }: { show: boolean }) {
   const section = useRef<HTMLElement>(null)
   const leaving = useTransform(depth, (value) => Math.max(0, value - Math.max(0, (section.current?.offsetHeight ?? 0) - innerHeight)))
   const rise = useTransform(leaving, [110, 860], [0, 1])
+  // The name stays behind while the phone goes up in front of it.
+  const nameY = useTransform(depth, [0, 900], ['0%', wide ? '46%' : '0%'])
   // The words stretch with the speed of the scroll.
   const pull = useSpring(useTransform(useVelocity(scrollY), [-3200, 0, 3200], [1.34, 1, 1.34]), { stiffness: 210, damping: 20 })
   const title = useNear<HTMLHeadingElement>(130), giant = useNear<HTMLDivElement>(230), torch = useTorch<HTMLDivElement>()
@@ -141,35 +159,43 @@ function Hero({ show }: { show: boolean }) {
 
   const enter = (delay: number, from: Record<string, number | string> = { opacity: 0, y: 26, filter: 'blur(8px)' }) => ({ initial: still ? false as const : from, animate: show ? { opacity: 1, y: 0, rotate: 0, scale: 1, filter: 'blur(0px)' } : undefined, transition: { duration: 1.3, delay, ease: EASE } })
   const lines = [text('your subscriptions', 'vos abonnements'), text('have nothing left', 'n’ont plus rien'), text('to hide from you', 'à vous cacher')]
-  const word = 'pointer-events-none absolute bottom-[.005em] z-10 origin-bottom select-none whitespace-nowrap text-[18.4vw] font-semibold leading-[.8] tracking-[-.06em] text-[#161513] lg:text-[calc(var(--u)*11.7)]'
+  // Composed like the cover of a magazine: the name across the top, the phone in front of it, the story on the left and the facts on the right.
   return (
-    <section ref={section} className="relative isolate overflow-hidden bg-[#f9cf1f] text-[#161513] [--u:min(1vw,19.2px)] [--p:min(var(--u),max(100svh,600px)/62)] lg:h-[min(100svh,calc(var(--u)*62.5))] lg:min-h-[600px]">
-      {/* Morning light on a yellow wall: two lamps that drift, sun through a blind, and a glow under the mouse. */}
-      <div ref={torch} aria-hidden="true" className="absolute inset-0 -z-20 overflow-hidden bg-[linear-gradient(98deg,#ffdc4a,#f9cf1f_46%,#f2bd0c)]">
-        <div className="ld-dusk absolute -inset-[14%] bg-[radial-gradient(44%_86%_at_93%_59%,#cf9200_0%,rgba(224,164,8,.72)_38%,rgba(240,188,16,0)_82%)]" />
-        <div className="ld-sun absolute -inset-[14%] bg-[radial-gradient(49%_66%_at_8%_77%,#fff6d2_0%,#ffeb9e_36%,rgba(255,226,110,0)_78%)]" />
-        <div className="ld-beam absolute -inset-x-[40%] inset-y-0 bg-[linear-gradient(112deg,transparent_24%,rgba(255,251,226,.5)_28%,transparent_33%,transparent_37%,rgba(255,251,226,.34)_40%,transparent_44%,transparent_48%,rgba(255,251,226,.24)_50%,transparent_53%,transparent_58%,rgba(255,251,226,.18)_60%,transparent_62%)]" />
+    <section ref={section} className="relative isolate overflow-hidden bg-[#f9cf1f] text-[#161513] [--u:min(1vw,19.2px)] [--p:min(var(--u),max(100svh,640px)/62)] lg:h-[min(100svh,max(calc(var(--u)*64),780px))] lg:min-h-[640px]">
+      <div ref={torch} aria-hidden="true" className="absolute inset-0 -z-20 overflow-hidden bg-[linear-gradient(180deg,#f7c50f,#fbd634_52%,#ffe36e)]">
+        <div className="ld-sun absolute -inset-[14%] bg-[radial-gradient(38%_52%_at_51%_50%,#fff3bd_0%,rgba(255,232,138,.85)_36%,rgba(255,226,110,0)_78%)]" />
+        <div className="ld-beam absolute -inset-x-[40%] inset-y-0 bg-[linear-gradient(112deg,transparent_24%,rgba(255,251,226,.4)_28%,transparent_33%,transparent_37%,rgba(255,251,226,.28)_40%,transparent_44%,transparent_48%,rgba(255,251,226,.2)_50%,transparent_53%,transparent_58%,rgba(255,251,226,.14)_60%,transparent_62%)]" />
         <div className="ld-torch size-[560px] bg-[radial-gradient(closest-side,rgba(255,253,236,.62),transparent)]" />
       </div>
-      <div className={`${shell} relative z-20 pt-[104px] lg:pt-[clamp(96px,min(21svh,calc(var(--u)*13)),230px)]`}>
+
+      <div ref={giant} aria-hidden="true" className="pointer-events-none relative z-0 mt-[78px] flex h-[.86em] select-none items-end justify-center whitespace-nowrap text-[18.7vw] font-semibold leading-[.86] tracking-[-.065em] [--lean:-4deg] [--lift:-.12em] lg:absolute lg:inset-x-0 lg:top-[clamp(58px,7.4svh,84px)] lg:mt-0 lg:text-[calc(var(--u)*18.9)]">
+        <motion.p style={still ? undefined : { y: nameY, scaleY: pull }} className="-ml-[.06em] origin-top"><Letters text="banana sub" show={show} delay={.2} step={.05} edge={false} /></motion.p>
+      </div>
+
+      {/* The yellow and the phone melt into the white of the page: the hero has no edge at its foot. */}
+      <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 bottom-0 z-[5] h-[46vw] bg-[linear-gradient(to_top,#ffffff_10%,rgba(255,255,255,.94)_22%,rgba(255,255,255,.72)_40%,rgba(255,255,255,.38)_60%,rgba(255,255,255,.12)_80%,transparent)] lg:h-[calc(var(--p)*22)]" />
+
+      <div className={`${shell} relative z-20 pt-9 lg:pointer-events-none lg:absolute lg:inset-x-0 lg:bottom-[clamp(24px,5svh,56px)] lg:pt-0`}>
         <motion.div style={still ? undefined : { y: copyY, opacity: copyFade }}>
-          <h1 ref={title} aria-label={lines.join(' ')} className={`flex flex-col font-medium [--lean:-5deg] [--lift:-.19em] leading-[.95] tracking-[-.045em] lg:text-[calc(var(--u)*5.5)] ${language === 'fr' ? 'text-[clamp(34px,10.9vw,68px)]' : 'text-[clamp(31px,10.4vw,66px)]'}`}>{lines.map((line, index) => <span key={line} className="block"><Letters text={line} show={show} delay={.3 + index * .13} /></span>)}</h1>
-          <motion.div {...enter(.5)} className="mt-7 flex flex-col items-start gap-6 sm:max-lg:flex-row sm:max-lg:items-center xl:flex-row xl:items-center lg:mt-[calc(var(--u)*2.6)]">
-            <p className="max-w-[34ch] text-[16.5px] font-medium leading-[1.36] tracking-[-.012em] text-pretty sm:max-w-[17.7em] lg:text-[clamp(16px,1.14vw,20px)]">{text('everything you pay each month in one place, an alert before each payment, and help to cancel.', 'tout ce que vous payez chaque mois au même endroit, une alerte avant chaque prélèvement et de l’aide pour résilier.')}</p>
-            <div className="flex flex-wrap items-center gap-x-4 gap-y-3 sm:max-lg:flex-col sm:max-lg:items-start sm:max-lg:gap-2.5 xl:flex-col xl:items-start xl:gap-2.5">
-              <Magnet><Link to="/signup" className={night}><Roll>{text('create my account', 'créer mon compte')}</Roll><Sheen /></Link></Magnet>
-              <span className="whitespace-nowrap text-[15px] font-medium tracking-[-.012em] sm:max-lg:pl-0.5 xl:pl-0.5">{text('from €4.99 a month', 'dès 4,99 € par mois')}</span>
+          <h1 ref={title} aria-label={lines.join(' ')} className={`flex w-fit flex-col font-medium [--lean:-5deg] [--lift:-.19em] leading-[.98] tracking-[-.045em] lg:pointer-events-auto lg:text-[calc(var(--p)*4.1)] ${language === 'fr' ? 'text-[clamp(34px,10.9vw,68px)]' : 'text-[clamp(31px,10.4vw,66px)]'}`}>{lines.map((line, index) => <span key={line} className="block"><Letters text={line} show={show} delay={.5 + index * .13} /></span>)}</h1>
+          <motion.div {...enter(.8)} className="mt-5 flex max-w-[400px] flex-col gap-5 lg:pointer-events-auto lg:mt-[calc(var(--p)*1.5)] lg:w-[min(29vw,390px)] lg:gap-[calc(var(--p)*1.4)]">
+            <p className="text-[16.5px] font-medium leading-[1.36] tracking-[-.012em] text-pretty lg:text-[clamp(15.5px,1.1vw,19px)]">{text('everything you pay each month in one place, an alert before each payment, and help to cancel.', 'tout ce que vous payez chaque mois au même endroit, une alerte avant chaque prélèvement et de l’aide pour résilier.')}</p>
+            <div>
+              <QuickSignup />
+              <p className="mt-2.5 pl-6 text-[15px] font-medium tracking-[-.012em]">{text('from €4.99 a month', 'dès 4,99 € par mois')}</p>
             </div>
           </motion.div>
         </motion.div>
       </div>
 
-      {/* The app itself, in place of a photograph. */}
-      <div className="relative mx-auto mt-4 h-[104vw] max-w-[1920px] sm:h-[86vw] lg:absolute lg:inset-0 lg:mt-0 lg:h-auto">
-        <motion.img src="/landing/phone-shadow.webp" alt="" draggable={false} {...enter(.35, { opacity: 0 })} style={still ? undefined : { x: shadowX, translateY: shadowY }} className="ld-breathe pointer-events-none absolute -top-[4vw] left-[2vw] -z-10 w-[122vw] max-w-none select-none sm:left-[14vw] sm:w-[84vw] lg:bottom-[calc(var(--p)*-12.4)] lg:left-[calc(var(--u)*65.2-var(--p)*35.5)] lg:top-auto lg:w-[calc(var(--p)*71)]" />
-        <motion.div style={still ? undefined : { y: phoneY, x: phoneX, rotate: phoneTurn }} className="pointer-events-none absolute -top-[4vw] left-[-3vw] w-[112vw] origin-[50%_90%] sm:left-[10vw] sm:w-[76vw] lg:bottom-[calc(var(--p)*-12.4)] lg:left-[calc(var(--u)*63.8-var(--p)*32)] lg:top-auto lg:w-[calc(var(--p)*64)]">
+      {/* The app itself, in place of a photograph. It stands in front of the name. */}
+      <div className="relative z-[2] mx-auto mt-2 h-[112vw] sm:h-[88vw] lg:absolute lg:inset-0 lg:mt-0 lg:h-auto">
+        {/* Light between the phone and the name, so that black does not touch black. */}
+        <motion.div aria-hidden="true" {...enter(.6, { opacity: 0 })} className="absolute -z-20 hidden bg-[radial-gradient(closest-side,rgba(251,212,46,.96)_30%,rgba(251,212,46,.7)_62%,transparent)] lg:left-[calc(50%-var(--p)*8)] lg:top-[calc(var(--p)*4)] lg:block lg:h-[calc(var(--p)*30)] lg:w-[calc(var(--p)*32)]" />
+        <motion.img src="/landing/phone-shadow.webp" alt="" draggable={false} {...enter(.35, { opacity: 0 })} style={still ? undefined : { x: shadowX, translateY: shadowY }} className="ld-breathe pointer-events-none absolute left-[2vw] top-0 -z-10 w-[118vw] max-w-none select-none sm:left-[14vw] sm:w-[84vw] lg:left-[calc(50%-var(--p)*19.6)] lg:top-[calc(var(--p)*9)] lg:w-[calc(var(--p)*57)]" />
+        <motion.div style={still ? undefined : { y: phoneY, x: phoneX, rotate: phoneTurn }} className="pointer-events-none absolute left-[-2vw] top-0 w-[108vw] origin-[50%_90%] sm:left-[10vw] sm:w-[76vw] lg:left-[calc(50%-var(--p)*17.2)] lg:top-[calc(var(--p)*8)] lg:w-[calc(var(--p)*50)]">
           <motion.div style={still ? undefined : { rotate: phoneTilt, rotateX: leanX, rotateY: leanY, transformPerspective: 1700 }} className="origin-[50%_70%]">
-            <motion.div initial={still ? false : { opacity: 0, y: '46%', rotate: 13, scale: 1.06 }} animate={show ? { opacity: 1, y: '0%', rotate: 0, scale: 1 } : undefined} transition={{ duration: 1.9, delay: .1, ease: EASE, opacity: { duration: .4, delay: .1 } }} className="origin-[50%_90%]">
+            <motion.div initial={still ? false : { opacity: 0, y: '46%', rotate: 13, scale: 1.06 }} animate={show ? { opacity: 1, y: '0%', rotate: 0, scale: 1 } : undefined} transition={{ duration: 1.9, delay: .45, ease: EASE, opacity: { duration: .4, delay: .45 } }} className="origin-[50%_90%]">
               <div className="ld-float relative origin-[50%_80%]">
                 <img src={`/landing/phone-${language}.webp`} width={1800} height={2037} fetchPriority="high" draggable={false} alt={text('The calendar of the app on a phone: sample subscriptions, each with its past payments and its next one', 'Le calendrier de l’app sur un téléphone : des abonnements d’exemple, avec leurs paiements passés et le prochain')} className="block h-auto w-full select-none" />
                 {/* A reflection that crosses the glass, cut to the outline of the phone. */}
@@ -180,20 +206,20 @@ function Hero({ show }: { show: boolean }) {
         </motion.div>
       </div>
 
-      <div className={`${shell} relative z-20 lg:absolute lg:inset-x-0 lg:bottom-[calc(var(--u)*10.4)]`}>
-        <motion.div style={still ? undefined : { y: cardsY }} className="relative flex justify-end gap-3 max-lg:-mt-[34vw] max-lg:pb-[25vw] sm:gap-6">
-          <Alerts show={show} className="absolute bottom-[calc(100%+14px)] right-0 max-lg:bottom-auto max-lg:top-0 max-lg:-translate-y-[calc(100%+12px)] lg:bottom-[calc(100%+22px)]" />
+      <div className={`${shell} relative z-20 lg:pointer-events-none lg:absolute lg:inset-x-0 lg:bottom-[clamp(24px,5svh,56px)]`}>
+        <motion.div style={still ? undefined : { y: cardsY }} className="relative ml-auto flex w-fit justify-end gap-3 max-lg:-mt-[34vw] max-lg:pb-10 sm:gap-6 lg:pointer-events-auto lg:flex-col lg:items-end lg:gap-[calc(var(--p)*1.5)]">
+          <Alerts show={show} className="absolute bottom-[calc(100%+22px)] right-0 w-max lg:[@media(max-height:780px)]:[&>li:nth-child(n+2)]:hidden max-lg:bottom-auto max-lg:top-0 max-lg:-translate-y-[calc(100%+12px)]" />
           {[
             { value: 25, label: text('services compared with cheaper offers', 'services comparés à moins cher'), light: true },
             { value: 24, label: text('guides to cancel in time', 'guides pour résilier à temps'), light: false },
           ].map(({ value, label, light }, index) => (
-            <motion.div key={value} {...enter(.75 + index * .1, { opacity: 0, y: 90, rotate: light ? -9 : 9, scale: .86, filter: 'blur(0px)' })} className={light ? 'ld-hover-a' : 'ld-hover-b'}>
-              <Tilt turn={11} className={`relative size-[clamp(146px,12.6vw,232px)] overflow-hidden rounded-[22px] p-[clamp(15px,1.3vw,24px)] ${light ? 'bg-[#ffffff] text-[#161513] shadow-[0_22px_44px_-24px_rgba(92,62,0,.55)]' : 'bg-[#161513] text-[#ffffff]'}`}>
-                {light && <Banana className="ld-swing absolute -bottom-[9%] -right-[14%] w-[62%] bg-[#fbe08a]" />}
+            <motion.div key={value} {...enter(.95 + index * .1, { opacity: 0, y: 90, rotate: light ? -9 : 9, scale: .86, filter: 'blur(0px)' })} className={light ? 'ld-hover-a' : 'ld-hover-b'}>
+              <Tilt turn={9} className={`relative overflow-hidden rounded-[22px] p-[clamp(15px,1.3vw,24px)] max-lg:size-[clamp(132px,38vw,146px)] sm:max-lg:size-[clamp(146px,21vw,190px)] lg:h-[calc(var(--p)*9.4)] lg:w-[calc(var(--p)*19.5)] lg:rounded-[26px] lg:px-[calc(var(--p)*1.6)] lg:py-0 ${light ? 'bg-[#ffffff] text-[#161513] shadow-[0_22px_44px_-24px_rgba(92,62,0,.55)]' : 'bg-[#161513] text-[#ffffff]'}`}>
+                {light && <Banana className="ld-swing absolute -bottom-[9%] -right-[14%] w-[62%] bg-[#fbe08a] lg:-right-[7%] lg:w-[38%]" />}
                 <Glow className={light ? 'bg-[radial-gradient(circle_at_var(--mx,50%)_var(--my,50%),rgba(249,207,31,.42),transparent_60%)]' : undefined} />
-                <p className="relative flex h-full flex-col">
-                  <Wide className="origin-left text-[clamp(46px,4.1vw,76px)]"><Counter value={value} /></Wide>
-                  <span className="mt-2.5 max-w-[15ch] text-[clamp(14.5px,1.1vw,20px)] font-medium leading-[1.3] tracking-[-.015em] text-balance">{label}</span>
+                <p className="relative flex h-full flex-col lg:flex-row lg:items-center lg:gap-[calc(var(--p)*2)]">
+                  <Wide className="origin-left text-[clamp(46px,4.1vw,76px)] lg:text-[calc(var(--p)*4.5)]"><Counter value={value} /></Wide>
+                  <span className="mt-2.5 max-w-[15ch] text-[14.5px] font-medium leading-[1.3] tracking-[-.015em] text-balance lg:mt-0 lg:text-[clamp(13.5px,calc(var(--p)*1.08),19px)]">{label}</span>
                 </p>
               </Tilt>
             </motion.div>
@@ -201,13 +227,7 @@ function Hero({ show }: { show: boolean }) {
         </motion.div>
       </div>
 
-      {/* The yellow and the phone melt into the white of the page: the hero has no edge at its foot. */}
-      <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 bottom-0 z-[5] h-[38vw] bg-[linear-gradient(to_top,#ffffff_12%,rgba(255,255,255,.94)_24%,rgba(255,255,255,.72)_40%,rgba(255,255,255,.38)_60%,rgba(255,255,255,.12)_80%,transparent)] lg:h-[calc(var(--u)*17)]" />
       {!still && <Floor rise={rise} />}
-      <div ref={giant} aria-hidden="true" className="pointer-events-none absolute inset-x-0 bottom-0 z-10 h-[.76em] text-[18.4vw] [--lean:-5deg] [--lift:-.2em] lg:text-[calc(var(--u)*11.7)]">
-        <motion.p style={still ? undefined : { scaleY: pull }} className={`${word} -left-[.03em]`}><Letters text="banana" show={show} delay={.35} step={.06} edge={false} loop="ld-wave" /></motion.p>
-        <motion.p style={still ? undefined : { scaleY: pull }} className={`${word} right-[.02em]`}><Letters text="sub" show={show} delay={.65} step={.06} edge={false} loop="ld-wave" /></motion.p>
-      </div>
     </section>
   )
 }
@@ -386,7 +406,7 @@ function Start() {
             <div className="relative grid gap-3 md:grid-cols-[1fr_1fr_.92fr] md:gap-6">
               <input name="firstName" autoComplete="given-name" aria-label={text('First name', 'Prénom')} placeholder={text('first name', 'prénom')} className={field} />
               <input name="email" type="email" autoComplete="email" aria-label={text('Email', 'E-mail')} placeholder={text('email', 'e-mail')} className={field} />
-              <Magnet pull={.07} className="block"><button type="submit" className={`${night} !h-[54px] w-full`}><Roll>{text('create my account', 'créer mon compte')}</Roll><Sheen /></button></Magnet>
+              <Magnet pull={.07} className="block"><button type="submit" className={`${night} !h-[54px] w-full`}><Roll>{text('Get started', 'Commencer')}</Roll><Sheen /></button></Magnet>
             </div>
             <p className="relative mt-6 text-[16px] font-medium leading-[1.45] tracking-[-.012em] text-pretty">{text('Pro €4.99, Premium €8.99, Custom from €6.99 a month. you stop whenever you like.', 'Pro 4,99 €, Premium 8,99 €, Custom dès 6,99 € par mois. vous arrêtez quand vous voulez.')}</p>
           </form>
