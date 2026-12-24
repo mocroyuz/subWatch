@@ -1,5 +1,5 @@
 import { useLanguage } from '../../context/LanguageContext'
-import { legal } from '../../data/legal'
+import { anonymousPublisher, legal } from '../../data/legal'
 import { PAYMENTS_ENABLED } from '../../lib/pro'
 import { ContactEmail, LegalDocument, LegalLink, type LegalSectionDef } from './LegalDocument'
 
@@ -25,7 +25,9 @@ export function SalesTermsPage() {
       title: 'Vendeur et contact',
       body: (
         <>
-          <p>Le vendeur est {legal.editor.name || 'l’éditeur dont l’identité légale doit être renseignée avant toute vente'}, {legal.editor.status || 'statut juridique à compléter'}, {legal.editor.address || 'adresse à compléter'}.</p>
+          {anonymousPublisher
+            ? <p>Aucune offre n’est vendue pour le moment. L’identité complète du vendeur sera indiquée ici avant toute vente.</p>
+            : <p>Le vendeur est {legal.editor.name || 'l’éditeur dont l’identité légale doit être renseignée avant toute vente'}, {legal.editor.status || 'statut juridique à compléter'}, {legal.editor.address || 'adresse à compléter'}.</p>}
           <p>Contact : <ContactEmail subject="Question sur une commande" fallback="adresse e-mail de contact à publier avant toute vente" />.</p>
           <p>Les <LegalLink to="/terms">Conditions générales d’utilisation</LegalLink> et la <LegalLink to="/privacy">Politique de confidentialité</LegalLink> complètent les présentes conditions.</p>
         </>
@@ -155,7 +157,9 @@ export function SalesTermsPage() {
       title: 'Seller and contact',
       body: (
         <>
-          <p>The seller is {legal.editor.name || 'the publisher whose legal identity must be completed before any sale'}, {legal.editor.status || 'legal status to be completed'}, {legal.editor.address || 'address to be completed'}.</p>
+          {anonymousPublisher
+            ? <p>Nothing is sold at the moment. The full identity of the seller will be given here before any sale.</p>
+            : <p>The seller is {legal.editor.name || 'the publisher whose legal identity must be completed before any sale'}, {legal.editor.status || 'legal status to be completed'}, {legal.editor.address || 'address to be completed'}.</p>}
           <p>Contact: <ContactEmail subject="Order question" fallback="contact email to be published before any sale" />.</p>
           <p>The <LegalLink to="/terms">Terms of Service</LegalLink> and <LegalLink to="/privacy">Privacy Policy</LegalLink> also apply.</p>
         </>

@@ -1,5 +1,5 @@
 import { useLanguage } from '../../context/LanguageContext'
-import { legal } from '../../data/legal'
+import { anonymousPublisher, legal } from '../../data/legal'
 import { PAYMENTS_ENABLED } from '../../lib/pro'
 import {
   ContactEmail,
@@ -23,6 +23,15 @@ export function TermsPage() {
     title: fr ? 'Éditeur et contact' : 'Publisher and contact',
     body: (
       <>
+        {anonymousPublisher ? (
+          <>
+            <p>{fr
+              ? <>Le service {productName} est édité par un particulier, à titre non professionnel. Il a choisi de ne pas publier son identité, comme le permet l’article 1-1, II de la loi n° 2004-575 du 21 juin 2004 pour la confiance dans l’économie numérique.</>
+              : <>The {productName} service is published by a private individual, on a non-professional basis. They have chosen not to publish their identity, as allowed by article 1-1, II of French law no. 2004-575 of 21 June 2004.</>}</p>
+            <p>{fr ? 'Contact : ' : 'Contact: '}<ContactEmail subject={fr ? 'Question juridique' : 'Legal question'} /></p>
+          </>
+        ) : (
+          <>
         <p>
           {fr
             ? <>Le service {productName} est édité par {editorName || 'l’éditeur dont l’identité légale doit être renseignée avant publication'}.</>
@@ -42,6 +51,8 @@ export function TermsPage() {
           <dt className="text-ink-3">{fr ? 'E-mail' : 'Email'}</dt>
           <dd className="text-ink"><ContactEmail subject={fr ? 'Question juridique' : 'Legal question'} fallback={fr ? 'Adresse de contact à publier avant lancement' : 'Contact address to be published before launch'} /></dd>
         </dl>
+          </>
+        )}
         <p className="text-ink-3">
           {fr
             ? <>Hébergement du site : {legal.hosting.name}, {legal.hosting.address}. Base de données, authentification et stockage de fichiers : Supabase, avec base de données dans la région Paris (eu-west-3).</>

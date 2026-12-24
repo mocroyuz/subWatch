@@ -1,5 +1,5 @@
 import { useLanguage } from '../../context/LanguageContext'
-import { legal } from '../../data/legal'
+import { anonymousPublisher, legal } from '../../data/legal'
 import { PAYMENTS_ENABLED } from '../../lib/pro'
 import {
   ContactEmail,
@@ -25,13 +25,13 @@ export function PrivacyPage() {
         <>
           <p>
             Le responsable du traitement des données personnelles traitées par {productName} est
-            {' '}{editor.name || 'l’éditeur dont l’identité légale doit être renseignée avant publication'}.
+            {' '}{editor.name || (anonymousPublisher ? 'son éditeur, un particulier qui n’a pas publié son nom' : 'l’éditeur dont l’identité légale doit être renseignée avant publication')}.
             {editor.address ? ' Adresse : ' + editor.address + '.' : ''}
           </p>
           <p>
             Pour toute question ou demande relative à vos données, vous pouvez contacter l’éditeur à
             {' '}<ContactEmail subject="Demande relative aux données personnelles" fallback="l’adresse de contact à publier avant le lancement" />.
-            Les coordonnées du responsable doivent être complétées avant la publication du service.
+            {!editor.name && !anonymousPublisher && 'Les coordonnées du responsable doivent être complétées avant la publication du service.'}
           </p>
           <p className="text-ink-3">
             Aucun délégué à la protection des données n’est identifié dans les informations actuellement configurées.
@@ -324,13 +324,13 @@ export function PrivacyPage() {
         <>
           <p>
             The controller of personal data processed by {productName} is
-            {' '}{editor.name || 'the publisher whose legal identity must be completed before publication'}.
+            {' '}{editor.name || (anonymousPublisher ? 'its publisher, a private individual who has not published their name' : 'the publisher whose legal identity must be completed before publication')}.
             {editor.address ? ' Address: ' + editor.address + '.' : ''}
           </p>
           <p>
             For questions or requests about your personal data, contact the publisher at
             {' '}<ContactEmail subject="Personal data request" fallback="the contact address to be published before launch" />.
-            The controller’s identity and contact details must be completed before the service is publicly launched.
+            {!editor.name && !anonymousPublisher && 'The controller’s identity and contact details must be completed before the service is publicly launched.'}
           </p>
           <p className="text-ink-3">
             No Data Protection Officer is currently identified in the configured publisher details. If appointing a

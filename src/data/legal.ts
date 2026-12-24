@@ -11,13 +11,18 @@ export const legal = {
   productName: 'Banana Sub',
 
   /** Date of the last substantive change to the Terms and the Privacy Policy. Update it whenever either text changes. */
-  lastUpdated: '23 December 2026',
+  lastUpdated: '24 December 2026',
 
   /** Stored with each acceptance. Change it when the Terms change, to ask users to accept again. */
   termsVersion: '2026-12-23',
 
   /** The publisher of the site and controller of personal data (GDPR art. 4(7)). */
   editor: {
+    /**
+     * The publisher is a private individual, without a business, who keeps their name off the legal notice (LCEN, art. 1-1, II).
+     * Two conditions: the host must hold their real identity, and nothing may be sold. The pages ignore this once `paymentMode` is `live`.
+     */
+    anonymous: true,
     /** REQUIRED. Legal name of the person or company. A trading handle is not enough once paid plans are sold. */
     name: '',
     /** REQUIRED for paid plans. e.g. "Sole proprietor (entrepreneur individuel)", "SAS with a share capital of €1,000". */
@@ -39,7 +44,7 @@ export const legal = {
   },
 
   /** REQUIRED. Public contact for support and for exercising data protection rights. Use a dedicated mailbox. */
-  supportEmail: '',
+  supportEmail: 'bananasub1@protonmail.com',
 
   /** REQUIRED. Company that hosts the website (name, address, website). */
   hosting: {
@@ -73,6 +78,9 @@ export const legal = {
     url: '',
   },
 }
+
+/** True while the legal notice may leave the publisher unnamed: never once something is sold. */
+export const anonymousPublisher = legal.editor.anonymous && !legal.editor.name && legal.paymentMode === 'test'
 
 if (import.meta.env.DEV) {
   const missing: string[] = []

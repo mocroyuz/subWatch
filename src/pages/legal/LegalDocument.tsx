@@ -1,6 +1,6 @@
 import { useEffect, type ReactNode } from 'react'
 import { Link, useLocation } from 'react-router-dom'
-import { legal } from '../../data/legal'
+import { anonymousPublisher, legal } from '../../data/legal'
 import { useLanguage } from '../../context/LanguageContext'
 import { useSeo } from '../../seo/seo'
 import { cleanPath } from '../../seo/site'
@@ -71,8 +71,8 @@ export function LegalDocument({ title, intro, sections }: LegalDocumentProps) {
   useHashScroll()
   useSeo({
     path, language, title: `${title} | ${legal.productName}`, description: intro.length > 158 ? `${intro.slice(0, intro.lastIndexOf(' ', 155))}…` : intro,
-    // These two still show fields to complete: they stay out of search results until the publisher is named in legal.ts.
-    noindex: !legal.editor.name && (path === '/legal-notice' || path === '/sales-terms'),
+    // The terms of sale name no seller yet: they stay out of search results until legal.ts does. So does a legal notice with fields to complete.
+    noindex: !legal.editor.name && ((path === '/legal-notice' && !anonymousPublisher) || path === '/sales-terms'),
   })
 
   return (
@@ -80,7 +80,7 @@ export function LegalDocument({ title, intro, sections }: LegalDocumentProps) {
       <header className="max-w-2xl">
         <p className="text-[11px] font-medium uppercase tracking-[.14em] text-ink-3">{fr ? "Juridique" : "Legal"}</p>
         <h1 className="mt-3 text-3xl font-semibold tracking-tight text-ink">{title}</h1>
-        <p className="mt-2 text-[13px] text-ink-3">{fr ? "Dernière mise à jour le " : "Last updated "}{legal.lastUpdated}</p>
+        <p className="mt-2 text-[13px] text-ink-3">{fr ? `Dernière mise à jour le ${new Date(legal.lastUpdated).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' })}` : `Last updated ${legal.lastUpdated}`}</p>
         <p className="mt-6 text-[15px] leading-7 text-ink-2">{intro}</p>
       </header>
 

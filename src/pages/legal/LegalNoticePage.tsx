@@ -1,5 +1,5 @@
 import { useLanguage } from '../../context/LanguageContext'
-import { legal } from '../../data/legal'
+import { anonymousPublisher, legal } from '../../data/legal'
 import { ContactEmail, LegalDocument, LegalLink, type LegalSectionDef } from './LegalDocument'
 
 const { editor, hosting } = legal
@@ -12,7 +12,17 @@ export function LegalNoticePage() {
     {
       id: 'publisher',
       title: fr ? 'Éditeur du site' : 'Website publisher',
-      body: (
+      body: anonymousPublisher ? (
+        <>
+          <p>{fr
+            ? <>{legal.productName} est édité par un particulier, à titre non professionnel. Il a choisi de ne pas publier son identité, comme le permet l’article 1-1, II de la loi n° 2004-575 du 21 juin 2004 pour la confiance dans l’économie numérique.</>
+            : <>{legal.productName} is published by a private individual, on a non-professional basis. They have chosen not to publish their identity, as allowed by article 1-1, II of French law no. 2004-575 of 21 June 2004.</>}</p>
+          <p>{fr ? 'Contact : ' : 'Contact: '}<ContactEmail /></p>
+          <p className="text-ink-3">{fr
+            ? 'Aucune offre n’est vendue pour le moment : les paiements sont en mode test.'
+            : 'Nothing is sold at the moment: payments are in test mode.'}</p>
+        </>
+      ) : (
         <>
           <p>
             {legal.productName} est édité par {missing(editor.name, fr ? 'IDENTITÉ LÉGALE À COMPLÉTER AVANT PUBLICATION' : 'LEGAL IDENTITY TO BE COMPLETED BEFORE PUBLICATION')}.
