@@ -79,8 +79,8 @@ function Header({ show }: { show: boolean }) {
   const how = text('How it works', 'Comment ça marche'), features = text('Features', 'Fonctionnalités'), help = text('Help', 'Aide'), login = text('Log in', 'Connexion'), signup = text('Get started', 'Commencer')
   return (
     <motion.header initial={still ? false : { y: -28, opacity: 0 }} animate={show ? { y: 0, opacity: 1 } : undefined} transition={{ duration: 1.1, delay: .5, ease: EASE }} className="fixed inset-x-0 top-0 z-40 pl-[max(8px,env(safe-area-inset-left))] pr-[max(8px,env(safe-area-inset-right))] pt-2 sm:pl-[max(16px,env(safe-area-inset-left))] sm:pr-[max(16px,env(safe-area-inset-right))] sm:pt-3">
-      {/* A white pill that floats over the page: logo, links, then the black button. */}
-      <div className="relative mx-auto flex h-[60px] w-full max-w-[940px] items-center justify-between rounded-full bg-[#ffffff] pl-5 pr-1.5 text-[#161513] shadow-[0_14px_34px_-18px_rgba(110,74,0,.55),0_1px_3px_rgba(110,74,0,.1)]">
+      {/* A translucent white pill that floats over the page: logo, links, then the black button. */}
+      <div className="relative mx-auto flex h-[60px] w-full max-w-[940px] items-center justify-between rounded-full bg-[rgba(255,255,255,.66)] pl-5 pr-1.5 text-[#161513] backdrop-blur-[22px] backdrop-saturate-[1.6] shadow-[inset_0_0_0_1px_rgba(255,255,255,.6),0_14px_34px_-18px_rgba(110,74,0,.55),0_1px_3px_rgba(110,74,0,.1)]">
         <Link to="/" aria-label="Banana Sub" className="flex flex-none items-center gap-2.5 rounded-full">
           <img src="/banana_logo.png" alt="" width={39} height={24} draggable={false} className="ld-peel h-6 w-auto" />
           <span className="whitespace-nowrap text-[18.5px] font-semibold tracking-[-.035em]">Banana Sub</span>
