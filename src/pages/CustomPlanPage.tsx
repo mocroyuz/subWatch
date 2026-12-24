@@ -5,6 +5,7 @@ import { ConfirmPlanChange } from "../components/pricing/ConfirmPlanChange";
 import { useAuth } from "../context/AuthContext";
 import { useLanguage } from "../context/LanguageContext";
 import { BASE_PRICE_CENTS, featureOptions, type CustomFeatureKey } from "../data/customPlan";
+import { BILLING_FUNCTION, LIVE_PAYMENTS } from "../lib/pro";
 import { supabase } from "../lib/supabase";
 import { readRecordedPlan, type PlanDetails } from "../services/planService";
 
@@ -74,7 +75,7 @@ export function CustomPlanPage() {
     setBusy(true);
     setError("");
     try {
-      const { data, error: invokeError } = await supabase.functions.invoke("billing-test", {
+      const { data, error: invokeError } = await supabase.functions.invoke(BILLING_FUNCTION, {
         body: {
           action: "checkout",
           planKey: "custom",
@@ -262,11 +263,13 @@ export function CustomPlanPage() {
                 </p>
               )}
 
-              <p className="custom-disclaimer">
-                {isFr
-                  ? "Stripe Sandbox est activé : aucun paiement réel ne sera prélevé."
-                  : "Stripe Sandbox is enabled: no real payment will be collected."}
-              </p>
+              {!LIVE_PAYMENTS && (
+                <p className="custom-disclaimer">
+                  {isFr
+                    ? "Stripe Sandbox est activé : aucun paiement réel ne sera prélevé."
+                    : "Stripe Sandbox is enabled: no real payment will be collected."}
+                </p>
+              )}
             </div>
           </aside>
         </div>

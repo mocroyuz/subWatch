@@ -63,7 +63,9 @@ export function SalesTermsPage() {
       id: 'duration',
       title: 'Durée et renouvellement',
       body: (
-        <p>
+        liveSales
+          ? <p>Les offres sont mensuelles et sans engagement. L’abonnement se renouvelle automatiquement chaque mois, au prix affiché avant le paiement, jusqu’à sa résiliation. La date du prochain renouvellement est indiquée dans les réglages du compte.</p>
+          : <p>
           Lorsque les ventes réelles seront activées, les plans seront proposés selon la périodicité affichée avant
           commande. Si l’offre est mensuelle avec reconduction tacite, le prix et la date du prochain renouvellement
           devront être visibles avant le paiement et rappelés dans la confirmation de commande.
@@ -75,19 +77,23 @@ export function SalesTermsPage() {
       title: 'Résiliation',
       body: (
         <>
-          <p>
+          {liveSales
+            ? <p>Vous pouvez résilier à tout moment depuis les réglages de votre compte ou l’espace de facturation Stripe : l’accès reste ouvert jusqu’à la fin de la période déjà payée. La résiliation d’un abonnement Banana Sub ne résilie pas les abonnements tiers que vous suivez dans l’application.</p>
+            : <p>
             Pour un abonnement Banana Sub effectivement souscrit, les modalités de résiliation applicables devront
             être accessibles depuis le site et l’espace de facturation Stripe lorsqu’il est disponible. La résiliation
             d’un abonnement Banana Sub ne résilie pas les abonnements tiers que vous suivez dans l’application.
-          </p>
-          <p>
+          </p>}
+          {liveSales
+            ? <p>Sans vous connecter, vous pouvez aussi envoyer votre demande avec le formulaire <LegalLink to="/cancel-subscription">Résilier votre contrat</LegalLink>, qui fournit un reçu téléchargeable. Cette demande est traitée par le vendeur : elle n’arrête pas le prélèvement à elle seule.</p>
+            : <p>
             Important : le formulaire <LegalLink to="/cancel-subscription">Résilier votre contrat</LegalLink> actuellement
             présent sur le site enregistre une demande dans la base et génère un reçu téléchargeable. Il ne déclenche
             pas à lui seul l’annulation de l’abonnement Stripe, ne confirme pas automatiquement une date de fin et
             n’envoie pas encore de confirmation par e-mail. En attendant que ce processus soit relié à un traitement
             effectif et à une confirmation sur support durable, utilisez l’espace de facturation Stripe lorsqu’il est
             accessible et contactez le vendeur pour toute demande.
-          </p>
+          </p>}
         </>
       ),
     },
@@ -195,7 +201,9 @@ export function SalesTermsPage() {
       id: 'duration',
       title: 'Duration and renewal',
       body: (
-        <p>
+        liveSales
+          ? <p>Plans are monthly, with no minimum term. The subscription renews automatically each month, at the price shown before payment, until it is cancelled. The next renewal date is shown in the account settings.</p>
+          : <p>
           When real sales are enabled, plans will follow the billing period shown before the order. If a plan is monthly
           and renews automatically, the price and next renewal date must be visible before payment and repeated in the
           order confirmation.
@@ -207,18 +215,22 @@ export function SalesTermsPage() {
       title: 'Cancellation',
       body: (
         <>
-          <p>
+          {liveSales
+            ? <p>You can cancel at any time from your account settings or the Stripe billing portal: access stays open until the end of the period already paid. Cancelling a Banana Sub plan does not cancel third-party subscriptions you track in the application.</p>
+            : <p>
             For a Banana Sub plan actually purchased, the applicable cancellation method must be accessible from the
             website and through the Stripe billing portal where available. Cancelling a Banana Sub plan does not cancel
             third-party subscriptions you track in the application.
-          </p>
-          <p>
+          </p>}
+          {liveSales
+            ? <p>Without signing in, you can also send your request with the <LegalLink to="/cancel-subscription">online cancellation form</LegalLink>, which gives you a downloadable receipt. The seller handles this request: it does not stop the billing by itself.</p>
+            : <p>
             Important: the current <LegalLink to="/cancel-subscription">online cancellation form</LegalLink> records a
             request in the database and generates a downloadable receipt. It does not by itself cancel the Stripe
             subscription, automatically confirm an end date or send an email confirmation. Until this process is
             connected to effective cancellation handling and confirmation on a durable medium, use the Stripe billing
             portal where available and contact the seller about any request.
-          </p>
+          </p>}
         </>
       ),
     },

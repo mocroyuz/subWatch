@@ -1,3 +1,4 @@
+import { BILLING_TABLE } from "../lib/pro";
 import { supabase } from "../lib/supabase";
 import type { TrackedSubscription, TrackedSubscriptionCycle } from "../types";
 
@@ -47,7 +48,7 @@ export class SubscriptionLimitError extends Error {
 async function getManagedSubscriptionLimit(userId: string): Promise<{ planKey: "free" | "pro" | "premium"; limit: number | null }> {
   const billingClient = supabase as any;
   const { data, error } = await billingClient
-    .from("billing_test_subscriptions")
+    .from(BILLING_TABLE)
     .select("plan_key,status,cancel_at_period_end,current_period_end")
     .eq("user_id", userId)
     .in("status", ["active", "trialing", "past_due", "unpaid", "paused"])

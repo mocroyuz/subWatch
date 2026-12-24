@@ -1,4 +1,4 @@
-import { isNotActivated } from "../lib/pro";
+import { BILLING_FUNCTION, isNotActivated } from "../lib/pro";
 import { supabase } from "../lib/supabase";
 
 /** Every table holding data of the account, with the column that names its owner. */
@@ -8,7 +8,7 @@ const TABLES: [table: string, owner: string][] = [
   ["price_signals", "user_id"], ["cancellation_checks", "user_id"], ["cancellation_guide_reports", "user_id"],
   ["service_usage", "user_id"], ["rotation_services", "user_id"], ["split_members", "user_id"],
   ["households", "owner_id"], ["household_members", "user_id"], ["household_invites", "owner_id"],
-  ["household_shared_subscriptions", "created_by"], ["billing_test_subscriptions", "user_id"],
+  ["household_shared_subscriptions", "created_by"], ["billing_test_subscriptions", "user_id"], ["billing_subscriptions", "user_id"],
   ["legal_acceptances", "user_id"], ["plan_requests", "user_id"],
 ];
 const PAGE = 1000;
@@ -43,7 +43,7 @@ export class DeletionUnavailableError extends Error {}
 
 /** The server stops the paid plan first, then deletes the account and all its data. */
 export async function deleteAccount(): Promise<void> {
-  const { data, error } = await supabase.functions.invoke("billing-test", { body: { action: "delete_account", confirmation: "confirm" } });
+  const { data, error } = await supabase.functions.invoke(BILLING_FUNCTION, { body: { action: "delete_account", confirmation: "confirm" } });
   if (!error && data?.deleted) return;
   const context = (error as { context?: unknown } | null)?.context;
   const payload = context instanceof Response ? await context.clone().json().catch(() => null) : data;

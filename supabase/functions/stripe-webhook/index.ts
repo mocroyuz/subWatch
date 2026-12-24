@@ -1,3 +1,4 @@
+// Real payments. `stripe-webhook-test` is the same function for the Stripe sandbox: keep both in step.
 import { createClient } from "npm:@supabase/supabase-js@2";
 
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL") ?? "";
@@ -10,8 +11,8 @@ const SERVICE_ROLE_KEY =
       return "";
     }
   })();
-const STRIPE_SECRET_KEY = Deno.env.get("STRIPE_SECRET_KEY") ?? "";
-const STRIPE_WEBHOOK_SECRET = Deno.env.get("STRIPE_WEBHOOK_SECRET") ?? "";
+const STRIPE_SECRET_KEY = Deno.env.get("STRIPE_LIVE_SECRET_KEY") ?? "";
+const STRIPE_WEBHOOK_SECRET = Deno.env.get("STRIPE_LIVE_WEBHOOK_SECRET") ?? "";
 
 function json(body: unknown, status = 200) {
   return new Response(JSON.stringify(body), {
@@ -52,7 +53,7 @@ async function verifyStripeSignature(payload: string, signatureHeader: string) {
 }
 
 async function stripeGet(path: string) {
-  if (!STRIPE_SECRET_KEY) throw new Error("STRIPE_SECRET_KEY (Sandbox test key) is not configured.");
+  if (!STRIPE_SECRET_KEY) throw new Error("STRIPE_LIVE_SECRET_KEY is not configured.");
   const result = await fetch("https://api.stripe.com/v1/" + path, {
     headers: { Authorization: "Bearer " + STRIPE_SECRET_KEY },
   });
@@ -74,10 +75,10 @@ function subscriptionIdFromInvoice(invoice: any): string | null {
 Deno.serve(async (req: Request) => {
   if (req.method !== "POST") return json({ error: "Method not allowed." }, 405);
   if (!SUPABASE_URL || !SERVICE_ROLE_KEY || !STRIPE_SECRET_KEY || !STRIPE_WEBHOOK_SECRET) {
-    return json({ error: "Sandbox webhook secrets STRIPE_SECRET_KEY / STRIPE_WEBHOOK_SECRET are not configured." }, 503);
+    return json({ error: "STRIPE_LIVE_SECRET_KEY / STRIPE_LIVE_WEBHOOK_SECRET are not configured." }, 503);
   }
-  if (!/^(sk|rk)_test_/.test(STRIPE_SECRET_KEY)) {
-    return json({ error: "Banana Sub Sandbox only accepts Stripe test-mode secret keys (sk_test_ or rk_test_). Live keys are rejected." }, 503);
+  if (!/^(sk|rk)_live_/.test(STRIPE_SECRET_KEY)) {
+    return json({ error: "STRIPE_LIVE_SECRET_KEY is not a live key." }, 503);
   }
 
   const rawBody = await req.text();
@@ -101,7 +102,7 @@ Deno.serve(async (req: Request) => {
 
   try {
     const { data: alreadyProcessed, error: lookupError } = await admin
-      .from("billing_test_stripe_events")
+      .from("billing_stripe_events")
       .select("stripe_event_id")
       .eq("stripe_event_id", event.id)
       .maybeSingle();
@@ -120,7 +121,7 @@ Deno.serve(async (req: Request) => {
       fallbackUserId = object.client_reference_id ?? object.metadata?.subwatch_user_id ?? null;
     } else if (event.type === "checkout.session.expired") {
       const { error: expiredOperationError } = await admin
-        .from("billing_test_checkout_operations")
+        .from("billing_checkout_operations")
         .update({ status: "expired", updated_at: new Date().toISOString() })
         .eq("stripe_checkout_session_id", object.id);
       if (expiredOperationError) throw expiredOperationError;
@@ -135,7 +136,7 @@ Deno.serve(async (req: Request) => {
     }
 
     if (event.type === "checkout.session.completed" && !subscriptionId) {
-      throw new Error("The completed Banana Sub Sandbox checkout has no Stripe subscription ID.");
+      throw new Error("The completed Banana Sub checkout has no Stripe subscription ID.");
     }
 
     if (subscriptionId) {
@@ -153,7 +154,7 @@ Deno.serve(async (req: Request) => {
         subscription?.metadata?.subwatch_user_id ??
         fallbackUserId ??
         (await admin
-          .from("billing_test_subscriptions")
+          .from("billing_subscriptions")
           .select("user_id")
           .eq("stripe_subscription_id", subscriptionId)
           .maybeSingle()).data?.user_id;
@@ -170,7 +171,7 @@ Deno.serve(async (req: Request) => {
         const periodEnd = subscription.current_period_end ?? item?.current_period_end ?? null;
 
         const { error: saveError } = await admin
-          .from("billing_test_subscriptions")
+          .from("billing_subscriptions")
           .upsert({
             user_id: userId,
             stripe_customer_id: typeof subscription.customer === "string" ? subscription.customer : subscription.customer?.id ?? null,
@@ -178,20 +179,24 @@ Deno.serve(async (req: Request) => {
             stripe_product_id: productId,
             stripe_price_id: priceId,
             plan_key: planKey,
+            custom_feature_keys: planKey === "custom"
+              ? String(subscription.metadata?.custom_feature_keys ?? "").split(",").filter(Boolean)
+              : [],
             status,
             cancel_at_period_end: Boolean(subscription.cancel_at_period_end),
             current_period_start: periodStart ? new Date(periodStart * 1000).toISOString() : null,
             current_period_end: periodEnd ? new Date(periodEnd * 1000).toISOString() : null,
             updated_at: new Date().toISOString(),
           }, { onConflict: "stripe_subscription_id" });
-        if (saveError) throw saveError;
+        // 23503: the account was deleted meanwhile, there is nobody left to update.
+        if (saveError && saveError.code !== "23503") throw saveError;
       } else if (event.type === "checkout.session.completed") {
         throw new Error("The completed Banana Sub checkout could not be linked to a user and plan.");
       }
 
       if (checkoutSessionId) {
         const { error: operationError } = await admin
-          .from("billing_test_checkout_operations")
+          .from("billing_checkout_operations")
           .update({ status: "completed", updated_at: new Date().toISOString() })
           .eq("stripe_checkout_session_id", checkoutSessionId);
         if (operationError) throw operationError;
@@ -199,13 +204,13 @@ Deno.serve(async (req: Request) => {
     }
 
     const { error: eventInsertError } = await admin
-      .from("billing_test_stripe_events")
+      .from("billing_stripe_events")
       .insert({ stripe_event_id: event.id, event_type: event.type });
     if (eventInsertError && eventInsertError.code !== "23505") throw eventInsertError;
 
     return json({ received: true });
   } catch (error) {
-    console.error("Banana Sub Sandbox webhook processing error:", error instanceof Error ? error.message : "unknown");
+    console.error("Banana Sub webhook processing error:", error instanceof Error ? error.message : "unknown");
     return json({ error: "Webhook processing failed. Stripe can retry this event." }, 500);
   }
 });

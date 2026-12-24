@@ -8,6 +8,7 @@ import { BASE_PRICE_CENTS, featureOptions, type CustomFeatureKey } from "../data
 import { plans } from "../data/mock";
 import type { PlanKey } from "../lib/access";
 import { PlanActionUnavailableError, readRecordedPlan, requestPlan, type PlanDetails } from "../services/planService";
+import { BILLING_FUNCTION } from "../lib/pro";
 import { supabase } from "../lib/supabase";
 
 const NAMES: Record<PlanKey, string> = { pro: "Pro", premium: "Premium", custom: "Custom" };
@@ -82,7 +83,7 @@ export function PlanSettings({ language }: { language: "en" | "fr" }) {
   async function openInvoices() {
     setBusy(true);
     setError("");
-    const { data } = await supabase.functions.invoke("billing-test", { body: { action: "portal" } }).catch(() => ({ data: null }));
+    const { data } = await supabase.functions.invoke(BILLING_FUNCTION, { body: { action: "portal" } }).catch(() => ({ data: null }));
     if (data?.url) return window.location.assign(data.url);
     setError(text("The Stripe page could not be opened. Try again.", "La page Stripe n’a pas pu s’ouvrir. Réessayez."));
     setBusy(false);

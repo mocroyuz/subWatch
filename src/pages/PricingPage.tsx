@@ -7,7 +7,7 @@ import { useAccess } from "../context/AccessContext";
 import { useAuth } from "../context/AuthContext";
 import { useLanguage } from "../context/LanguageContext";
 import { plans, plansFr } from "../data/mock";
-import { PAYMENTS_ENABLED } from "../lib/pro";
+import { BILLING_FUNCTION, BILLING_TABLE, LIVE_PAYMENTS, PAYMENTS_ENABLED } from "../lib/pro";
 import { supabase } from "../lib/supabase";
 
 async function getFunctionErrorMessage(cause: unknown) {
@@ -25,6 +25,8 @@ async function getFunctionErrorMessage(cause: unknown) {
 
 function getBillingErrorMessage(cause: unknown) {
   const message = cause instanceof Error ? cause.message : "Unable to start checkout.";
+  // These two tell the publisher how to set the sandbox up: a customer has no use for them.
+  if (LIVE_PAYMENTS) return message;
   if (/No such price/i.test(message)) {
     return "Stripe Sandbox ne trouve pas ce tarif dans le compte configuré. Dans Supabase, remplace STRIPE_SECRET_KEY par la clé secrète Sandbox du compte de test (acct_1UpbXx2OkPSJs9Iw), puis réessaie. Le tarif Premium existe bien dans ce compte.";
   }
@@ -47,7 +49,7 @@ type BillingSubscription = {
 
 /** Asks Stripe directly whether a checkout was paid, in case its webhook has not arrived. */
 async function syncPayment(): Promise<boolean> {
-  const { data } = await supabase.functions.invoke("billing-test", { body: { action: "sync" } }).catch(() => ({ data: null }));
+  const { data } = await supabase.functions.invoke(BILLING_FUNCTION, { body: { action: "sync" } }).catch(() => ({ data: null }));
   return data?.active === true;
 }
 
@@ -58,7 +60,6 @@ export function PricingPage() {
   const text = (english: string, french: string) => (fr ? french : english);
   const navigate = useNavigate();
   const location = useLocation();
-  const testMode = true;
   const access = useAccess();
   const { status: accessStatus, refresh: refreshAccess } = access;
   const mustPay = accessStatus === "none";
@@ -81,7 +82,7 @@ export function PricingPage() {
     }
     const billingClient = supabase as any;
     void billingClient
-      .from(testMode ? "billing_test_subscriptions" : "billing_subscriptions")
+      .from(BILLING_TABLE)
       .select("plan_key,status,cancel_at_period_end,current_period_end")
       .eq("user_id", user.id)
       .in("status", ["active", "trialing", "past_due", "unpaid", "paused"])
@@ -98,7 +99,7 @@ export function PricingPage() {
         setCurrentSubscription(data as BillingSubscription | null);
       });
     return () => { active = false; };
-  }, [user?.id, testMode]);
+  }, [user?.id]);
 
   useEffect(() => {
     const params = new URLSearchParams(location.search);
@@ -141,7 +142,7 @@ export function PricingPage() {
     setBillingBusy(true);
     setBillingMessage("");
     try {
-      const { data, error: invokeError } = await supabase.functions.invoke(testMode ? "billing-test" : "billing", {
+      const { data, error: invokeError } = await supabase.functions.invoke(BILLING_FUNCTION, {
         body: { action: "portal" },
       });
       if (invokeError) throw new Error(await getFunctionErrorMessage(invokeError));
@@ -167,7 +168,7 @@ export function PricingPage() {
     setBillingBusy(true);
     setBillingMessage("");
     try {
-      const { data, error: invokeError } = await supabase.functions.invoke(testMode ? "billing-test" : "billing", {
+      const { data, error: invokeError } = await supabase.functions.invoke(BILLING_FUNCTION, {
         body: {
           action: "checkout",
           planKey: plan.id,
@@ -290,7 +291,7 @@ export function PricingPage() {
 
           {target && <ConfirmPlanChange plan={target} priceCents={Math.round((plans.find((plan) => plan.id === target)?.price ?? 0) * 100)} language={language} onClose={() => setTarget(null)} />}
 
-          {testMode && (
+          {!LIVE_PAYMENTS && (
             <p role="status" className="mt-6 text-center text-[13px] text-white/65">{text("Test mode: no real payment will be collected.", "Mode test : aucun paiement réel ne sera prélevé.")}</p>
           )}
           {!PAYMENTS_ENABLED && (

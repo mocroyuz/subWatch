@@ -1,6 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react'
 import { accessFromSubscription, parseAccess, type Feature, type PlanAccess } from '../lib/access'
-import { isNotActivated } from '../lib/pro'
+import { BILLING_FUNCTION, BILLING_TABLE, isNotActivated } from '../lib/pro'
 import { supabase } from '../lib/supabase'
 import { useAuth } from './AuthContext'
 
@@ -18,13 +18,13 @@ async function loadAccess(userId: string): Promise<State> {
   if (!isNotActivated(error)) return { status: 'error' }
 
   // The paywall migration is not applied: read the subscription that the Stripe webhook records.
-  const read = () => (supabase as any).from('billing_test_subscriptions').select('*')
+  const read = () => (supabase as any).from(BILLING_TABLE).select('*')
     .eq('user_id', userId).in('status', ['active', 'trialing', 'past_due'])
     .order('created_at', { ascending: false }).limit(1).maybeSingle()
   let { data: row, error: failure } = await read()
   // The paid period is over: ask Stripe whether it was renewed or stopped, in case its webhook did not tell.
   if (row?.current_period_end && new Date(row.current_period_end).getTime() < Date.now()) {
-    await supabase.functions.invoke('billing-test', { body: { action: 'details' } }).catch(() => undefined)
+    await supabase.functions.invoke(BILLING_FUNCTION, { body: { action: 'details' } }).catch(() => undefined)
     ;({ data: row, error: failure } = await read())
   }
   if (failure) return { status: 'error' }

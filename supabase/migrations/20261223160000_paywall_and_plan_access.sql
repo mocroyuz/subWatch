@@ -1,3 +1,5 @@
+-- NOT APPLIED YET. It reads the billing_test_* tables only: with real payments, point it to billing_* first,
+-- or paying customers would be locked out and their accounts deleted.
 -- Paywall: an account without a paid plan cannot use the app, each plan only opens its own features,
 -- and accounts created from now on that never pay are deleted. Accounts that already exist are never deleted here.
 

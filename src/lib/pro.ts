@@ -1,5 +1,12 @@
+import { legal } from '../data/legal'
+
 /** Stripe Checkout is wired through the Supabase billing Edge Function. */
 export const PAYMENTS_ENABLED = true
+
+/** Real payments or the Stripe sandbox: `legal.paymentMode` is the only switch. Each side has its own function, keys and tables. */
+export const LIVE_PAYMENTS = legal.paymentMode === 'live'
+export const BILLING_FUNCTION = LIVE_PAYMENTS ? 'billing' : 'billing-test'
+export const BILLING_TABLE = LIVE_PAYMENTS ? 'billing_subscriptions' : 'billing_test_subscriptions'
 
 export const today = () => {
   const d = new Date()

@@ -1,50 +1,27 @@
-# Banana Sub Stripe billing — Sandbox only
+# Banana Sub payments
 
-Banana Sub uses **Stripe Sandbox only** for checkout, customer portal, and webhook processing. No Stripe LIVE key is required or read by the application.
+`paymentMode` in `src/data/legal.ts` is the only switch: `test` uses the Stripe sandbox, `live` collects real money. It also changes the pricing page, the legal pages and what search engines read.
 
-## The only two Supabase Function Secrets
+| | Test | Live |
+|---|---|---|
+| Checkout, plan changes, account deletion | `billing-test` | `billing` |
+| Webhook | `stripe-webhook-test` | `stripe-webhook` |
+| Secret key | `STRIPE_SECRET_KEY` (`sk_test_`) | `STRIPE_LIVE_SECRET_KEY` (`sk_live_`) |
+| Webhook signing secret | `STRIPE_WEBHOOK_SECRET` | `STRIPE_LIVE_WEBHOOK_SECRET` |
+| Tables | `billing_test_*` | `billing_*` |
 
-Open **Supabase Dashboard → Project Settings → Edge Functions → Secrets**:
-
+Each function refuses the key of the other mode. Secrets are entered in Supabase only, never in this repository:
 https://supabase.com/dashboard/project/szigqusfimcieovbgsaq/functions/secrets
 
-Configure exactly these two secrets:
+## Before switching to `live`
 
-- `STRIPE_SECRET_KEY`: secret API key from the **SubWatch Stripe Sandbox** account (test mode).
-- `STRIPE_WEBHOOK_SECRET`: signing secret (`whsec_`) from the **Sandbox webhook endpoint**.
+1. The Stripe account is activated for real payments.
+2. The live webhook points to `https://szigqusfimcieovbgsaq.supabase.co/functions/v1/stripe-webhook` and sends: `checkout.session.completed`, `checkout.session.expired`, `invoice.paid`, `invoice.payment_failed`, `customer.subscription.created`, `customer.subscription.updated`, `customer.subscription.deleted`.
+3. Both live secrets are in Supabase.
+4. In `src/data/legal.ts`: status, address, phone, registration number and consumer mediator of the seller. The legal pages show “to be completed” for each one that is missing. Change `termsVersion` and `lastUpdated` too.
+5. Taxes: automatic tax is off. Check what applies to the seller.
 
-All Banana Sub billing functions read only these two variable names. Do not add any other Stripe secrets or use a LIVE Stripe key here.
+Prices (Pro €4.99, Premium €8.99, Custom from €6.99, monthly) are created in Stripe by the function at the first checkout.
+Test plans do not carry over: whoever has one chooses a plan and pays after the switch.
 
-## Sandbox webhook
-
-Endpoint:
-
-`https://szigqusfimcieovbgsaq.supabase.co/functions/v1/stripe-webhook-test`
-
-The Sandbox Stripe webhook should send these events:
-- `checkout.session.completed`
-- `checkout.session.expired`
-- `invoice.paid`
-- `invoice.payment_failed`
-- `customer.subscription.created`
-- `customer.subscription.updated`
-- `customer.subscription.deleted`
-
-## Sandbox catalog
-
-All prices are monthly and created in Stripe test mode:
-
-- Pro — €4.99 — `prod_VrL5W9NzNTk4x1` / `price_1UpcPk2OkPSJs9IwT5NhdYSg`
-- Premium — €8.99 — `prod_VrL5Lpi36nqGrJ` / `price_1UpcPn2OkPSJs9IwgnrKPjS9`
-- Custom — €6.99 — `prod_VrL5JVh0kW88tC` / `price_1UpcPo2OkPSJs9Iwd7SSGNFH`
-
-## Functions and data isolation
-
-- Checkout and customer portal: `billing-test` (Sandbox only)
-- Webhook receiver: `stripe-webhook-test` (Sandbox only)
-- Compatibility endpoints `billing` and `stripe-webhook` are also configured for Sandbox only; they do not use LIVE credentials.
-- Subscription records, checkout operations, and processed events are stored in the separate `billing_test_*` tables.
-
-The Pricing page always displays the Sandbox notice and routes subscription actions to the Sandbox function. Stripe test cards and Sandbox transactions only; no real payment is collected.
-
-Stripe Tax / automatic tax is disabled in this integration. Confirm applicable tax obligations separately before accepting customer payments in any future LIVE setup.
+`20261223160000_paywall_and_plan_access.sql` has not been applied. It only reads the `billing_test_*` tables: point it to `billing_*` before applying it in live mode, or paying customers would be locked out and deleted.

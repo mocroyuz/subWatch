@@ -1,6 +1,6 @@
 import { useLanguage } from '../../context/LanguageContext'
 import { privatePublisher, legal } from '../../data/legal'
-import { PAYMENTS_ENABLED } from '../../lib/pro'
+import { LIVE_PAYMENTS, PAYMENTS_ENABLED } from '../../lib/pro'
 import {
   ContactEmail,
   LegalDocument,
@@ -167,7 +167,7 @@ export function PrivacyPage() {
             <li><strong className="font-medium text-ink">Supabase</strong> : authentification, base de données, stockage des photos et fonctions serveur. La base du projet est configurée dans la région Paris (eu-west-3).</li>
             <li><strong className="font-medium text-ink">Render</strong> : hébergement et diffusion du site Web.</li>
             <li><strong className="font-medium text-ink">Google</strong> : authentification Google, uniquement si vous choisissez cette méthode.</li>
-            {PAYMENTS_ENABLED && <li><strong className="font-medium text-ink">Stripe</strong> : traitement des paiements et gestion des abonnements Banana Sub. À la date de mise à jour, le parcours est en environnement de test et ne doit pas prélever de paiement réel.</li>}
+            {PAYMENTS_ENABLED && <li><strong className="font-medium text-ink">Stripe</strong> : traitement des paiements et gestion des abonnements Banana Sub.{!LIVE_PAYMENTS && ' À la date de mise à jour, le parcours est en environnement de test et ne doit pas prélever de paiement réel.'}</li>}
           </LegalList>
           <p>
             Les fournisseurs d’abonnements que vous suivez ne reçoivent pas
@@ -462,7 +462,7 @@ export function PrivacyPage() {
             <li><strong className="font-medium text-ink">Supabase</strong>: authentication, database, photo storage and server functions. The project database is configured in the Paris (eu-west-3) region.</li>
             <li><strong className="font-medium text-ink">Render</strong>: website hosting and delivery.</li>
             <li><strong className="font-medium text-ink">Google</strong>: Google sign-in, only if you choose that method.</li>
-            {PAYMENTS_ENABLED && <li><strong className="font-medium text-ink">Stripe</strong>: payment processing and management of Banana Sub plans. As of the update date, checkout is in test mode and should not collect real payments.</li>}
+            {PAYMENTS_ENABLED && <li><strong className="font-medium text-ink">Stripe</strong>: payment processing and management of Banana Sub plans.{!LIVE_PAYMENTS && ' As of the update date, checkout is in test mode and should not collect real payments.'}</li>}
           </LegalList>
           <p>
             Subscription providers you track do not automatically receive your Banana Sub account data.

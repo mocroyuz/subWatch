@@ -1,5 +1,6 @@
 import type { CustomFeatureKey } from "../data/customPlan";
 import type { PlanKey } from "../lib/access";
+import { BILLING_FUNCTION, BILLING_TABLE } from "../lib/pro";
 import { supabase } from "../lib/supabase";
 
 export interface PlanDetails {
@@ -22,7 +23,7 @@ export class PlanActionUnavailableError extends Error {}
 
 /** Runs an action on the user's own plan and returns the plan as Stripe has it afterwards, or null without one. */
 export async function requestPlan(request: PlanRequest): Promise<PlanDetails | null> {
-  const { data, error } = await supabase.functions.invoke("billing-test", { body: request });
+  const { data, error } = await supabase.functions.invoke(BILLING_FUNCTION, { body: request });
   if (error) {
     const context = (error as { context?: unknown }).context;
     const payload = context instanceof Response ? await context.clone().json().catch(() => null) as { error?: string } | null : null;
@@ -34,7 +35,7 @@ export async function requestPlan(request: PlanRequest): Promise<PlanDetails | n
 
 /** What the database recorded, shown when Stripe cannot be reached. */
 export async function readRecordedPlan(userId: string): Promise<PlanDetails | null> {
-  const { data, error } = await (supabase as any).from("billing_test_subscriptions").select("*")
+  const { data, error } = await (supabase as any).from(BILLING_TABLE).select("*")
     .eq("user_id", userId).in("status", ["active", "trialing", "past_due"])
     .order("created_at", { ascending: false });
   if (error) throw error;
