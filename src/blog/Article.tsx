@@ -13,12 +13,14 @@ interface ArticleProps {
   slug: string
   /** The answer first: someone who reads nothing else must leave with it. */
   lead: ReactNode
+  /** What the product does about this very problem, in one line, next to the first button. */
+  pitch: string
   parts: [id: string, title: string][]
   sources: [name: string, href: string][]
   children: ReactNode
 }
 
-export function Article({ slug, lead, parts, sources, children }: ArticleProps) {
+export function Article({ slug, lead, pitch, parts, sources, children }: ArticleProps) {
   const post = posts.find((item) => item.slug === slug)
   if (!post) throw new Error(`${slug} is not in posts.ts`)
   const { hash } = useLocation(), path = postPath(post)
@@ -41,6 +43,10 @@ export function Article({ slug, lead, parts, sources, children }: ArticleProps) 
           </nav>
           <h1 className="mt-5 max-w-[17ch] text-balance text-[clamp(36px,4.9vw,72px)] font-medium leading-[1.03] tracking-[-.05em]">{post.heading}</h1>
           <div className="mt-7 max-w-[60ch] text-pretty text-[clamp(17px,1.35vw,20px)] font-medium leading-[1.55] tracking-[-.012em]">{lead}</div>
+          <div className="mt-8 flex flex-wrap items-center gap-x-6 gap-y-4">
+            <Link to="/signup" className="inline-flex h-[54px] flex-none items-center rounded-full bg-[#000000] px-7 text-[16.5px] font-medium tracking-[-.015em] text-[#ffffff] transition-colors hover:bg-[#34302a]">Essayer Banana Sub</Link>
+            <p className="max-w-[34ch] text-[15.5px] font-medium leading-[1.4] tracking-[-.012em]">{pitch}</p>
+          </div>
           <p className="mt-6 text-[14.5px] leading-[1.6] tracking-[-.01em]">Par {BRAND}, le <time dateTime={post.published}>{longDate(post.published)}</time>.{post.updated !== post.published && <> Vérifié le <time dateTime={post.updated}>{longDate(post.updated)}</time>.</>} {post.minutes} minutes de lecture.</p>
         </div>
         <Cover kind={post.cover} className="shadow-[0_34px_70px_-34px_rgba(110,74,0,.55)]" />
@@ -69,12 +75,24 @@ export function Article({ slug, lead, parts, sources, children }: ArticleProps) 
   )
 }
 
-/** Where the product helps with the very thing the reader is doing. One per article, and only what the app really does. */
-export const Nudge = ({ title, children }: { title: string; children: ReactNode }) => (
-  <aside aria-label="Banana Sub" className="mt-10 rounded-[26px] bg-[#161513] p-6 text-[#d9d4c8] sm:p-8 [&_a.nudge]:text-[#161513]">
-    <p className="!mt-0 text-[clamp(21px,1.8vw,26px)] font-medium leading-[1.2] tracking-[-.035em] text-[#ffffff]">{title}</p>
-    <p className="!mt-3 text-[16.5px] leading-[1.55]">{children}</p>
-    <Link to="/signup" className="nudge mt-6 inline-flex h-[50px] items-center rounded-full bg-[#f9cf1f] px-6 text-[16px] !font-medium tracking-[-.015em] !no-underline transition-colors hover:bg-[#ffe06a]">Créer mon compte</Link>
-    <p className="!mt-4 text-[14.5px] leading-[1.5]">Service payant, sans connexion à votre banque. <Link to="/subscription-tracker" className="!text-[#ffffff]">Voir ce qu’il fait et ne fait pas</Link></p>
-  </aside>
+/** The product as the answer: three real steps in the app, then the button. One per article, right after the first part. */
+export const Solution = ({ title, steps, limit }: { title: string; steps: ReactNode[]; limit: string }) => (
+  <section aria-labelledby="solution" className="rounded-[28px] bg-[#161513] p-6 text-[#d9d4c8] sm:p-9">
+    <h2 id="solution" className="!text-[clamp(25px,2.5vw,37px)] !text-[#ffffff]">{title}</h2>
+    <ol className="!mt-6 !list-none !pl-0">
+      {steps.map((step, index) => (
+        <li key={index} className="flex gap-4 !pl-0 text-[17px] leading-[1.5] [&+li]:!mt-4 [&_strong]:!text-[#ffffff]"><span aria-hidden="true" className="mt-[-1px] grid size-7 flex-none place-items-center rounded-full bg-[#f9cf1f] text-[14.5px] font-semibold text-[#161513]">{index + 1}</span><span>{step}</span></li>
+      ))}
+    </ol>
+    <Link to="/signup" className="mt-7 inline-flex h-[52px] items-center rounded-full bg-[#f9cf1f] px-7 text-[16.5px] !text-[#161513] !no-underline transition-colors hover:bg-[#ffe06a]">Créer mon compte</Link>
+    <p className="!mt-5 text-[14.5px] leading-[1.5]">{limit} <Link to="/subscription-tracker" className="!text-[#ffffff]">Voir ce que fait Banana Sub</Link></p>
+  </section>
+)
+
+/** The questions as people type them, each with a short answer that stands on its own. */
+export const Questions = ({ items }: { items: [question: string, answer: ReactNode][] }) => (
+  <section aria-labelledby="questions">
+    <h2 id="questions">Questions fréquentes</h2>
+    {items.map(([question, answer]) => <div key={question}><h3>{question}</h3><p>{answer}</p></div>)}
+  </section>
 )

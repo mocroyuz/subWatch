@@ -3,11 +3,13 @@ import { longDate } from '../components/landing/Reading'
 import { Cover } from './Cover'
 import { postPath, type Post } from './posts'
 
+const PICTURE = { small: 'grid-cols-[clamp(108px,26%,150px)_minmax(0,1fr)]', medium: 'grid-cols-[clamp(108px,32%,190px)_minmax(0,1fr)]', large: 'grid-cols-[clamp(108px,44%,270px)_minmax(0,1fr)]' }
+
 /** One article in a list. The whole card opens it; only the title is read out as the link. */
-export function PostCard({ post, large, row, level = 3 }: { post: Post; large?: boolean; row?: boolean; level?: 2 | 3 }) {
+export function PostCard({ post, large, row, level = 3 }: { post: Post; large?: boolean; /** Beside the first article: the picture on the left, as large as the length of the list allows. */ row?: keyof typeof PICTURE; level?: 2 | 3 }) {
   const Title = `h${level}` as 'h2' | 'h3'
   return (
-    <article className={`group relative ${row ? 'grid grid-cols-[clamp(108px,32%,190px)_minmax(0,1fr)] items-center gap-5 sm:gap-7' : ''}`}>
+    <article className={`group relative ${row ? `grid ${PICTURE[row]} items-center gap-5 sm:gap-7` : ''}`}>
       <Cover kind={post.cover} className={row ? '!rounded-[18px]' : ''} />
       <div className={row ? '' : 'mt-5'}>
         <p className="text-[14.5px] tracking-[-.01em] text-[#6e6240]">{post.category}</p>

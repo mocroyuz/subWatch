@@ -1,12 +1,13 @@
 import { Link } from 'react-router-dom'
-import { Article, Nudge } from '../Article'
+import { Article, Questions, Solution } from '../Article'
 import { DataTable, Out, Part } from '../../components/landing/Guide'
 
 export default function PrelevementInconnu() {
   return (
     <Article slug="prelevement-inconnu"
       lead={<p>Commencez par chercher le montant exact dans vos e-mails, puis dans vos achats Apple, Google et PayPal : un abonnement oublié explique beaucoup de ces lignes. Si rien ne correspond, contactez votre banque sans attendre. Un prélèvement se conteste pendant 8 semaines sans avoir à se justifier, et pendant 13 mois si vous ne l’aviez jamais autorisé.</p>}
-      parts={[['lire', '1. Lire la ligne'], ['chercher', '2. Chercher le montant'], ['apple', 'Le cas des 9,99 € d’Apple'], ['trancher', '3. Oubli ou fraude ?'], ['rembourser', '4. Se faire rembourser'], ['bloquer', '5. Bloquer la suite'], ['erreurs', 'Les erreurs à éviter']]}
+      pitch="Importez votre relevé : les paiements qui reviennent sont repérés pour vous."
+      parts={[['lire', '1. Lire la ligne'], ['solution', 'Avec Banana Sub'], ['chercher', '2. Chercher le montant'], ['apple', 'Le cas des 9,99 € d’Apple'], ['trancher', '3. Oubli ou fraude ?'], ['rembourser', '4. Se faire rembourser'], ['bloquer', '5. Bloquer la suite'], ['erreurs', 'Les erreurs à éviter'], ['questions', 'Questions fréquentes']]}
       sources={[
         ['Banque de France : questions fréquentes sur le prélèvement SEPA', 'https://www.banque-france.fr/fr/foire-aux-questions-le-prelevement-sepa'],
         ['DGCCRF : s’opposer à un prélèvement indu', 'https://www.economie.gouv.fr/dgccrf/les-fiches-pratiques/prelevements-bancaires-comment-vous-opposer-des-prelevements-indus'],
@@ -19,6 +20,13 @@ export default function PrelevementInconnu() {
         <p>Le nom affiché n’est pas toujours celui que vous connaissez. Il peut s’agir de la société qui édite l’application, de sa maison mère ou du service de paiement qu’elle utilise. Notez trois choses avant de chercher : le montant au centime près, la date, et la mention « prélèvement » ou « carte ». Cette dernière change vos droits, comme on le verra plus bas.</p>
         <p>Regardez aussi les mois précédents. Une somme qui revient à la même date, ou une fois par an, ressemble à un abonnement.</p>
       </Part>
+
+      <Solution title="Avec Banana Sub, repérez-le dans votre relevé" limit="Banana Sub repère les paiements qui se répètent. Un débit unique se vérifie avec votre banque. Service payant." steps={[
+        <><strong>Téléchargez votre relevé</strong> sur le site de votre banque, au format CSV, OFX ou QFX. Prenez au moins deux ou trois mois.</>,
+        <><strong>Importez-le dans Banana Sub.</strong> Le fichier est lu dans votre navigateur, sans connexion à votre banque.</>,
+        <><strong>Regardez « Les paiements qui reviennent ».</strong> Vous voyez le nom, le montant et le rythme, puis vous suivez l’abonnement ou vous le résiliez.</>,
+      ]} />
+
 
       <Part id="chercher" title="2. Cherchez le montant, pas le nom">
         <p>Le montant est votre meilleur indice, car il figure sur le reçu. Cherchez-le dans cet ordre :</p>
@@ -43,7 +51,6 @@ export default function PrelevementInconnu() {
       <Part id="trancher" title="3. Abonnement oublié ou fraude ?">
         <p>Si vous retrouvez le service, ce n’est pas une fraude, même si vous n’en vouliez plus. Résiliez-le d’abord, puis demandez un geste au vendeur : certains remboursent le dernier mois quand le service n’a pas servi.</p>
         <p>Si aucune recherche ne donne de résultat, ou si vous n’avez jamais donné vos coordonnées à cette société, traitez la ligne comme un paiement non autorisé.</p>
-        <Nudge title="Faites ressortir les paiements qui reviennent">Importez un relevé au format CSV, OFX ou QFX : Banana Sub liste les paiements récurrents qu’il y trouve. Le fichier est lu dans votre navigateur.</Nudge>
       </Part>
 
       <Part id="rembourser" title="4. Faites-vous rembourser dans les délais">
@@ -69,6 +76,13 @@ export default function PrelevementInconnu() {
         </ul>
         <p>Une ligne vous a surpris ? Il y en a peut-être d’autres. Voici <Link to="/blog/retrouver-abonnements-oublies">comment retrouver tous vos abonnements oubliés</Link>.</p>
       </Part>
+
+      <Questions items={[
+        ['Comment savoir d’où vient un prélèvement ?', 'Cherchez son montant exact dans vos e-mails, puis dans vos achats Apple, Google et PayPal. Si vous ne trouvez rien, demandez à votre banque le nom complet du créancier et la référence du mandat.'],
+        ['Peut-on me prélever sans mon accord ?', 'Non. Un prélèvement demande votre autorisation. Sans elle, vous avez 13 mois pour le contester et la banque doit vous rembourser.'],
+        ['Puis-je me faire rembourser un prélèvement que j’avais accepté ?', 'Oui, pendant 8 semaines et sans donner de raison. Mais si vous deviez vraiment cette somme, le vendeur peut encore vous la réclamer.'],
+        ['Faut-il faire opposition à un prélèvement inconnu ?', 'Pour un prélèvement, demandez à votre banque de bloquer ce créancier. Pour un paiement par carte frauduleux, faites opposition à la carte.'],
+      ]} />
     </Article>
   )
 }

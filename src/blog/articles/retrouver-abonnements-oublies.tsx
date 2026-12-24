@@ -1,12 +1,13 @@
 import { Link } from 'react-router-dom'
-import { Article, Nudge } from '../Article'
+import { Article, Questions, Solution } from '../Article'
 import { DataTable, Out, Part } from '../../components/landing/Guide'
 
 export default function RetrouverAbonnements() {
   return (
     <Article slug="retrouver-abonnements-oublies"
       lead={<p>Aucun endroit ne montre tous vos abonnements à la fois. Il faut croiser cinq recherches : vos relevés bancaires sur douze mois, votre compte Apple ou Google, PayPal, votre opérateur et votre boîte mail. Les plus faciles à manquer sont les abonnements annuels, absents de onze relevés sur douze.</p>}
-      parts={[['releves', '1. Douze mois de relevés'], ['telephone', '2. Le téléphone'], ['paypal', '3. PayPal et l’opérateur'], ['mails', '4. Les e-mails'], ['cartes', '5. Les cartes oubliées'], ['decider', 'Que faire de la liste ?'], ['suite', 'Ne plus en oublier']]}
+      pitch="Déposez un relevé bancaire et retrouvez-y vos abonnements."
+      parts={[['releves', '1. Douze mois de relevés'], ['solution', 'Avec Banana Sub'], ['telephone', '2. Le téléphone'], ['paypal', '3. PayPal et l’opérateur'], ['mails', '4. Les e-mails'], ['cartes', '5. Les cartes oubliées'], ['decider', 'Que faire de la liste ?'], ['suite', 'Ne plus en oublier'], ['questions', 'Questions fréquentes']]}
       sources={[
         ['Consoglobe : étude CSA Research pour Lesfurets, mars 2026', 'https://www.consoglobe.com/?p=10417959'],
         ['Apple : résilier un abonnement', 'https://support.apple.com/fr-fr/118428'],
@@ -22,8 +23,14 @@ export default function RetrouverAbonnements() {
           <li>un nom que vous ne reconnaissez pas ;</li>
           <li>une petite somme en devise étrangère, dont le montant en euros varie un peu.</li>
         </ul>
-        <Nudge title="Laissez l’outil relire les relevés">Banana Sub lit un relevé CSV, OFX ou QFX dans votre navigateur et liste les paiements qui reviennent. Vous choisissez ensuite ceux à suivre.</Nudge>
       </Part>
+
+      <Solution title="Avec Banana Sub, laissez votre relevé parler" limit="Les abonnements payés à Apple ou Google y figurent sous leur nom : l’étape 2 reste utile. Service payant, sans connexion à votre banque." steps={[
+        <><strong>Importez vos relevés</strong> au format CSV, OFX ou QFX. Ils sont lus dans votre navigateur.</>,
+        <><strong>Choisissez dans la liste.</strong> Les paiements qui reviennent sont regroupés, avec leur montant et leur rythme. Vous ajoutez ceux qui sont des abonnements.</>,
+        <><strong>Voyez le total et décidez.</strong> Le coût par mois est calculé, les offres moins chères connues s’affichent et des guides vous aident à résilier.</>,
+      ]} />
+
 
       <Part id="telephone" title="2. Ouvrez la liste cachée de votre téléphone">
         <p>Les abonnements pris dans une application sont souvent payés à Apple ou à Google. Votre relevé n’affiche alors que leur nom, jamais celui du service.</p>
@@ -70,6 +77,13 @@ export default function RetrouverAbonnements() {
         </ul>
         <p>Une ligne reste sans explication ? Suivez les étapes pour <Link to="/blog/prelevement-inconnu">identifier un prélèvement inconnu</Link>.</p>
       </Part>
+
+      <Questions items={[
+        ['Comment savoir à quoi je suis abonné ?', 'Croisez vos relevés bancaires sur douze mois avec les abonnements de votre téléphone, PayPal, votre facture d’opérateur et vos e-mails. Aucun de ces endroits ne suffit seul.'],
+        ['Existe-t-il une application pour voir tous ses abonnements ?', <>Oui. Banana Sub retrouve les paiements qui reviennent dans un relevé que vous importez, puis suit leurs dates et leurs prix. D’autres outils se connectent à votre banque : voici <Link to="/best-subscription-trackers">notre comparatif</Link>, avec les limites de chacun.</>],
+        ['Ma banque peut-elle me donner la liste de mes abonnements ?', 'Elle peut vous montrer les prélèvements autorisés. Les abonnements payés par carte n’y figurent pas toujours, et ceux qui passent par Apple ou Google apparaissent sous un autre nom.'],
+        ['Un abonnement s’arrête-t-il quand ma carte expire ?', 'Ne comptez pas dessus. Le contrat continue tant que vous n’avez pas résilié, et le vendeur peut réclamer les sommes dues.'],
+      ]} />
     </Article>
   )
 }

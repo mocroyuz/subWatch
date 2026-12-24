@@ -2,7 +2,7 @@
  * The articles of the blog, newest first. To add one: a line here, and a file of the same name in `articles/`.
  * The rest follows by itself: address, list, sitemap and RSS feed. `card` is optional: without it, the picture of the site is shared.
  */
-export type CoverKind = 'price' | 'unknown' | 'yearly' | 'end' | 'weeks'
+export type CoverKind = 'price' | 'again' | 'unknown' | 'yearly' | 'end' | 'weeks'
 
 export interface Post {
   /** Its address, /blog/<slug>, and the name of its file. Never change it once online. */
@@ -28,6 +28,12 @@ export const posts: Post[] = [
     title: 'Résilier Canal+ avant la hausse de février 2027',
     description: 'Canal+ augmente ses prix à partir du 1er février 2027. Qui est concerné, combien vous paierez, et la date limite pour résilier selon votre échéance.',
     heading: 'Résilier Canal+ avant la hausse de 2027',
+  },
+  {
+    slug: 'resilie-mais-toujours-preleve', category: 'Résilier', cover: 'again', published: '2026-12-24', updated: '2026-12-24', minutes: 5, card: true,
+    title: 'J’ai résilié mais je suis toujours prélevé : que faire ?',
+    description: 'Prélevé après une résiliation ? Savoir si c’est normal, trouver la cause, réclamer avec un modèle de lettre et se faire rembourser par sa banque à temps.',
+    heading: 'J’ai résilié mais je suis toujours prélevé : que faire ?',
   },
   {
     slug: 'prelevement-inconnu', category: 'Comprendre', cover: 'unknown', published: '2026-12-24', updated: '2026-12-24', minutes: 5, card: true,

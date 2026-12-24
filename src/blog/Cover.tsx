@@ -28,6 +28,13 @@ const drawings: Record<CoverKind, { back: string; ink: string; draw: ReactNode }
       <Row name="Loyer" price="−640,00 €" /><Row name="Électricité" price="−58,20 €" /><Row name="???" price="−9,99 €" lit /><Row name="Mobile" price="−12,99 €" /><Row name="Courses" price="−43,75 €" />
     </div>
   ) },
+  // The word that should have ended it, and the same payment that comes back under it.
+  again: { back: YELLOW, ink: INK, draw: (
+    <div style={{ position: 'absolute', inset: '0 8cqw', display: 'flex', flexDirection: 'column', justifyContent: 'center', gap: '2.2cqw' }}>
+      <span style={size(17, { letterSpacing: '-.06em', marginBottom: '2.5cqw' })}>Résilié.</span>
+      {['mars', 'avril', 'mai'].map((month, index) => <span key={month} style={size(6.4, { display: 'flex', justifyContent: 'space-between', letterSpacing: '-.035em', paddingTop: '2.2cqw', borderTop: '.35cqw solid rgba(22,21,19,.24)', opacity: .5 + index * .25 })}><span>{month}</span><span>−9,99 €</span></span>)}
+    </div>
+  ) },
   // A bar of the calendar: the paid period, then nothing.
   end: { back: PALE, ink: INK, draw: (
     <div style={{ position: 'absolute', inset: '0 0 0 9cqw', display: 'flex', flexDirection: 'column', justifyContent: 'center', gap: '5cqw' }}>

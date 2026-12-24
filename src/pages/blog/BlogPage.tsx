@@ -9,7 +9,9 @@ import { useSeo } from '../../seo/seo'
 import { GUIDE_PATHS } from '../../seo/site'
 
 const [first, ...rest] = posts
-const beside = rest.slice(0, 4), below = rest.slice(4)
+/** Three to five articles beside the first one, so that the rows of three under them are always full. */
+const side = rest.length <= 5 ? rest.length : [5, 4, 3].find((count) => (rest.length - count) % 3 === 0)!
+const beside = rest.slice(0, side), below = rest.slice(side)
 
 export function BlogPage() {
   useSeo({
@@ -30,7 +32,7 @@ export function BlogPage() {
       <section aria-label="Articles" className={shell}>
         <div className="grid gap-14 lg:grid-cols-[minmax(0,1.08fr)_minmax(0,1fr)] lg:gap-[clamp(44px,5vw,90px)]">
           {first && <PostCard post={first} large level={2} />}
-          <ul className="grid content-between gap-9">{beside.map((post) => <li key={post.slug}><PostCard post={post} row level={2} /></li>)}</ul>
+          <ul className="grid content-between gap-7">{beside.map((post) => <li key={post.slug}><PostCard post={post} row={side >= 5 ? 'small' : side === 4 ? 'medium' : 'large'} level={2} /></li>)}</ul>
         </div>
         {below.length > 0 && <ul className="mt-20 grid gap-x-8 gap-y-14 sm:grid-cols-2 lg:grid-cols-3">{below.map((post) => <li key={post.slug}><PostCard post={post} level={2} /></li>)}</ul>}
       </section>

@@ -1,12 +1,13 @@
 import { Link } from 'react-router-dom'
-import { Article, Nudge } from '../Article'
+import { Article, Questions, Solution } from '../Article'
 import { DataTable, Out, Part } from '../../components/landing/Guide'
 
 export default function ResilierSalleDeSport() {
   return (
     <Article slug="resilier-salle-de-sport-avant-la-fin"
       lead={<p>Oui, on peut quitter une salle de sport avant la fin, mais seulement pour un motif prévu dans le contrat, le plus souvent un déménagement ou un problème de santé, avec un justificatif. Vous pouvez aussi partir gratuitement si la salle a renouvelé votre contrat sans vous prévenir à temps. En dehors de ces cas, il faut attendre la fin de l’engagement.</p>}
-      parts={[['contrat', '1. Lire son contrat'], ['motifs', '2. Les motifs acceptés'], ['basic-fit', 'L’exemple de Basic-Fit'], ['reconduction', '3. Renouvelé sans prévenir'], ['suspendre', '4. Suspendre'], ['lettre', 'La lettre à envoyer'], ['refus', 'Si la salle refuse']]}
+      pitch="Le dernier jour pour agir, préavis compris, et les étapes de votre salle."
+      parts={[['contrat', '1. Lire son contrat'], ['solution', 'Avec Banana Sub'], ['motifs', '2. Les motifs acceptés'], ['basic-fit', 'L’exemple de Basic-Fit'], ['reconduction', '3. Renouvelé sans prévenir'], ['suspendre', '4. Suspendre'], ['lettre', 'La lettre à envoyer'], ['refus', 'Si la salle refuse'], ['questions', 'Questions fréquentes']]}
       sources={[
         ['Basic-Fit : conditions générales, France', 'https://www.basic-fit.com/on/demandware.static/-/Library-Sites-basic-fit-shared-library/default/va203f2228cf2f4e0781da53a150dc81965165254/PDF/Terms-Conditions-FRFR.pdf'],
         ['Basic-Fit : résilier votre abonnement', 'https://www.basic-fit.com/fr-fr/resilier'],
@@ -25,6 +26,13 @@ export default function ResilierSalleDeSport() {
         <p>Votre engagement est déjà terminé ? Vous n’avez besoin d’aucun motif. Seul le préavis s’applique.</p>
       </Part>
 
+      <Solution title="Avec Banana Sub, partez à la première date possible" limit="Vous résiliez vous-même auprès de la salle. Service payant, sans connexion à votre banque." steps={[
+        <><strong>Ajoutez votre salle</strong> avec le début du contrat et sa fin, si vous la connaissez.</>,
+        <><strong>Ouvrez le guide de Basic-Fit, Fitness Park ou Keepcool.</strong> Le dernier jour pour agir tient compte des quatre semaines de préavis. Pour une autre salle, vous avez une marche à suivre et un message prêt à envoyer.</>,
+        <><strong>Contrôlez la suite.</strong> Si la salle vous prélève encore après la date de fin, une lettre de réclamation est prête à télécharger.</>,
+      ]} />
+
+
       <Part id="motifs" title="2. Les motifs les plus souvent acceptés">
         <p>Aucune liste générale ne s’impose à toutes les salles : c’est le contrat qui fixe les cas. L’Institut national de la consommation le rappelle, votre situation doit correspondre exactement à ce qui est écrit.</p>
         <DataTable caption="Motifs de résiliation anticipée et justificatifs habituels" head={['Motif', 'Justificatif habituel', 'Point à vérifier']} rows={[
@@ -42,7 +50,6 @@ export default function ResilierSalleDeSport() {
         </ul>
         <p>Une fois l’engagement passé, comptez un préavis de quatre semaines à partir de la prochaine date de facturation. La demande est gratuite dans « Mon Basic-Fit » ou sur la borne d’un club (<Out href="https://www.basic-fit.com/fr-fr/resilier">page officielle</Out>). Inutile de payer un site qui propose de le faire à votre place.</p>
         <p className="note"><strong>Un prélèvement après votre demande est normal</strong> tant que le préavis court. Au-delà de la date de fin, il ne l’est plus.</p>
-        <Nudge title="Ne ratez pas la fin des 52 semaines">Banana Sub contient un guide pas à pas pour Basic-Fit, Fitness Park et Keepcool. Il calcule le dernier jour pour agir en tenant compte du préavis.</Nudge>
       </Part>
 
       <Part id="reconduction" title="3. Le contrat s’est renouvelé sans prévenir">
@@ -73,8 +80,15 @@ export default function ResilierSalleDeSport() {
           <li>En dernier recours, un conciliateur de justice peut vous aider, lui aussi gratuitement.</li>
         </ol>
         <p>Vous n’êtes pas un cas isolé. Lors d’une enquête menée en 2022 et 2023 dans 571 établissements, la répression des fraudes a trouvé des clauses illicites ou abusives dans 46 % des contrats.</p>
-        <p>Évitez de bloquer les paiements sans résilier. La salle peut réclamer les mois restants, avec des frais. Si elle vous prélève encore après la date de fin, suivez plutôt <Link to="/blog/prelevement-inconnu#rembourser">les délais de remboursement</Link>.</p>
+        <p>Évitez de bloquer les paiements sans résilier. La salle peut réclamer les mois restants, avec des frais. Si elle vous prélève encore après la date de fin, suivez les étapes pour <Link to="/blog/resilie-mais-toujours-preleve">un prélèvement après résiliation</Link>.</p>
       </Part>
+
+      <Questions items={[
+        ['Comment résilier Basic-Fit avant 1 an ?', 'Il faut un motif prévu par le contrat : une incapacité médicale de durée indéterminée ou un déménagement à plus de 2 kilomètres du club de référence, avec un justificatif.'],
+        ['Quel est le préavis de résiliation chez Basic-Fit ?', 'Quatre semaines, comptées à partir de la prochaine date de facturation.'],
+        ['Pourquoi Basic-Fit me prélève encore après ma résiliation ?', 'Le préavis court encore, ou l’engagement n’est pas terminé. Votre date de fin s’affiche dans « Mon Basic-Fit ». Après cette date, demandez le remboursement.'],
+        ['Peut-on résilier une salle de sport sans motif ?', 'Oui, une fois l’engagement terminé, en respectant le préavis. Pendant l’engagement, un motif prévu au contrat est nécessaire.'],
+      ]} />
     </Article>
   )
 }
