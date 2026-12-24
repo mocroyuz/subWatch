@@ -328,7 +328,7 @@ export function AuthPage({ mode }: { mode: Mode }) {
               <button
                 type="submit"
                 disabled={submitting}
-                className="mt-1 h-[44px] max-lg:h-12 w-full cursor-pointer rounded-[8px] bg-white text-[12px] max-lg:text-[14px] font-semibold text-black transition-colors duration-500 hover:bg-neutral-200 disabled:cursor-not-allowed disabled:opacity-60"
+                className="mt-1 h-[44px] max-lg:h-12 w-full cursor-pointer rounded-[8px] !bg-white text-[12px] max-lg:text-[14px] font-semibold !text-black transition-colors duration-500 hover:!bg-neutral-200 disabled:cursor-not-allowed disabled:opacity-60"
               >
                 {submitting ? copy[mode].busy : copy[mode].cta}
               </button>
