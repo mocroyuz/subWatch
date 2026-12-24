@@ -38,8 +38,6 @@
   .ld-dusk { animation: ld-dusk 14s ease-in-out infinite alternate; }
   .ld-lamp { animation: ld-lamp 12s ease-in-out infinite alternate; }
 
-  .ld-climb { animation: ld-climb 26s linear infinite; }
-  .ld-scan { animation: ld-scan 3s ease-in-out infinite alternate; }
   .ld-turn { animation: ld-turn 16s linear infinite; }
 }
 
@@ -51,8 +49,6 @@
 @keyframes ld-dusk { from { transform: translate3d(5%, -5%, 0) scale(1.06) } to { transform: translate3d(-5%, 8%, 0) scale(.92) } }
 @keyframes ld-lamp { from { transform: translate3d(-9%, 5%, 0) scale(.92) } to { transform: translate3d(9%, -5%, 0) scale(1.06) } }
 
-@keyframes ld-climb { to { transform: translate3d(0, -50%, 0) } }
-@keyframes ld-scan { from { opacity: .55 } to { opacity: 1 } }
 @keyframes ld-turn { to { transform: rotate(360deg) } }
 
 /* The text of the guides. */

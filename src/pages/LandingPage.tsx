@@ -6,7 +6,7 @@ import 'lenis/dist/lenis.css'
 import { motion, useInView, useMotionValue, useReducedMotion, useScroll, useSpring, useTransform } from 'motion/react'
 import '../components/landing/landing.css'
 import { arrive, CALM, Figure, Focus, Glow, gold, HIDDEN, Letters, Lit, Rise, Fade, Tilt, useCurtain, useNear, useTorch } from '../components/landing/motion'
-import { Alerts, Blinds, Checklist, Dust, Floor, Orbit, Reeds, Statement } from '../components/landing/scenes'
+import { Alerts, Blinds, Checklist, Dust, Findings, Floor, Orbit, Reeds } from '../components/landing/scenes'
 import { Reeded } from '../components/landing/Reeded'
 import { matches } from '../lib/matches'
 import { useText } from '../components/tools/kit'
@@ -198,7 +198,7 @@ function Step({ number, title, children, image, scene, delay }: { number: number
             </div>
           )}
           <Glow className="-z-10 bg-[radial-gradient(circle_at_var(--mx,50%)_var(--my,50%),rgba(249,207,31,.2),transparent_56%)]" />
-          {scene && <div className="absolute inset-x-6 top-6 h-[clamp(140px,40vw,178px)] sm:max-md:max-w-[60%] md:inset-x-[clamp(20px,1.65vw,32px)] md:top-[clamp(20px,1.65vw,32px)] md:h-[clamp(212px,18.4vw,360px)]">{scene}</div>}
+          {scene && <div className="pointer-events-none absolute select-none inset-x-6 top-6 h-[clamp(140px,40vw,178px)] sm:max-md:max-w-[60%] md:inset-x-[clamp(20px,1.65vw,32px)] md:top-[clamp(20px,1.65vw,32px)] md:h-[clamp(212px,18.4vw,360px)]">{scene}</div>}
           <motion.span aria-hidden="true" style={still ? undefined : { x: slide }} className={`pointer-events-none absolute right-[-.05em] -z-10 flex text-[clamp(116px,9.3vw,178px)] ${image ? 'top-[-.1em]' : 'bottom-[-.05em] opacity-80'}`}>
             <Wide className="origin-right !leading-[.86]"><Figure value={number} pad={2} cell="bg-[linear-gradient(160deg,#ffdf63,#f7c60f_55%,#e09c00)] bg-clip-text pr-[.05em] text-transparent" /></Wide>
           </motion.span>
@@ -240,7 +240,7 @@ function Steps() {
             <p><span className="text-[#7d6c3c]">{text('Banana Sub puts them all on one page,', 'Banana Sub les réunit sur une seule page,')}</span> {text('with their price, the day they began and their next payment.', 'avec leur prix, leur date de début et leur prochain prélèvement.')}</p>
           </Focus>
         </div>
-        <Step number={1} delay={0} scene={<Statement />} title={text('find them all', 'tout repérer')}>{text('drop a bank statement: the payments that come back are found for you. the file stays on your device.', 'déposez un relevé bancaire : les paiements qui reviennent sont trouvés pour vous. le fichier reste sur votre appareil.')}</Step>
+        <Step number={1} delay={0} scene={<Findings />} title={text('find them all', 'tout repérer')}>{text('drop a bank statement and find your subscriptions in it. the file stays on your device.', 'déposez un relevé bancaire et retrouvez-y vos abonnements. le fichier reste sur votre appareil.')}</Step>
         <Step number={2} delay={.08} image={`/landing/savings-${language}.webp`} title={text('pay less', 'payer moins')}>{text('your prices are set against public offers in France. you see the saving over a year before you decide.', 'vos prix sont comparés aux offres publiques en France. vous voyez l’économie sur un an avant de décider.')}</Step>
         <Step number={3} delay={.16} scene={<Checklist />} title={text('cancel in time', 'résilier à temps')}>{text('the last day to act, the steps in order and the official page of the service.', 'le dernier jour pour agir, les étapes dans l’ordre et la page officielle du service.')}</Step>
       </div>

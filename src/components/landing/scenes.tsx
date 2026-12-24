@@ -96,33 +96,35 @@ export function Alerts({ show, className }: { show: boolean; className: string }
   )
 }
 
-/** A bank statement climbs through a ray of light: the payments that come back turn yellow. */
-export function Statement() {
+const FOUND = [['Netflix', 'netflix', 14.99], ['Spotify', 'spotify', 12.14], ['iCloud+', 'icloud', 2.99]] as const
+
+/** What a bank statement gives: the subscriptions come out one after the other, and their total grows with them. Played once, then still. */
+export function Findings() {
   const { language, text } = useText()
-  const card = text('CARD', 'CB'), debit = text('DEBIT', 'PRLV')
-  const rows: [label: string, amount: number, again?: boolean][] = [
-    [`${card} ${text('BAKERY', 'BOULANGERIE')}`, 4.2], [`${debit} NETFLIX`, 14.99, true], [`${card} ${text('PHARMACY', 'PHARMACIE')}`, 12.8], [`${card} ${text('MARKET', 'MARCHÉ')}`, 23.6], [`${debit} SPOTIFY`, 12.14, true],
-    [`${card} TRAIN`, 18], [`${debit} ICLOUD+`, 2.99, true], [`${card} ${text('CINEMA', 'CINÉMA')}`, 9.5], [`${debit} CLAUDE PRO`, 21.6, true], [`${card} ${text('BOOKSHOP', 'LIBRAIRIE')}`, 16.9],
-  ]
-  const list = (found: boolean) => (
-    <ul className="ld-climb">
-      {[0, 1].map((copy) => rows.map(([label, amount, again]) => (
-        <li key={`${copy}${label}`} className={`mb-1 flex h-[29px] items-center justify-between rounded-[8px] px-2.5 text-[12.5px] tracking-[.01em] tabular-nums ${found && again ? 'bg-[#ffe27a] font-medium text-[#161513]' : 'text-[#857648]'}`}>
-          <span className="truncate">{label}</span><span>{amount.toFixed(2).replace('.', language === 'fr' ? ',' : '.')}</span>
-        </li>
-      )))}
-    </ul>
-  )
+  const still = useReducedMotion() ?? false
+  const box = useRef<HTMLDivElement>(null)
+  const seen = useInView(box, { once: true, amount: .6 })
+  const [found, setFound] = useState(still || typeof document === 'undefined' ? FOUND.length : 0)
+  useEffect(() => {
+    if (!seen || still || found === FOUND.length) return
+    const next = window.setTimeout(() => setFound((value) => value + 1), found ? 620 : 450)
+    return () => window.clearTimeout(next)
+  }, [seen, still, found])
+  const money = (value: number) => new Intl.NumberFormat(language === 'fr' ? 'fr-FR' : 'en-GB', { style: 'currency', currency: 'EUR' }).format(value)
   return (
-    <div aria-hidden="true" className="absolute -inset-x-2 inset-y-0">
-      <div className="absolute inset-0 overflow-hidden [mask-image:linear-gradient(transparent,#000_26%_74%,transparent)]">
-        <div className="absolute inset-0 [clip-path:inset(56%_0_0)]">{list(false)}</div>
-        <div className="absolute inset-0 [clip-path:inset(0_0_44%)]">{list(true)}</div>
-      </div>
-      <div className="ld-scan absolute inset-x-0 top-[56%]">
-        <div className="absolute inset-x-0 bottom-0 h-14 bg-[linear-gradient(0deg,rgba(249,207,31,.45),transparent)] [mask-image:linear-gradient(90deg,transparent,#000_20%_80%,transparent)]" />
-        <div className="h-px bg-[linear-gradient(90deg,transparent,#f2b705_22%_78%,transparent)] shadow-[0_0_14px_1px_rgba(249,207,31,.7)]" />
-      </div>
+    <div ref={box} aria-hidden="true" className="absolute inset-0 flex flex-col justify-center gap-[clamp(10px,1.35vw,24px)] tabular-nums">
+      <p className="flex items-baseline gap-2.5">
+        <span className="text-[clamp(32px,2.75vw,52px)] font-medium leading-none tracking-[-.05em]">{money(FOUND.slice(0, found).reduce((sum, [, , price]) => sum + price, 0))}</span>
+        <span className="text-[14px] tracking-[-.01em] text-[#4d4636]">{text('a month', 'par mois')}</span>
+      </p>
+      <ul className="grid gap-[clamp(5px,.5vw,9px)]">
+        {FOUND.map(([name, logo, price], index) => (
+          <li key={name} className={`flex h-[clamp(33px,2.95vw,54px)] items-center gap-2.5 rounded-[clamp(11px,.95vw,17px)] bg-[#ffffff] pl-[5px] pr-3 text-[clamp(13.5px,.98vw,18px)] font-medium tracking-[-.015em] shadow-[0_0_0_1px_rgba(214,158,10,.16),0_10px_20px_-14px_rgba(110,74,0,.5)] transition-[opacity,transform] duration-[.8s] ease-[cubic-bezier(.3,.08,.45,1)] ${index < found ? '' : 'translate-y-2 opacity-0'}`}>
+            <span className="grid aspect-square h-[calc(100%-10px)] flex-none place-items-center rounded-[clamp(7px,.6vw,11px)] bg-[#161513]"><img src={`/logos/${logo}.svg`} alt="" width={16} height={16} loading="lazy" draggable={false} className="h-auto w-[56%]" /></span>
+            <span className="flex-1">{name}</span><span className="text-[#6e6240]">{money(price)}</span>
+          </li>
+        ))}
+      </ul>
     </div>
   )
 }
