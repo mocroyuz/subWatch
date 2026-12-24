@@ -141,22 +141,8 @@ export function Tilt({ children, className = '', turn = 6 }: { children: ReactNo
 /** The light under the pointer, on a card that leans. */
 export const Glow = ({ className = 'bg-[radial-gradient(circle_at_var(--mx,50%)_var(--my,50%),rgba(249,207,31,.22),transparent_56%)]' }: { className?: string }) => <span aria-hidden="true" className={`pointer-events-none absolute inset-0 opacity-0 transition-opacity duration-500 group-hover/tilt:opacity-100 ${className}`} />
 
-/** A button that comes to the mouse. */
-export function Magnet({ children, className = 'inline-block', pull = .26 }: { children: ReactNode; className?: string; pull?: number }) {
-  const mouse = useMouse()
-  const x = useSpring(0, { stiffness: 230, damping: 14, mass: .5 }), y = useSpring(0, { stiffness: 230, damping: 14, mass: .5 })
-  const move = (event: Pointer<HTMLSpanElement>) => {
-    const { left, top, width, height } = event.currentTarget.getBoundingClientRect()
-    x.set((event.clientX - left - width / 2) * pull); y.set((event.clientY - top - height / 2) * Math.max(pull, .26))
-  }
-  return <motion.span className={className} style={{ x, y }} onPointerMove={mouse ? move : undefined} onPointerLeave={() => { x.set(0); y.set(0) }}>{children}</motion.span>
-}
-
 /** A label that rolls over when its link or button is hovered. */
 export const Roll = ({ children }: { children: string }) => <span className="ld-roll"><span>{children}</span><span aria-hidden="true">{children}</span></span>
-
-/** A band of light that crosses a button from time to time. The button must hide what overflows. */
-export const Sheen = ({ className = 'via-[rgba(255,255,255,.28)]' }: { className?: string }) => <span aria-hidden="true" className={`ld-sheen pointer-events-none absolute inset-y-0 left-0 w-[34%] bg-linear-to-r from-transparent to-transparent ${className}`} />
 
 /** Swings up from the floor as it enters the screen. */
 export function Rise({ children, className, delay = 0 }: { children: ReactNode; className?: string; delay?: number }) {

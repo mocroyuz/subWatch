@@ -6,7 +6,7 @@ import 'lenis/dist/lenis.css'
 import { motion, useInView, useMotionValue, useReducedMotion, useScroll, useSpring, useTransform, useVelocity } from 'motion/react'
 import { Menu, X } from 'lucide-react'
 import '../components/landing/landing.css'
-import { Counter, EASE, Focus, Glow, gold, Letters, Lit, Magnet, Rise, Roll, Scatter, Sheen, Tilt, useCurtain, useNear, useTorch } from '../components/landing/motion'
+import { Counter, EASE, Focus, Glow, gold, Letters, Lit, Rise, Roll, Scatter, Tilt, useCurtain, useNear, useTorch } from '../components/landing/motion'
 import { Alerts, Blinds, Checklist, Dust, Floor, Orbit, Reeds, Statement } from '../components/landing/scenes'
 import { Reeded } from '../components/landing/Reeded'
 import { useText } from '../components/tools/kit'
@@ -14,7 +14,6 @@ import { useLanguage } from '../context/LanguageContext'
 
 const shell = 'mx-auto w-full px-5 sm:px-10 lg:w-[min(100vw-80px,max(83.5vw,1120px))] lg:max-w-[1603px] lg:px-0'
 const button = 'relative inline-flex h-[52px] overflow-hidden items-center justify-center whitespace-nowrap rounded-[13px] px-7 text-[16px] font-medium tracking-[-.015em] transition-[background-color,transform] duration-300 active:scale-[.98]'
-const night = `${button} bg-[#161513] text-[#ffffff] hover:bg-[#34302a]`
 
 export function LandingPage() {
   const still = useReducedMotion() ?? false
@@ -38,7 +37,7 @@ export function LandingPage() {
     return () => { root.style.colorScheme = scheme; root.dataset.theme = theme }
   }, [])
   return (
-    <div style={{ fontFamily: '"Wix Madefor Display Variable", "Inter Variable", sans-serif' }} className="overflow-clip bg-[#ffffff] text-[#161513] antialiased [&_:focus-visible]:outline-2 [&_:focus-visible]:outline-offset-3 [&_:focus-visible]:outline-current">
+    <div style={{ fontFamily: '"Wix Madefor Display Variable", "Inter Variable", sans-serif' }} className="relative isolate overflow-clip bg-[#ffffff] text-[#161513] antialiased [&_:focus-visible]:outline-2 [&_:focus-visible]:outline-offset-3 [&_:focus-visible]:outline-current">
       <Dust />
       <Blinds open={curtain} />
       <Header show={curtain} />
@@ -374,55 +373,67 @@ function Figures() {
   )
 }
 
-/** The last word sinks behind the form. What is typed here is waiting on the sign-up page. */
+/** The page ends as it began: the white melts back into the yellow, and the sign-up of the hero comes back. */
 function Start() {
-  const { language, text } = useText()
-  const navigate = useNavigate()
+  const { text } = useText()
   const [box, seen] = useSeen<HTMLDivElement>('-16%')
   const title = useNear<HTMLHeadingElement>(170)
-  const ending = text('let’s cut the extra costs', 'vos sous restent chez vous')
-  const submit = (event: FormEvent<HTMLFormElement>) => {
-    event.preventDefault()
-    const typed = new FormData(event.currentTarget)
-    navigate('/signup', { state: { firstName: String(typed.get('firstName') ?? '').trim(), email: String(typed.get('email') ?? '').trim() } })
-  }
-  const field = 'h-[54px] w-full rounded-[13px] bg-[#ffffff] px-6 text-[16.5px] font-medium tracking-[-.012em] text-[#161513] transition-[box-shadow,transform] duration-500 ease-[cubic-bezier(.19,1,.22,1)] placeholder:text-[#5f5b52] placeholder:transition-[opacity,translate] placeholder:duration-500 focus:-translate-y-0.5 focus:shadow-[0_18px_30px_-16px_rgba(80,52,0,.75)] focus:placeholder:translate-x-3 focus:placeholder:opacity-0'
+  const lines = [text('Your money', 'Vos sous'), text('stays with you', 'restent chez vous')]
   return (
-    <section id="start" className="relative isolate pt-28 lg:pt-[clamp(150px,13vw,210px)]">
-      <div className={shell}>
-        <div ref={box} className="@container">
-          <div className="overflow-y-clip">
-            {/* Sized to run from one edge of the form to the other. Words without descenders only: the form hides the foot of the letters. */}
-            <h2 ref={title} aria-label={ending} style={{ fontSize: language === 'fr' ? '8.64cqw' : '10.22cqw' }} className="-mb-[.38em] whitespace-nowrap pb-[.1em] text-center font-semibold leading-[1.12] tracking-[-.055em] [--lift:-.14em]"><Letters show={seen} step={.032} edge={false} tint={gold} loop="ld-glimmer" text={ending} /></h2>
-          </div>
-          <form onSubmit={submit} className="relative isolate overflow-hidden rounded-[24px] bg-[linear-gradient(100deg,#d99c06,#f9cf1f_45%,#ffe58a)] px-5 pb-8 pt-9 text-[#161513] sm:px-[clamp(28px,4.8%,64px)] sm:pb-12 sm:pt-[clamp(44px,5.4vw,80px)]">
-            <Reeded even />
-            <div className="relative grid gap-3 md:grid-cols-[1fr_1fr_.92fr] md:gap-6">
-              <input name="firstName" autoComplete="given-name" aria-label={text('First name', 'Prénom')} placeholder={text('first name', 'prénom')} className={field} />
-              <input name="email" type="email" autoComplete="email" aria-label={text('Email', 'E-mail')} placeholder={text('email', 'e-mail')} className={field} />
-              <Magnet pull={.07} className="block"><button type="submit" className={`${night} !h-[54px] w-full`}><Roll>{text('Get started', 'Commencer')}</Roll><Sheen /></button></Magnet>
-            </div>
-            <p className="relative mt-6 text-[16px] font-medium leading-[1.45] tracking-[-.012em] text-pretty">{text('Pro €4.99, Premium €8.99, Custom from €6.99 a month. you stop whenever you like.', 'Pro 4,99 €, Premium 8,99 €, Custom dès 6,99 € par mois. vous arrêtez quand vous voulez.')}</p>
-          </form>
-        </div>
+    <section id="start" className="relative pb-20 pt-40 lg:pb-[clamp(72px,7vw,120px)] lg:pt-[clamp(210px,18vw,320px)]">
+      <div ref={box} className={`${shell} flex flex-col gap-9 lg:flex-row lg:items-end lg:justify-between lg:gap-12`}>
+        <h2 ref={title} aria-label={lines.join(' ')} className="text-[clamp(38px,11.6vw,92px)] font-medium leading-[.98] tracking-[-.055em] [--lean:-5deg] [--lift:-.16em] lg:text-[clamp(60px,8.4vw-24px,134px)]">{lines.map((line, index) => <span key={line} className="block whitespace-nowrap"><Letters text={line} show={seen} delay={index * .12} /></span>)}</h2>
+        <Focus delay={.15} className="w-full max-w-[400px] flex-none lg:w-[400px] lg:pb-[.8vw]">
+          <QuickSignup />
+          <p className="mt-4 pl-6 text-[15px] font-medium leading-[1.5] tracking-[-.012em]"><span className="block text-balance">{text('Pro €4.99, Premium €8.99, Custom from €6.99 a month.', 'Pro 4,99 €, Premium 8,99 €, Custom dès 6,99 € par mois.')}</span> <span className="block">{text('You stop whenever you like.', 'Vous arrêtez quand vous voulez.')}</span></p>
+        </Focus>
       </div>
     </section>
   )
 }
 
+const year = new Date().getFullYear()
+
 function Footer() {
   const { text } = useText()
   const { language, setLanguage } = useLanguage()
-  const links = [
-    ['/help', text('help', 'aide')], ['/features', text('coming next', 'prochainement')], ['/about', text('about', 'à propos')], ['/sales-terms', text('terms of sale', 'conditions de vente')], ['/cancel-subscription', text('cancel your contract', 'résilier votre contrat')],
-    ['/withdraw', text('withdraw from contract', 'se rétracter du contrat')], ['/terms', text('terms of service', 'conditions d’utilisation')], ['/privacy', text('privacy', 'confidentialité')], ['/legal-notice', text('legal notice', 'mentions légales')],
+  const name = useNear<HTMLDivElement>(230)
+  const [word, seen] = useSeen<HTMLDivElement>('0%')
+  const groups: { title: string; links: [to: string, label: string][] }[] = [
+    { title: text('Discover', 'Découvrir'), links: [['/features', text('Coming next', 'Prochainement')], ['/about', text('About', 'À propos')], ['/help', text('Help', 'Aide')]] },
+    { title: text('Your contract', 'Votre contrat'), links: [['/cancel-subscription', text('Cancel your contract', 'Résilier votre contrat')], ['/withdraw', text('Withdraw from contract', 'Se rétracter du contrat')], ['/sales-terms', text('Terms of sale', 'Conditions de vente')]] },
+    { title: text('Legal', 'Légal'), links: [['/terms', text('Terms of service', 'Conditions d’utilisation')], ['/privacy', text('Privacy', 'Confidentialité')], ['/legal-notice', text('Legal notice', 'Mentions légales')]] },
   ]
-  const quiet = 'text-[15px] tracking-[-.01em] text-[#6e6240] transition-colors hover:text-[#161513]'
   return (
-    <footer className={`${shell} relative flex flex-wrap items-end justify-between gap-x-12 gap-y-5 pb-10 pt-12`}>
-      <nav aria-label={text('Footer', 'Pied de page')} className="flex max-w-[860px] flex-wrap gap-x-7">{links.map(([to, label]) => <Link key={to} to={to!} className={`${quiet} inline-flex min-h-11 items-center`}><Roll>{label!}</Roll></Link>)}</nav>
-      <div role="group" aria-label={text('Language', 'Langue')} className="-mx-2.5 flex">
-        {(['fr', 'en'] as const).map((id) => <button key={id} type="button" lang={id} aria-label={id === 'fr' ? 'Français' : 'English'} aria-pressed={language === id} onClick={() => setLanguage(id)} className={`relative h-11 min-w-10 px-2.5 ${language === id ? 'text-[15px] font-semibold' : quiet}`}>{id}{language === id && <motion.span layoutId="landing-language" aria-hidden="true" className="absolute inset-x-2 bottom-2 h-0.5 rounded-full bg-[#f9cf1f]" transition={{ type: 'spring', stiffness: 380, damping: 26 }} />}</button>)}
+    <footer className="relative">
+      {/* The yellow starts behind the section above, and has no edge at its top. */}
+      <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 bottom-0 -z-10 h-[calc(100%+500px)] bg-[linear-gradient(#ffe36e,#f9cf1f)] [mask-image:linear-gradient(transparent,rgba(0,0,0,.18)_12%,rgba(0,0,0,.62)_28%,#000_46%)] lg:h-[calc(100%+clamp(470px,38vw,720px))]"><Reeded even /></div>
+      <div className={shell}>
+        <div className="relative z-10 rounded-[30px] bg-[rgba(255,255,255,.6)] p-6 shadow-[inset_0_0_0_1px_rgba(255,255,255,.65),0_30px_60px_-34px_rgba(110,74,0,.6)] backdrop-blur-[22px] backdrop-saturate-[1.6] sm:p-9 lg:p-[clamp(36px,3vw,52px)]">
+          <div className="grid gap-10 lg:grid-cols-[1fr_auto] lg:gap-16">
+            <div className="flex flex-col items-start gap-5 lg:justify-between">
+              <Link to="/" aria-label="Banana Sub" className="flex items-center gap-2.5 rounded-full">
+                <img src="/banana_logo.png" alt="" width={52} height={32} loading="lazy" draggable={false} className="ld-peel h-8 w-auto" />
+                <span className="text-[24px] font-semibold tracking-[-.04em]">Banana Sub</span>
+              </Link>
+              <div role="group" aria-label={text('Language', 'Langue')} className="flex rounded-full bg-[rgba(22,21,19,.08)] p-1">
+                {(['fr', 'en'] as const).map((id) => <button key={id} type="button" lang={id} aria-pressed={language === id} onClick={() => setLanguage(id)} className={`relative h-11 rounded-full px-5 text-[15px] font-medium tracking-[-.01em] transition-colors duration-300 ${language === id ? 'text-[#ffffff]' : ''}`}>{language === id && <motion.span layoutId="landing-language" aria-hidden="true" className="absolute inset-0 rounded-full bg-[#000000]" transition={{ type: 'spring', stiffness: 380, damping: 30 }} />}<span className="relative">{id === 'fr' ? 'Français' : 'English'}</span></button>)}
+              </div>
+            </div>
+            <nav aria-label={text('Footer', 'Pied de page')} className="grid grid-cols-1 gap-x-8 gap-y-8 min-[430px]:grid-cols-2 sm:grid-cols-3 lg:gap-x-[clamp(40px,4.4vw,84px)]">
+              {groups.map(({ title, links }) => (
+                <div key={title}>
+                  <h3 className="text-[15px] tracking-[-.01em] text-[#5c4a12]">{title}</h3>
+                  <ul className="mt-2">{links.map(([to, label]) => <li key={to}><Link to={to} className="inline-flex min-h-11 items-center text-[16.5px] font-medium tracking-[-.015em]"><Roll>{label}</Roll></Link></li>)}</ul>
+                </div>
+              ))}
+            </nav>
+          </div>
+        </div>
+        <p className="relative z-10 mt-5 text-center text-[14.5px] font-medium tracking-[-.01em]">© {year} Banana Sub</p>
+      </div>
+      <div ref={word} aria-hidden="true" className="mt-4 select-none overflow-clip">
+        <div ref={name} className="flex h-[.79em] items-start justify-center whitespace-nowrap text-[18.7vw] font-semibold leading-[.86] tracking-[-.065em] [--lean:-4deg] [--lift:-.05em]"><p className="-ml-[.06em]"><Letters text="banana sub" show={seen} step={.05} edge={false} /></p></div>
       </div>
     </footer>
   )

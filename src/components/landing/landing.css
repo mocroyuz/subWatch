@@ -7,8 +7,7 @@
   transition: transform .8s cubic-bezier(.19, 1, .22, 1);
 }
 
-/* The band of light of a button waits outside of it. */
-.ld-sheen { transform: translate3d(-160%, 0, 0) skewX(-18deg); }
+/* The band of light of a picture waits outside of it. */
 .ld-glare { transform: translate3d(-100%, 0, 0); }
 
 /* A label that rolls over. */
@@ -50,7 +49,6 @@
   .ld-zoom { animation: ld-zoom 9s ease-in-out infinite alternate; }
 
   .ld-glare { animation: ld-glare 6.5s 2.4s cubic-bezier(.45, 0, .2, 1) infinite backwards; }
-  .ld-sheen { animation: ld-sheen 5s 2.2s cubic-bezier(.45, 0, .2, 1) infinite backwards; }
   .ld-climb { animation: ld-climb 15s linear infinite; }
   .ld-scan { animation: ld-scan 1.7s ease-in-out infinite alternate; }
   .ld-turn { animation: ld-turn 8s linear infinite; }
@@ -75,7 +73,6 @@
 @keyframes ld-zoom { from { scale: 1 } to { scale: 1.09 } }
 
 @keyframes ld-glare { 0% { transform: translate3d(-80%, 0, 0) } 42%, 100% { transform: translate3d(80%, 0, 0) } }
-@keyframes ld-sheen { 0% { transform: translate3d(-160%, 0, 0) skewX(-18deg) } 30%, 100% { transform: translate3d(420%, 0, 0) skewX(-18deg) } }
 @keyframes ld-climb { to { transform: translate3d(0, -50%, 0) } }
 @keyframes ld-scan { from { opacity: .55 } to { opacity: 1 } }
 @keyframes ld-turn { to { transform: rotate(360deg) } }
