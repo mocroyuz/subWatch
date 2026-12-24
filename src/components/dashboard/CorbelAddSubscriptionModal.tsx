@@ -327,7 +327,7 @@ function ServiceTile({
         )}
       </motion.span>
       <span
-        className={`line-clamp-2 w-full break-words text-[12px] leading-[1.25] ${selected ? "font-medium text-[var(--cb-text)]" : "text-[var(--cb-muted)]"}`}
+        className={`line-clamp-2 w-full break-words text-[12px] max-[23.4rem]:text-[11px] leading-[1.25] ${selected ? "font-medium text-[var(--cb-text)]" : "text-[var(--cb-muted)]"}`}
       >
         {custom ? `Ajouter «\u00a0${item.name}\u00a0»` : item.name}
       </span>
@@ -780,7 +780,7 @@ export function CorbelAddSubscriptionModal({
                       <motion.div variants={rise}>
                         <motion.div
                           animate={shake}
-                          className="mx-auto mt-7 flex w-fit max-w-full items-end justify-center gap-3 border-b-2 border-[var(--cb-line-2)] pb-2 transition-colors focus-within:border-[#f7d11e]"
+                          className="mx-auto mt-7 flex w-fit max-w-full items-end justify-center gap-3 max-[23.4rem]:gap-1 border-b-2 border-[var(--cb-line-2)] pb-2 transition-colors focus-within:border-[#f7d11e]"
                         >
                           <label htmlFor="subwatch-amount" className="sr-only">{text("Amount", "Montant")}</label>
                           <input
@@ -810,7 +810,7 @@ export function CorbelAddSubscriptionModal({
                             value={currency}
                             onChange={(event) => setCurrency(event.target.value)}
                             aria-label={text("Currency", "Devise")}
-                            className={`mb-1 h-9 rounded-full bg-[var(--cb-well)] px-3 text-[13px] font-medium ${focusRing}`}
+                            className={`mb-1 h-9 rounded-full bg-[var(--cb-well)] px-3 max-[23.4rem]:px-1.5 text-[13px] font-medium ${focusRing}`}
                           >
                             {CURRENCIES.map((item) => (
                               <option key={item.code} value={item.code}>{item.symbol} {item.code}</option>
@@ -989,7 +989,7 @@ export function CorbelAddSubscriptionModal({
                 </AnimatePresence>
               </div>
 
-              <footer className={`relative z-10 min-h-[116px] shrink-0 pb-5 pt-3 ${pad}`}>
+              <footer className={`relative z-10 min-h-[116px] shrink-0 pb-5 pt-3 [@media(max-height:480px)]:min-h-0 [@media(max-height:480px)]:pb-3 ${pad}`}>
                 {step === "saved" ? (
                   <>
                     <button type="button" onClick={close} className={ctaClass(true)}>

@@ -45,17 +45,17 @@ export function AutomaticAlternatives({ subscriptions, language = "en" }: { subs
                     href={offer.url}
                     target="_blank"
                     rel="noreferrer"
-                    className="-mx-2 grid min-w-0 grid-cols-[minmax(0,1fr)_auto] items-center gap-3 rounded-xl px-2 py-2 hover:bg-[var(--cb-well)]"
+                    className="-mx-2 grid min-w-0 grid-cols-[minmax(0,1fr)_auto] items-center gap-3 rounded-xl max-sm:grid-cols-[minmax(0,1fr)_minmax(0,auto)] max-sm:items-start px-2 py-2 hover:bg-[var(--cb-well)]"
                   >
                     <span className="min-w-0">
                       <span className="flex items-center gap-1.5 text-[13px] font-semibold">
-                        <span className="truncate">{offer.name}</span>
+                        <span className="sm:truncate">{offer.name}</span>
                         <ExternalLink size={12} className="cb-faint shrink-0" aria-hidden="true" />
                         <span className="sr-only">{text("(opens in a new tab)", "(nouvel onglet)")}</span>
                       </span>
                       <span className="cb-muted block text-[11.5px]">{offer.note}</span>
                     </span>
-                    <span className="text-right tabular-nums">
+                    <span className="text-right tabular-nums max-[23.4rem]:max-w-[130px]">
                       <span className="block text-[13px] font-semibold">
                         {text(`Save ${euros(offer.yearlySaving)} a year`, `${euros(offer.yearlySaving)} d’économie par an`)}
                       </span>

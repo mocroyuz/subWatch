@@ -112,7 +112,7 @@ function Timeline({ rows, today, selectedId, onSelect, language, text }: {
   const months = Array.from({ length: count }, (_, i) => addMonths(from, i));
   const todayAt = (daysBetween(from, today) / total) * 100;
   const step = Math.max(1, count / 3);
-  const arrow = "grid size-9 place-items-center rounded-full hover:bg-[var(--cb-well)]";
+  const arrow = "grid size-9 max-lg:size-11 place-items-center rounded-full hover:bg-[var(--cb-well)]";
 
   const move = (event: KeyboardEvent, index: number) => {
     const target = event.key === "ArrowDown" ? index + 1 : event.key === "ArrowUp" ? index - 1 : event.key === "Home" ? 0 : event.key === "End" ? rows.length - 1 : null;
@@ -136,9 +136,9 @@ function Timeline({ rows, today, selectedId, onSelect, language, text }: {
             { id: "12", label: text("1 year", "1 an") },
           ]}
         />
-        <div className="flex items-center">
+        <div className="flex items-center max-sm:w-full max-sm:justify-between">
           <button type="button" className={arrow} onClick={() => setShift(shift - step)} aria-label={text("Earlier", "Plus tôt")}><ChevronLeft size={16} /></button>
-          <button type="button" onClick={() => setShift(0)} disabled={shift === 0} className="h-9 rounded-full px-3 text-[12px] font-semibold hover:bg-[var(--cb-well)] disabled:opacity-40">{text("Today", "Aujourd’hui")}</button>
+          <button type="button" onClick={() => setShift(0)} disabled={shift === 0} className="h-9 max-lg:h-11 rounded-full px-3 text-[12px] max-lg:text-[13px] font-semibold hover:bg-[var(--cb-well)] disabled:opacity-40">{text("Today", "Aujourd’hui")}</button>
           <button type="button" className={arrow} onClick={() => setShift(shift + step)} aria-label={text("Later", "Plus tard")}><ChevronRight size={16} /></button>
         </div>
       </div>
@@ -171,9 +171,9 @@ function Timeline({ rows, today, selectedId, onSelect, language, text }: {
               >
                 <span className="flex min-w-0 items-center gap-3 pr-3 max-sm:pt-3 sm:py-3">
                   <SubscriptionLogo name={row.sub.name} className="!size-9 shrink-0 !rounded-[11px]" />
-                  <span className="min-w-0 max-sm:flex max-sm:flex-1 max-sm:items-baseline max-sm:justify-between max-sm:gap-3">
+                  <span className="min-w-0 max-sm:flex max-sm:flex-1 max-sm:items-baseline max-sm:justify-between max-sm:gap-3 max-[23.4rem]:block">
                     <span className="block truncate text-[13px] font-semibold">{row.sub.name}</span>
-                    <span className="cb-muted block truncate text-[11.5px]">{statusOf(row, today, language, text)}</span>
+                    <span className="cb-muted block truncate text-[11.5px] max-sm:shrink-0">{statusOf(row, today, language, text)}</span>
                   </span>
                 </span>
                 <Track row={row} from={from} to={to} today={today} />
@@ -209,7 +209,7 @@ function Details({ row, today, onSetRenewal, onSetPeriod, onEdit, language, text
           <h2 className="truncate text-[16px] font-semibold tracking-[-0.015em]">{sub.name}</h2>
           <p className="cb-muted text-[12px]">{money(sub.amount, sub.currency, language)} {cycle}</p>
         </div>
-        <button type="button" onClick={() => onEdit(sub)} aria-label={text(`Edit ${sub.name}`, `Modifier ${sub.name}`)} className="cb-muted grid size-9 place-items-center rounded-full hover:bg-[var(--cb-well)]"><Pencil size={14} aria-hidden="true" /></button>
+        <button type="button" onClick={() => onEdit(sub)} aria-label={text(`Edit ${sub.name}`, `Modifier ${sub.name}`)} className="cb-muted grid size-9 max-lg:size-11 place-items-center rounded-full hover:bg-[var(--cb-well)]"><Pencil size={14} aria-hidden="true" /></button>
       </header>
 
       <p className="mt-4 text-[22px] font-semibold leading-tight tracking-[-0.03em]">{statusOf(row, today, language, text)}</p>
@@ -248,7 +248,7 @@ function Details({ row, today, onSetRenewal, onSetPeriod, onEdit, language, text
           <dt className="text-[12.5px] font-semibold">{text("Ends", "Fin")}</dt>
           <dd className="m-0 flex items-center gap-1">
             {onSetPeriod && sub.endDate && (
-              <button type="button" onClick={() => onSetPeriod(sub.id, { endDate: null })} aria-label={text(`Remove the end date of ${sub.name}`, `Retirer la date de fin de ${sub.name}`)} className="cb-muted grid size-9 place-items-center rounded-full hover:bg-[var(--cb-well)]"><X size={14} aria-hidden="true" /></button>
+              <button type="button" onClick={() => onSetPeriod(sub.id, { endDate: null })} aria-label={text(`Remove the end date of ${sub.name}`, `Retirer la date de fin de ${sub.name}`)} className="cb-muted grid size-9 max-lg:size-11 place-items-center rounded-full hover:bg-[var(--cb-well)]"><X size={14} aria-hidden="true" /></button>
             )}
             {onSetPeriod ? (
               <DatePopover value={sub.endDate ?? ""} placeholder={life.end ? `≈ ${life.end.toLocaleDateString(localeOf(language), { day: "numeric", month: "short", year: "numeric" })}` : text("No end date", "Sans date de fin")} minDate={sub.startDate ?? undefined} language={language}

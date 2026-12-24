@@ -77,7 +77,7 @@ export function UsagePage() {
           ))}</Rows>
         </Section>
       )}
-      {data.usage.length > 0 && user && <div className="mt-6"><ConfirmButton label={text('Delete all recorded uses', 'Supprimer toutes les utilisations enregistrées')} onConfirm={() => void run(() => clearUsage(user.id))} className={`${quietButton} -ml-3.5`} /></div>}
+      {data.usage.length > 0 && user && <div className="mt-6"><ConfirmButton label={text('Delete all recorded uses', 'Supprimer toutes les utilisations enregistrées')} onConfirm={() => void run(() => clearUsage(user.id))} className={`${quietButton} -ml-3.5 max-w-full max-sm:!h-auto max-sm:min-h-11 max-sm:!whitespace-normal max-sm:text-left`} /></div>}
     </ToolPage>
   )
 }

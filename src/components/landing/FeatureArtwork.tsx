@@ -25,17 +25,17 @@ function AiArtwork() {
       <div className="absolute left-6 top-6 flex items-center gap-2 text-[10px] font-semibold uppercase tracking-[.15em] text-ink-3 sm:left-7 sm:top-7">
         <span className="size-1.5 rounded-full bg-accent" /> AI workspace
       </div>
-      <div className="absolute left-[8%] top-[25%] grid size-12 place-items-center rounded-2xl border border-white bg-white text-accent shadow-sm sm:size-14">
+      <div className="absolute left-[8%] top-[25%] max-lg:hidden grid size-12 place-items-center rounded-2xl border border-white bg-white text-accent shadow-sm sm:size-14">
         <Bot className="size-6 sm:size-7" strokeWidth={1.6} />
       </div>
-      <div className="absolute right-[9%] top-[18%] grid size-10 place-items-center rounded-xl border border-white bg-white/90 text-[#939393] shadow-sm sm:size-12">
+      <div className="absolute right-[7%] top-[7%] lg:right-[9%] lg:top-[18%] grid size-10 place-items-center rounded-xl border border-white bg-white/90 text-[#939393] shadow-sm sm:size-12">
         <Sparkles className="size-5" strokeWidth={1.6} />
       </div>
-      <div className="absolute bottom-[13%] right-[8%] flex items-center gap-2 rounded-xl border border-white bg-white/90 px-3 py-2 text-[10px] font-medium text-ink-2 shadow-sm sm:text-xs">
+      <div className="absolute bottom-[13%] right-[8%] flex max-lg:hidden items-center gap-2 rounded-xl border border-white bg-white/90 px-3 py-2 text-[10px] font-medium text-ink-2 shadow-sm sm:text-xs">
         <span className="grid size-6 place-items-center rounded-lg bg-accent-soft text-accent"><Check className="size-3.5" /></span>
         Secure connection
       </div>
-      <div className="absolute left-[18%] top-[31%] w-[66%] rounded-2xl border border-white bg-white/95 p-4 shadow-[0_16px_50px_-30px_rgba(0,0,0,.35)] sm:p-5">
+      <div className="absolute left-[18%] top-[31%] w-[66%] max-lg:top-[24%] max-lg:left-[14%] max-lg:w-[72%] max-lg:p-3.5 rounded-2xl border border-white bg-white/95 p-4 shadow-[0_16px_50px_-30px_rgba(0,0,0,.35)] sm:p-5">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2">
             <span className="grid size-7 place-items-center rounded-lg bg-accent-soft text-accent"><WandSparkles className="size-4" /></span>
@@ -56,7 +56,7 @@ function AiArtwork() {
           <span className="h-1.5 w-[18%] rounded-full bg-[#ebebeb]" />
         </div>
       </div>
-      <div className="absolute bottom-[13%] left-[8%] flex items-center gap-2 rounded-xl border border-white bg-white/90 px-3 py-2 text-[10px] font-medium text-ink-2 shadow-sm sm:text-xs">
+      <div className="absolute bottom-[6%] left-[8%] flex items-center lg:bottom-[13%] gap-2 rounded-xl border border-white bg-white/90 px-3 py-2 text-[10px] font-medium text-ink-2 shadow-sm sm:text-xs">
         <MessageSquare className="size-4 text-accent" /> MCP connected
       </div>
     </div>

@@ -59,14 +59,14 @@ export function PlanColumns({ plans, language, disabled = false, onSelect }: {
   const price = (n: number) => new Intl.NumberFormat(fr ? "fr-FR" : "en-IE", { style: "currency", currency: "EUR" }).format(n);
 
   return (
-    <div className="grid gap-4 lg:grid-cols-3">
+    <div className="grid gap-4 md:grid-cols-3 md:max-lg:gap-3">
       {plans.map((plan, index) => (
-        <article key={plan.id} aria-labelledby={`plan-${plan.id}`} className="gl-card flex min-w-0 flex-col px-7 pb-7 pt-[120px]">
+        <article key={plan.id} aria-labelledby={`plan-${plan.id}`} className="gl-card flex min-w-0 flex-col px-7 pb-7 pt-[120px] max-[23.4rem]:px-5 md:max-lg:px-5 md:max-lg:pb-5">
           <span className={`gl gl-light -z-10 ${GLOWS[index % GLOWS.length]}`} aria-hidden="true" />
           <h2 id={`plan-${plan.id}`} className="text-[22px] font-medium leading-tight tracking-[-0.03em]">{plan.name}</h2>
           <p className="mt-2 flex items-baseline whitespace-nowrap">
-            {plan.startingAt && <span className="mr-2 text-[14px] text-white/70">{fr ? "dès" : "from"}</span>}
-            <span className="text-[56px] font-normal leading-none tracking-[-0.055em] tabular-nums">{price(plan.monthly)}</span>
+            {plan.startingAt && <span className="mr-2 md:max-lg:mr-1 text-[14px] text-white/70">{fr ? "dès" : "from"}</span>}
+            <span className="text-[56px] font-normal md:max-lg:text-[38px] leading-none tracking-[-0.055em] tabular-nums">{price(plan.monthly)}</span>
             <span className="ml-1 text-[14px] text-white/70">{fr ? "/mois" : "/month"}</span>
           </p>
 

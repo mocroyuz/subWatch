@@ -16,7 +16,7 @@ export function Navbar() {
   return (
     <header className="sticky top-0 z-30 border-b border-line bg-canvas/95 backdrop-blur-none">
       <div className="mx-auto flex h-14 max-w-6xl items-center justify-between px-4 sm:px-6">
-        <div className="-ml-2 flex items-center gap-10 xl:-ml-10">
+        <div className="flex items-center gap-10 lg:-ml-2 xl:-ml-10">
           <Logo />
           <nav aria-label="Primary" className="hidden items-center gap-1 md:flex">
             {links.map((link) => (
@@ -53,7 +53,7 @@ export function Navbar() {
           onClick={() => setOpen((v) => !v)}
           aria-expanded={open}
           aria-label={open ? 'Close menu' : 'Open menu'}
-          className="-mr-2 rounded-md p-2 text-ink-2 hover:bg-sunken md:hidden"
+          className="-mr-3 grid size-11 place-items-center rounded-md text-ink-2 hover:bg-sunken md:hidden"
         >
           {open ? <X className="size-5" /> : <Menu className="size-5" />}
         </button>
@@ -67,7 +67,7 @@ export function Navbar() {
                 key={link.href}
                 href={link.href}
                 onClick={() => setOpen(false)}
-                className="rounded-md px-2 py-2.5 text-sm text-ink-2 hover:bg-surface hover:text-ink"
+                className="flex min-h-11 items-center rounded-md px-2 text-[15px] text-ink-2 hover:bg-surface hover:text-ink"
               >
                 {link.label}
               </a>

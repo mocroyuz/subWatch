@@ -40,8 +40,8 @@ export function ForgotPasswordPage() {
   }
 
   return (
-    <main className="auth-page min-h-screen bg-[var(--au-bg)] p-2 sm:p-2.5 lg:p-3">
-      <div className="grid min-h-[calc(100vh-1.5rem)] w-full grid-cols-1 overflow-hidden rounded-[16px] bg-[var(--au-bg)] md:grid-cols-[1fr_1fr]">
+    <main className="auth-page min-h-dvh bg-[var(--au-bg)] p-2 sm:p-2.5 lg:p-3">
+      <div className="grid min-h-[calc(100dvh-1.5rem)] w-full grid-cols-1 grid-rows-[auto_1fr] md:grid-rows-none overflow-hidden rounded-[16px] bg-[var(--au-bg)] md:grid-cols-[1fr_1fr]">
         <AuthHeroPanel mode="login" />
 
         <section className="flex items-center justify-center px-4 py-8 sm:px-6 lg:px-8">
@@ -50,7 +50,7 @@ export function ForgotPasswordPage() {
               <h1 className="text-[23px] font-semibold tracking-[-0.035em] text-[var(--au-ink)] sm:text-[25px]">
                 Forgot Password?
               </h1>
-              <p className="mt-1.5 text-[12px] text-[var(--au-ink-2)]">
+              <p className="mt-1.5 text-[12px] max-lg:text-[14px] text-[var(--au-ink-2)]">
                 Enter the email linked to your Banana Sub account and we’ll send you a reset link.
               </p>
             </div>
@@ -73,7 +73,7 @@ export function ForgotPasswordPage() {
               <button
                 type="submit"
                 disabled={submitting}
-                className="mt-1 h-[44px] w-full cursor-pointer rounded-[8px] bg-[var(--au-btn)] text-[12px] font-semibold text-[var(--au-on-btn)] transition-colors hover:bg-[var(--au-btn-hover)] disabled:cursor-not-allowed disabled:opacity-60"
+                className="mt-1 h-[44px] max-lg:h-12 w-full cursor-pointer rounded-[8px] bg-[var(--au-btn)] text-[12px] max-lg:text-[14px] font-semibold text-[var(--au-on-btn)] transition-colors hover:bg-[var(--au-btn-hover)] disabled:cursor-not-allowed disabled:opacity-60"
               >
                 {submitting ? 'Sending…' : 'Send reset link'}
               </button>
@@ -82,13 +82,13 @@ export function ForgotPasswordPage() {
             {message && (
               <p
                 role="status"
-                className="mt-4 rounded-lg border border-[var(--au-line)] bg-[var(--au-field)] px-3 py-2.5 text-center text-[11px] leading-5 text-[var(--au-note)]"
+                className="mt-4 rounded-lg border border-[var(--au-line)] bg-[var(--au-field)] px-3 py-2.5 text-center text-[11px] max-lg:text-[13px] leading-5 text-[var(--au-note)]"
               >
                 {message}
               </p>
             )}
 
-            <p className="mt-6 text-center text-[11px] text-[var(--au-ink-2)]">
+            <p className="mt-6 text-center text-[11px] max-lg:text-[13px] text-[var(--au-ink-2)]">
               Remember your password?{' '}
               <Link
                 to="/login"

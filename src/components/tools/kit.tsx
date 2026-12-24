@@ -83,10 +83,10 @@ export function Row({ leading, title, meta, value, valueMeta, dim, actionsWidth 
 }) {
   return (
     <li className="flex min-h-[72px] flex-wrap items-center gap-x-4 gap-y-2 border-b border-[var(--cb-line-2)] py-3.5">
-      <div className={`flex min-w-0 flex-1 items-center gap-4 ${dim ? 'opacity-60' : ''}`}>
+      <div className={`flex min-w-0 flex-1 items-center gap-4 max-sm:gap-3 ${dim ? 'opacity-60' : ''}`}>
         {leading}
         <div className="min-w-0 flex-1">
-          <p className="text-[16px] font-semibold tracking-[-.01em] [overflow-wrap:anywhere]">{title}</p>
+          <p className="text-[16px] font-semibold tracking-[-.01em] max-[23.4rem]:text-[15px] [overflow-wrap:break-word]">{title}</p>
           {meta && <p className="cb-muted mt-0.5 text-[14px] leading-5">{meta}</p>}
         </div>
       </div>
@@ -96,7 +96,7 @@ export function Row({ leading, title, meta, value, valueMeta, dim, actionsWidth 
           {valueMeta && <p className="cb-muted mt-0.5 text-[14px]">{valueMeta}</p>}
         </div>
       )}
-      {children && <div className={`flex flex-wrap items-center justify-end gap-1.5 ${value === undefined ? '' : 'max-sm:w-full'} ${actionsWidth}`}>{children}</div>}
+      {children && <div className={`flex flex-wrap items-center justify-end gap-1.5 max-sm:w-full ${actionsWidth}`}>{children}</div>}
     </li>
   )
 }

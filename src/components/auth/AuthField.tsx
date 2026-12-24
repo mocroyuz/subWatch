@@ -26,7 +26,7 @@ export function AuthField({
   return (
     <div className="min-w-0">
       <div className="mb-1.5 flex items-center justify-between">
-        <label htmlFor={id} className="text-[12px] font-medium text-[var(--au-ink)]">
+        <label htmlFor={id} className="text-[12px] font-medium text-[var(--au-ink)] max-lg:text-[14px]">
           {label}
         </label>
         {aside}
@@ -37,11 +37,11 @@ export function AuthField({
           type={revealable && revealed ? 'text' : type}
           aria-invalid={error ? true : undefined}
           aria-describedby={error ? `${id}-error` : undefined}
-          className={`block h-[42px] w-full rounded-[8px] border bg-[var(--au-field)] px-3 text-[12px] text-[var(--au-ink)] placeholder:text-[var(--au-ink-2)] focus:outline-none focus:ring-4 ${
+          className={`block h-[42px] w-full max-lg:h-12 rounded-[8px] border bg-[var(--au-field)] px-3 text-[12px] text-[var(--au-ink)] placeholder:text-[var(--au-ink-2)] focus:outline-none focus:ring-4 ${
             error
               ? 'border-red-500/80 focus:ring-red-500/10'
               : 'border-[var(--au-line)] focus:border-[var(--au-ink-2)] focus:ring-[var(--au-ring)]'
-          } ${revealable ? 'pr-10' : ''} ${className}`}
+          } ${revealable ? 'pr-10 max-lg:pr-12' : ''} ${className}`}
           {...props}
         />
         {revealable && (
@@ -49,9 +49,9 @@ export function AuthField({
             type="button"
             onClick={() => setRevealed((value) => !value)}
             aria-label={revealed ? 'Hide password' : 'Show password'}
-            className="absolute inset-y-0 right-0 flex w-9 items-center justify-center text-[var(--au-ink-2)] transition-colors hover:text-[var(--au-ink)]"
+            className="absolute inset-y-0 right-0 flex w-9 max-lg:w-12 items-center justify-center text-[var(--au-ink-2)] transition-colors hover:text-[var(--au-ink)]"
           >
-            {revealed ? <EyeOff className="size-3.5" /> : <Eye className="size-3.5" />}
+            {revealed ? <EyeOff className="size-3.5 max-lg:size-[18px]" /> : <Eye className="size-3.5 max-lg:size-[18px]" />}
           </button>
         )}
       </div>

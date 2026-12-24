@@ -33,10 +33,10 @@ export function Segmented<T extends string>({ options, value, onChange, label, t
           type="button"
           aria-pressed={o.id === value}
           onClick={() => onChange(o.id)}
-          className={`relative z-10 inline-flex h-8 items-center justify-center gap-1.5 whitespace-nowrap rounded-full px-3 text-[11.5px] font-semibold focus-visible:outline focus-visible:outline-2 ${o.id === value ? on : off}`}
+          className={`relative z-10 inline-flex h-8 items-center justify-center gap-1.5 whitespace-nowrap rounded-full px-3 text-[11.5px] max-lg:h-10 max-lg:text-[12.5px] max-[23.4rem]:px-2 max-[23.4rem]:text-[12px] font-semibold focus-visible:outline focus-visible:outline-2 ${o.id === value ? on : off}`}
         >
           {o.label}
-          {o.count !== undefined && <span className="tabular-nums opacity-60">{o.count}</span>}
+          {o.count !== undefined && <span className="tabular-nums opacity-60 max-[23.4rem]:hidden">{o.count}</span>}
         </button>
       ))}
     </div>

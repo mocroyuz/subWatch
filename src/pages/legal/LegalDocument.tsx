@@ -36,11 +36,11 @@ function useHashScroll(title: string) {
 function TableOfContents({ sections, language }: { sections: LegalSectionDef[]; language: 'en' | 'fr' }) {
   const fr = language === 'fr'
   const list = (
-    <ol className="space-y-2 text-[13px]">
+    <ol className="space-y-2 text-[13px] max-md:text-[14.5px] pointer-coarse:space-y-1">
       {sections.map((section, index) => (
-        <li key={section.id} className="flex gap-3">
+        <li key={section.id} className="flex gap-3 pointer-coarse:items-center">
           <span className="w-5 flex-none tabular-nums text-ink-3">{number(index)}</span>
-          <a href={`#${section.id}`} className="text-ink-2 transition-colors hover:text-ink">
+          <a href={`#${section.id}`} className="text-ink-2 transition-colors hover:text-ink pointer-coarse:flex pointer-coarse:min-h-9 pointer-coarse:flex-1 pointer-coarse:items-center">
             {section.title}
           </a>
         </li>

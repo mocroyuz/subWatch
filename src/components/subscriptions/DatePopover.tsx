@@ -89,7 +89,7 @@ export function DatePopover({ value, onChange, label, placeholder, minDate = "20
         aria-controls={popupId}
         aria-haspopup="dialog"
         onClick={() => setCalendarOpen((open) => !open)}
-        className="cb-btn inline-flex !h-9 !w-[168px] items-center justify-between gap-2 !rounded-xl !px-3 text-left !text-[11.5px]"
+        className="cb-btn inline-flex !h-9 !w-[168px] items-center justify-between gap-2 !rounded-xl !px-3 text-left !text-[11.5px] max-lg:!h-11 max-lg:!text-[13px]"
       >
         <span className="truncate">{shown}</span>
         <CalendarDays size={14} className="shrink-0 cb-faint" aria-hidden="true" />

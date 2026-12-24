@@ -20,14 +20,14 @@ export function AuthHeroPanel({ mode }: { mode: AuthMode }) {
 
   return (
     <aside
-      className="relative flex min-h-[270px] flex-col justify-between gap-10 overflow-hidden rounded-[14px] p-6 text-[#14100e] sm:p-8 md:min-h-[calc(100vh-1.5rem)] lg:p-10"
+      className="relative flex min-h-[188px] flex-col justify-between gap-6 overflow-hidden rounded-[14px] p-6 text-[#14100e] sm:p-8 md:min-h-[calc(100dvh-1.5rem)] lg:p-10"
       style={{ background: BANANA_GLOW }}
     >
       <p className="text-[19px] font-semibold tracking-[-0.03em]">Banana Sub</p>
 
       <div>
         <p className="text-[15px] text-[#14100e]/80 lg:text-[17px]">{lead}</p>
-        <p className="mt-3 max-w-[15em] text-balance text-[28px] font-medium leading-[1.12] tracking-[-0.035em] sm:text-[34px] lg:mt-4 lg:text-[42px]">{title}</p>
+        <p className="mt-2 max-w-[15em] md:mt-3 text-balance text-[25px] font-medium leading-[1.12] tracking-[-0.035em] sm:text-[34px] lg:mt-4 lg:text-[42px]">{title}</p>
       </div>
     </aside>
   )

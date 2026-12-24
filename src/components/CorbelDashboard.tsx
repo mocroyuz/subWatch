@@ -363,8 +363,10 @@ interface PillItem<T extends string> {
   sr?: string;
 }
 
-function PillTabs<T extends string>({ items, value, onSelect, label, variant }: {
+function PillTabs<T extends string>({ items, value, onSelect, label, variant, fill = false }: {
   items: PillItem<T>[]; value: T | null; onSelect: (v: T) => void; label: string; variant: "ink" | "glass";
+  /** Phones: the tabs share the whole width, so none is cut at the edge of the screen. */
+  fill?: boolean;
 }) {
   const track = useRef<HTMLDivElement>(null);
   const l = useMotionValue(0);
@@ -380,7 +382,7 @@ function PillTabs<T extends string>({ items, value, onSelect, label, variant }: 
     if (!box) return;
     const el = value ? box.querySelector<HTMLElement>(`[data-tab="${value}"]`) : null;
     if (!el || !el.offsetWidth) { animate(op, 0, { duration: 0.2 }); prev.current = null; return; }
-    const W = box.scrollWidth, H = box.offsetHeight;
+    const W = box.offsetWidth, H = box.offsetHeight;
     const L0 = el.offsetLeft, R0 = W - (el.offsetLeft + el.offsetWidth);
     t.set(el.offsetTop); b.set(H - (el.offsetTop + el.offsetHeight));
     const p = prev.current;
@@ -415,7 +417,7 @@ function PillTabs<T extends string>({ items, value, onSelect, label, variant }: 
           {!copy && it.sr ? <span className="sr-only">{it.sr}</span> : null}
         </>
       );
-      const cls = `inline-flex items-center gap-1.5 whitespace-nowrap rounded-full font-semibold ${ink ? "px-4 py-2.5 text-[13.5px]" : "px-[15px] py-2 text-[13.5px]"}`;
+      const cls = `inline-flex items-center gap-1.5 whitespace-nowrap rounded-full font-semibold ${fill ? "min-h-10 flex-auto justify-center px-1.5 text-[13.5px] max-[23.4rem]:text-[12px]" : ink ? "px-4 py-2.5 text-[13.5px]" : "px-[15px] py-2 text-[13.5px]"}`;
       return copy ? (
         <span key={it.id} className={cls}>{inner}</span>
       ) : (
@@ -433,8 +435,8 @@ function PillTabs<T extends string>({ items, value, onSelect, label, variant }: 
       );
     });
   return (
-    <nav aria-label={label} className={`cb-noscroll min-w-0 max-w-full overflow-x-auto rounded-full ${ink ? "bg-[var(--cb-glass)] shadow-[inset_0_0_0_1px_var(--cb-rim)]" : "bg-[var(--cb-glass)] shadow-[inset_0_0_0_1px_var(--cb-rim),var(--cb-shadow)] backdrop-blur-md"}`}>
-      <div ref={track} className="relative flex w-max gap-0.5 p-1">
+    <nav aria-label={label} className={`cb-noscroll min-w-0 max-w-full overflow-x-auto rounded-full ${fill ? "w-full max-w-[460px]" : ""} ${ink ? "bg-[var(--cb-glass)] shadow-[inset_0_0_0_1px_var(--cb-rim)]" : "bg-[var(--cb-glass)] shadow-[inset_0_0_0_1px_var(--cb-rim),var(--cb-shadow)] backdrop-blur-md"}`}>
+      <div ref={track} className={`relative flex gap-0.5 p-1 ${fill ? "w-full" : "w-max"}`}>
         {labelRow(false)}
         <motion.span
           aria-hidden="true"
@@ -619,10 +621,10 @@ function SubscriptionCostChart({ subscriptions, onAdd, language }: { subscriptio
         <h2 className="flex items-center gap-1.5 text-[15px] font-semibold">
           {tr(language, "Spending forecast", "Prévision des dépenses")} <InfoDot text={tr(language, "What your active subscriptions add up to over the next 12 months, if nothing changes. Weekly, quarterly and yearly plans are converted to a monthly price.", "Estimation du coût total de vos abonnements actifs sur les 12 prochains mois, si rien ne change. Les forfaits hebdomadaires, trimestriels et annuels sont ramenés à un prix mensuel.")} />
         </h2>
-        <span className="cb-faint text-[12.5px] max-sm:order-3 max-sm:w-full">
+        <span className="cb-faint text-[12.5px] max-sm:w-full">
           {costFmt(yearTotal, currency, 0, language)} {tr(language, "over 12 months · about", "sur 12 mois · environ")} {costFmt(perDay, currency, 2, language)} {tr(language, "a day", "par jour")}
         </span>
-        {rows.length > 1 && <span className="cb-delta ml-auto">{top.sub.name} {tr(language, "is", "représente")} {topShare}%</span>}
+        {rows.length > 1 && <span className="cb-delta ml-auto max-sm:ml-0">{top.sub.name} {tr(language, "is", "représente")} {topShare}%</span>}
       </header>
 
       <div className="relative flex flex-1 flex-col pb-7">
@@ -645,8 +647,8 @@ function SubscriptionCostChart({ subscriptions, onAdd, language }: { subscriptio
               role="group"
               aria-label={tr(language, "Cumulative spending over the next 12 months. Use the arrow keys to read each month.", "Dépenses cumulées sur les 12 prochains mois. Utilisez les flèches du clavier pour parcourir les mois.")}
               tabIndex={0}
-              className="absolute inset-y-0 left-3 right-3 outline-offset-4"
-              onPointerMove={(e) => { if (e.pointerType === "mouse") onMove(e.clientX); }}
+              className="absolute inset-y-0 left-3 right-3 touch-pan-y outline-offset-4"
+              onPointerMove={(e) => onMove(e.clientX)}
               onPointerDown={(e) => onMove(e.clientX)}
               onPointerLeave={(e) => { if (e.pointerType === "mouse") setHovered(null); }}
               onFocus={() => setHovered((h) => h ?? 11)}
@@ -685,8 +687,9 @@ function SubscriptionCostChart({ subscriptions, onAdd, language }: { subscriptio
                 style={{ left: `${px(shown)}%`, bottom: `${py(shown)}%` }}
                 aria-hidden="true"
               />
-              <div className="pointer-events-none absolute z-[3] w-0" style={{ left: `${px(shown)}%`, bottom: `calc(${py(shown)}% + 16px)` }} aria-hidden="true">
-                <div className="cb-tip absolute bottom-0 left-0 min-w-[176px] rounded-xl px-3 py-2.5 text-xs" style={{ transform: `translateX(-${tipShift}%)` }}>
+              {/* Phones and tablets: it opens on touch, beside the month, and stays inside the chart. */}
+              <div className={`pointer-events-none absolute z-[3] w-0 max-lg:!bottom-0 max-lg:top-0 ${hovered === null ? "max-lg:hidden" : ""}`} style={{ left: `${px(shown)}%`, bottom: `calc(${py(shown)}% + 16px)` }} aria-hidden="true">
+                <div className={`cb-tip absolute min-w-[176px] rounded-xl px-3 py-2.5 text-xs max-lg:-top-1 max-lg:min-w-[158px] lg:bottom-0 lg:left-0 lg:[transform:translateX(var(--tip-shift))] ${shown > 5 ? "max-lg:right-3.5" : "max-lg:left-3.5"}`} style={{ ["--tip-shift" as string]: `-${tipShift}%` } as CSSProperties}>
                   <p className="mb-[7px] font-semibold">{months[shown]!.toLocaleDateString(language === "fr" ? "fr-FR" : "en-US", { month: "long", year: "numeric" })}</p>
                   <dl className="m-0 grid gap-1">
                     <div className="flex justify-between gap-[18px]"><dt className="opacity-70">{tr(language, "Spent so far", "Dépensé à ce jour")}</dt><dd className="m-0 font-semibold">{costFmt(cum(shown), currency, 2, language)}</dd></div>
@@ -699,7 +702,7 @@ function SubscriptionCostChart({ subscriptions, onAdd, language }: { subscriptio
               {months.map((d, i) => (
                 <span
                   key={i}
-                  className={`absolute -bottom-[25px] -translate-x-1/2 text-[11px] transition-colors ${i === shown ? "font-semibold" : "cb-faint"}`}
+                  className={`absolute -bottom-[25px] -translate-x-1/2 text-[11px] transition-colors ${i % 2 ? "" : "max-sm:hidden"} ${i === shown ? "font-semibold" : "cb-faint"}`}
                   style={{ left: `${px(i)}%` }}
                   aria-hidden="true"
                 >
@@ -732,7 +735,7 @@ function FeaturesSection({ i, language }: { i: number; language: AppLanguage }) 
         <p className="cb-muted mt-1 text-[12px]">{tr(language, "A clearer view of every recurring expense.", "Une vue plus claire de toutes vos dépenses récurrentes.")}</p>
       </div>
 
-      <div className="grid grid-cols-1 gap-3 min-[560px]:grid-cols-2 lg:grid-cols-3">
+      <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
         {features.slice(0, 3).map((feature, index) => {
           const localizedFeature = language === "fr" ? [
             { title: "Serveur MCP pour l’IA", description: "Connectez Banana Sub à des assistants IA et accédez à vos données d’abonnement via MCP." },
@@ -751,10 +754,10 @@ function FeaturesSection({ i, language }: { i: number; language: AppLanguage }) 
             transition={{ duration: 0.65, ease: EXPO, delay: 0.12 + index * 0.08 }}
           >
             <img src={FEATURE_CARDS[index]!.image} alt="" width={1100} height={716} loading="lazy" decoding="async" className={`absolute inset-0 -z-10 h-full w-full object-cover ${FEATURE_CARDS[index]!.position}`} />
-            <div className="border-t border-white/10 bg-white/[.12] px-4 py-3.5 backdrop-blur-2xl backdrop-saturate-150 lg:min-h-[136px]">
-              <p className="text-[11px] text-white/80">{language === "fr" ? FEATURE_CARDS[index]!.french : FEATURE_CARDS[index]!.label}</p>
-              <h3 className="mt-1 text-[14px] font-semibold leading-tight tracking-[-.02em] text-white">{localizedFeature.title}</h3>
-              <p className="mt-1.5 text-[11px] leading-[1.5] text-white/75">{localizedFeature.description}</p>
+            <div className="border-t border-white/10 bg-white/[.12] px-4 py-3.5 backdrop-blur-2xl backdrop-saturate-150 max-md:py-4 md:min-h-[152px] lg:min-h-[136px]">
+              <p className="text-[11px] text-white/80 max-md:text-[12px]">{language === "fr" ? FEATURE_CARDS[index]!.french : FEATURE_CARDS[index]!.label}</p>
+              <h3 className="mt-1 text-[14px] font-semibold leading-tight tracking-[-.02em] text-white max-md:text-[16px]">{localizedFeature.title}</h3>
+              <p className="mt-1.5 text-[11px] leading-[1.5] text-white/75 max-md:text-[13px] md:max-lg:text-[11.5px]">{localizedFeature.description}</p>
             </div>
           </motion.button>
           );
@@ -786,18 +789,18 @@ function AlternativePanel({ onAdd, subscriptions, language }: { onAdd: () => voi
             type="button"
             onClick={onAdd}
             aria-label={tr(language, "Add subscription", "Ajouter un abonnement")}
-            className="cb-muted grid h-8 w-8 shrink-0 place-items-center rounded-full border border-[var(--cb-line)] transition-colors hover:bg-[var(--cb-well)]"
+            className="cb-muted grid h-8 w-8 shrink-0 place-items-center rounded-full border border-[var(--cb-line)] transition-colors hover:bg-[var(--cb-well)] max-lg:size-11"
           >
             <Plus size={15} aria-hidden="true" />
           </button>
         </div>
 
         {activeSubscriptions.length > 0 ? (
-          <ul className="m-0 min-h-0 flex-1 list-none divide-y divide-[var(--cb-line)] overflow-y-auto p-0">
+          <ul className="m-0 min-h-0 flex-1 list-none overflow-y-auto p-0 sm:max-lg:grid sm:max-lg:grid-cols-2 sm:max-lg:gap-x-8 max-sm:divide-y max-sm:divide-[var(--cb-line)] lg:divide-y lg:divide-[var(--cb-line)]">
             {activeSubscriptions.map((subscription) => (
-              <li key={subscription.id} className="flex min-w-0 items-center gap-2.5 py-3 first:pt-1 last:pb-1">
+              <li key={subscription.id} className="flex min-w-0 items-center gap-2.5 py-3 max-sm:first:pt-1 max-sm:last:pb-1 lg:first:pt-1 lg:last:pb-1">
                 <SubscriptionLogo name={subscription.name} className="h-8 w-8 shrink-0 rounded-[10px]" />
-                <span className="min-w-0 truncate text-[12px] font-medium text-[var(--cb-text)]">{subscription.name}</span>
+                <span className="min-w-0 truncate text-[12px] font-medium text-[var(--cb-text)] max-lg:text-[13.5px]">{subscription.name}</span>
               </li>
             ))}
           </ul>
@@ -830,7 +833,7 @@ function DashboardView({ onAddSubscription, subscriptions, language }: { onAddSu
 
       <div className="@container">
         <div className="grid grid-cols-12 gap-4 max-sm:gap-3">
-          <section aria-label={tr(language, "Subscription overview", "Vue d’ensemble des abonnements")} className="col-span-12 grid grid-cols-2 gap-4 max-sm:gap-2.5 @[760px]:grid-cols-3">
+          <section aria-label={tr(language, "Subscription overview", "Vue d’ensemble des abonnements")} className="col-span-12 grid grid-cols-2 gap-4 max-sm:gap-2.5 @[620px]:grid-cols-3">
             {[
               { label: tr(language, "Monthly spending", "Dépenses mensuelles"), target: "overview-spending", tip: tr(language, "Total cost of your active subscriptions per month.", "Coût total mensuel de vos abonnements actifs."), value: 124.9, format: (n: number) => new Intl.NumberFormat(language === "fr" ? "fr-FR" : "en-GB", { style: "currency", currency: "EUR" }).format(n), meta: tr(language, "€1,498.80 / year", `${new Intl.NumberFormat("fr-FR", { style: "currency", currency: "EUR" }).format(1498.8)} / an`), tone: "sky" as const, chart: <MiniBars values={[92, 108, 124.9]} delay={0.45} /> },
               { label: tr(language, "Active subscriptions", "Abonnements actifs"), target: "overview-active", tip: tr(language, "Subscriptions that are currently active.", "Abonnements actuellement actifs."), value: 12, format: num, meta: tr(language, "Currently active", "Actuellement actifs"), tone: "mint" as const, chart: <MiniRing share={0.75} delay={0.45} /> },
@@ -839,7 +842,7 @@ function DashboardView({ onAddSubscription, subscriptions, language }: { onAddSu
               <motion.article
                 key={item.label}
                 data-onboarding-target={item.target}
-                className={`cb-tile cb-${item.tone} grid min-w-0 gap-3 px-5 pb-4 pt-[18px] max-sm:gap-2 max-sm:p-3.5`}
+                className={`cb-tile cb-${item.tone} grid min-w-0 gap-3 px-5 pb-4 pt-[18px] max-sm:gap-2 max-sm:p-3.5 ${i === 2 ? "col-span-2 @[620px]:col-span-1" : ""}`}
                 initial={{ opacity: 0, y: 14 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ duration: 0.6, ease: [0.22, 1, 0.36, 1], delay: 0.27 + i * 0.08 }}
@@ -852,7 +855,7 @@ function DashboardView({ onAddSubscription, subscriptions, language }: { onAddSu
                     </p>
                     <p className="cb-faint text-[12.5px]">{item.meta}</p>
                   </div>
-                  <div className="flex h-11 w-[84px] flex-none items-end justify-end max-sm:hidden" aria-hidden="true">{item.chart}</div>
+                  <div className={`h-11 w-[84px] flex-none items-end justify-end @[800px]:flex ${i === 2 ? "flex @[620px]:hidden" : "hidden"}`} aria-hidden="true">{item.chart}</div>
                 </div>
               </motion.article>
             ))}
@@ -1202,7 +1205,7 @@ function Switch({ on, onChange, label, disabled = false }: { on: boolean; onChan
       aria-label={label}
       disabled={disabled}
       onClick={() => onChange(!on)}
-      className={`relative inline-flex h-7 w-12 flex-none items-center rounded-full p-[3px] transition-colors duration-300 disabled:cursor-not-allowed disabled:opacity-50 ${on ? "bg-[var(--cb-accent)]" : "bg-[var(--cb-line-2)]"}`}
+      className={`relative inline-flex h-7 w-12 flex-none items-center before:absolute before:-inset-2 before:content-[''] rounded-full p-[3px] transition-colors duration-300 disabled:cursor-not-allowed disabled:opacity-50 ${on ? "bg-[var(--cb-accent)]" : "bg-[var(--cb-line-2)]"}`}
     >
       <motion.span
         aria-hidden="true"
@@ -1468,7 +1471,7 @@ function SettingsView({ theme, onTheme, language, onLanguage, user, toast, onAva
           <p className="cb-faint mt-1.5 max-w-[480px] text-[13.5px]">{text("Manage your profile, notification preferences and appearance.", "Gérez votre profil, vos notifications et l’apparence de l’application.")}</p>
         </header>
 
-        <div className="grid gap-8 sm:gap-9">
+        <div className="grid grid-cols-[minmax(0,1fr)] gap-8 sm:gap-9">
             <section aria-labelledby="settings-profile">
               <header className="flex items-start gap-3.5">
                 <span className="grid size-10 flex-none place-items-center rounded-[9px] bg-[var(--cb-glass-2)] text-[var(--cb-muted)]">
@@ -1663,7 +1666,7 @@ function SettingsView({ theme, onTheme, language, onLanguage, user, toast, onAva
                   {text("You have unsaved notification changes.", "Vos préférences de notification ne sont pas enregistrées.")}
                 </p>
               )}
-              <div className="flex items-center justify-end gap-2.5">
+              <div className="flex flex-wrap items-center justify-end gap-2.5">
                 <button type="button" className="cb-btn cb-btn-ghost disabled:cursor-not-allowed disabled:opacity-40" disabled={!dirty || preferencesLoading || preferencesSaving} onClick={discard}>{text("Discard", "Annuler")}</button>
                 <button type="button" className="cb-btn cb-btn-ink disabled:cursor-not-allowed disabled:opacity-40" disabled={!dirty || preferencesLoading || preferencesSaving} onClick={() => void save()}>
                   {preferencesSaving ? text("Saving...", "Enregistrement...") : text("Save changes", "Enregistrer les modifications")}
@@ -2603,7 +2606,7 @@ export default function CorbelDashboard({
     // Match the subscription action menu on narrow screens. Also flip upward
     // when a short viewport leaves no room below the account trigger.
     const opensAbove = window.innerWidth < 1024 || window.innerHeight - r.bottom < 112;
-    const halfMenuWidth = Math.min(105, Math.max(12, (window.innerWidth - 24) / 2));
+    const halfMenuWidth = Math.min(window.innerWidth < 640 ? 115 : 105, Math.max(12, (window.innerWidth - 24) / 2));
     const left = opensAbove
       ? Math.min(
           Math.max(r.left + r.width / 2, 12 + halfMenuWidth),
@@ -2848,13 +2851,24 @@ export default function CorbelDashboard({
         setProfileMenu(false);
       }
     };
+    /* Placed once, next to its button: turning the phone would leave it behind. */
+    const onResize = () => setProfileMenu(false);
     window.addEventListener("keydown", onKey);
     window.addEventListener("pointerdown", onDown);
+    window.addEventListener("resize", onResize);
     return () => {
       window.removeEventListener("keydown", onKey);
       window.removeEventListener("pointerdown", onDown);
+      window.removeEventListener("resize", onResize);
     };
   }, [profileMenu]);
+
+  useEffect(() => {
+    if (!hoverSub) return;
+    const onResize = () => setHoverSub(null);
+    window.addEventListener("resize", onResize);
+    return () => window.removeEventListener("resize", onResize);
+  }, [hoverSub]);
 
   const handleLogout = async () => {
     if (isSigningOut) return;
@@ -2882,7 +2896,8 @@ export default function CorbelDashboard({
   const locked = isFull(view);
   const localizedTabs = TABS.map((item) => ({ ...item, label: tr(language, item.label, ({ overview: "Vue d’ensemble", subscriptions: "Abonnements", calendar: "Calendrier" } as const)[item.id]) }));
 
-  /* phones: the pages that are not on the dock live behind More */
+  /* Phones keep five buttons; the ones marked wideOnly move to the account menu. */
+  const wideOnly = ["settings", "help", "theme"];
   const dockBtns: { id: string; label: string; icon: LucideIcon; onClick: (el: HTMLButtonElement) => void; current?: boolean; expanded?: boolean; count?: number; bell?: boolean; locked?: boolean; className?: string }[] = [
     { id: "home", label: tr(language, "Home", "Accueil"), icon: House, onClick: () => go("dashboard"), current: view === "dashboard" && activeTab === "overview" && !onToolPath },
     { id: "tools", label: tr(language, "Tools", "Outils"), icon: LayoutGrid, onClick: () => { setBell(false); setProfileMenu(false); setToolsOpen((open) => !open); }, current: onToolPath, expanded: toolsOpen },
@@ -2917,7 +2932,7 @@ export default function CorbelDashboard({
               data-onboarding-target="add-subscription"
               aria-haspopup="dialog"
               aria-expanded={addOpen}
-              className="cb-add absolute left-1/2 bottom-[calc(100%+12px)] grid -translate-x-1/2"
+              className="cb-add absolute left-1/2 bottom-[calc(100%+12px)] hidden -translate-x-1/2 lg:grid"
               initial={{ opacity: 0, scale: 0.8 }}
               animate={{ opacity: 1, scale: 1 }}
               whileHover={{ scale: 1.025, transition: { duration: 0.28, ease: EXPO } }}
@@ -2929,7 +2944,7 @@ export default function CorbelDashboard({
             </motion.button>
             <motion.nav
               aria-label={tr(language, "Workspace and tools", "Espace de travail et outils")}
-              className="cb-noscroll relative flex max-w-full flex-none gap-1 overflow-x-auto rounded-full bg-[var(--cb-dock)] p-1.5 text-[var(--cb-on-dock)] shadow-[0_20px_40px_-18px_rgba(10,20,30,.5)] lg:flex-col lg:overflow-visible lg:p-2 [.cb[data-theme=dark]_&]:shadow-[inset_0_0_0_1px_var(--cb-line),0_20px_40px_-18px_rgba(0,0,0,.6)] [.cb[data-theme=dark]_&]:backdrop-blur-[18px]"
+              className="relative flex max-w-full flex-none gap-1 rounded-full bg-[var(--cb-dock)] max-sm:gap-[clamp(8px,3.6vw,18px)] p-1.5 text-[var(--cb-on-dock)] shadow-[0_20px_40px_-18px_rgba(10,20,30,.5)] lg:flex-col lg:p-2 [.cb[data-theme=dark]_&]:shadow-[inset_0_0_0_1px_var(--cb-line),0_20px_40px_-18px_rgba(0,0,0,.6)] [.cb[data-theme=dark]_&]:backdrop-blur-[18px]"
               initial={{ opacity: 0, scale: 0.9 }}
               animate={{ opacity: 1, scale: 1 }}
               transition={{ duration: 0.7, ease: EXPO, delay: 0.1 }}
@@ -2937,7 +2952,21 @@ export default function CorbelDashboard({
 
               {dockBtns.map((b, i) => (
                 <div key={b.id} className="contents">
-                  {b.id === "bell" && <span className="mx-1 my-2.5 w-px bg-white/15 lg:mx-2.5 lg:my-1 lg:h-px lg:w-auto" aria-hidden="true" />}
+                  {/* Phones and tablets: adding is part of the bar, so it never covers the page. */}
+                  {b.id === "bell" && (
+                    <button
+                      type="button"
+                      onClick={(e) => { addBtnRef.current = e.currentTarget; openAddSubscription(); }}
+                      aria-label={tr(language, "Add subscription", "Ajouter un abonnement")}
+                      data-onboarding-target="add-subscription"
+                      aria-haspopup="dialog"
+                      aria-expanded={addOpen}
+                      className="grid size-11 flex-none place-items-center rounded-full bg-[var(--cb-on-dock)] text-[#121212] focus-visible:!outline-[var(--cb-on-dock)] lg:hidden"
+                    >
+                      <Plus size={20} strokeWidth={2.2} aria-hidden="true" />
+                    </button>
+                  )}
+                  {b.id === "bell" && <span className="mx-1 my-2.5 w-px flex-none bg-white/15 max-lg:hidden lg:mx-2.5 lg:my-1 lg:h-px lg:w-auto" aria-hidden="true" />}
                   <button
                     type="button"
                     
@@ -2947,7 +2976,7 @@ export default function CorbelDashboard({
                     aria-expanded={b.expanded}
                     aria-haspopup={b.bell ? "dialog" : undefined}
                     data-tools-button={b.id === "tools" ? "" : undefined}
-                    className="cb-dock-btn"
+                    className={`cb-dock-btn ${wideOnly.includes(b.id) ? "max-sm:!hidden" : ""}`}
                   >
                     <motion.span key={b.id === "theme" ? theme : b.id} className="inline-flex" initial={b.id === "theme" ? { opacity: 0, scale: 0.8 } : false} animate={{ opacity: 1, scale: 1 }} transition={{ duration: 0.45, ease: BACK }}>
                       <b.icon size={18} aria-hidden="true" />
@@ -2960,12 +2989,12 @@ export default function CorbelDashboard({
                 </div>
               ))}
 
-              <span className="mx-1 my-2.5 w-px bg-white/15 lg:mx-2.5 lg:my-1 lg:h-px lg:w-auto" aria-hidden="true" />
+              <span className="mx-1 my-2.5 w-px flex-none bg-white/15 max-sm:hidden lg:mx-2.5 lg:my-1 lg:h-px lg:w-auto" aria-hidden="true" />
 {subscriptions.length > 0 && (
                 <div
                   role="list"
                   aria-label={tr(language, "Your subscriptions", "Vos abonnements")}
-                  className="flex max-h-[max(44px,min(34dvh,280px,calc(100dvh-546px)))] flex-col items-center gap-1 overflow-y-auto overscroll-contain py-1 max-lg:max-h-none max-lg:flex-row max-lg:overflow-visible lg:flex"
+                  className="flex max-h-[max(44px,min(34dvh,280px,calc(100dvh-546px)))] flex-col items-center gap-1 overflow-y-auto overscroll-contain py-1 max-lg:max-h-none max-lg:min-w-0 max-lg:flex-row max-lg:justify-start max-lg:overflow-x-auto max-lg:overflow-y-hidden max-lg:pr-0.5 max-lg:[scrollbar-width:none] max-sm:hidden"
                   onScroll={() => setHoverSub(null)}
                 >
                   {subscriptions.map((subscription) => (
@@ -2979,7 +3008,7 @@ export default function CorbelDashboard({
                         aria-haspopup="menu"
                         aria-expanded={hoverSub?.sub.id === subscription.id}
                         onClick={(e) => openSubMenu(subscription, e.currentTarget.parentElement ?? e.currentTarget)}
-                        className="absolute -right-0.5 -top-0.5 z-10 grid size-[19px] place-items-center rounded-full border border-white/70 bg-[#D1D5DB] text-[#171717] opacity-0 shadow-sm transition-opacity duration-300 ease-out group-hover:opacity-100 focus-visible:opacity-100 aria-expanded:opacity-100 max-lg:opacity-100"
+                        className="absolute -right-0.5 -top-0.5 z-10 grid size-[19px] place-items-center rounded-full border border-white/70 bg-[#D1D5DB] text-[#171717] opacity-0 shadow-sm transition-opacity duration-300 ease-out group-hover:opacity-100 focus-visible:opacity-100 aria-expanded:opacity-100 max-lg:opacity-100 pointer-coarse:opacity-100 pointer-coarse:before:absolute pointer-coarse:before:right-0 pointer-coarse:before:top-0 pointer-coarse:before:size-9 pointer-coarse:before:content-['']"
                       >
                         <MoreHorizontal size={12} strokeWidth={2.8} aria-hidden="true" />
                       </button>
@@ -2987,15 +3016,15 @@ export default function CorbelDashboard({
                   ))}
                 </div>
               )}
-              <span className="mx-1 my-2.5 w-px bg-white/15 lg:mx-2.5 lg:my-1 lg:h-px lg:w-auto" aria-hidden="true" />
-              <div className="relative" data-cb-profile="">
+              <span className="mx-1 my-2.5 w-px flex-none bg-white/15 max-sm:hidden lg:mx-2.5 lg:my-1 lg:h-px lg:w-auto" aria-hidden="true" />
+              <div className="relative flex-none" data-cb-profile="">
                 <button
                   type="button"
                   onClick={(e) => { setBell(false); toggleProfileMenu(e.currentTarget); }}
                   aria-label={tr(language, "Open account menu", "Ouvrir le menu du compte")}
                   aria-expanded={profileMenu}
                   aria-haspopup="menu"
-                  className="cb-dock-btn"
+                  className={`cb-dock-btn ${view === "settings" || view === "help" ? "max-sm:bg-white/[.13] max-sm:!opacity-100" : ""}`}
                 >
                   <span className="grid h-7 w-7 place-items-center overflow-hidden rounded-full bg-white/15 text-[10px] font-bold text-white ring-1 ring-white/25">
                     {user?.avatarUrl ? <img src={user.avatarUrl} alt="" referrerPolicy="no-referrer" className="h-full w-full object-cover" /> : initialsOf(user?.name || ownerName) || <UserRound size={15} />}
@@ -3012,7 +3041,7 @@ export default function CorbelDashboard({
                       role="menu"
                       data-cb-profile=""
                       aria-label={tr(language, "Account", "Compte")}
-                      className="cb-float fixed z-[70] w-[210px] max-w-[calc(100vw-24px)] overflow-hidden rounded-[16px] p-1.5 text-[var(--cb-text)]"
+                      className="cb-float fixed z-[70] w-[210px] max-sm:w-[230px] max-w-[calc(100vw-24px)] overflow-hidden rounded-[16px] p-1.5 text-[var(--cb-text)]"
                       style={{
                         top: profileMenuPosition.top,
                         left: profileMenuPosition.left,
@@ -3027,12 +3056,27 @@ export default function CorbelDashboard({
                         <b className="block truncate text-[13px]">{user?.name || ownerName}</b>
                         <span className="cb-faint block truncate text-[11px]">{user?.email || ""}</span>
                       </div>
+                      <div className="mt-1 border-b border-[var(--cb-line)] pb-1 sm:hidden">
+                        {dockBtns.filter((b) => wideOnly.includes(b.id)).map((b) => (
+                          <button
+                            key={b.id}
+                            type="button"
+                            role="menuitem"
+                            aria-current={b.current ? "page" : undefined}
+                            onClick={(e) => { b.onClick(e.currentTarget); setProfileMenu(false); }}
+                            className={`flex min-h-11 w-full items-center gap-2.5 rounded-[10px] px-3 text-left text-[14px] font-semibold transition-colors hover:bg-[var(--cb-well)] ${b.current ? "bg-[var(--cb-well)]" : ""}`}
+                          >
+                            <b.icon size={16} aria-hidden="true" />
+                            {b.id === "theme" ? (theme === "dark" ? tr(language, "Light theme", "Thème clair") : tr(language, "Dark theme", "Thème sombre")) : b.label}
+                          </button>
+                        ))}
+                      </div>
                       <button
                         type="button"
                         role="menuitem"
                         onClick={handleLogout}
                         disabled={isSigningOut}
-                        className="mt-1 flex w-full items-center gap-2.5 rounded-[10px] px-3 py-2.5 text-left text-[13px] font-semibold transition-colors hover:bg-[var(--cb-well)] disabled:cursor-wait disabled:opacity-60"
+                        className="mt-1 flex w-full items-center gap-2.5 rounded-[10px] px-3 py-2.5 text-left text-[13px] font-semibold transition-colors hover:bg-[var(--cb-well)] max-sm:min-h-11 max-sm:text-[14px] disabled:cursor-wait disabled:opacity-60"
                       >
                         <LogOut size={15} aria-hidden="true" />
                         {isSigningOut ? tr(language, "Signing out…", "Déconnexion…") : tr(language, "Sign out", "Se déconnecter")}
@@ -3063,7 +3107,7 @@ export default function CorbelDashboard({
                           </button>
                         ))}
                       </div>
-                      <ul className="m-0 max-h-[min(60vh,420px)] list-none overflow-y-auto p-0">
+                      <ul className="m-0 max-h-[min(60vh,420px,calc(100dvh-196px))] list-none overflow-y-auto p-0">
                         {loadingNotifications && notifications.length === 0 ? (
                           <li className="px-4 py-8 text-center text-[12px] cb-faint">{tr(language, "Loading notifications…", "Chargement des notifications…")}</li>
                         ) : visibleNotifications.length === 0 ? (
@@ -3101,15 +3145,15 @@ export default function CorbelDashboard({
 
           {/* top bar */}
           <motion.header
-            className={`grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3.5 px-4 pb-3 pt-4 sm:px-6 lg:grid-cols-[auto_1fr_auto] lg:gap-5 lg:pb-5 lg:pl-1 lg:pr-7 lg:pt-[22px]`}
+            className={`grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3.5 px-4 pb-1 pt-2 sm:px-6 md:grid-cols-[auto_1fr_auto] md:pb-3 md:pt-4 lg:gap-5 lg:pb-5 lg:pl-1 lg:pr-7 lg:pt-[22px]`}
             initial={{ opacity: 0, y: -10 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.7, ease: EXPO }}
           >
             <button type="button" onClick={() => go("dashboard")} className="inline-flex min-w-0 items-center justify-start rounded-[14px] text-left self-center" aria-label={`${storeName}: dashboard`}>
-              <span className="-ml-1.5 flex h-16 flex-none items-center lg:ml-0 lg:pl-2"><Logo className="h-8 w-auto" /></span>
+              <span className="flex h-14 md:h-16 flex-none items-center lg:ml-0 lg:pl-2"><Logo className="h-8 w-auto" /></span>
             </button>
-            <div className={`relative min-w-0 justify-self-center ${view === "settings" ? "hidden" : "hidden lg:block"}`}>
+            <div className={`relative min-w-0 justify-self-center ${view === "settings" ? "hidden" : "hidden md:block"}`}>
               <PillTabs<TabId>
                 variant="ink"
                 label={tr(language, "Primary", "Navigation principale")}
@@ -3121,7 +3165,7 @@ export default function CorbelDashboard({
 
           </motion.header>
 
-          <main ref={mainRef} className={`cb-scroll ${view === "dashboard" ? "cb-noscroll" : ""} min-w-0 flex-1 px-4 pb-[120px] sm:px-6 lg:overflow-y-auto lg:pb-10 lg:pl-[104px] lg:pr-7 ${locked || view === "settings" ? "lg:flex lg:flex-col" : ""}`}>
+          <main ref={mainRef} className={`cb-scroll ${view === "dashboard" ? "cb-noscroll" : ""} min-w-0 flex-1 px-4 pb-[calc(100px+env(safe-area-inset-bottom))] sm:px-6 lg:overflow-y-auto lg:pb-10 lg:pl-[104px] lg:pr-7 ${locked || view === "settings" ? "lg:flex lg:flex-col" : ""}`}>
             {/* page heading (none on the home screen or in Settings) */}
             {view !== "settings" && view !== "help" && view !== "dashboard" && (
               <div className="mb-5 flex min-h-12 w-full flex-wrap items-center gap-x-[clamp(20px,2.4vw,36px)] gap-y-3 max-md:mb-4">
@@ -3133,8 +3177,8 @@ export default function CorbelDashboard({
               <p role="status" className="mb-4 rounded-[14px] bg-[var(--cb-well)] px-4 py-3 text-[14px]">{tr(language, "You are offline. Account data and changes need an internet connection.", "Vous êtes hors ligne. Les données du compte et les modifications nécessitent une connexion Internet.")}</p>
             )}
             {view === "dashboard" && !onToolPath && (
-              <div className="mb-4 flex justify-center lg:hidden">
-                <PillTabs<TabId> variant="ink" label={tr(language, "Sections", "Sections")} value={activeTab} onSelect={openTab} items={localizedTabs} />
+              <div className="mb-4 flex justify-center md:hidden">
+                <PillTabs<TabId> fill variant="ink" label={tr(language, "Sections", "Sections")} value={activeTab} onSelect={openTab} items={localizedTabs} />
               </div>
             )}
 
@@ -3193,11 +3237,11 @@ export default function CorbelDashboard({
                 onKeyDown={(e) => { if (e.key === "Escape") setHoverSub(null); }}
               >
                 <p className="cb-muted truncate px-2.5 pb-1 pt-1.5 text-[11.5px] font-semibold">{hoverSub.sub.name}</p>
-                <button type="button" role="menuitem" autoFocus className="flex h-9 items-center gap-2.5 rounded-[10px] px-2.5 text-left text-[13px] font-semibold transition-colors hover:bg-[var(--cb-well)]" onClick={() => { setEditTarget(hoverSub.sub); setHoverSub(null); }}>
+                <button type="button" role="menuitem" autoFocus className="flex h-9 max-lg:h-11 items-center gap-2.5 rounded-[10px] px-2.5 text-left text-[13px] font-semibold transition-colors hover:bg-[var(--cb-well)]" onClick={() => { setEditTarget(hoverSub.sub); setHoverSub(null); }}>
                   <Pencil size={14} aria-hidden="true" />
                   {tr(language, "Edit", "Modifier")}
                 </button>
-                <button type="button" role="menuitem" className="flex h-9 items-center gap-2.5 rounded-[10px] bg-red-500/10 px-2.5 text-left text-[13px] font-semibold text-red-600 transition-colors hover:bg-red-500/20" onClick={() => { setConfirmText(""); setDeleteTarget(hoverSub.sub); setHoverSub(null); }}>
+                <button type="button" role="menuitem" className="flex h-9 max-lg:h-11 items-center gap-2.5 rounded-[10px] bg-red-500/10 px-2.5 text-left text-[13px] font-semibold text-red-600 transition-colors hover:bg-red-500/20" onClick={() => { setConfirmText(""); setDeleteTarget(hoverSub.sub); setHoverSub(null); }}>
                   <Trash2 size={14} aria-hidden="true" />
                   {tr(language, "Delete", "Supprimer")}
                 </button>
@@ -3246,8 +3290,8 @@ export default function CorbelDashboard({
                   className="cb-input mt-3"
                 />
                 <div className="mt-5 flex justify-end gap-2">
-                  <button type="button" className="cb-btn cb-btn-sm" disabled={deleting} onClick={closeManage}>{tr(language, "Cancel", "Annuler")}</button>
-                  <button type="submit" className="cb-btn cb-btn-sm !bg-red-600 !text-white hover:!bg-red-700 disabled:cursor-not-allowed disabled:opacity-40" disabled={deleting || !["confirm", "confirmer"].includes(confirmText.trim().toLowerCase())}>
+                  <button type="button" className="cb-btn cb-btn-sm max-lg:!h-11" disabled={deleting} onClick={closeManage}>{tr(language, "Cancel", "Annuler")}</button>
+                  <button type="submit" className="cb-btn cb-btn-sm max-lg:!h-11 !bg-red-600 !text-white hover:!bg-red-700 disabled:cursor-not-allowed disabled:opacity-40" disabled={deleting || !["confirm", "confirmer"].includes(confirmText.trim().toLowerCase())}>
                     {deleting ? <LoaderCircle size={14} className="animate-spin" aria-hidden="true" /> : <Trash2 size={14} aria-hidden="true" />}
                     {tr(language, "Delete", "Supprimer")}
                   </button>
@@ -3258,7 +3302,7 @@ export default function CorbelDashboard({
         </AnimatePresence>
 
         {/* toasts */}
-        <div className="pointer-events-none fixed inset-x-3 bottom-[92px] z-[90] grid justify-items-center gap-2 lg:bottom-[18px]" role="status" aria-live="polite">
+        <div className="pointer-events-none fixed inset-x-3 bottom-[calc(max(12px,env(safe-area-inset-bottom))+72px)] z-[90] grid justify-items-center gap-2 lg:bottom-[18px]" role="status" aria-live="polite">
           <AnimatePresence>
             {toasts.map((t) => (
               <motion.div

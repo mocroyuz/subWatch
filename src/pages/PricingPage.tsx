@@ -225,12 +225,12 @@ export function PricingPage() {
   const notice = "mb-3 flex flex-wrap items-center justify-between gap-3 rounded-[24px] border border-white/15 bg-white/[0.06] px-6 py-4 text-[13px]";
 
   return (
-    <main className="gl-enter relative isolate min-h-screen overflow-x-clip bg-black px-3 pb-6 text-white [&_:focus-visible]:outline-white sm:px-8">
+    <main className="gl-enter relative isolate min-h-screen overflow-x-clip bg-black px-4 pb-6 text-white [&_:focus-visible]:outline-white sm:px-8">
       <style>{glowStyles}</style>
       <div className="gl gl-page -z-10" aria-hidden="true"><i /><i /><i /></div>
       <div className="mx-auto w-full max-w-[1180px]">
         {/* Wider than the plans, so the logo sits near the edge of the window. */}
-        <div className="flex w-full items-center justify-between gap-4 px-3 py-5 sm:px-5">
+        <div className="flex w-full items-center justify-between gap-4 py-5 max-[23.4rem]:gap-2 sm:px-5">
           {mustPay ? (
             <img src="/banana_logo.png" alt="Banana Sub" draggable={false} className="h-8 w-auto" />
           ) : (
@@ -238,7 +238,7 @@ export function PricingPage() {
               <img src="/banana_logo.png" alt="" draggable={false} className="h-8 w-auto" />
             </Link>
           )}
-          <Link to="/help" className="ml-auto text-[13px] font-medium text-white/85 underline-offset-4 hover:text-white hover:underline">{text("Help", "Aide")}</Link>
+          <Link to="/help" className="ml-auto inline-flex min-h-11 items-center px-1 text-[13px] font-medium text-white/85 underline-offset-4 hover:text-white hover:underline">{text("Help", "Aide")}</Link>
           <div role="group" aria-label={text("Language", "Langue")} className="flex gap-1 rounded-full bg-black/70 p-1 text-[13px] font-medium">
             {([["fr", "Français"], ["en", "English"]] as const).map(([id, label]) => (
               <button key={id} type="button" lang={id} aria-pressed={language === id} onClick={() => setLanguage(id)}

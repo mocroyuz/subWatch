@@ -76,7 +76,7 @@ function Header({ show }: { show: boolean }) {
   const row = 'flex min-h-12 items-center rounded-[10px] px-3.5 text-[17px] font-medium transition-colors hover:bg-[rgba(255,255,255,.08)]'
   const how = text('how it works', 'comment ça marche'), help = text('help', 'aide'), login = text('log in', 'connexion'), signup = text('create my account', 'créer mon compte')
   return (
-    <motion.header initial={still ? false : { y: -28, opacity: 0 }} animate={show ? { y: 0, opacity: 1 } : undefined} transition={{ duration: 1.1, delay: .5, ease: EASE }} className="fixed inset-x-0 top-0 z-40 px-2 pt-2 sm:px-4 sm:pt-3">
+    <motion.header initial={still ? false : { y: -28, opacity: 0 }} animate={show ? { y: 0, opacity: 1 } : undefined} transition={{ duration: 1.1, delay: .5, ease: EASE }} className="fixed inset-x-0 top-0 z-40 pl-[max(8px,env(safe-area-inset-left))] pr-[max(8px,env(safe-area-inset-right))] pt-2 sm:pl-[max(16px,env(safe-area-inset-left))] sm:pr-[max(16px,env(safe-area-inset-right))] sm:pt-3">
       <div className={`mx-auto flex h-[58px] w-full items-center justify-between rounded-[18px] transition-[max-width,background-color,box-shadow,color,padding] duration-700 ease-[cubic-bezier(.19,1,.22,1)] ${scrolled ? 'max-w-[980px] bg-[rgba(30,28,24,.74)] pl-4 pr-[5px] text-[#ffffff] shadow-[inset_0_0_0_1px_rgba(255,255,255,.1),0_18px_40px_-20px_rgba(0,0,0,.7)] backdrop-blur-[18px]' : 'max-w-[1603px] px-3 text-[#161513] sm:px-6 lg:w-[min(100vw-80px,max(83.5vw,1120px))] lg:px-0'}`}>
         <Link to="/" aria-label="Banana Sub" className="flex items-center gap-2.5">
           <img src="/banana_logo.png" alt="" width={39} height={24} draggable={false} className={`h-6 w-auto transition-[filter] duration-500 ${scrolled ? '' : 'brightness-0'}`} />

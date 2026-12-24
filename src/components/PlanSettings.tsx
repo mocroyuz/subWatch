@@ -153,9 +153,9 @@ export function PlanSettings({ language }: { language: "en" | "fr" }) {
             {text(`You keep your access until ${day(plan.periodEnd)}. After that, the app closes until you choose a plan again.`, `Vous gardez votre accès jusqu’au ${day(plan.periodEnd)}. Ensuite, l’app se ferme jusqu’à ce que vous repreniez une offre.`)}
           </p>
           {error && <p role="alert" className="mt-3 text-[12.5px] text-[var(--cb-down)]">{error}</p>}
-          <div className="mt-5 flex justify-end gap-2">
-            <button type="button" autoFocus className="cb-btn cb-btn-sm" disabled={busy} onClick={close}>{text("Keep my plan", "Garder mon offre")}</button>
-            <button type="button" className="cb-btn cb-btn-sm !bg-red-600 !text-white hover:!bg-red-700 disabled:opacity-50" disabled={busy}
+          <div className="mt-5 flex flex-wrap justify-end gap-2">
+            <button type="button" autoFocus className="cb-btn cb-btn-sm max-lg:!h-11" disabled={busy} onClick={close}>{text("Keep my plan", "Garder mon offre")}</button>
+            <button type="button" className="cb-btn cb-btn-sm max-lg:!h-11 !bg-red-600 !text-white hover:!bg-red-700 disabled:opacity-50" disabled={busy}
               onClick={() => void run({ action: "cancel" }, (next) => text(`Cancelled. Your access ends on ${day(next.periodEnd)}.`, `C’est annulé. Votre accès se termine le ${day(next.periodEnd)}.`))}>
               {busy && <LoaderCircle size={14} className="animate-spin" aria-hidden="true" />}{text("Cancel my plan", "Annuler mon offre")}
             </button>

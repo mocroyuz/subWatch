@@ -110,7 +110,7 @@ function AlternativesSection({ subscriptions, subscriptionsLoading, language }: 
                   <SubscriptionLogo name={sub.name} className="size-8 shrink-0 rounded-[9px]" />
                   <div className="min-w-0">
                     <p className="truncate text-[12px] font-semibold">{sub.name}</p>
-                    <p className="cb-faint mt-0.5 truncate text-[10px]">{text("Current price", "Prix actuel")} : {money(sub.amount, sub.currency, lang)} · {text(CYCLE_LABEL[sub.frequency], ({ weekly: "Hebdomadaire", monthly: "Mensuel", quarterly: "Trimestriel", yearly: "Annuel", one_time: "Unique" } as const)[sub.frequency])}</p>
+                    <p className="cb-faint mt-0.5 truncate text-[10px] max-lg:text-[11.5px]">{text("Current price", "Prix actuel")} : {money(sub.amount, sub.currency, lang)} · {text(CYCLE_LABEL[sub.frequency], ({ weekly: "Hebdomadaire", monthly: "Mensuel", quarterly: "Trimestriel", yearly: "Annuel", one_time: "Unique" } as const)[sub.frequency])}</p>
                   </div>
                 </div>
               </div>
@@ -123,17 +123,17 @@ function AlternativesSection({ subscriptions, subscriptionsLoading, language }: 
                       <div className="flex flex-wrap items-start justify-between gap-2">
                         <div className="min-w-0 flex-1">
                           <p className="text-[12px] font-semibold">{item.provider_name}</p>
-                          <p className="cb-faint mt-1 text-[10px]">{item.compatibility_score ?? "—"}% {text("compatibility", "de compatibilité")} · {cycleName(item.billing_cycle)}</p>
-                          {item.notes && <p className="cb-muted mt-1.5 text-[10.5px]">{item.notes}</p>}
+                          <p className="cb-faint mt-1 text-[10px] max-lg:text-[11.5px]">{item.compatibility_score ?? "—"}% {text("compatibility", "de compatibilité")} · {cycleName(item.billing_cycle)}</p>
+                          {item.notes && <p className="cb-muted mt-1.5 text-[10.5px] max-lg:text-[11.5px]">{item.notes}</p>}
                         </div>
                         <div className="shrink-0 text-right">
                           <p className="text-[12px] font-semibold tabular-nums">{item.estimated_amount === null ? text("Price unavailable", "Prix indisponible") : money(item.estimated_amount, item.currency, lang)}</p>
-                          {saving === null ? <p className="cb-faint mt-1 text-[9.5px]">{text("Different currency", "Devise différente")}</p> : <p className="cb-muted mt-1 text-[9.5px]">{saving > 0 ? text("Save ", "Économisez ") + money(saving, sub.currency, lang) + text("/month", "/mois") : text("No monthly saving at this price", "Aucune économie mensuelle à ce prix")}</p>}
+                          {saving === null ? <p className="cb-faint mt-1 text-[9.5px] max-lg:text-[11.5px]">{text("Different currency", "Devise différente")}</p> : <p className="cb-muted mt-1 text-[9.5px] max-lg:text-[11.5px]">{saving > 0 ? text("Save ", "Économisez ") + money(saving, sub.currency, lang) + text("/month", "/mois") : text("No monthly saving at this price", "Aucune économie mensuelle à ce prix")}</p>}
                         </div>
                       </div>
                       <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2">
-                        <span className="cb-faint inline-flex items-center gap-1 text-[9.5px]">{item.source_checked_at ? <><BadgeCheck className="size-3" aria-hidden="true" /> {text("Checked by you on", "Vérifié par vous le")} {new Date(item.source_checked_at).toLocaleDateString(lang === "fr" ? "fr-FR" : "en-GB")}</> : text("Source not checked by you", "Source non vérifiée par vous")}</span>
-                        <a href={item.source_url ?? item.website_url ?? "#"} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-[10px] font-semibold text-[var(--cb-text)] hover:underline">{text("Open source", "Ouvrir la source")} <ExternalLink className="size-3" aria-hidden="true" /></a>
+                        <span className="cb-faint inline-flex items-center gap-1 text-[9.5px] max-lg:text-[11.5px]">{item.source_checked_at ? <><BadgeCheck className="size-3" aria-hidden="true" /> {text("Checked by you on", "Vérifié par vous le")} {new Date(item.source_checked_at).toLocaleDateString(lang === "fr" ? "fr-FR" : "en-GB")}</> : text("Source not checked by you", "Source non vérifiée par vous")}</span>
+                        <a href={item.source_url ?? item.website_url ?? "#"} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-[10px] max-lg:text-[11.5px] font-semibold text-[var(--cb-text)] hover:underline">{text("Open source", "Ouvrir la source")} <ExternalLink className="size-3" aria-hidden="true" /></a>
                       </div>
                     </li>
                   );
@@ -317,7 +317,7 @@ export function SubscriptionsView({ language, subscriptions, loading, onAdd, onS
               }))}
             />
           </div>
-          <label className="relative block w-full sm:w-[250px]">
+          <label className="relative block w-full sm:w-[280px] lg:w-[250px]">
             <Search size={14} className="cb-faint pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2" aria-hidden="true" />
             <input
               type="search"
@@ -355,14 +355,14 @@ export function SubscriptionsView({ language, subscriptions, loading, onAdd, onS
                     <SubscriptionLogo name={sub.name} className="h-10 w-10 shrink-0 rounded-[12px]" />
                     <div className="min-w-0 flex-1">
                       <div className="flex flex-wrap items-center gap-2">
-                        <p className="truncate text-[13px] font-semibold">{sub.name}</p>
-                        {sub.status === "trial" && <span className="cb-well rounded-full px-2 py-0.5 text-[10px] font-semibold">{statusLabel}</span>}
+                        <p className="min-w-0 text-[13px] font-semibold max-sm:text-[14px] sm:truncate">{sub.name}</p>
+                        {sub.status === "trial" && <span className="cb-well rounded-full px-2 py-0.5 text-[10px] max-lg:text-[11.5px] font-semibold">{statusLabel}</span>}
                       </div>
                       {sub.note && <p className="cb-faint mt-0.5 truncate text-[11px]">{sub.note}</p>}
                     </div>
                   </div>
 
-                  <div className="max-sm:text-right">
+                  <div className="max-sm:max-w-[132px] max-sm:text-right">
                     <div>
                       <p className="text-[12.5px] font-semibold">{money(sub.amount, sub.currency, language)}</p>
                       <p className="cb-faint mt-0.5 text-[11px]">{PER_PERIOD[sub.frequency]}{monthly !== null && sub.frequency !== "monthly" && `, ${text("about", "soit")} ${money(monthly, sub.currency, language)} ${text("a month", "par mois")}`}</p>
@@ -383,7 +383,7 @@ export function SubscriptionsView({ language, subscriptions, loading, onAdd, onS
                       onClick={() => onEdit(sub)}
                       aria-label={text("Edit ", "Modifier ") + sub.name}
                       title={text("Edit subscription", "Modifier l’abonnement")}
-                      className="cb-muted grid h-9 w-9 place-items-center rounded-full hover:bg-[var(--cb-well)] hover:text-[var(--cb-text)]"
+                      className="cb-muted grid h-9 w-9 max-lg:size-11 place-items-center rounded-full hover:bg-[var(--cb-well)] hover:text-[var(--cb-text)]"
                     >
                       <Pencil size={14} aria-hidden="true" />
                     </button>
@@ -392,7 +392,7 @@ export function SubscriptionsView({ language, subscriptions, loading, onAdd, onS
                       onClick={() => onDelete(sub)}
                       aria-label={text("Delete ", "Supprimer ") + sub.name}
                       title={text("Delete subscription", "Supprimer l’abonnement")}
-                      className="cb-muted grid h-9 w-9 place-items-center rounded-full hover:bg-red-500/10 hover:text-red-500"
+                      className="cb-muted grid h-9 w-9 max-lg:size-11 place-items-center rounded-full hover:bg-red-500/10 hover:text-red-500"
                     >
                       <Trash2 size={14} aria-hidden="true" />
                     </button>

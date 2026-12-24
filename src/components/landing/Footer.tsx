@@ -14,7 +14,7 @@ const pageLinks = [
 ]
 
 const year = new Date().getFullYear()
-const linkClass = 'text-[13px] text-ink-2 hover:text-ink'
+const linkClass = 'text-[13px] text-ink-2 hover:text-ink max-lg:flex max-lg:min-h-11 max-lg:items-center max-lg:text-[14px] pointer-coarse:flex pointer-coarse:min-h-11 pointer-coarse:items-center'
 
 export function Footer() {
   return (
@@ -25,7 +25,7 @@ export function Footer() {
             <Logo />
             <p className="mt-3 max-w-xs text-[13px] text-ink-3">Subscription management and price monitoring.</p>
           </div>
-          <nav aria-label="Footer" className="grid grid-cols-2 gap-x-16 gap-y-2 sm:grid-cols-3 md:gap-x-12">
+          <nav aria-label="Footer" className="grid grid-cols-2 gap-x-6 sm:grid-cols-3 sm:gap-x-12 lg:gap-y-2">
             {pageLinks.map((link) => (
               <Link key={link.to} to={link.to} className={linkClass}>
                 {link.label}

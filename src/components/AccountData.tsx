@@ -108,8 +108,8 @@ export function AccountData({ language }: { language: "en" | "fr" }) {
             />
             {error && <p role="alert" className="mt-3 text-[12.5px] text-[var(--cb-down)]">{error}</p>}
             <div className="mt-5 flex justify-end gap-2">
-              <button type="button" className="cb-btn !h-[30px] !px-3 !text-[12px]" disabled={deleting} onClick={close}>{text("Cancel", "Annuler")}</button>
-              <button type="submit" className="cb-btn !h-[30px] !px-3 !text-[12px] !bg-red-600 !text-white hover:!bg-red-700 disabled:cursor-not-allowed disabled:opacity-40" disabled={!confirmed || deleting}>
+              <button type="button" className="cb-btn !h-[30px] !px-3 !text-[12px] max-lg:!h-11 max-lg:!px-4 max-lg:!text-[13px]" disabled={deleting} onClick={close}>{text("Cancel", "Annuler")}</button>
+              <button type="submit" className="cb-btn !h-[30px] !px-3 !text-[12px] max-lg:!h-11 max-lg:!px-4 max-lg:!text-[13px] !bg-red-600 !text-white hover:!bg-red-700 disabled:cursor-not-allowed disabled:opacity-40" disabled={!confirmed || deleting}>
                 {deleting && <LoaderCircle size={14} className="animate-spin" aria-hidden="true" />}
                 {deleting ? text("Deleting…", "Suppression…") : text("Delete my account", "Supprimer mon compte")}
               </button>

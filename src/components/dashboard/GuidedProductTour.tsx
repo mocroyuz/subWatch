@@ -224,7 +224,8 @@ export function GuidedProductTour({
       if (element && !waiting) {
         const tab = creating ? undefined : findVisible(`[data-tab="${current.page}"]`);
         if (target && !scrollUntil) scrollUntil = performance.now() + 1200;
-        if (target && performance.now() < scrollUntil) reveal(target, element.offsetHeight);
+        /* The + of the first step is fixed on the screen: there is nothing to scroll to. */
+        if (target && !creating && performance.now() < scrollUntil) reveal(target, element.offsetHeight);
 
         const viewW = document.documentElement.clientWidth;
         const viewH = window.innerHeight;
@@ -315,7 +316,7 @@ export function GuidedProductTour({
             type="button"
             onClick={onSkip}
             aria-label={language === "fr" ? "Fermer le guide" : "Close the guide"}
-            className="absolute right-2.5 top-3 z-10 grid h-7 w-7 place-items-center rounded-full text-[#a3a3a3] transition-colors hover:bg-white/10 hover:text-white"
+            className="absolute right-2.5 top-3 z-10 grid h-7 w-7 place-items-center rounded-full pointer-coarse:right-0.5 pointer-coarse:top-0.5 pointer-coarse:size-11 text-[#a3a3a3] transition-colors hover:bg-white/10 hover:text-white"
           >
             <X size={14} aria-hidden="true" />
           </button>
@@ -339,14 +340,14 @@ export function GuidedProductTour({
           <button
             type="button"
             onClick={onNext}
-            className="mt-3 flex h-9 w-full items-center justify-center gap-2.5 rounded-[9px] border border-[#474747] bg-[#2c2c2c] text-[12.5px] font-semibold transition-colors hover:bg-[#363636]"
+            className="mt-3 flex h-9 pointer-coarse:h-11 w-full items-center justify-center gap-2.5 rounded-[9px] border border-[#474747] bg-[#2c2c2c] text-[12.5px] font-semibold transition-colors hover:bg-[#363636]"
           >
             {action}
             <span className="font-medium text-[#a3a3a3]">{step + 1}/{TOUR_STEPS.length}</span>
           </button>
 
           {creating && (
-            <button type="button" onClick={onLater} className="mt-2 h-6 w-full text-[11.5px] font-medium text-[#8f8f8f] transition-colors hover:text-white">
+            <button type="button" onClick={onLater} className="mt-2 h-6 pointer-coarse:mt-1 pointer-coarse:h-9 pointer-coarse:text-[12.5px] w-full text-[11.5px] font-medium text-[#8f8f8f] transition-colors hover:text-white">
               {language === "fr" ? "Je le ferai plus tard" : "I’ll do this later"}
             </button>
           )}
