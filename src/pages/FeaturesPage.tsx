@@ -63,8 +63,9 @@ export function FeaturesPage() {
   useSeo(featuresSeo(language))
   return (
     <div className="bg-canvas">
-      <section className="border-b border-line bg-surface">
-        <div className="mx-auto max-w-6xl px-4 pb-14 pt-16 sm:px-6 sm:pb-20 sm:pt-24">
+      {/* It climbs under the floating navbar. */}
+      <section className="-mt-[68px] border-b border-line bg-surface sm:-mt-[72px]">
+        <div className="mx-auto max-w-6xl px-4 pb-14 pt-[132px] sm:px-6 sm:pb-20 sm:pt-[168px]">
           <div className="mx-auto max-w-3xl text-center">
             <h1 className="text-balance text-4xl font-semibold tracking-[-.045em] text-ink sm:text-5xl sm:leading-[1.08]">
               {text('What Banana Sub does for your subscriptions', 'Ce que Banana Sub fait pour vos abonnements')}
