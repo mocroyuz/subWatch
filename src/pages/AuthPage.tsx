@@ -77,13 +77,15 @@ export function AuthPage({ mode }: { mode: Mode }) {
   const { user, login, signup, signInWithGoogle } = useAuth()
   const navigate = useNavigate()
   const location = useLocation()
-  const redirectTo = (location.state as { from?: string } | null)?.from ?? '/app'
+  /** `firstName` and `email` come from the form at the foot of the landing page. */
+  const arrival = location.state as { from?: string; firstName?: string; email?: string } | null
+  const redirectTo = arrival?.from ?? '/app'
   const isLogin = mode === 'login'
 
   const [form, setForm] = useState<FormState>({
-    firstName: '',
+    firstName: arrival?.firstName ?? '',
     lastName: '',
-    email: '',
+    email: arrival?.email ?? '',
     password: '',
     remember: true,
     accepted: false,

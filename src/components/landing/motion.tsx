@@ -1,5 +1,5 @@
 /** Movement of the landing page. Everything here stands still when the visitor asked for less motion. */
-import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { animate, motion, useInView, useReducedMotion, useScroll, useTransform, type MotionValue } from 'motion/react'
 
 export const EASE = [.19, 1, .22, 1] as const
@@ -22,106 +22,70 @@ export function useCurtain() {
   return open
 }
 
+/** True as soon as the page has left its top. */
+export function useScrolled(from = 24) {
+  const [scrolled, setScrolled] = useState(false)
+  useEffect(() => {
+    const read = () => setScrolled(scrollY > from)
+    read()
+    addEventListener('scroll', read, { passive: true })
+    return () => removeEventListener('scroll', read)
+  }, [from])
+  return scrolled
+}
+
 /** Comes into focus as it enters the screen. */
-export function Focus({ children, className, delay = 0, as = 'div' }: { children: ReactNode; className?: string; delay?: number; as?: 'div' | 'li' }) {
+export function Focus({ children, className, delay = 0 }: { children: ReactNode; className?: string; delay?: number }) {
   const still = useReducedMotion()
-  const Tag = motion[as]
   return (
-    <Tag className={className} initial={still ? false : { opacity: 0, y: 34, filter: 'blur(10px)' }} whileInView={{ opacity: 1, y: 0, filter: 'blur(0px)' }}
-      viewport={{ once: true, margin: '0px 0px -12% 0px' }} transition={{ duration: 1.15, delay, ease: EASE }}>{children}</Tag>
+    <motion.div className={className} initial={still ? false : { opacity: 0, y: 44, filter: 'blur(10px)' }} whileInView={{ opacity: 1, y: 0, filter: 'blur(0px)' }}
+      viewport={{ once: true, margin: '0px 0px -12% 0px' }} transition={{ duration: 1.2, delay, ease: EASE }}>{children}</motion.div>
   )
 }
 
 /** Lines that slide up from behind an edge, one after the other. */
-export function Lines({ lines, show = true, delay = 0, className = '' }: { lines: string[]; show?: boolean; delay?: number; className?: string }) {
+export function Lines({ lines, show, delay = 0 }: { lines: string[]; show: boolean; delay?: number }) {
   const still = useReducedMotion()
   return lines.map((line, index) => (
-    <span key={line} className={`-mb-[.16em] block overflow-hidden pb-[.16em] ${className}`}>
-      <motion.span className="block will-change-transform" initial={still ? false : { y: '112%', rotate: 2.5 }} animate={show ? { y: '0%', rotate: 0 } : undefined} transition={{ duration: 1.35, delay: delay + index * .1, ease: EASE }} style={{ transformOrigin: '0 100%' }}>{line}</motion.span>
+    <span key={line} className="-my-[.2em] block overflow-hidden py-[.2em]">
+      <motion.span className="block will-change-transform" initial={still ? false : { y: '125%', rotate: 2 }} animate={show ? { y: '0%', rotate: 0 } : undefined} transition={{ duration: 1.35, delay: delay + index * .09, ease: EASE }} style={{ transformOrigin: '0 100%' }}>{line}</motion.span>
     </span>
   ))
 }
 
-function Word({ children, progress, from, to }: { children: string; progress: MotionValue<number>; from: number; to: number }) {
-  const opacity = useTransform(progress, [from, to], [.2, 1])
-  return <motion.span style={{ opacity }}>{children} </motion.span>
+function Word({ children, progress, from, color }: { children: string; progress: MotionValue<number>; from: number; color?: string }) {
+  const opacity = useTransform(progress, [from, from + .13], [.16, 1])
+  return <motion.span style={{ opacity, color }}>{children} </motion.span>
 }
 
-/** A paragraph that inks itself in, word by word, at the pace of the scroll. */
-export function Inked({ text, className }: { text: string; className?: string }) {
+/** A sentence that lights up word by word, at the pace of the scroll. Strong words go from pale to deep yellow. */
+export function Lit({ parts, className }: { parts: { text: string; strong?: boolean }[]; className?: string }) {
   const still = useReducedMotion()
   const box = useRef<HTMLParagraphElement>(null)
-  const { scrollYProgress } = useScroll({ target: box, offset: ['start 88%', 'end 58%'] })
-  const words = text.split(' ')
+  const { scrollYProgress } = useScroll({ target: box, offset: ['start 86%', 'end 52%'] })
+  const words = parts.flatMap(({ text, strong }) => {
+    const list = text.trim().split(' ')
+    return list.map((word, index) => ({ word, color: strong ? `color-mix(in oklab, #ffe58a, #f2b705 ${Math.round(index / Math.max(list.length - 1, 1) * 100)}%)` : undefined }))
+  })
   return (
     <p ref={box} className={className}>
-      {still ? text : words.map((word, index) => <Word key={index} progress={scrollYProgress} from={index / words.length * .86} to={index / words.length * .86 + .14}>{word}</Word>)}
+      {words.map(({ word, color }, index) => still
+        ? <span key={index} style={{ color }}>{word} </span>
+        : <Word key={index} progress={scrollYProgress} from={index / words.length * .87} color={color}>{word}</Word>)}
     </p>
   )
 }
 
-/** Runs up (or down) to its value the first time it is seen. */
+/** Runs to its value the first time it is seen. */
 export function Count({ to, from = 0 }: { to: number; from?: number }) {
   const still = useReducedMotion()
   const box = useRef<HTMLSpanElement>(null)
-  const seen = useInView(box, { once: true, margin: '0px 0px -14% 0px' })
+  const seen = useInView(box, { once: true, margin: '0px 0px -8% 0px' })
   const [value, setValue] = useState(still ? to : from)
   useEffect(() => {
     if (!seen || still) return
-    const run = animate(from, to, { duration: 1.7, ease: EASE, onUpdate: (now) => setValue(Math.round(now)) })
+    const run = animate(from, to, { duration: 1.8, delay: .15, ease: EASE, onUpdate: (now) => setValue(Math.round(now)) })
     return () => run.stop()
   }, [seen, still, from, to])
   return <span ref={box} className="tabular-nums"><span aria-hidden="true">{value}</span><span className="sr-only">{to}</span></span>
-}
-
-/** A dark section that starts as a rounded sheet and spreads to the edges while it comes up. */
-export function Sheet({ children, className, ...rest }: { children: ReactNode; className: string; id?: string; 'data-tone': string; 'data-foot': string }) {
-  const still = useReducedMotion()
-  const box = useRef<HTMLDivElement>(null)
-  const { scrollYProgress } = useScroll({ target: box, offset: ['start end', 'start 12%'] })
-  const side = useTransform(scrollYProgress, [0, 1], [5, 0])
-  const round = useTransform(scrollYProgress, [0, .8, 1], [56, 40, 0])
-  const clipPath = useTransform(() => `inset(0 ${side.get()}% 0 ${side.get()}% round ${round.get()}px ${round.get()}px 0 0)`)
-  return <motion.div ref={box} className={className} style={still ? undefined : { clipPath }} {...rest}>{children}</motion.div>
-}
-
-/** Blur that grows towards the bottom: each layer covers a lower slice and blurs twice as much. */
-export function SoftEdge({ className = '', strength = 1 }: { className?: string; strength?: number }) {
-  const layers = [1.5, 4, 9, 16]
-  return (
-    <div aria-hidden="true" className={`pointer-events-none ${className}`}>
-      {layers.map((size, index) => {
-        const start = index * 20
-        const mask = `linear-gradient(transparent ${start}%, #000 ${start + 26}%)`
-        const blur = `blur(${size * strength}px)`
-        return <div key={size} className="absolute inset-0" style={{ backdropFilter: blur, WebkitBackdropFilter: blur, maskImage: mask, WebkitMaskImage: mask } as CSSProperties} />
-      })}
-    </div>
-  )
-}
-
-/** What lies under the header and at the foot of the screen, read from the data-tone and data-foot of the sections. */
-export function useTones() {
-  const [tones, setTones] = useState({ scrolled: false, top: 'dark', foot: 'light' })
-  useEffect(() => {
-    let frame = 0
-    const read = () => {
-      frame = 0
-      const under = (key: 'tone' | 'foot', y: number, fallback: string) => {
-        let found = fallback
-        document.querySelectorAll<HTMLElement>(`[data-${key}]`).forEach((element) => {
-          const box = element.getBoundingClientRect()
-          if (box.top <= y && box.bottom > y) found = element.dataset[key]!
-        })
-        return found
-      }
-      const next = { scrolled: scrollY > 24, top: under('tone', 44, 'light'), foot: under('foot', innerHeight - 70, 'light') }
-      setTones((now) => now.scrolled === next.scrolled && now.top === next.top && now.foot === next.foot ? now : next)
-    }
-    const ask = () => { frame ||= requestAnimationFrame(read) }
-    read()
-    addEventListener('scroll', ask, { passive: true }); addEventListener('resize', ask)
-    return () => { cancelAnimationFrame(frame); removeEventListener('scroll', ask); removeEventListener('resize', ask) }
-  }, [])
-  return tones
 }

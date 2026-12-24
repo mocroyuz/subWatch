@@ -1,93 +1,68 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react'
-import { Link } from 'react-router-dom'
-import '@fontsource-variable/dm-sans'
+import { useEffect, useRef, useState, type CSSProperties, type FormEvent, type ReactNode } from 'react'
+import { Link, useNavigate } from 'react-router-dom'
+import '@fontsource-variable/wix-madefor-display'
 import Lenis from 'lenis'
 import 'lenis/dist/lenis.css'
-import { AnimatePresence, motion, useMotionValueEvent, useReducedMotion, useScroll, useSpring, useTransform } from 'motion/react'
-import { ArrowRight, BellRing, ChevronDown, FileText, Menu, Scissors, TrendingDown, X, type LucideIcon } from 'lucide-react'
-import { SubscriptionLogo } from '../components/dashboard/subscriptionLogos'
-import { Count, EASE, Focus, Inked, Lines, Sheet, SoftEdge, useCurtain, useTones } from '../components/landing/motion'
+import { motion, useInView, useMotionValue, useReducedMotion, useScroll, useSpring, useTransform } from 'motion/react'
+import { Menu, X } from 'lucide-react'
+import { Count, EASE, Focus, Lines, Lit, useCurtain, useScrolled } from '../components/landing/motion'
+import { Reeded } from '../components/landing/Reeded'
 import { useText } from '../components/tools/kit'
 import { useLanguage } from '../context/LanguageContext'
 
-const shell = 'mx-auto w-full max-w-[1280px] px-5 sm:px-10'
-const title = 'text-[clamp(31px,3.9vw,52px)] font-normal leading-[1.1] tracking-[-.04em] text-balance'
-const grey = 'text-[#66645e]'
+const shell = 'mx-auto w-full px-5 sm:px-10 lg:w-[min(100vw-80px,max(83.5vw,1120px))] lg:max-w-[1603px] lg:px-0'
+const shine = 'bg-[linear-gradient(100deg,#ffe58a,#f9cf1f_48%,#dfa308)] bg-clip-text text-transparent'
+const button = 'inline-flex h-[52px] items-center justify-center whitespace-nowrap rounded-[13px] px-7 text-[16px] font-medium tracking-[-.015em] transition-[background-color,transform] duration-300 active:scale-[.98]'
+/** The black of the page is also the black of the giant words of the hero: they rise from the same floor. */
+const night = `${button} bg-[#161513] text-[#ffffff] hover:bg-[#34302a]`
+
 export function LandingPage() {
   const still = useReducedMotion() ?? false
   const curtain = useCurtain()
-  const tones = useTones()
   useEffect(() => {
     if (still) return
     // Wheel and trackpad only. Touch screens keep their own scrolling, which is already smooth.
-    const lenis = new Lenis({ autoRaf: true, lerp: .085, anchors: { offset: -20 } })
+    const lenis = new Lenis({ autoRaf: true, lerp: .085, anchors: true })
     return () => lenis.destroy()
   }, [still])
   useEffect(() => {
-    // This page has its own black and white sections: the saved theme of the app must not repaint them.
+    // The app may be in its light theme: the window around this page stays dark.
     const root = document.documentElement, scheme = root.style.colorScheme, theme = root.dataset.theme
-    root.style.colorScheme = root.dataset.theme = 'light'
+    root.style.colorScheme = root.dataset.theme = 'dark'
     return () => { root.style.colorScheme = scheme; root.dataset.theme = theme }
   }, [])
   return (
-    <div style={{ fontFamily: '"DM Sans Variable", "Inter Variable", sans-serif' }} className="overflow-x-clip bg-[#ffffff] text-[#141412] antialiased [&_:focus-visible]:outline-2 [&_:focus-visible]:outline-offset-3 [&_:focus-visible]:outline-current">
-      <Header tones={tones} show={curtain} />
-      <Hero show={curtain} />
-      {/* Laps over the hero by two pixels: on some screens a hairline of its light showed between them. */}
-      <main className="relative -mt-0.5 bg-[#ffffff]">
-        <Help />
-        <Tools />
-        <Services />
-        <Questions />
+    <div style={{ fontFamily: '"Wix Madefor Display Variable", "Inter Variable", sans-serif' }} className="overflow-clip bg-[#161513] text-[#ffffff] antialiased [&_:focus-visible]:outline-2 [&_:focus-visible]:outline-offset-3 [&_:focus-visible]:outline-current">
+      <Header show={curtain} />
+      <main>
+        <Hero show={curtain} />
+        <Steps />
+        <Belief />
+        <Figures />
+        <Start />
       </main>
       <Footer />
-      <Veil foot={tones.foot} />
     </div>
   )
 }
 
-const YEAR = new Date().getFullYear()
-const GRAIN = `url("data:image/svg+xml,${encodeURIComponent("<svg xmlns='http://www.w3.org/2000/svg' width='180' height='180'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2'/><feColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 .5 0'/></filter><rect width='180' height='180' filter='url(#n)'/></svg>")}")`
+/** The banana of the logo, reduced to its outline. */
+const Banana = ({ className, style }: { className: string; style?: CSSProperties }) => (
+  <span aria-hidden="true" className={`pointer-events-none absolute block aspect-[715/433] ${className}`} style={{ mask: 'url(/banana_logo.png) center / contain no-repeat', ...style }} />
+)
 
-/** Banana light coming up from under the section. It stays dark behind the text, which is white. */
-function Glow({ low = false, show = true }: { low?: boolean; show?: boolean }) {
-  const still = useReducedMotion()
-  return (
-    <div aria-hidden="true" className={`absolute inset-0 -z-10 overflow-hidden ${low ? '[--light:190%_33%_at_50%_116%] sm:[--light:105%_62%_at_50%_116%]' : '[--light:210%_52%_at_50%_92%] md:[--light:130%_60%_at_50%_90%] lg:[--light:88%_62%_at_50%_88%]'}`}>
-      <motion.div className="absolute inset-x-0 -bottom-1 top-0" initial={still ? false : { y: '34%', opacity: 0 }} {...(low ? { whileInView: { y: '0%', opacity: 1 }, viewport: { once: true, amount: .25 } } : { animate: show ? { y: '0%', opacity: 1 } : undefined })} transition={{ duration: 2.2, ease: EASE }}>
-        <div className="landing-glow absolute inset-0" style={{ background: 'radial-gradient(var(--light), #fffbe3 0%, #fff0a2 17%, #f9d62c 33%, #e3a40a 47%, #935b06 61%, #45290a 76%, rgba(14,13,11,0) 100%)' }} />
-      </motion.div>
-      <div className="absolute inset-0 opacity-[.07] mix-blend-overlay" style={{ backgroundImage: GRAIN }} />
-    </div>
-  )
-}
+/** Wide figures, as in the headlines of the page. */
+const Wide = ({ children, className = '' }: { children: ReactNode; className?: string }) => <span className={`inline-block scale-x-[1.2] font-medium leading-none tracking-[-.045em] ${className}`}>{children}</span>
 
-/** White mist along the foot of the screen: the page comes out of it as you scroll. Over black only the blur stays, and the footer has none. */
-function Veil({ foot }: { foot: string }) {
-  return (
-    <div aria-hidden="true" className={`pointer-events-none fixed inset-x-0 bottom-0 z-30 h-[92px] transition-opacity duration-700 sm:h-[128px] ${foot === 'none' ? 'opacity-0' : ''}`}>
-      <SoftEdge className="absolute inset-0" />
-      <div className={`absolute inset-0 bg-[linear-gradient(transparent,rgba(255,255,255,.5)_52%,rgba(255,255,255,.96))] transition-opacity duration-500 ${foot === 'light' ? '' : 'opacity-0'}`} />
-    </div>
-  )
-}
+/** Faint reeds with a warm glow behind them, on the black parts of the page. */
+const Reeds = ({ className }: { className: string }) => (
+  <div aria-hidden="true" className={`pointer-events-none absolute ${className}`} style={{ backgroundImage: 'repeating-linear-gradient(90deg, #161513 0 2px, rgba(22,21,19,.35) 2px 7px, transparent 7px 20px), radial-gradient(closest-side, rgba(214,146,14,.3), rgba(214,146,14,.1) 58%, transparent)' }} />
+)
 
-/** The arrow leaves by one side and comes back by the other. */
-function Cta({ children, className = '' }: { children: ReactNode; className?: string }) {
-  return (
-    <Link to="/signup" className={`group inline-flex h-[54px] items-center gap-4 rounded-full bg-[#ffffff] pl-6 pr-[7px] text-[16.5px] font-medium text-[#141412] transition-transform duration-300 active:scale-[.975] ${className}`}>
-      {children}
-      <span aria-hidden="true" className="relative size-10 overflow-hidden rounded-full bg-[#fbd945]">
-        {['group-hover:translate-x-full', '-translate-x-full group-hover:translate-x-0'].map((move) => <span key={move} className={`absolute inset-0 grid place-items-center transition-transform duration-500 ease-[cubic-bezier(.19,1,.22,1)] ${move}`}><ArrowRight size={18} strokeWidth={2} /></span>)}
-      </span>
-    </Link>
-  )
-}
-
-/** Bare over the hero, then a pane of frosted glass that takes the colour of the section under it. */
-function Header({ tones, show }: { tones: { scrolled: boolean; top: string }; show: boolean }) {
+function Header({ show }: { show: boolean }) {
   const { text } = useText()
   const still = useReducedMotion()
+  const scrolled = useScrolled()
   const [open, setOpen] = useState(false)
   const box = useRef<HTMLDivElement>(null)
   useEffect(() => {
@@ -97,290 +72,294 @@ function Header({ tones, show }: { tones: { scrolled: boolean; top: string }; sh
     addEventListener('keydown', key); addEventListener('pointerdown', outside)
     return () => { removeEventListener('keydown', key); removeEventListener('pointerdown', outside) }
   }, [open])
-  const sections = [['#features', text('Features', 'Fonctionnalités')], ['#services', text('Services', 'Services')], ['#questions', text('Questions', 'Questions')]]
-  const link = 'flex h-11 items-center px-3.5 text-[15.5px] opacity-85 transition-opacity duration-300 hover:opacity-100'
-  const dark = tones.top === 'dark'
-  const pane = !tones.scrolled ? 'bg-transparent' : dark ? 'bg-[rgba(30,28,25,.62)] shadow-[inset_0_0_0_1px_rgba(255,255,255,.12)] backdrop-blur-[18px]' : 'bg-[rgba(255,255,255,.7)] shadow-[inset_0_0_0_1px_rgba(20,20,18,.08),0_12px_36px_-18px_rgba(20,20,18,.35)] backdrop-blur-[18px]'
-  const row = 'flex min-h-12 items-center rounded-[10px] px-3.5 text-[16.5px] transition-colors hover:bg-[#f3f2ee]'
+  const link = 'flex h-11 items-center px-3.5 text-[15.5px] font-medium tracking-[-.015em] opacity-90 transition-opacity duration-300 hover:opacity-100'
+  const row = 'flex min-h-12 items-center rounded-[10px] px-3.5 text-[17px] font-medium transition-colors hover:bg-[rgba(255,255,255,.08)]'
+  const how = text('how it works', 'comment ça marche'), help = text('help', 'aide'), login = text('log in', 'connexion'), signup = text('create my account', 'créer mon compte')
   return (
-    <motion.header initial={still ? false : { y: -28, opacity: 0 }} animate={show ? { y: 0, opacity: 1 } : undefined} transition={{ duration: 1.1, delay: .35, ease: EASE }} className="fixed inset-x-0 top-0 z-40 px-2 pt-2 sm:px-5 sm:pt-3">
-      <div className={`mx-auto flex h-[60px] w-full items-center justify-between rounded-full transition-[max-width,background-color,box-shadow,color,padding] duration-700 ease-[cubic-bezier(.19,1,.22,1)] ${tones.scrolled ? 'max-w-[980px] pl-5 pr-[7px]' : 'max-w-[1240px] pl-3 pr-3 sm:pl-5 sm:pr-5'} ${tones.scrolled && !dark ? 'text-[#141412]' : 'text-[#ffffff]'} ${pane}`}>
-      <Link to="/" aria-label="Banana Sub" className="flex items-center gap-2.5">
-        <img src="/banana_logo.png" alt="" width={42} height={26} draggable={false} className="h-[26px] w-auto" />
-        <span className="text-[17px] font-medium tracking-[-.02em]">Banana Sub</span>
-      </Link>
-      <nav aria-label={text('Main', 'Principale')} className="hidden items-center md:flex">
-        {sections.map(([href, label]) => <a key={href} href={href} className={link}>{label}</a>)}
-        <Link to="/help" className={link}>{text('Help', 'Aide')}</Link>
-        <Link to="/login" className={link}>{text('Log in', 'Connexion')}</Link>
-        <div inert={!tones.scrolled} className={`grid transition-[grid-template-columns,opacity] duration-700 ease-[cubic-bezier(.19,1,.22,1)] ${tones.scrolled ? 'grid-cols-[1fr]' : 'grid-cols-[0fr] opacity-0'}`}>
-          <div className="overflow-hidden"><Link to="/signup" className="ml-2 flex h-[46px] items-center whitespace-nowrap rounded-full bg-[#fbd945] px-5 text-[15.5px] font-medium text-[#141412] transition-colors duration-300 hover:bg-[#ffe67a]">{text('Create my account', 'Créer mon compte')}</Link></div>
+    <motion.header initial={still ? false : { y: -28, opacity: 0 }} animate={show ? { y: 0, opacity: 1 } : undefined} transition={{ duration: 1.1, delay: .5, ease: EASE }} className="fixed inset-x-0 top-0 z-40 px-2 pt-2 sm:px-4 sm:pt-3">
+      <div className={`mx-auto flex h-[58px] w-full items-center justify-between rounded-[18px] transition-[max-width,background-color,box-shadow,color,padding] duration-700 ease-[cubic-bezier(.19,1,.22,1)] ${scrolled ? 'max-w-[980px] bg-[rgba(30,28,24,.74)] pl-4 pr-[5px] text-[#ffffff] shadow-[inset_0_0_0_1px_rgba(255,255,255,.1),0_18px_40px_-20px_rgba(0,0,0,.7)] backdrop-blur-[18px]' : 'max-w-[1603px] px-3 text-[#161513] sm:px-6 lg:w-[min(100vw-80px,max(83.5vw,1120px))] lg:px-0'}`}>
+        <Link to="/" aria-label="Banana Sub" className="flex items-center gap-2.5">
+          <img src="/banana_logo.png" alt="" width={39} height={24} draggable={false} className={`h-6 w-auto transition-[filter] duration-500 ${scrolled ? '' : 'brightness-0'}`} />
+          <span className="text-[17.5px] font-semibold tracking-[-.035em]">Banana Sub</span>
+        </Link>
+        <nav aria-label={text('Main', 'Principale')} className="hidden items-center md:flex">
+          <a href="#how" className={link}>{how}</a>
+          <Link to="/help" className={link}>{help}</Link>
+          <Link to="/login" className={link}>{login}</Link>
+          <div inert={!scrolled} className={`grid transition-[grid-template-columns,opacity] duration-700 ease-[cubic-bezier(.19,1,.22,1)] ${scrolled ? 'grid-cols-[1fr]' : 'grid-cols-[0fr] opacity-0'}`}>
+            <div className="overflow-hidden"><Link to="/signup" className="ml-2 flex h-12 items-center whitespace-nowrap rounded-[13px] bg-[#f9cf1f] px-5 text-[15.5px] font-medium tracking-[-.015em] text-[#161513] transition-colors duration-300 hover:bg-[#ffe06a]">{signup}</Link></div>
+          </div>
+        </nav>
+        <div ref={box} className="relative md:hidden">
+          <button type="button" aria-expanded={open} aria-controls="landing-menu" aria-label={text('Menu', 'Menu')} onClick={() => setOpen(!open)} className="grid size-12 place-items-center">{open ? <X size={23} aria-hidden="true" /> : <Menu size={23} aria-hidden="true" />}</button>
+          <div id="landing-menu" inert={!open} className={`absolute right-0 top-[56px] w-[248px] origin-top-right rounded-[18px] bg-[#1f1d1a] p-2 text-[#ffffff] shadow-[inset_0_0_0_1px_rgba(255,255,255,.1),0_24px_60px_-16px_rgba(0,0,0,.7)] transition-[opacity,transform] duration-300 ease-[cubic-bezier(.19,1,.22,1)] ${open ? '' : '-translate-y-2 scale-[.97] opacity-0'}`}>
+            <a href="#how" onClick={() => setOpen(false)} className={row}>{how}</a>
+            <Link to="/help" className={row}>{help}</Link>
+            <Link to="/login" className={row}>{login}</Link>
+            <Link to="/signup" className={`${button} mt-1 w-full bg-[#f9cf1f] text-[#161513]`}>{signup}</Link>
+          </div>
         </div>
-      </nav>
-      <div ref={box} className="relative md:hidden">
-        <button type="button" aria-expanded={open} aria-controls="landing-menu" aria-label={text('Menu', 'Menu')} onClick={() => setOpen(!open)} className="grid size-11 place-items-center">{open ? <X size={23} aria-hidden="true" /> : <Menu size={23} aria-hidden="true" />}</button>
-        <div id="landing-menu" inert={!open} className={`absolute right-0 top-[56px] w-[252px] rounded-[18px] bg-[#ffffff] p-2 text-[#141412] shadow-[0_24px_60px_-16px_rgba(0,0,0,.6)] transition-[opacity,transform] duration-300 ease-[cubic-bezier(.19,1,.22,1)] ${open ? '' : '-translate-y-2 scale-[.97] opacity-0'}`}>
-          {sections.map(([href, label]) => <a key={href} href={href} onClick={() => setOpen(false)} className={row}>{label}</a>)}
-          <Link to="/help" className={row}>{text('Help', 'Aide')}</Link>
-          <Link to="/login" className={row}>{text('Log in', 'Connexion')}</Link>
-        </div>
-      </div>
       </div>
     </motion.header>
   )
 }
 
+/** Letters that come up through the floor. */
+function Giant({ word, show, delay }: { word: string; show: boolean; delay: number }) {
+  const still = useReducedMotion()
+  return [...word].map((letter, index) => <motion.span key={index} className="inline-block" initial={still ? false : { y: '105%' }} animate={show ? { y: '0%' } : undefined} transition={{ duration: 1.5, delay: delay + index * .055, ease: EASE }}>{letter}</motion.span>)
+}
+
 function Hero({ show }: { show: boolean }) {
   const { language, text } = useText()
   const still = useReducedMotion() ?? false
-  const stage = useRef<HTMLDivElement>(null)
   const { scrollY } = useScroll()
-  const arrival = useScroll({ target: stage, offset: ['start end', 'start 18%'] })
-  const eased = useSpring(arrival.scrollYProgress, { stiffness: 90, damping: 26, mass: .5 })
-  const lift = useTransform(scrollY, [0, 700], [0, 110])
-  const fade = useTransform(scrollY, [60, 480], [1, 0])
-  const tilt = useTransform(eased, [.1, 1], [18, 0])
-  const scale = useTransform(eased, [.1, 1], [.93, 1])
-  const enter = (delay: number) => ({ initial: still ? false as const : { opacity: 0, y: 26, filter: 'blur(10px)' }, animate: show ? { opacity: 1, y: 0, filter: 'blur(0px)' } : undefined, transition: { duration: 1.2, delay, ease: EASE } })
-  return (
-    <section data-tone="dark" data-foot="light" className="relative isolate overflow-hidden bg-[#0e0d0b] text-[#ffffff]">
-      <Glow show={show} />
-      <motion.div style={still ? undefined : { y: lift, opacity: fade }} className={`${shell} grid content-end gap-x-10 gap-y-8 pt-[clamp(118px,17svh,176px)] lg:grid-cols-[1.3fr_1fr] lg:items-end`}>
-        <div>
-          <motion.p {...enter(.15)} className="inline-flex h-9 items-center gap-2 rounded-full bg-[rgba(255,255,255,.12)] px-3.5 text-[14.5px] before:size-1.5 before:rounded-full before:bg-[#fbd945]">{text('Track, compare, cancel', 'Suivre, comparer, résilier')}</motion.p>
-          <h1 className="mt-5 text-[clamp(43px,6.1vw,82px)] font-light leading-[1.02] tracking-[-.05em]"><Lines show={show} delay={.2} lines={[text('Keep all your', 'Suivez et gérez'), text('subscriptions', 'vos abonnements'), text('under control', 'sans effort')]} /></h1>
-        </div>
-        <div className="lg:pb-2">
-          <motion.p {...enter(.6)} className="max-w-[42ch] text-[17px] leading-[1.5] text-pretty">{text('See what you pay, get warned before each payment and cancel in time what you no longer use.', 'Voyez ce que vous payez, soyez prévenu avant chaque paiement et résiliez à temps ce qui ne vous sert plus.')}</motion.p>
-          <motion.div {...enter(.72)} className="mt-6 flex flex-wrap items-center gap-x-4 gap-y-4">
-            <Cta>{text('Create my account', 'Créer mon compte')}</Cta>
-            <p className="flex items-center gap-2.5 text-[15px] font-medium">
-              <span className="flex -space-x-2">{['Netflix', 'Spotify', 'iCloud+'].map((name) => <SubscriptionLogo key={name} name={name} className="!size-9 !rounded-full ring-2 ring-[#2c1c08]" />)}</span>
-              {text('From €4.99 a month', 'Dès 4,99 € par mois')}
-            </p>
-          </motion.div>
-        </div>
-      </motion.div>
+  const depth = useSpring(scrollY, { stiffness: 140, damping: 32, mass: .35 })
+  const phoneY = useTransform(depth, [0, 900], [0, -92]), phoneTurn = useTransform(depth, [0, 900], [0, -5])
+  // The words sink back into the floor once the foot of the hero has been seen: on a phone, that is well after the first scroll.
+  const section = useRef<HTMLElement>(null)
+  const leaving = useTransform(depth, (value) => Math.max(0, value - Math.max(0, (section.current?.offsetHeight ?? 0) - innerHeight)))
+  const sink = useTransform(leaving, [0, 900], ['0%', '24%'])
+  const copyY = useTransform(depth, [0, 700], [0, 96]), copyFade = useTransform(scrollY, [140, 560], [1, 0])
+  const cardsY = useTransform(depth, [0, 900], [0, -56])
 
-      {/* The calendar of the app, with sample subscriptions. It sinks into the white of the next section. */}
-      <div ref={stage} className={`${shell} mt-14 [perspective:1500px] sm:mt-20`}>
-        <motion.div {...enter(.85)}>
-          <motion.div data-tone="light" style={still ? undefined : { rotateX: tilt, scale, transformOrigin: '50% 0%' }} className="mx-auto max-w-[460px] rounded-[26px] bg-[rgba(255,255,255,.28)] p-2 shadow-[inset_0_0_0_1px_rgba(255,255,255,.45),0_60px_120px_-40px_rgba(60,34,0,.75)] md:max-w-none md:rounded-[30px] md:p-2.5">
-            <picture>
-              <source media="(min-width: 768px)" srcSet={`/landing/calendar-${language}.webp`} width={2176} height={1376} />
-              <img src={`/landing/calendar-phone-${language}.webp`} width={858} height={1364} alt={text('The calendar of the app: six sample subscriptions, each with its past payments, today, and its next payment', 'Le calendrier de l’app : six abonnements d’exemple, chacun avec ses paiements passés, la date du jour et le prochain paiement')} draggable={false} className="block h-auto w-full rounded-[19px] md:rounded-[21px]" />
-            </picture>
+  // The phone leans a little towards the mouse, and its shadow the other way.
+  const aimX = useMotionValue(0), aimY = useMotionValue(0)
+  const x = useSpring(aimX, { stiffness: 55, damping: 18 }), y = useSpring(aimY, { stiffness: 55, damping: 18 })
+  const phoneX = useTransform(x, (value) => value * 16), phoneTilt = useTransform(x, (value) => value * 1.5), shadowX = useTransform(x, (value) => value * -20), shadowY = useTransform(y, (value) => value * -14)
+  useEffect(() => {
+    if (still) return
+    const move = (event: PointerEvent) => { if (event.pointerType === 'mouse') { aimX.set(event.clientX / innerWidth * 2 - 1); aimY.set(event.clientY / innerHeight * 2 - 1) } }
+    addEventListener('pointermove', move)
+    return () => removeEventListener('pointermove', move)
+  }, [still, aimX, aimY])
+
+  const enter = (delay: number, from: Record<string, number | string> = { opacity: 0, y: 26, filter: 'blur(8px)' }) => ({ initial: still ? false as const : from, animate: show ? { opacity: 1, y: 0, rotate: 0, scale: 1, filter: 'blur(0px)' } : undefined, transition: { duration: 1.3, delay, ease: EASE } })
+  const word = 'pointer-events-none absolute -bottom-[.155em] z-10 select-none whitespace-nowrap text-[18.4vw] font-semibold leading-[.8] tracking-[-.06em] text-[#161513] lg:text-[calc(var(--u)*11.7)]'
+  return (
+    <section ref={section} className="relative isolate overflow-hidden bg-[#f9cf1f] text-[#161513] [--u:min(1vw,19.2px)] [--p:min(var(--u),max(100svh,600px)/62)] lg:h-[min(100svh,calc(var(--u)*62.5))] lg:min-h-[600px]">
+      <div aria-hidden="true" className="absolute inset-0 -z-20 bg-[radial-gradient(62%_84%_at_-4%_84%,#fff6d2_0%,#ffeb9e_36%,rgba(255,226,110,0)_78%),radial-gradient(56%_110%_at_106%_62%,#cf9200_0%,rgba(224,164,8,.72)_38%,rgba(240,188,16,0)_82%),linear-gradient(98deg,#ffdc4a,#f9cf1f_46%,#f2bd0c)]" />
+      <div className={`${shell} relative z-20 pt-[104px] lg:pt-[clamp(96px,min(21svh,calc(var(--u)*13)),230px)]`}>
+        <motion.div style={still ? undefined : { y: copyY, opacity: copyFade }}>
+          <h1 className={`flex flex-col font-medium leading-[.95] tracking-[-.045em] lg:text-[calc(var(--u)*5.5)] ${language === 'fr' ? 'text-[clamp(34px,10.9vw,68px)]' : 'text-[clamp(31px,10.4vw,66px)]'}`}><Lines show={show} delay={.12} lines={[text('your subscriptions', 'vos abonnements'), text('have nothing left', 'n’ont plus rien'), text('to hide from you', 'à vous cacher')]} /></h1>
+          <motion.div {...enter(.5)} className="mt-7 flex flex-col items-start gap-6 sm:max-lg:flex-row sm:max-lg:items-center xl:flex-row xl:items-center lg:mt-[calc(var(--u)*2.6)]">
+            <p className="max-w-[34ch] text-[16.5px] font-medium leading-[1.36] tracking-[-.012em] text-pretty sm:max-w-[17.7em] lg:text-[clamp(16px,1.14vw,20px)]">{text('everything you pay each month in one place, an alert before each payment, and help to cancel.', 'tout ce que vous payez chaque mois au même endroit, une alerte avant chaque prélèvement et de l’aide pour résilier.')}</p>
+            <div className="flex flex-wrap items-center gap-x-4 gap-y-3 sm:max-lg:flex-col sm:max-lg:items-start sm:max-lg:gap-2.5 xl:flex-col xl:items-start xl:gap-2.5">
+              <Link to="/signup" className={night}>{text('create my account', 'créer mon compte')}</Link>
+              <span className="whitespace-nowrap text-[15px] font-medium tracking-[-.012em] sm:max-lg:pl-0.5 xl:pl-0.5">{text('from €4.99 a month', 'dès 4,99 € par mois')}</span>
+            </div>
           </motion.div>
         </motion.div>
       </div>
-      <SoftEdge strength={1.4} className="absolute inset-x-0 bottom-0 h-[230px] sm:h-[340px]" />
-      <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 -bottom-px h-[260px] bg-[linear-gradient(rgba(255,255,255,0),rgba(255,255,255,.55)_46%,#ffffff_90%)] sm:h-[380px]" />
+
+      {/* The app itself, in place of a photograph. */}
+      <div className="relative mx-auto mt-4 h-[104vw] max-w-[1920px] sm:h-[86vw] lg:absolute lg:inset-0 lg:mt-0 lg:h-auto">
+        <motion.img src="/landing/phone-shadow.webp" alt="" draggable={false} {...enter(.35, { opacity: 0 })} style={still ? undefined : { x: shadowX, translateY: shadowY }} className="pointer-events-none absolute -top-[4vw] left-[2vw] -z-10 w-[122vw] max-w-none select-none sm:left-[14vw] sm:w-[84vw] lg:bottom-[calc(var(--p)*-12.4)] lg:left-[calc(var(--u)*65.2-var(--p)*35.5)] lg:top-auto lg:w-[calc(var(--p)*71)]" />
+        <motion.div style={still ? undefined : { y: phoneY, x: phoneX, rotate: phoneTurn }} className="pointer-events-none absolute -top-[4vw] left-[-3vw] w-[112vw] origin-[50%_90%] sm:left-[10vw] sm:w-[76vw] lg:bottom-[calc(var(--p)*-12.4)] lg:left-[calc(var(--u)*63.8-var(--p)*32)] lg:top-auto lg:w-[calc(var(--p)*64)]">
+          <motion.div style={still ? undefined : { rotate: phoneTilt }} className="origin-[50%_90%]">
+            <motion.img src={`/landing/phone-${language}.webp`} width={1800} height={2037} fetchPriority="high" draggable={false} alt={text('The calendar of the app on a phone: sample subscriptions, each with its past payments and its next one', 'Le calendrier de l’app sur un téléphone : des abonnements d’exemple, avec leurs paiements passés et le prochain')}
+              initial={still ? false : { opacity: 0, y: '46%', rotate: 13, scale: 1.06 }} animate={show ? { opacity: 1, y: '0%', rotate: 0, scale: 1 } : undefined} transition={{ duration: 1.9, delay: .1, ease: EASE, opacity: { duration: .4, delay: .1 } }} className="block h-auto w-full origin-[50%_90%] select-none" />
+          </motion.div>
+        </motion.div>
+      </div>
+
+      <div className={`${shell} z-20 lg:absolute lg:inset-x-0 lg:bottom-[calc(var(--u)*10.4)]`}>
+        <motion.div style={still ? undefined : { y: cardsY }} className="relative flex justify-end gap-3 max-lg:-mt-[34vw] max-lg:pb-[25vw] sm:gap-6">
+          {[
+            { value: 25, label: text('services compared with cheaper offers', 'services comparés à moins cher'), light: true },
+            { value: 24, label: text('guides to cancel in time', 'guides pour résilier à temps'), light: false },
+          ].map(({ value, label, light }, index) => (
+            <motion.div key={value} {...enter(.75 + index * .1, { opacity: 0, y: 60, rotate: light ? -5 : 5, scale: .94, filter: 'blur(0px)' })} className={`relative size-[clamp(146px,12.6vw,232px)] overflow-hidden rounded-[22px] p-[clamp(15px,1.3vw,24px)] ${light ? 'bg-[#ffffff] text-[#161513]' : 'bg-[#161513] text-[#ffffff]'}`}>
+              {light && <Banana className="-bottom-[9%] -right-[14%] w-[62%] bg-[#fbe08a]" />}
+              <p className="relative flex h-full flex-col">
+                <Wide className="origin-left text-[clamp(46px,4.1vw,76px)]"><Count to={value} /></Wide>
+                <span className="mt-2.5 max-w-[15ch] text-[clamp(14.5px,1.1vw,20px)] font-medium leading-[1.3] tracking-[-.015em] text-balance">{label}</span>
+              </p>
+            </motion.div>
+          ))}
+        </motion.div>
+      </div>
+
+      <motion.p aria-hidden="true" style={still ? undefined : { y: sink }} className={`${word} -left-[.03em]`}><Giant word="banana" show={show} delay={.25} /></motion.p>
+      <motion.p aria-hidden="true" style={still ? undefined : { y: sink }} className={`${word} right-[.02em]`}><Giant word="sub" show={show} delay={.5} /></motion.p>
     </section>
   )
 }
 
-function Help() {
-  const { text } = useText()
-  // Counted in data/cancellationGuides.ts and lib/alternatives.ts: update them together.
-  const figures = [
-    [24, 0, text('step-by-step guides to cancel common services', 'guides pas à pas pour résilier les services courants')],
-    [25, 0, text('services compared with cheaper public offers', 'services comparés à des offres publiques moins chères')],
-    [0, 12, text('access to your bank: you give a file, or type it in', 'accès à votre banque : vous donnez un fichier, ou vous saisissez')],
-  ] as const
+/** A tall card. Its number slides in from the edge while the card crosses the screen. */
+function Step({ number, title, children, image, delay }: { number: string; title: string; children: ReactNode; image?: string; delay: number }) {
+  const still = useReducedMotion()
+  const box = useRef<HTMLDivElement>(null)
+  const { scrollYProgress } = useScroll({ target: box, offset: ['start end', 'end start'] })
+  const slide = useTransform(scrollYProgress, [.08, .46], ['46%', '0%'])
+  const pan = useTransform(scrollYProgress, [0, 1], ['-7%', '7%'])
   return (
-    <section className={`${shell} pt-14 sm:pt-20`}>
-      <div className="grid gap-x-10 gap-y-7 lg:grid-cols-2">
-        <Focus><h2 className={`${title} max-w-[15ch]`}>{text('How we help you pay less', 'Comment on vous aide à payer moins')}</h2></Focus>
-        <div className="max-w-[56ch] text-[clamp(18.5px,1.55vw,21px)] leading-[1.52] tracking-[-.012em]">
-          <Inked text={text('Subscriptions add up quietly: a series, some storage, a tool you tried once. Banana Sub puts them all on one page, with their price, the day they began and the day they take money again.', 'Les abonnements s’accumulent sans bruit : une série, du stockage, un outil essayé une fois. Banana Sub les réunit sur une seule page, avec leur prix, le jour où ils ont commencé et celui du prochain prélèvement.')} />
-          <Inked className="mt-5" text={text('You then see what costs less elsewhere, and what you can stop. For each service, you get the last day to act, the steps in order and the official page.', 'Vous voyez ensuite ce qui coûte moins cher ailleurs, et ce que vous pouvez arrêter. Pour chaque service, vous avez le dernier jour pour agir, les étapes dans l’ordre et la page officielle.')} />
-          <a href="#features" className="group mt-7 inline-flex h-11 items-center gap-2 border-b border-[#141412] text-[16px] font-medium">{text('See the features', 'Voir les fonctionnalités')}<ArrowRight size={18} strokeWidth={1.9} aria-hidden="true" className="transition-transform duration-500 ease-[cubic-bezier(.19,1,.22,1)] group-hover:translate-x-1.5" /></a>
+    <Focus delay={delay} className="h-full">
+      <div ref={box} className="relative isolate flex h-[clamp(430px,118vw,520px)] flex-col overflow-hidden rounded-[24px] bg-[#23211e] p-6 sm:max-md:h-[372px] md:h-[clamp(540px,42.4vw,814px)] md:p-[clamp(20px,1.65vw,32px)]">
+        {image ? (
+          <>
+            <motion.img src={image} alt="" width={840} height={1824} loading="lazy" decoding="async" draggable={false} style={still ? undefined : { y: pan }} className="pointer-events-none absolute inset-x-0 -top-[8%] -z-20 h-[116%] w-full select-none object-cover object-[50%_20%] sm:max-md:object-[50%_30%]" />
+            <div aria-hidden="true" className="absolute inset-0 -z-10 bg-[linear-gradient(rgba(22,21,19,0)_42%,rgba(20,16,8,.82)_66%,rgba(20,16,8,.94))]" />
+          </>
+        ) : (
+          <div aria-hidden="true" className="absolute inset-0 -z-10 bg-[radial-gradient(92%_58%_at_104%_104%,rgba(226,160,14,.36),rgba(226,160,14,.1)_52%,transparent_76%)] transition-opacity duration-700 [mask-image:linear-gradient(transparent_30%,#000_70%)]">
+            <div className="absolute inset-0 bg-[repeating-linear-gradient(61deg,rgba(35,33,30,.95)_0_3px,transparent_3px_11px)]" />
+          </div>
+        )}
+        <motion.span aria-hidden="true" style={still ? undefined : { x: slide }} className={`pointer-events-none absolute right-[-.05em] -z-10 flex text-[clamp(116px,9.3vw,178px)] ${image ? 'top-[-.1em]' : 'bottom-[-.05em] opacity-80'}`}>
+          <Wide className="origin-right !leading-[.86]"><span className="bg-[linear-gradient(160deg,#ffdf63,#f2b705_55%,#a86a02)] bg-clip-text pr-[.05em] text-transparent">{number}</span></Wide>
+        </motion.span>
+        <div className={image ? 'mt-auto' : 'mt-[clamp(170px,48vw,210px)] sm:max-md:mt-auto sm:max-md:max-w-[60%] md:mt-[clamp(236px,20.6vw,396px)]'}>
+          <h3 className="text-[25px] font-medium leading-[1.1] tracking-[-.04em] text-[#f9cf1f] md:text-[clamp(23px,1.72vw,33px)]">{title}</h3>
+          <p className="mt-3.5 text-[16.5px] leading-[1.4] tracking-[-.012em] text-pretty text-[#eceae4] md:text-[clamp(15.5px,1.13vw,21px)]">{children}</p>
         </div>
       </div>
-      <dl className="m-0 mt-16 grid gap-y-9 sm:mt-20 md:grid-cols-3">
-        {figures.map(([value, from, name], index) => (
-          <div key={value} className={`flex flex-col-reverse justify-end ${index ? 'md:border-l md:border-[#dcdad3] md:pl-[clamp(24px,5vw,72px)]' : ''}`}>
-            <dt className={`mt-2.5 max-w-[27ch] text-[16.5px] leading-[1.45] text-pretty ${grey}`}>{name}</dt>
-            <dd className="m-0 text-[clamp(46px,5vw,66px)] font-light leading-none tracking-[-.05em]"><Count from={from} to={value} /></dd>
-          </div>
-        ))}
-      </dl>
-    </section>
+    </Focus>
   )
 }
 
-function Tools() {
-  const { text } = useText()
-  const cards: { icon: LucideIcon; tint: string; name: string; note: string }[] = [
-    { icon: FileText, tint: 'bg-[#fbdc4a]', name: text('Bank statement import', 'Import du relevé bancaire'), note: text('Drop the file: the payments that come back are found for you. It stays on your device.', 'Déposez le fichier : les paiements qui reviennent sont repérés. Il reste sur votre appareil.') },
-    { icon: BellRing, tint: 'bg-[#cdeecb]', name: text('Alerts before each payment', 'Alertes avant chaque paiement'), note: text('A notification arrives while there is still time to act, not after the money has gone.', 'Une notification arrive tant qu’il est encore temps d’agir, pas une fois l’argent parti.') },
-    { icon: TrendingDown, tint: 'bg-[#cbe5fb]', name: text('Cheaper offers elsewhere', 'Offres moins chères ailleurs'), note: text('Your prices are set against public offers in France, with the saving over a year.', 'Vos prix sont comparés aux offres publiques en France, avec l’économie sur un an.') },
-    { icon: Scissors, tint: 'bg-[#ffd0c4]', name: text('Guided, checked cancellation', 'Résiliation guidée et vérifiée'), note: text('The steps, the official page and, if the service still charges you, a claim letter.', 'Les étapes, la page officielle et, si le service prélève encore, une réclamation prête.') },
-  ]
+function Steps() {
+  const { language, text } = useText()
+  const still = useReducedMotion()
+  const box = useRef<HTMLElement>(null)
+  const { scrollYProgress } = useScroll({ target: box, offset: ['start end', 'end start'] })
+  const roll = useTransform(scrollYProgress, [0, 1], [-26, 22])
   return (
-    <section id="features" className={`${shell} scroll-mt-[-60px] pb-24 pt-28 sm:pb-32 sm:pt-36`}>
-      <Focus className="mx-auto max-w-[640px] text-center">
-        <h2 className={title}>{text('Four tools against forgotten payments', 'Quatre outils contre les paiements oubliés')}</h2>
-        <p className={`mx-auto mt-4 max-w-[44ch] text-[17.5px] leading-[1.5] text-pretty ${grey}`}>{text('From the first bank statement to the last payment, all in one place.', 'Du premier relevé au dernier prélèvement, tout au même endroit.')}</p>
-      </Focus>
-      <ul className="m-0 mt-12 grid list-none gap-3.5 p-0 sm:grid-cols-2 lg:grid-cols-4">
-        {cards.map(({ icon: Icon, tint, name, note }, index) => (
-          <Focus as="li" key={name} delay={index * .09} className="group flex flex-col rounded-[22px] bg-[#f5f4f0] p-6 lg:min-h-[340px]">
-            <span aria-hidden="true" className={`grid size-12 place-items-center rounded-full transition-transform duration-700 ease-[cubic-bezier(.19,1,.22,1)] group-hover:-rotate-12 group-hover:scale-110 ${tint}`}><Icon size={21} strokeWidth={1.8} /></span>
-            <h3 className="mt-5 max-w-[13ch] text-[24px] font-normal leading-[1.17] tracking-[-.03em]">{name}</h3>
-            <p className={`mt-auto pt-8 text-[15.5px] leading-[1.52] text-pretty ${grey}`}>{note}</p>
-          </Focus>
-        ))}
-      </ul>
+    <section ref={box} id="how" className="relative isolate scroll-mt-[-80px] pt-24 lg:pt-[clamp(110px,11.4vw,190px)]">
+      <Reeds className="-left-[14vw] top-[4%] -z-10 h-[1250px] w-[62vw]" />
+      <div className={`${shell} grid gap-6 md:grid-cols-3 md:max-lg:gap-4 xl:grid-cols-4`}>
+        <Focus className="relative flex flex-col md:col-span-3 md:max-xl:mb-6 xl:col-span-1">
+          <p className="border-b border-[#a87a10] pb-2.5 text-[15px] uppercase leading-none tracking-[-.01em] text-[#b9b5aa]">{text('What changes for you', 'Ce qui change pour vous')}</p>
+          <h2 className="mt-6 text-[clamp(34px,9vw,44px)] font-medium leading-[1.08] tracking-[-.045em] xl:text-[clamp(32px,2.72vw,52px)]">{text('we forget nothing.', 'on n’oublie rien.')} <span className={shine}>{text('neither will you.', 'vous non plus.')}</span></h2>
+          <motion.div style={still ? undefined : { rotate: roll }} className="relative my-9 aspect-[715/433] w-[132px] xl:my-auto xl:w-[clamp(120px,9.2vw,170px)]"><Banana className="inset-0 bg-[linear-gradient(120deg,#f9cf1f,#6b4604)] opacity-45" /></motion.div>
+          <div className="grid gap-5 text-[16.5px] leading-[1.4] tracking-[-.012em] text-pretty sm:max-xl:grid-cols-2 sm:max-xl:gap-10 xl:text-[clamp(15.5px,1.13vw,21px)]">
+            <p><span className="text-[#9b978c]">{text('a subscription is easily forgotten:', 'un abonnement, ça s’oublie vite :')}</span> {text('a series, some storage, a tool you tried once.', 'une série, du stockage, un outil essayé une fois.')}</p>
+            <p><span className="text-[#9b978c]">{text('Banana Sub puts them all on one page,', 'Banana Sub les réunit sur une seule page,')}</span> {text('with their price, the day they began and their next payment.', 'avec leur prix, leur date de début et leur prochain prélèvement.')}</p>
+          </div>
+        </Focus>
+        <Step number="01" delay={.06} title={text('find them all', 'tout repérer')}>{text('drop a bank statement: the payments that come back are found for you. the file stays on your device.', 'déposez un relevé bancaire : les paiements qui reviennent sont trouvés pour vous. le fichier reste sur votre appareil.')}</Step>
+        <Step number="02" delay={.14} image={`/landing/savings-${language}.webp`} title={text('pay less', 'payer moins')}>{text('your prices are set against public offers in France. you see the saving over a year before you decide.', 'vos prix sont comparés aux offres publiques en France. vous voyez l’économie sur un an avant de décider.')}</Step>
+        <Step number="03" delay={.22} title={text('cancel in time', 'résilier à temps')}>{text('the last day to act, the steps in order and the official page of the service.', 'le dernier jour pour agir, les étapes dans l’ordre et la page officielle du service.')}</Step>
+      </div>
     </section>
   )
 }
 
-/** The logos are filed under plan names. */
-const shown = (name: string) => name.replace(/ (Pro|Advanced|Plus)$/, '')
+function Belief() {
+  const { text } = useText()
+  return (
+    <section className={`${shell} relative py-28 text-center lg:py-[clamp(130px,13vw,220px)]`}>
+      <Focus className="mx-auto max-w-[900px]">
+        <p className="text-[15px] uppercase leading-[1.4] tracking-[-.01em] text-balance text-[#a5a196]">{text('A forgotten subscription costs as much as a useful one.', 'Un abonnement oublié coûte autant qu’un abonnement utile.')}</p>
+        <div aria-hidden="true" className="mx-auto mt-4 h-px bg-[linear-gradient(90deg,transparent,#a87a10_30%,#a87a10_70%,transparent)]" />
+      </Focus>
+      <Lit className="mx-auto mt-7 max-w-[24ch] text-[clamp(28px,7.6vw,40px)] leading-[1.3] tracking-[-.035em] text-balance text-[#d3d0c7] sm:max-w-[30ch] lg:max-w-[26.2em] lg:text-[clamp(32px,2.72vw,52px)]" parts={[
+        { text: text('We think a subscription should', 'On pense qu’un abonnement doit') },
+        { text: text('be useful, warn you before it charges, and stop when you say so.', 'servir, prévenir avant de prélever, et s’arrêter quand vous le décidez.'), strong: true },
+        { text: text('Forgetting is not a choice. Cancelling is.', 'Oublier n’est pas un choix. Résilier, si.') },
+      ]} />
+    </section>
+  )
+}
 
-/** Pointing at a family brings up two services of that family. */
-function Services() {
+const RADIUS = 234.5
+const TURN = 2 * Math.PI * RADIUS
+
+/** A year around a dial, and the glass that keeps the bank out of it. */
+function Figures() {
   const { text } = useText()
   const still = useReducedMotion()
-  const [active, setActive] = useState(0)
-  const track = useRef<HTMLDivElement>(null)
-  const { scrollYProgress } = useScroll({ target: track, offset: ['start start', 'end end'] })
-  const drift = useTransform(scrollYProgress, [0, 1], [46, -46])
-  const turn = useTransform(scrollYProgress, [0, 1], [4, -4])
-  const families: [string, [string, string]][] = [
-    [text('Series and films', 'Séries et films'), ['Netflix', 'Crunchyroll']],
-    [text('Music', 'Musique'), ['Spotify', 'Deezer']],
-    [text('Artificial intelligence', 'Intelligence artificielle'), ['Claude Pro', 'Gemini Advanced']],
-    [text('Storage and work', 'Stockage et travail'), ['iCloud+', 'Dropbox']],
-    [text('Games and audiobooks', 'Jeux et livres audio'), ['PlayStation Plus', 'Audible']],
-  ]
-  // While the section is held on screen, scrolling goes through the families. On short screens it is not held.
-  useMotionValueEvent(scrollYProgress, 'change', (value) => {
-    const held = (track.current?.offsetHeight ?? 0) > innerHeight * 1.5
-    if (held && value > 0 && value < 1) setActive(Math.min(families.length - 1, Math.floor(value * families.length)))
-  })
-  const photo = (side: 0 | 1) => {
-    const name = families[active]![1][side]
-    return (
-      <div aria-hidden="true" className={`absolute top-1/2 hidden h-[230px] w-[270px] -translate-y-1/2 lg:block ${side ? 'right-0 rotate-[-7deg]' : 'left-0 mt-10 rotate-[7deg]'}`}>
-        <motion.div className="absolute inset-0" style={still ? undefined : { y: drift, rotate: turn }}>
-        <AnimatePresence initial={false}>
-          <motion.div key={name} initial={still ? false : { opacity: 0, y: 60, scale: .9, rotate: side ? 6 : -6, filter: 'blur(12px)' }} animate={{ opacity: 1, y: 0, scale: 1, rotate: 0, filter: 'blur(0px)' }} exit={still ? { opacity: 0 } : { opacity: 0, y: -60, scale: .94, filter: 'blur(12px)' }} transition={{ duration: .8, ease: EASE }} className="absolute inset-0 flex flex-col items-center justify-center gap-4 rounded-[18px] bg-[linear-gradient(160deg,#2b2823,#1b1916)]">
-            <SubscriptionLogo name={name} className="!size-[84px] !rounded-[22px]" />
-            <span className="text-[17px] text-[#cfccc3]">{shown(name)}</span>
-          </motion.div>
-        </AnimatePresence>
-        </motion.div>
-      </div>
-    )
-  }
+  const dial = useRef<HTMLDivElement>(null)
+  const { scrollYProgress } = useScroll({ target: dial, offset: ['start 82%', 'center 46%'] })
+  const year = useSpring(scrollYProgress, { stiffness: 90, damping: 26, mass: .5 })
+  const card = 'relative isolate aspect-square overflow-hidden rounded-[24px]'
+  const figure = 'text-[clamp(96px,27vw,150px)] sm:text-[clamp(84px,9.3vw,178px)]'
+  const note = 'mx-auto mt-4 text-[clamp(16px,1.18vw,22px)] font-medium leading-[1.35] tracking-[-.015em] text-balance'
   return (
-    <Sheet id="services" data-tone="dark" data-foot="dark" className="scroll-mt-[-100px] bg-[#121110] text-[#ffffff]">
-      <div ref={track} className="[@media(min-height:660px)_and_(prefers-reduced-motion:no-preference)]:h-[270svh]">
-      <section className={`${shell} flex flex-col justify-center py-24 [@media(min-height:660px)_and_(prefers-reduced-motion:no-preference)]:sticky [@media(min-height:660px)_and_(prefers-reduced-motion:no-preference)]:top-0 [@media(min-height:660px)_and_(prefers-reduced-motion:no-preference)]:h-svh [@media(min-height:660px)_and_(prefers-reduced-motion:no-preference)]:py-0`}>
-        <div className="mx-auto max-w-[600px] text-center">
-          <h2 className={title}>{text('The services you already pay for', 'Les services que vous payez déjà')}</h2>
-          <p className="mx-auto mt-4 max-w-[42ch] text-[17px] leading-[1.5] text-pretty text-[#aeaba2]">{text('Add any subscription. The common ones come with their price comparison and their guide.', 'Ajoutez n’importe quel abonnement. Les plus courants ont leur comparaison de prix et leur guide.')}</p>
-        </div>
-        <div className="relative mt-[clamp(20px,4.5svh,48px)]">
-          {photo(0)}{photo(1)}
-          <ul className="relative m-0 list-none p-0 text-center">
-            {families.map(([name, services], index) => (
-              <li key={name}>
-                <button type="button" aria-pressed={active === index} onPointerEnter={(event) => { if (event.pointerType === 'mouse') setActive(index) }} onFocus={() => setActive(index)} onClick={() => setActive(index)}
-                  className={`min-h-12 px-3 py-1.5 text-[clamp(27px,min(4.3vw,6svh),56px)] font-light leading-[1.18] tracking-[-.042em] transition-colors duration-500 ${active === index ? 'text-[#fbd945]' : 'text-[#827f77] hover:text-[#c9c6bd]'}`}>{name}</button>
-                {active === index && <p className="flex items-center justify-center gap-5 pb-3 pt-1 text-[15px] text-[#cfccc3] lg:sr-only">{services.map((service) => <span key={service} className="flex items-center gap-2"><SubscriptionLogo name={service} className="!size-7 !rounded-[8px]" />{shown(service)}</span>)}</p>}
-              </li>
-            ))}
-          </ul>
-        </div>
-      </section>
+    <section className="relative isolate">
+      <Reeds className="-right-[12vw] top-[14%] -z-10 h-[1150px] w-[72vw]" />
+      <div className={`${shell} grid gap-6 sm:grid-cols-2`}>
+        <Focus>
+          <div ref={dial} className={`${card} bg-[#23211e]`}>
+            <div aria-hidden="true" className="absolute inset-0 -z-10 bg-[radial-gradient(76%_24%_at_50%_106%,rgba(226,160,14,.42),transparent)]" />
+            <Banana className="-right-[7%] -top-[5%] w-[27%] rotate-[-8deg] bg-[#f9cf1f] opacity-[.16]" />
+            <svg viewBox="0 0 600 600" aria-hidden="true" className="absolute inset-0 -rotate-90">
+              <defs>
+                <linearGradient id="dial-tone" x1="1" x2="0" y1="0" y2="0"><stop stopColor="#ffe58a" /><stop offset=".5" stopColor="#f9cf1f" /><stop offset="1" stopColor="#c98a04" /></linearGradient>
+                <mask id="dial-year" maskUnits="userSpaceOnUse" x="0" y="0" width="600" height="600"><motion.circle cx="300" cy="300" r={RADIUS} fill="none" stroke="#ffffff" strokeWidth="40" style={{ pathLength: still ? 1 : year }} /></mask>
+              </defs>
+              {/* Sixty marks, five for each month. */}
+              <circle cx="300" cy="300" r={RADIUS} fill="none" stroke="#4a463d" strokeWidth="25" strokeDasharray={`2.6 ${TURN / 60 - 2.6}`} strokeDashoffset="1.3" />
+              <circle cx="300" cy="300" r={RADIUS} fill="none" stroke="url(#dial-tone)" strokeWidth="25" strokeDasharray={`2.6 ${TURN / 60 - 2.6}`} strokeDashoffset="1.3" mask="url(#dial-year)" />
+            </svg>
+            <div className="grid h-full place-content-center text-center">
+              <p><Wide className={figure}><Count to={12} /></Wide><span className={`block max-w-[22ch] ${note}`}>{text('months of payments, at a single glance', 'mois de paiements, d’un seul coup d’œil')}</span></p>
+            </div>
+          </div>
+        </Focus>
+        <Focus delay={.1}>
+          <div className={`${card} bg-[radial-gradient(70%_80%_at_50%_44%,#ffe58a,#f9cf1f_46%,#a86a02_82%,#23211e)] text-[#161513]`}>
+            <Reeded />
+            <div className="relative grid h-full place-content-center pb-[3%] text-center">
+              <p><Wide className={figure}><Count to={0} from={9} /></Wide><span className={`block max-w-[25ch] ${note}`}>{text('access to your bank. you give a file, or you type it in.', 'accès à votre banque. vous donnez un fichier, ou vous saisissez.')}</span></p>
+            </div>
+          </div>
+        </Focus>
       </div>
-    </Sheet>
+    </section>
   )
 }
 
-function Questions() {
-  const { text } = useText()
-  const [open, setOpen] = useState(0)
-  const list = [
-    [text('How much does it cost?', 'Combien ça coûte ?'), text('Pro costs €4.99 a month for up to 3 subscriptions, and Premium €8.99 without a limit. Custom starts at €6.99: you only pay for the tools you choose. There is no free plan.', 'Pro coûte 4,99 € par mois pour 3 abonnements au plus, et Premium 8,99 € sans limite. Custom commence à 6,99 € : vous ne payez que les outils choisis. Il n’y a pas d’offre gratuite.')],
-    [text('Do you have access to my bank?', 'Avez-vous accès à ma banque ?'), text('No. We never ask for your bank login. You type in your subscriptions, or give a file yourself.', 'Non. Nous ne demandons jamais vos identifiants bancaires. Vous saisissez vos abonnements, ou vous donnez un fichier vous-même.')],
-    [text('Do you cancel my subscriptions for me?', 'Résiliez-vous mes abonnements à ma place ?'), text('No. We show you the official page, the steps and the last day to act. You keep control of your accounts.', 'Non. Nous vous donnons la page officielle, les étapes et le dernier jour pour agir. Vous gardez la main sur vos comptes.')],
-    [text('Can I leave with my data?', 'Puis-je partir avec mes données ?'), text('Yes. Export everything whenever you like, and delete your account yourself in Settings.', 'Oui. Exportez tout quand vous voulez, et supprimez votre compte vous-même dans les paramètres.')],
-    [text('Can I use it on my phone?', 'Puis-je l’utiliser sur mon téléphone ?'), text('Yes. The site adapts to your phone, and you can add it to your home screen like an app.', 'Oui. Le site s’adapte à votre téléphone, et vous pouvez l’ajouter à l’écran d’accueil comme une application.')],
-  ]
+/** The last word sinks behind the form. What is typed here is waiting on the sign-up page. */
+function Start() {
+  const { language, text } = useText()
+  const still = useReducedMotion()
+  const navigate = useNavigate()
+  const box = useRef<HTMLDivElement>(null)
+  const seen = useInView(box, { once: true, margin: '0px 0px -16% 0px' })
+  const submit = (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault()
+    const typed = new FormData(event.currentTarget)
+    navigate('/signup', { state: { firstName: String(typed.get('firstName') ?? '').trim(), email: String(typed.get('email') ?? '').trim() } })
+  }
+  const field = 'h-[54px] w-full rounded-[13px] bg-[#ffffff] px-6 text-[16.5px] font-medium tracking-[-.012em] text-[#161513] placeholder:text-[#5f5b52]'
   return (
-    <section id="questions" className={`${shell} grid scroll-mt-[-60px] gap-x-10 gap-y-10 py-24 sm:py-32 lg:grid-cols-[1fr_1.15fr]`}>
-      <Focus>
-        <h2 className={`${title} max-w-[12ch]`}>{text('Frequently asked questions', 'Questions fréquentes')}</h2>
-        <p className={`mt-4 max-w-[34ch] text-[17px] leading-[1.5] ${grey}`}>{text('Something else?', 'Une autre question ?')} <Link to="/help" className="text-[#141412] underline underline-offset-4">{text('Visit the help center', 'Consultez le centre d’aide')}</Link>.</p>
-      </Focus>
-      <Focus delay={.1}>
-        {list.map(([question, answer], index) => {
-          const on = open === index
-          return (
-            <div key={question} className={`transition-colors duration-300 ${on ? 'rounded-[18px] bg-[#f5f4f0]' : 'border-b border-[#e3e1da]'}`}>
-              <h3><button type="button" aria-expanded={on} aria-controls={`answer-${index}`} onClick={() => setOpen(on ? -1 : index)} className="flex min-h-[70px] w-full items-center justify-between gap-6 px-5 py-4 text-left text-[18px] font-medium tracking-[-.015em]">{question}<ChevronDown size={20} strokeWidth={1.8} aria-hidden="true" className={`shrink-0 transition-transform duration-600 ease-[cubic-bezier(.19,1,.22,1)] ${on ? 'rotate-180' : ''}`} /></button></h3>
-              <div id={`answer-${index}`} inert={!on} className={`grid transition-[grid-template-rows,opacity] duration-600 ease-[cubic-bezier(.19,1,.22,1)] ${on ? 'grid-rows-[1fr]' : 'grid-rows-[0fr] opacity-0'}`}>
-                <div className="overflow-hidden"><p className={`max-w-[60ch] px-5 pb-6 text-[16.5px] leading-[1.58] text-pretty ${grey}`}>{answer}</p></div>
-              </div>
+    <section id="start" className="relative isolate pt-28 lg:pt-[clamp(150px,13vw,210px)]">
+      <div className={shell}>
+        <div ref={box} className="@container">
+          <div className="overflow-hidden">
+            {/* Sized to run from one edge of the form to the other. Words without descenders only: the form hides the foot of the letters. */}
+            <motion.h2 initial={still ? false : { y: '88%' }} animate={seen ? { y: '0%' } : undefined} transition={{ duration: 1.6, ease: EASE }} style={{ fontSize: language === 'fr' ? '8.78cqw' : '10.38cqw' }} className={`-mb-[.38em] whitespace-nowrap pb-[.1em] text-center font-semibold leading-[1.12] tracking-[-.055em] ${shine}`}>{text('let’s cut the extra costs', 'vos sous restent chez vous')}</motion.h2>
+          </div>
+          <form onSubmit={submit} className="relative isolate overflow-hidden rounded-[24px] bg-[linear-gradient(100deg,#d99c06,#f9cf1f_45%,#ffe58a)] px-5 pb-8 pt-9 text-[#161513] sm:px-[clamp(28px,4.8%,64px)] sm:pb-12 sm:pt-[clamp(44px,5.4vw,80px)]">
+            <Reeded even />
+            <div className="relative grid gap-3 md:grid-cols-[1fr_1fr_.92fr] md:gap-6">
+              <input name="firstName" autoComplete="given-name" aria-label={text('First name', 'Prénom')} placeholder={text('first name', 'prénom')} className={field} />
+              <input name="email" type="email" autoComplete="email" aria-label={text('Email', 'E-mail')} placeholder={text('email', 'e-mail')} className={field} />
+              <button type="submit" className={`${night} !h-[54px] w-full`}>{text('create my account', 'créer mon compte')}</button>
             </div>
-          )
-        })}
-      </Focus>
+            <p className="relative mt-6 text-[16px] font-medium leading-[1.45] tracking-[-.012em] text-pretty">{text('Pro €4.99, Premium €8.99, Custom from €6.99 a month. you stop whenever you like.', 'Pro 4,99 €, Premium 8,99 €, Custom dès 6,99 € par mois. vous arrêtez quand vous voulez.')}</p>
+          </form>
+        </div>
+      </div>
     </section>
   )
 }
 
 function Footer() {
   const { text } = useText()
-  const still = useReducedMotion()
   const { language, setLanguage } = useLanguage()
-  const groups: [string, [string, string][]][] = [
-    [text('Product', 'Produit'), [['#features', text('Features', 'Fonctionnalités')], ['#services', 'Services'], ['/features', text('Coming next', 'Prochainement')], ['/about', text('About', 'À propos')]]],
-    [text('Your contract', 'Votre contrat'), [['/sales-terms', text('Terms of Sale', 'Conditions de vente')], ['/cancel-subscription', text('Cancel your contract', 'Résilier votre contrat')], ['/withdraw', text('Withdraw from contract', 'Se rétracter du contrat')]]],
-    [text('Support', 'Assistance'), [['/help', text('Help center', 'Centre d’aide')], ['#questions', 'Questions'], ['/login', text('Log in', 'Connexion')]]],
+  const links = [
+    ['/help', text('help', 'aide')], ['/features', text('coming next', 'prochainement')], ['/about', text('about', 'à propos')], ['/sales-terms', text('terms of sale', 'conditions de vente')], ['/cancel-subscription', text('cancel your contract', 'résilier votre contrat')],
+    ['/withdraw', text('withdraw from contract', 'se rétracter du contrat')], ['/terms', text('terms of service', 'conditions d’utilisation')], ['/privacy', text('privacy', 'confidentialité')], ['/legal-notice', text('legal notice', 'mentions légales')],
   ]
-  const link = 'inline-flex min-h-9 items-center text-[15.5px] leading-snug text-[#c4c1b8] transition-colors hover:text-[#ffffff] max-sm:min-h-11'
-  const entry = ([to, label]: [string, string]): ReactNode => to.startsWith('#') ? <a href={to} className={link}>{label}</a> : <Link to={to} className={link}>{label}</Link>
+  const quiet = 'text-[15px] tracking-[-.01em] text-[#aaa69b] transition-colors hover:text-[#ffffff]'
   return (
-    <Sheet data-tone="dark" data-foot="none" className="bg-[#0e0d0b] text-[#ffffff]">
-    <footer className="relative isolate overflow-hidden">
-      <Glow low />
-      <div className={`${shell} pt-20 sm:pt-24`}>
-        <div className="flex flex-wrap justify-between gap-x-16 gap-y-12">
-          <div>
-            <h2 className={`${title} max-w-[13ch]`}>{text('Take back control of your money', 'Reprenez la main sur votre argent')}</h2>
-            <Cta className="mt-7">{text('Create my account', 'Créer mon compte')}</Cta>
-          </div>
-          <div className="grid grid-cols-2 gap-x-14 gap-y-9 sm:grid-cols-3">
-            {groups.map(([name, links]) => (
-              <nav key={name} aria-label={name}>
-                <p className="text-[16px] font-medium">{name}</p>
-                <ul className="m-0 mt-2 list-none p-0">{links.map((item) => <li key={item[0]}>{entry(item)}</li>)}</ul>
-              </nav>
-            ))}
-          </div>
-        </div>
-        <div className="mt-16 flex flex-wrap items-center justify-between gap-x-7 gap-y-1 border-t border-[rgba(255,255,255,.16)] pt-4">
-          <p className="py-2 text-[15px] text-[#c4c1b8]">© {YEAR} Banana Sub</p>
-          <div className="flex flex-wrap items-center gap-x-6">
-            {([['/legal-notice', text('Legal notice', 'Mentions légales')], ['/terms', text('Terms of Service', 'Conditions d’utilisation')], ['/privacy', text('Privacy', 'Confidentialité')]] as [string, string][]).map((item) => <span key={item[0]}>{entry(item)}</span>)}
-            <span role="group" aria-label={text('Language', 'Langue')} className="-mr-2 flex">
-              {(['fr', 'en'] as const).map((id) => <button key={id} type="button" lang={id} aria-label={id === 'fr' ? 'Français' : 'English'} aria-pressed={language === id} onClick={() => setLanguage(id)} className={`h-11 min-w-10 px-2 text-[15px] ${language === id ? 'font-medium' : 'text-[#c4c1b8] hover:text-[#ffffff]'}`}>{id.toUpperCase()}</button>)}
-            </span>
-          </div>
-        </div>
+    <footer className={`${shell} relative flex flex-wrap items-end justify-between gap-x-12 gap-y-5 pb-10 pt-12`}>
+      <nav aria-label={text('Footer', 'Pied de page')} className="flex max-w-[860px] flex-wrap gap-x-7">{links.map(([to, label]) => <Link key={to} to={to!} className={`${quiet} inline-flex min-h-11 items-center`}>{label}</Link>)}</nav>
+      <div role="group" aria-label={text('Language', 'Langue')} className="-mx-2.5 flex">
+        {(['fr', 'en'] as const).map((id) => <button key={id} type="button" lang={id} aria-label={id === 'fr' ? 'Français' : 'English'} aria-pressed={language === id} onClick={() => setLanguage(id)} className={`h-11 min-w-10 px-2.5 ${language === id ? 'text-[15px] font-semibold' : quiet}`}>{id}</button>)}
       </div>
-      <motion.div aria-hidden="true" initial={still ? false : 'down'} whileInView="up" viewport={{ once: true, amount: .35 }} transition={{ staggerChildren: .045 }} className="mx-auto flex w-full max-w-[1280px] select-none items-center justify-center gap-[2.2vw] px-5 pb-[clamp(56px,11vw,150px)] pt-[clamp(28px,4vw,56px)] sm:px-10">
-        <motion.img src="/banana_logo.png" alt="" width={715} height={433} draggable={false} variants={{ down: { opacity: 0, y: 50, rotate: -24, scale: .8 }, up: { opacity: 1, y: 0, rotate: 0, scale: 1 } }} transition={{ duration: 1.5, ease: EASE }} className="h-auto w-[23%]" />
-        <span className="flex overflow-hidden whitespace-pre pb-[.08em] text-[clamp(50px,13.2vw,172px)] font-medium leading-[.95] tracking-[-.065em]">
-          {[...'Banana Sub'].map((letter, index) => <motion.span key={index} variants={{ down: { y: '105%' }, up: { y: '0%' } }} transition={{ duration: 1.3, ease: EASE }} className="block pr-[.02em]">{letter}</motion.span>)}
-        </span>
-      </motion.div>
     </footer>
-    </Sheet>
   )
 }
