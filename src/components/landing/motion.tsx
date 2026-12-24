@@ -22,12 +22,16 @@ export function useCurtain() {
   return open
 }
 
-/** Comes into focus as it enters the screen. */
-export function Focus({ children, className, delay = 0 }: { children: ReactNode; className?: string; delay?: number }) {
+/** Softer than EASE, for things that appear one after the other. */
+const SOFT = [.22, 1, .36, 1] as const
+
+/** Comes softly into focus. As it enters the screen, or when `show` says so: what sits at the very end of the page cannot wait to be scrolled past. */
+export function Focus({ children, className, delay = 0, show }: { children: ReactNode; className?: string; delay?: number; show?: boolean }) {
   const still = useReducedMotion()
+  const seen = { opacity: 1, y: 0, filter: 'blur(0px)' }
   return (
-    <motion.div className={className} initial={still ? false : { opacity: 0, y: 44, filter: 'blur(10px)' }} whileInView={{ opacity: 1, y: 0, filter: 'blur(0px)' }}
-      viewport={{ once: true, margin: '0px 0px -12% 0px' }} transition={{ duration: 1.2, delay, ease: EASE }}>{children}</motion.div>
+    <motion.div className={className} initial={still ? false : { opacity: 0, y: 30, filter: 'blur(8px)' }} {...(show === undefined ? { whileInView: seen, viewport: { once: true, margin: '0px 0px -10% 0px' } } : { animate: show ? seen : undefined })}
+      transition={{ duration: 1.3, delay, ease: SOFT }}>{children}</motion.div>
   )
 }
 
@@ -144,12 +148,12 @@ export const Glow = ({ className = 'bg-[radial-gradient(circle_at_var(--mx,50%)_
 /** A label that rolls over when its link or button is hovered. */
 export const Roll = ({ children }: { children: string }) => <span className="ld-roll"><span>{children}</span><span aria-hidden="true">{children}</span></span>
 
-/** Swings up from the floor as it enters the screen. */
+/** Rises softly as it enters the screen. */
 export function Rise({ children, className, delay = 0 }: { children: ReactNode; className?: string; delay?: number }) {
   const still = useReducedMotion()
   return (
-    <motion.div className={`origin-bottom ${className}`} initial={still ? false : { opacity: 0, y: 150, rotateX: -42, scale: .88, transformPerspective: 1200 }} whileInView={{ opacity: 1, y: 0, rotateX: 0, scale: 1, transformPerspective: 1200 }}
-      viewport={{ once: true, margin: '0px 0px -6% 0px' }} transition={{ duration: 1.45, delay, ease: EASE, opacity: { duration: .7, delay } }}>{children}</motion.div>
+    <motion.div className={`origin-bottom ${className}`} initial={still ? false : { opacity: 0, y: 72, scale: .965 }} whileInView={{ opacity: 1, y: 0, scale: 1 }}
+      viewport={{ once: true, margin: '0px 0px -8% 0px' }} transition={{ duration: 1.5, delay, ease: SOFT }}>{children}</motion.div>
   )
 }
 

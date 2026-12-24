@@ -174,10 +174,10 @@ function Hero({ show }: { show: boolean }) {
       <div className={`${shell} relative z-20 pt-9 lg:pointer-events-none lg:absolute lg:inset-x-0 lg:bottom-[clamp(24px,5svh,56px)] lg:pt-0`}>
         <motion.div style={still ? undefined : { y: copyY, opacity: copyFade }}>
           <h1 ref={title} aria-label={lines.join(' ')} className={`flex w-fit flex-col font-medium [--lean:-5deg] [--lift:-.19em] leading-[.98] tracking-[-.045em] lg:pointer-events-auto text-[clamp(44px,14.4vw,96px)] lg:text-[calc(var(--p)*5.2)]`}>{lines.map((line, index) => <span key={line} className="block"><Letters text={line} show={show} delay={.5 + index * .13} /></span>)}</h1>
-          <motion.div {...enter(.8)} className="mt-5 flex max-w-[400px] flex-col gap-5 lg:pointer-events-auto lg:mt-[calc(var(--p)*1.5)] lg:w-[min(29vw,390px)] lg:gap-[calc(var(--p)*1.4)]">
-            <p className="text-[16.5px] font-medium leading-[1.36] tracking-[-.012em] text-pretty lg:text-[clamp(15.5px,1.1vw,19px)]"><span className="block">{text('All your subscriptions in one place.', 'Tous vos abonnements au même endroit.')}</span> <span className="block">{text('An alert before each payment.', 'Une alerte avant chaque prélèvement.')}</span></p>
-            <QuickSignup />
-          </motion.div>
+          <div className="mt-5 flex max-w-[400px] flex-col gap-5 lg:pointer-events-auto lg:mt-[calc(var(--p)*1.5)] lg:w-[min(29vw,390px)] lg:gap-[calc(var(--p)*1.4)]">
+            <p className="text-[16.5px] font-medium leading-[1.36] tracking-[-.012em] text-pretty lg:text-[clamp(15.5px,1.1vw,19px)]"><motion.span {...enter(1)} className="block">{text('All your subscriptions in one place.', 'Tous vos abonnements au même endroit.')}</motion.span> <motion.span {...enter(1.18)} className="block">{text('An alert before each payment.', 'Une alerte avant chaque prélèvement.')}</motion.span></p>
+            <motion.div {...enter(1.36)}><QuickSignup /></motion.div>
+          </div>
         </motion.div>
       </div>
 
@@ -206,7 +206,7 @@ function Hero({ show }: { show: boolean }) {
             { value: 25, label: text('services compared with cheaper offers', 'services comparés à moins cher'), light: true },
             { value: 24, label: text('guides to cancel in time', 'guides pour résilier à temps'), light: false },
           ].map(({ value, label, light }, index) => (
-            <motion.div key={value} {...enter(.95 + index * .1, { opacity: 0, y: 90, rotate: light ? -9 : 9, scale: .86, filter: 'blur(0px)' })} className={light ? 'ld-hover-a' : 'ld-hover-b'}>
+            <motion.div key={value} {...enter(1.2 + index * .2, { opacity: 0, y: 54, rotate: light ? -3 : 3, scale: .95, filter: 'blur(0px)' })} className={light ? 'ld-hover-a' : 'ld-hover-b'}>
               <Tilt turn={9} className={`relative overflow-hidden rounded-[22px] p-[clamp(15px,1.3vw,24px)] max-lg:size-[clamp(132px,38vw,146px)] sm:max-lg:size-[clamp(146px,21vw,190px)] lg:h-[calc(var(--p)*9.4)] lg:w-[calc(var(--p)*19.5)] lg:rounded-[26px] lg:px-[calc(var(--p)*1.6)] lg:py-0 ${light ? 'bg-[#ffffff] text-[#161513] shadow-[0_22px_44px_-24px_rgba(92,62,0,.55)]' : 'bg-[#161513] text-[#ffffff]'}`}>
                 {light && <Banana className="ld-swing absolute -bottom-[9%] -right-[14%] w-[62%] bg-[#fbe08a] lg:-right-[7%] lg:w-[38%]" />}
                 <Glow className={light ? 'bg-[radial-gradient(circle_at_var(--mx,50%)_var(--my,50%),rgba(249,207,31,.42),transparent_60%)]' : undefined} />
@@ -255,10 +255,10 @@ function Step({ number, title, children, image, scene, delay }: { number: number
           <motion.span aria-hidden="true" style={still ? undefined : { x: slide }} className={`pointer-events-none absolute right-[-.05em] -z-10 flex text-[clamp(116px,9.3vw,178px)] ${image ? 'top-[-.1em]' : 'bottom-[-.05em] opacity-80'}`}>
             <Wide className="origin-right !leading-[.86]"><Counter value={number} pad={2} cell="bg-[linear-gradient(160deg,#ffdf63,#f7c60f_55%,#e09c00)] bg-clip-text pr-[.05em] text-transparent" /></Wide>
           </motion.span>
-          <div className={image ? 'mt-auto' : 'mt-[clamp(170px,48vw,210px)] sm:max-md:mt-auto sm:max-md:max-w-[60%] md:mt-[clamp(236px,20.6vw,396px)]'}>
+          <Focus delay={delay + .3} className={image ? 'mt-auto' : 'mt-[clamp(170px,48vw,210px)] sm:max-md:mt-auto sm:max-md:max-w-[60%] md:mt-[clamp(236px,20.6vw,396px)]'}>
             <h3 className={`text-[25px] font-medium leading-[1.1] tracking-[-.04em] md:text-[clamp(23px,1.72vw,33px)] ${image ? 'text-[#f9cf1f]' : ''}`}>{title}</h3>
             <p className={`mt-3.5 text-[16.5px] leading-[1.4] tracking-[-.012em] text-pretty md:text-[clamp(15.5px,1.13vw,21px)] ${image ? 'text-[#eceae4]' : 'text-[#4d4636]'}`}>{children}</p>
-          </div>
+          </Focus>
         </Tilt>
       </Rise>
     </div>
@@ -383,10 +383,10 @@ function Start() {
     <section id="start" className="relative pb-20 pt-40 lg:pb-[clamp(72px,7vw,120px)] lg:pt-[clamp(210px,18vw,320px)]">
       <div ref={box} className={`${shell} flex flex-col gap-9 lg:flex-row lg:items-end lg:justify-between lg:gap-12`}>
         <h2 ref={title} aria-label={lines.join(' ')} className="text-[clamp(38px,11.6vw,92px)] font-medium leading-[.98] tracking-[-.055em] [--lean:-5deg] [--lift:-.16em] lg:text-[clamp(60px,8.4vw-24px,134px)]">{lines.map((line, index) => <span key={line} className="block whitespace-nowrap"><Letters text={line} show={seen} delay={index * .12} /></span>)}</h2>
-        <Focus delay={.15} className="w-full max-w-[400px] flex-none lg:w-[400px] lg:pb-[.8vw]">
-          <QuickSignup />
-          <p className="mt-4 pl-6 text-[15px] font-medium leading-[1.5] tracking-[-.012em]"><span className="block text-balance">{text('Pro €4.99, Premium €8.99, Custom from €6.99 a month.', 'Pro 4,99 €, Premium 8,99 €, Custom dès 6,99 € par mois.')}</span> <span className="block">{text('You stop whenever you like.', 'Vous arrêtez quand vous voulez.')}</span></p>
-        </Focus>
+        <div className="w-full max-w-[400px] flex-none lg:w-[400px] lg:pb-[.8vw]">
+          <Focus show={seen} delay={.45}><QuickSignup /></Focus>
+          <Focus show={seen} delay={.62}><p className="mt-4 pl-6 text-[15px] font-medium leading-[1.5] tracking-[-.012em]"><span className="block text-balance">{text('Pro €4.99, Premium €8.99, Custom from €6.99 a month.', 'Pro 4,99 €, Premium 8,99 €, Custom dès 6,99 € par mois.')}</span> <span className="block">{text('You stop whenever you like.', 'Vous arrêtez quand vous voulez.')}</span></p></Focus>
+        </div>
       </div>
     </section>
   )
@@ -398,7 +398,9 @@ function Footer() {
   const { text } = useText()
   const { language, setLanguage } = useLanguage()
   const name = useNear<HTMLDivElement>(230)
+  const still = useReducedMotion()
   const [word, seen] = useSeen<HTMLDivElement>('0%')
+  const [panel, here] = useSeen<HTMLDivElement>('-12%')
   const groups: { title: string; links: [to: string, label: string][] }[] = [
     { title: text('Discover', 'Découvrir'), links: [['/features', text('Coming next', 'Prochainement')], ['/about', text('About', 'À propos')], ['/help', text('Help', 'Aide')]] },
     { title: text('Your contract', 'Votre contrat'), links: [['/cancel-subscription', text('Cancel your contract', 'Résilier votre contrat')], ['/withdraw', text('Withdraw from contract', 'Se rétracter du contrat')], ['/sales-terms', text('Terms of sale', 'Conditions de vente')]] },
@@ -408,29 +410,30 @@ function Footer() {
     <footer className="relative">
       {/* The yellow starts behind the section above, and has no edge at its top. */}
       <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 bottom-0 -z-10 h-[calc(100%+500px)] bg-[linear-gradient(#ffe36e,#f9cf1f)] [mask-image:linear-gradient(transparent,rgba(0,0,0,.18)_12%,rgba(0,0,0,.62)_28%,#000_46%)] lg:h-[calc(100%+clamp(470px,38vw,720px))]"><Reeded even /></div>
-      <div className={shell}>
-        <div className="relative z-10 rounded-[30px] bg-[rgba(255,255,255,.6)] p-6 shadow-[inset_0_0_0_1px_rgba(255,255,255,.65),0_30px_60px_-34px_rgba(110,74,0,.6)] backdrop-blur-[22px] backdrop-saturate-[1.6] sm:p-9 lg:p-[clamp(36px,3vw,52px)]">
+      <div ref={panel} className={shell}>
+        {/* No blur here: it would switch off the frosted glass. */}
+        <motion.div initial={still ? false : { opacity: 0, y: 56 }} animate={here ? { opacity: 1, y: 0 } : undefined} transition={{ duration: 1.4, ease: [.22, 1, .36, 1] }} className="relative z-10 rounded-[30px] bg-[rgba(255,255,255,.6)] p-6 shadow-[inset_0_0_0_1px_rgba(255,255,255,.65),0_30px_60px_-34px_rgba(110,74,0,.6)] backdrop-blur-[22px] backdrop-saturate-[1.6] sm:p-9 lg:p-[clamp(36px,3vw,52px)]">
           <div className="grid gap-10 lg:grid-cols-[1fr_auto] lg:gap-16">
             <div className="flex flex-col items-start gap-5 lg:justify-between">
-              <Link to="/" aria-label="Banana Sub" className="flex items-center gap-2.5 rounded-full">
+              <Focus show={here} delay={.25}><Link to="/" aria-label="Banana Sub" className="flex items-center gap-2.5 rounded-full">
                 <img src="/banana_logo.png" alt="" width={52} height={32} loading="lazy" draggable={false} className="ld-peel h-8 w-auto" />
                 <span className="text-[24px] font-semibold tracking-[-.04em]">Banana Sub</span>
-              </Link>
-              <div role="group" aria-label={text('Language', 'Langue')} className="flex rounded-full bg-[rgba(22,21,19,.08)] p-1">
+              </Link></Focus>
+              <Focus show={here} delay={.4}><div role="group" aria-label={text('Language', 'Langue')} className="flex rounded-full bg-[rgba(22,21,19,.08)] p-1">
                 {(['fr', 'en'] as const).map((id) => <button key={id} type="button" lang={id} aria-pressed={language === id} onClick={() => setLanguage(id)} className={`relative h-11 rounded-full px-5 text-[15px] font-medium tracking-[-.01em] transition-colors duration-300 ${language === id ? 'text-[#ffffff]' : ''}`}>{language === id && <motion.span layoutId="landing-language" aria-hidden="true" className="absolute inset-0 rounded-full bg-[#000000]" transition={{ type: 'spring', stiffness: 380, damping: 30 }} />}<span className="relative">{id === 'fr' ? 'Français' : 'English'}</span></button>)}
-              </div>
+              </div></Focus>
             </div>
             <nav aria-label={text('Footer', 'Pied de page')} className="grid grid-cols-1 gap-x-8 gap-y-8 min-[430px]:grid-cols-2 sm:grid-cols-3 lg:gap-x-[clamp(40px,4.4vw,84px)]">
-              {groups.map(({ title, links }) => (
+              {groups.map(({ title, links }, column) => (
                 <div key={title}>
-                  <h3 className="text-[15px] tracking-[-.01em] text-[#5c4a12]">{title}</h3>
-                  <ul className="mt-2">{links.map(([to, label]) => <li key={to}><Link to={to} className="inline-flex min-h-11 items-center text-[16.5px] font-medium tracking-[-.015em]"><Roll>{label}</Roll></Link></li>)}</ul>
+                  <Focus show={here} delay={.35 + column * .12}><h3 className="text-[15px] tracking-[-.01em] text-[#5c4a12]">{title}</h3></Focus>
+                  <ul className="mt-2">{links.map(([to, label], row) => <li key={to}><Focus show={here} delay={.43 + column * .12 + row * .08}><Link to={to} className="inline-flex min-h-11 items-center text-[16.5px] font-medium tracking-[-.015em]"><Roll>{label}</Roll></Link></Focus></li>)}</ul>
                 </div>
               ))}
             </nav>
           </div>
-        </div>
-        <p className="relative z-10 mt-5 text-center text-[14.5px] font-medium tracking-[-.01em]">© {year} Banana Sub</p>
+        </motion.div>
+        <Focus show={seen} className="relative z-10"><p className="mt-5 text-center text-[14.5px] font-medium tracking-[-.01em]">© {year} Banana Sub</p></Focus>
       </div>
       <div ref={word} aria-hidden="true" className="mt-4 select-none overflow-clip">
         <div ref={name} className="flex h-[.79em] items-start justify-center whitespace-nowrap text-[18.7vw] font-semibold leading-[.86] tracking-[-.065em] [--lean:-4deg] [--lift:-.05em]"><p className="-ml-[.06em]"><Letters text="banana sub" show={seen} step={.05} edge={false} /></p></div>
