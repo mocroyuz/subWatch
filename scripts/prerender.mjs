@@ -2,14 +2,14 @@
  * Second half of the build. Writes the public pages as plain HTML, so that a robot that does not run JavaScript reads them,
  * one small file for each private page that tells robots to stay out, then robots.txt and sitemap.xml.
  */
-import { mkdir, readFile, readdir, rm, writeFile } from 'node:fs/promises'
+import { access, mkdir, readFile, readdir, rm, writeFile } from 'node:fs/promises'
 import { dirname, join } from 'node:path'
 import { pathToFileURL } from 'node:url'
 
 process.env.NODE_ENV = 'production'
 
 const dist = 'dist', server = join('node_modules', '.prerender')
-const { SITE_URL, headTags, inSitemap, privatePages, publicPages, renderPage } = await import(pathToFileURL(join(server, 'entry-prerender.js')).href)
+const { SITE_URL, headTags, inSitemap, languageOfPath, postPath, posts, privatePages, publicPages, renderPage } = await import(pathToFileURL(join(server, 'entry-prerender.js')).href)
 const template = await readFile(join(dist, 'index.html'), 'utf8')
 const manifest = JSON.parse(await readFile(join(dist, '.vite', 'manifest.json'), 'utf8'))
 for (const mark of ['<!--page-head-->', '<!--page-body-->', '<title>Banana Sub</title>', '<html lang="fr"']) if (!template.includes(mark)) throw new Error(`index.html has lost ${mark}`)
@@ -26,12 +26,13 @@ const PAGE_SOURCE = {
   '/best-subscription-trackers': 'guides/ComparisonPage', '/alternatives': 'guides/AlternativesGuidePage', '/features': 'FeaturesPage', '/about': 'info/InfoPage',
 }
 function preloads(path) {
-  const entry = manifest[`src/pages/${path.startsWith('/help') ? 'help/HelpPage' : PAGE_SOURCE[path]}.tsx`]
+  const isBlog = path.startsWith('/blog')
+  const entry = manifest[path.startsWith('/blog/') ? `src/blog/articles/${path.slice(6)}.tsx` : `src/pages/${path.startsWith('/help') ? 'help/HelpPage' : path === '/blog' ? 'blog/BlogPage' : PAGE_SOURCE[path]}.tsx`]
   if (!entry) return { styles: '', links: '' }
   const main = new Set([Object.values(manifest).find((chunk) => chunk.isEntry).file]), files = new Set(), styles = new Set(entry.css ?? [])
   const visit = (chunk) => { if (!chunk || main.has(chunk.file) || files.has(chunk.file)) return; files.add(chunk.file); chunk.css?.forEach((css) => styles.add(css)); chunk.imports?.forEach((key) => visit(manifest[key])) }
   visit(entry)
-  const typeface = path in PAGE_SOURCE && !['/features', '/about'].includes(path) ? 'wix-madefor-display-latin-wght' : 'inter-latin-wght'
+  const typeface = isBlog || path in PAGE_SOURCE && !['/features', '/about'].includes(path) ? 'wix-madefor-display-latin-wght' : 'inter-latin-wght'
   const font = fonts.find((name) => name.startsWith(typeface))
   return { styles: [...styles].map((file) => `<link rel="stylesheet" crossorigin href="/${file}" />`).join(''), links: [
     font && `<link rel="preload" as="font" type="font/woff2" href="/assets/${font}" crossorigin />`,
@@ -62,7 +63,7 @@ for (const path of publicPages) {
   const text = html.replace(/<script[\s\S]*?<\/script>/g, '').replace(/<link rel="preload"[^>]*>/g, '')
   if (!/<h1[\s>]/.test(text)) throw new Error(`${path} has no h1`)
   if (page.path !== path) throw new Error(`${path} says it is ${page.path}`)
-  const only = path === '/en' || ['/subscription-tracker', '/manage-subscriptions', '/best-subscription-trackers', '/alternatives'].includes(path)
+  const only = languageOfPath(path) !== undefined
   const { styles, links } = preloads(path)
   await putPage(path, fill(template, { path, title: page.title, language: page.language, only, styles, body: text, head: [...headTags(page).map(tagText), links].filter(Boolean).join('\n    ') }))
   if (inSitemap(path) && !page.noindex) sitemap.push(page)
@@ -80,6 +81,28 @@ ${sitemap.map((page) => `  <url>
   </url>`).join('\n')}
 </urlset>
 `)
+
+const xml = (value) => value.replace(/&/g, '&amp;').replace(/</g, '&lt;')
+await put('blog/rss.xml', `<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom">
+<channel>
+  <title>Blog Banana Sub</title>
+  <link>${address('/blog')}</link>
+  <description>Résilier un abonnement, comprendre un prélèvement et payer moins cher.</description>
+  <language>fr</language>
+  <atom:link href="${address('/blog/rss.xml')}" rel="self" type="application/rss+xml" />
+${posts.map((post) => `  <item>
+    <title>${xml(post.heading)}</title>
+    <link>${address(postPath(post))}</link>
+    <guid>${address(postPath(post))}</guid>
+    <pubDate>${new Date(post.published).toUTCString()}</pubDate>
+    <category>${xml(post.category)}</category>
+    <description>${xml(post.description)}</description>
+  </item>`).join('\n')}
+</channel>
+</rss>
+`)
+for (const post of posts) if (post.card) await access(join(dist, 'blog', 'cards', `${post.slug}.jpg`))
 
 const rules = `Allow: /
 Disallow: /app$

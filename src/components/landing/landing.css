@@ -79,4 +79,5 @@
 .guide-table th, .guide-table td { padding: 14px 18px; vertical-align: top; }
 .guide-table tr + tr, .guide-table tbody tr { border-top: 1px solid rgba(214, 158, 10, .26); }
 .guide-table th { font-weight: 600; color: #161513; }
+@media (max-width: 480px) { .guide-table.fits { font-size: 14.5px; } .guide-table.fits th, .guide-table.fits td { padding: 12px 9px; } .guide-table.fits :first-child { padding-left: 14px; } .guide-table.fits td { white-space: nowrap; } }
 .guide-table thead th { font-weight: 500; color: #6e6240; }

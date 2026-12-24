@@ -5,13 +5,14 @@ import { StaticRouter } from 'react-router-dom'
 import { AppRoutes, preloadPage } from './App'
 import { helpArticles } from './data/helpArticles'
 import { collected, headTags } from './seo/seo'
-import { GUIDE_PATHS, SITE_URL } from './seo/site'
+import { postPath, posts } from './blog/posts'
+import { GUIDE_PATHS, SITE_URL, languageOfPath } from './seo/site'
 
-export { SITE_URL, headTags }
+export { SITE_URL, headTags, languageOfPath, postPath, posts }
 
 /** Pages written in full. */
 export const publicPages = [
-  '/', '/en', ...GUIDE_PATHS, '/features', '/about', '/help', ...helpArticles.map(({ id }) => `/help/${id}`),
+  '/', '/en', ...GUIDE_PATHS, '/blog', ...posts.map(postPath), '/features', '/about', '/help', ...helpArticles.map(({ id }) => `/help/${id}`),
   '/terms', '/privacy', '/legal-notice', '/sales-terms', '/cancel-subscription', '/withdraw',
 ]
 

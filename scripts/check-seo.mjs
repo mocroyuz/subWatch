@@ -41,7 +41,7 @@ for (const address of addresses) {
     for (const [, id] of JSON.stringify(graph).matchAll(/\{"@id":"([^"]+)"\}/g)) if (!ids.has(id)) fail(path, `structured data points to nothing: ${id}`)
     for (const node of graph) {
       node.featureList?.forEach((feature) => { if (!text.includes(feature)) fail(path, `feature not visible: ${feature}`) })
-      if (node['@type'] === 'BreadcrumbList') node.itemListElement.forEach(({ name }) => { if (!text.includes(name)) fail(path, `breadcrumb not visible: ${name}`) })
+      if (node['@type'] === 'BreadcrumbList') node.itemListElement.forEach(({ name }) => { if (!text.includes(name.replace(/\s+/g, ' '))) fail(path, `breadcrumb not visible: ${name}`) })
     }
   }
   for (const [, href] of body.matchAll(/<a[^>]* href="(\/[^"#?]*)/g)) links.set(href.replace(/(.)\/$/, '$1'), path)

@@ -1,4 +1,4 @@
-import { Suspense, useEffect, useRef, useState } from 'react'
+import { Suspense, useEffect, useRef, useState, type ComponentType } from 'react'
 import { BrowserRouter, Navigate, Route, Routes, useLocation } from 'react-router-dom'
 import { BootScreen } from './components/ui/BootScreen'
 import { GuestOnly, RequireAuth, RequirePlan } from './components/layout/RouteGuards'
@@ -6,6 +6,7 @@ import { SiteLayout } from './components/layout/SiteLayout'
 import { AuthProvider, useAuth } from './context/AuthContext'
 import { AccessProvider } from './context/AccessContext'
 import { LanguageProvider } from './context/LanguageContext'
+import { postPath, posts } from './blog/posts'
 import { aboutContent } from './data/content'
 import { PrivateByDefault } from './seo/seo'
 import { aboutSeo } from './seo/pages'
@@ -47,12 +48,21 @@ const TrackerPage = lazyPage(() => import('./pages/guides/TrackerPage').then((mo
 const ManagePage = lazyPage(() => import('./pages/guides/ManagePage').then((module) => ({ default: module.ManagePage })))
 const ComparisonPage = lazyPage(() => import('./pages/guides/ComparisonPage').then((module) => ({ default: module.ComparisonPage })))
 const AlternativesGuidePage = lazyPage(() => import('./pages/guides/AlternativesGuidePage').then((module) => ({ default: module.AlternativesGuidePage })))
+const BlogPage = lazyPage(() => import('./pages/blog/BlogPage').then((module) => ({ default: module.BlogPage })))
+/** One file for each article, fetched when it is read. */
+const articleFiles = import.meta.glob<{ default: ComponentType }>('./blog/articles/*.tsx')
+const articles = posts.map((post) => {
+  const load = articleFiles[`./blog/articles/${post.slug}.tsx`]
+  if (!load) throw new Error(`src/blog/articles/${post.slug}.tsx is missing`)
+  return { path: postPath(post), Page: lazyPage(load) }
+})
 
 /** The pages that the build writes as plain HTML (see entry-prerender.tsx), by address. */
 const PAGE_FILES: Record<string, { preload: () => Promise<void> }> = {
   '/': LandingPage, '/en': LandingPage, '/features': FeaturesPage, '/about': InfoPage, '/terms': TermsPage, '/privacy': PrivacyPage, '/legal-notice': LegalNoticePage,
   '/sales-terms': SalesTermsPage, '/cancel-subscription': PlanRequestPage, '/withdraw': PlanRequestPage, '/help': HelpPage,
   '/subscription-tracker': TrackerPage, '/manage-subscriptions': ManagePage, '/best-subscription-trackers': ComparisonPage, '/alternatives': AlternativesGuidePage,
+  '/blog': BlogPage, ...Object.fromEntries(articles.map(({ path, Page }) => [path, Page])),
 }
 /** Fetches the file of a page, so that it takes the place of its plain HTML without a blank moment in between. */
 export const preloadPage = (pathname: string) => PAGE_FILES[pathname.startsWith('/help/') ? '/help' : cleanPath(pathname)]?.preload() ?? Promise.resolve()
@@ -210,6 +220,8 @@ export function AppRoutes() {
             <Route path="manage-subscriptions" element={<ManagePage />} />
             <Route path="best-subscription-trackers" element={<ComparisonPage />} />
             <Route path="alternatives" element={<AlternativesGuidePage />} />
+            <Route path="blog" element={<BlogPage />} />
+            {articles.map(({ path, Page }) => <Route key={path} path={path} element={<Page />} />)}
 
             <Route path="reset-password" element={<ResetPasswordPage />} />
             <Route path="settings" element={<Navigate to="/app/settings" replace />} />

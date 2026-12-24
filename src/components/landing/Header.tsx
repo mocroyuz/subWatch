@@ -8,7 +8,7 @@ const menuButton = 'relative inline-flex h-[52px] overflow-hidden items-center j
 
 /** The white pill that floats over the public pages. `show` starts its arrival, the first of the page; `home` is the page that holds the “How it works” section. */
 export function Header({ show = true, home = false }: { show?: boolean; home?: boolean }) {
-  const { text } = useText()
+  const { language, text } = useText()
   const [open, setOpen] = useState(false)
   const box = useRef<HTMLDivElement>(null)
   useEffect(() => {
@@ -33,6 +33,7 @@ export function Header({ show = true, home = false }: { show?: boolean; home?: b
         <nav aria-label={text('Main', 'Principale')} className="hidden items-center md:flex">
           <a href={home ? '#how' : '/#how'} className={`${link} max-lg:hidden`}><Roll>{how}</Roll></a>
           <Link to="/features" className={link}><Roll>{features}</Roll></Link>
+          {language === 'fr' && <Link to="/blog" className={link}><Roll>Blog</Roll></Link>}
           <Link to="/help" className={link}><Roll>{help}</Roll></Link>
           <Link to="/login" className={link}><Roll>{login}</Roll></Link>
         </nav>
@@ -42,6 +43,7 @@ export function Header({ show = true, home = false }: { show?: boolean; home?: b
           <div id="landing-menu" inert={!open} className={`absolute right-0 top-[60px] w-[256px] origin-top-right rounded-[26px] bg-[#ffffff] p-2 text-[#161513] shadow-[inset_0_0_0_1px_rgba(150,104,0,.16),0_24px_60px_-16px_rgba(120,82,0,.5)] transition-[opacity,transform] duration-300 ease-[cubic-bezier(.19,1,.22,1)] ${open ? '' : '-translate-y-2 scale-[.97] opacity-0'}`}>
             <a href={home ? '#how' : '/#how'} onClick={() => setOpen(false)} className={row}>{how}</a>
             <Link to="/features" className={row}>{features}</Link>
+            {language === 'fr' && <Link to="/blog" className={row}>Blog</Link>}
             <Link to="/help" className={row}>{help}</Link>
             <Link to="/login" className={row}>{login}</Link>
             <Link to="/signup" className={`${menuButton} mt-1 w-full bg-[#000000] text-[#ffffff]`}>{signup}</Link>

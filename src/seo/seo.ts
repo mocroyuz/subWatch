@@ -20,6 +20,12 @@ export interface PageSeo {
   product?: { description: string; features?: string[] }
   /** ISO date shown on the page. */
   updated?: string
+  /** The page is an article of the blog. */
+  article?: { headline: string; published: string; section: string }
+  /** The page lists the articles. */
+  blog?: { headline: string; path: string; published: string }[]
+  /** Its own sharing picture, 1200 by 630. */
+  image?: { src: string; alt: string }
 }
 
 export interface HeadTag { tag: 'meta' | 'link' | 'script'; attrs: Record<string, string>; text?: string }
@@ -49,7 +55,16 @@ function structuredData(page: PageSeo) {
     isPartOf: { '@id': website['@id'] },
     ...(app && { about: { '@id': app['@id'] } }), ...(trail && { breadcrumb: { '@id': trail['@id'] } }), ...(page.updated && { dateModified: page.updated }),
   }
-  return { '@context': 'https://schema.org', '@graph': [organization, website, webpage, app, trail].filter(Boolean) }
+  const article = page.article && {
+    '@type': 'BlogPosting', '@id': `${url(page.path)}#article`, headline: page.article.headline, description: page.description, inLanguage: page.language, articleSection: page.article.section,
+    datePublished: page.article.published, dateModified: page.updated ?? page.article.published, image: `${SITE_URL}${page.image?.src ?? IMAGE}`,
+    author: { '@id': organization['@id'] }, publisher: { '@id': organization['@id'] }, mainEntityOfPage: { '@id': webpage['@id'] },
+  }
+  const blog = page.blog && {
+    '@type': 'Blog', '@id': `${url(page.path)}#blog`, name: `Blog ${BRAND}`, url: url(page.path), inLanguage: page.language, publisher: { '@id': organization['@id'] },
+    blogPost: page.blog.map(({ headline, path, published }) => ({ '@type': 'BlogPosting', headline, url: url(path), datePublished: published, author: { '@id': organization['@id'] } })),
+  }
+  return { '@context': 'https://schema.org', '@graph': [organization, website, webpage, app, trail, article, blog].filter(Boolean) }
 }
 
 /** Everything that goes in the head of a page, title aside. Used by the browser and by the build. */
@@ -61,20 +76,22 @@ export function headTags(page: PageSeo): HeadTag[] {
     meta('name', 'robots', 'index, follow, max-image-preview:large, max-snippet:-1'),
     { tag: 'link', attrs: { rel: 'canonical', href: url(page.path) } },
     ...Object.entries(page.alternates ?? {}).map(([hreflang, path]): HeadTag => ({ tag: 'link', attrs: { rel: 'alternate', hreflang, href: url(path) } })),
-    meta('property', 'og:type', 'website'),
+    ...(page.article || page.blog ? [{ tag: 'link', attrs: { rel: 'alternate', type: 'application/rss+xml', title: `Blog ${BRAND}`, href: `${SITE_URL}/blog/rss.xml` } } as HeadTag] : []),
+    meta('property', 'og:type', page.article ? 'article' : 'website'),
+    ...(page.article ? [meta('property', 'article:published_time', page.article.published), meta('property', 'article:modified_time', page.updated ?? page.article.published), meta('property', 'article:section', page.article.section)] : []),
     meta('property', 'og:site_name', BRAND),
     meta('property', 'og:locale', page.language === 'fr' ? 'fr_FR' : 'en_GB'),
     meta('property', 'og:title', page.title),
     meta('property', 'og:description', page.description),
     meta('property', 'og:url', url(page.path)),
-    meta('property', 'og:image', `${SITE_URL}${IMAGE}`),
+    meta('property', 'og:image', `${SITE_URL}${page.image?.src ?? IMAGE}`),
     meta('property', 'og:image:width', '1200'),
     meta('property', 'og:image:height', '630'),
-    meta('property', 'og:image:alt', page.language === 'fr' ? 'Banana Sub, le suivi de vos abonnements' : 'Banana Sub, your subscriptions in one place'),
+    meta('property', 'og:image:alt', page.image?.alt ?? (page.language === 'fr' ? 'Banana Sub, le suivi de vos abonnements' : 'Banana Sub, your subscriptions in one place')),
     meta('name', 'twitter:card', 'summary_large_image'),
     meta('name', 'twitter:title', page.title),
     meta('name', 'twitter:description', page.description),
-    meta('name', 'twitter:image', `${SITE_URL}${IMAGE}`),
+    meta('name', 'twitter:image', `${SITE_URL}${page.image?.src ?? IMAGE}`),
     { tag: 'script', attrs: { type: 'application/ld+json' }, text: JSON.stringify(structuredData(page)).replace(/</g, '\\u003c') },
   ]
 }

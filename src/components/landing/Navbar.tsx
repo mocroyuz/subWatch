@@ -10,7 +10,7 @@ export function Navbar() {
   const [open, setOpen] = useState(false)
   const { isAuthenticated } = useAuth()
   const { text } = useText()
-  const links = [{ label: text('Features', 'Fonctionnalités'), href: '/features' }, { label: text('Help', 'Aide'), href: '/help' }]
+  const links = [{ label: text('Features', 'Fonctionnalités'), href: '/features' }, ...(text('en', 'fr') === 'fr' ? [{ label: 'Blog', href: '/blog' }] : []), { label: text('Help', 'Aide'), href: '/help' }]
 
   return (
     <header className="sticky top-0 z-30 border-b border-line bg-canvas/95 backdrop-blur-none">

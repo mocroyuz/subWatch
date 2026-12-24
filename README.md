@@ -54,6 +54,10 @@ src/
 - `src/data/tools.ts` holds the sources of the comparison and the date they were read. Check them again before changing that date.
 - Prices only enter the structured data once `paymentMode` is `live` in `src/data/legal.ts`.
 
+## Blog
+
+`/blog` lists the articles of `src/blog/posts.ts`, in French only. To add one: a line in that file, and `src/blog/articles/<slug>.tsx`. Address, sitemap, RSS feed (`/blog/rss.xml`) and structured data follow at the next build. `cover` picks one of the drawings of `src/blog/Cover.tsx`; `card` says that `public/blog/cards/<slug>.jpg` (1200 by 630) exists. When the facts are checked again, change `updated`.
+
 ## Legal pages
 
 The Terms of Service (`/terms`), Privacy Policy (`/privacy`) and Help & Support (`/help`) read publication facts from `src/data/legal.ts`. Complete every field marked REQUIRED with accurate information before making paid plans public. Update the privacy policy when data types, providers or browser storage change.

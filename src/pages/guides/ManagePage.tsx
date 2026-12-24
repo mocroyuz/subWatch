@@ -11,7 +11,7 @@ export function ManagePage() {
       intro={<p>Pour gérer ses abonnements, il faut d’abord les retrouver tous, puis ramener chaque prix au mois, trier ce qui sert, résilier le reste avant la prochaine échéance et refaire le point régulièrement. Comptez environ une heure la première fois. Un tableur suffit pour commencer.</p>}
       parts={[['retrouver', '1. Les retrouver tous'], ['noter', '2. Noter l’essentiel'], ['calculer', '3. Calculer le vrai coût'], ['trier', '4. Trier'], ['resilier', '5. Résilier au bon moment'], ['tenir', '6. Tenir la liste à jour'], ['erreurs', 'Les erreurs fréquentes'], ['outil', 'Faut-il un outil ?']]}>
       <Part id="retrouver" title="1. Retrouver tous ses abonnements">
-        <p>La mémoire ne suffit pas : ce sont justement les abonnements oubliés qui coûtent pour rien. Quatre endroits les révèlent presque tous.</p>
+        <p>La mémoire ne suffit pas : ce sont justement les abonnements oubliés qui coûtent pour rien. Quatre endroits les révèlent presque tous. Pour aller plus loin, lisez <Link to="/blog/retrouver-abonnements-oublies">comment retrouver tous ses abonnements oubliés</Link>.</p>
         <ul>
           <li><strong>Vos relevés bancaires, sur douze mois.</strong> Trois mois montrent les paiements mensuels, mais un abonnement annuel n’apparaît qu’une fois par an. Pensez à chaque compte et à chaque carte.</li>
           <li><strong>Votre compte Apple.</strong> Sur iPhone : Réglages, votre nom, puis Abonnements (<Out href="https://support.apple.com/fr-fr/HT202039">aide d’Apple</Out>).</li>
@@ -60,7 +60,7 @@ export function ManagePage() {
           <li><strong>La résiliation en ligne.</strong> Un contrat conclu sur Internet, ou qui peut l’être, doit pouvoir être résilié en ligne en quelques clics (<Out href="https://www.economie.gouv.fr/dgccrf/actualites/resilier-ses-contrats-conclus-sur-internet-est-desormais-plus-facile">DGCCRF</Out>).</li>
           <li><strong>L’information avant reconduction.</strong> Pour un contrat à reconduction tacite, le professionnel doit vous prévenir par écrit, entre trois mois et un mois avant la date limite pour refuser. S’il ne l’a pas fait, vous pouvez mettre fin au contrat gratuitement (<Out href="https://www.service-public.gouv.fr/particuliers/vosdroits/F33991?lang=fr">Service Public</Out>). Certains contrats, comme les assurances, suivent des règles à part.</li>
         </ul>
-        <p>Résiliez auprès de celui qui vous facture. Gardez la confirmation, puis contrôlez votre relevé suivant : un dernier prélèvement peut être normal si la période était déjà entamée.</p>
+        <p>Résiliez auprès de celui qui vous facture. Gardez la confirmation, puis contrôlez votre relevé suivant : un dernier prélèvement peut être normal si la période était déjà entamée. Pour un contrat avec engagement, voyez <Link to="/blog/resilier-salle-de-sport-avant-la-fin">l’exemple des salles de sport</Link>.</p>
         <p className="note">Ces règles sont résumées ici pour vous orienter et ne remplacent pas un conseil juridique. Les pages officielles citées font foi.</p>
       </Part>
 
