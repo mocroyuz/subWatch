@@ -17,7 +17,9 @@ const button = 'relative inline-flex h-[52px] overflow-hidden items-center justi
 
 export function LandingPage() {
   const still = useReducedMotion() ?? false
-  const curtain = useCurtain()
+  const { language } = useLanguage()
+  const curtain = useCurtain(`/landing/phone-${language}.webp`)
+  useEffect(() => document.documentElement.classList.remove('landing-first'), [])
   useEffect(() => {
     if (still) return
     // Wheel and trackpad only. Touch screens keep their own scrolling, which is already smooth.

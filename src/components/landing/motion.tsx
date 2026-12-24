@@ -6,11 +6,21 @@ export const EASE = [.19, 1, .22, 1] as const
 /** Every arrival of the page uses this one: short, small, and even from start to end. */
 export const CALM = [.3, .1, .2, 1] as const
 
-/** True once the opening splash of the site is leaving: the entrance must not play behind it. */
-export function useCurtain() {
-  const [open, setOpen] = useState(() => !document.getElementById('initial-boot'))
+/** True when the entrance can play: the opening splash is leaving or, for a visitor who sees none, the typeface and the picture are there. */
+export function useCurtain(picture: string) {
+  const [open, setOpen] = useState(false)
+  const first = useRef(picture)
   useEffect(() => {
     if (open) return
+    if (!document.getElementById('initial-boot')) {
+      let active = true
+      const image = new Image()
+      image.src = first.current
+      const start = () => { if (active) setOpen(true) }
+      const late = window.setTimeout(start, 1500)
+      void Promise.allSettled([document.fonts.load('600 20px "Wix Madefor Display Variable"'), image.decode()]).then(start)
+      return () => { active = false; window.clearTimeout(late) }
+    }
     const check = () => {
       const splash = document.getElementById('initial-boot')
       if (!splash || splash.classList.contains('boot-screen--leaving')) setOpen(true)

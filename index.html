@@ -11,6 +11,22 @@
       } catch {
         document.documentElement.dataset.theme = 'light';
       }
+      // The opening splash is for people who are signed in. A visitor without a saved session, and who is not
+      // coming back from a sign-in link, goes straight to the page.
+      try {
+        const saved = (store) => Object.keys(store).some((key) => /^sb-.+-auth-token(\.\d+)?$/.test(key));
+        const returning = /[?&#](code|access_token|refresh_token|token_hash)=/.test(location.search + location.hash);
+        if (!saved(localStorage) && !saved(sessionStorage) && !returning) {
+          document.documentElement.dataset.guest = '';
+          if (location.pathname === '/') {
+            document.documentElement.classList.add('landing-first');
+            // The picture of the hero, in the language that the page will use (see LanguageContext).
+            const chosen = localStorage.getItem('subwatch-language');
+            const picture = Object.assign(document.createElement('link'), { rel: 'preload', as: 'image', href: `/landing/phone-${chosen === 'fr' || chosen === 'en' ? chosen : navigator.language.toLowerCase().startsWith('fr') ? 'fr' : 'en'}.webp` });
+            document.head.append(picture);
+          }
+        }
+      } catch { /* Storage is blocked: the splash stays. */ }
     </script>
     <link rel="icon" href="/favicon.ico" sizes="48x48" />
     <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png" />
@@ -25,6 +41,13 @@
         background: #000000;
         color: #f5f5f5;
         color-scheme: dark;
+      }
+      /* The yellow of the landing page, while its files arrive. */
+      html.landing-first, html.landing-first body {
+        background: #f9cf1f !important;
+      }
+      html[data-guest] #initial-boot {
+        display: none;
       }
       #initial-boot {
         position: fixed;
@@ -90,6 +113,9 @@
         <div class="boot-screen__logo boot-screen__logo--color" aria-hidden="true"></div>
       </div>
     </div>
+    <script>
+      if ('guest' in document.documentElement.dataset) document.getElementById('initial-boot').remove();
+    </script>
     <script>
       (() => {
         const colorLayer = document.querySelector('#initial-boot .boot-screen__logo--color');

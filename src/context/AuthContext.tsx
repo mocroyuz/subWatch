@@ -1,6 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react'
 import { supabaseAuthService, type AuthService } from '../services/authService'
 import type { User } from '../types'
+import { OPENED_AS_GUEST } from '../lib/guest'
 import { supabase } from '../lib/supabase'
 
 interface AuthContextValue {
@@ -26,7 +27,8 @@ interface AuthProviderProps {
 
 export function AuthProvider({ children, service = supabaseAuthService }: AuthProviderProps) {
   const [user, setUser] = useState<User | null>(null)
-  const [isLoading, setIsLoading] = useState(true)
+  // Without a saved session there is nothing to wait for.
+  const [isLoading, setIsLoading] = useState(!OPENED_AS_GUEST)
 
   useEffect(() => {
     let active = true

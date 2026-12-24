@@ -8,7 +8,9 @@ import { AccessProvider } from './context/AccessContext'
 import { LanguageProvider } from './context/LanguageContext'
 import { aboutContent } from './data/content'
 import { useFreshVersion } from './lib/freshVersion'
+import { OPENED_AS_GUEST } from './lib/guest'
 import { lazyPage } from './lib/lazyPage'
+import { PageLoading } from './components/ui/PageLoading'
 import { PageErrorBoundary } from './components/ui/PageErrorBoundary'
 
 const CorbelDashboard = lazyPage(() => import('./components/CorbelDashboard'))
@@ -39,9 +41,8 @@ const LegalNoticePage = lazyPage(() => import('./pages/legal/LegalNoticePage').t
 const SalesTermsPage = lazyPage(() => import('./pages/legal/SalesTermsPage').then((module) => ({ default: module.SalesTermsPage })))
 const PlanRequestPage = lazyPage(() => import('./pages/legal/PlanRequestPage').then((module) => ({ default: module.PlanRequestPage })))
 
-function RouteLoading() {
-  return <BootScreen />
-}
+// A visitor sees no splash: the landing page has to be there as soon as possible.
+if (OPENED_AS_GUEST && window.location.pathname === '/') LandingPage.preload()
 
 /** Fetched once the dashboard is idle: they open at once, even if a release or a cut happens meanwhile. */
 const TOOL_PAGES = [ImportPage, BillsPage, AnalyticsPage, SavingsPage, SavingsReportPage, CancellationAssistantPage, CancellationCheckPage, UsagePage, RotationPage, NotificationsPage]
@@ -53,7 +54,7 @@ function CorbelPage() {
   }, [])
 
   return (
-    <Suspense fallback={<RouteLoading />}>
+    <Suspense fallback={<PageLoading />}>
       <CorbelDashboard />
     </Suspense>
   )
@@ -71,7 +72,7 @@ function isAppPath(pathname: string) {
   return pathname === '/app' || pathname.startsWith('/app/')
 }
 
-/** One boot layer covers full reloads and authentication-to-app handoffs. */
+/** One boot layer covers reloads with a session, and the way into the app after signing in. Visitors never see it. */
 function BootController() {
   const { pathname } = useLocation()
   useFreshVersion(pathname)
@@ -80,7 +81,7 @@ function BootController() {
   const [leaving, setLeaving] = useState(false)
   const startedAt = useRef(Date.now())
   const previousPath = useRef(pathname)
-  const initialBootFinished = useRef(false)
+  const initialBootFinished = useRef(OPENED_AS_GUEST)
 
   useEffect(() => {
     if (isLoading) return
@@ -118,11 +119,7 @@ function BootController() {
     // The initial HTML splash already covers redirects while the first session is restored.
     if (!initialBootFinished.current) return
 
-    const crossedAuthBoundary =
-      (isAuthPath(previous) && isAppPath(pathname)) ||
-      (isAppPath(previous) && isAuthPath(pathname))
-
-    if (!crossedAuthBoundary) return
+    if (!isAuthPath(previous) || !isAppPath(pathname)) return
 
     startedAt.current = Date.now()
     setVisible(true)
@@ -161,7 +158,7 @@ export default function App() {
       <AuthProvider>
       <AccessProvider>
         <PageErrorBoundary>
-        <Suspense fallback={<RouteLoading />}>
+        <Suspense fallback={<PageLoading />}>
           <Routes>
             <Route element={<GuestOnly />}>
               <Route index element={<LandingPage />} />
