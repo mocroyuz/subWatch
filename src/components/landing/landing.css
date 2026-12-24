@@ -4,13 +4,13 @@
 .ld-letter {
   display: inline-block;
   transform: translateY(calc(var(--near, 0) * var(--lift, -.13em) * .4)) rotate(calc(var(--near, 0) * var(--lean, 0deg) * .3));
-  transition: transform .8s cubic-bezier(.19, 1, .22, 1);
+  transition: transform 1s cubic-bezier(.22, .61, .36, 1);
 }
 
 
 /* A label that rolls over. */
 .ld-roll { display: inline-grid; overflow: clip; overflow-clip-margin: .1em; line-height: 1.3; }
-.ld-roll > span { grid-area: 1 / 1; transition: transform .7s cubic-bezier(.19, 1, .22, 1); }
+.ld-roll > span { grid-area: 1 / 1; transition: transform .85s cubic-bezier(.22, .61, .36, 1); }
 .ld-roll > span + span { transform: translateY(125%); }
 
 /* The lamp that follows the mouse behind the reeds, and over the yellow. */
@@ -18,7 +18,7 @@
   position: absolute; left: 0; top: 0; border-radius: 50%;
   translate: calc(var(--tx, 0px) - 50%) calc(var(--ty, 0px) - 50%);
   opacity: var(--on, 0);
-  transition: translate .9s cubic-bezier(.19, 1, .22, 1), opacity .7s;
+  transition: translate 1.1s cubic-bezier(.22, .61, .36, 1), opacity .8s ease;
 }
 
 /* Nothing runs in a section that is out of sight. */
