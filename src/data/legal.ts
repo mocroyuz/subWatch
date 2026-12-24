@@ -24,7 +24,7 @@ export const legal = {
      */
     privateIndividual: true,
     /** REQUIRED. Legal name of the person or company. A trading handle is not enough once paid plans are sold. */
-    name: 'Yassir Rim',
+    name: 'Bouchaib Nasmour',
     /** REQUIRED for paid plans. e.g. "Sole proprietor (entrepreneur individuel)", "SAS with a share capital of €1,000". */
     status: '',
     /** REQUIRED. Country where the editor is established; it also sets the governing law and the supervisory authority below. */
