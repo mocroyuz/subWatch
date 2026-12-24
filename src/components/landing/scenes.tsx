@@ -20,25 +20,19 @@ export function Blinds({ open }: { open: boolean }) {
   )
 }
 
-/** The black floor climbs in reeds over the yellow while the hero leaves. */
-export function Floor({ rise }: { rise: MotionValue<number> }) {
-  const reeds = innerWidth < 700 ? 26 : 54
-  const wave = (at: number) => .5 + .3 * Math.sin(at * 8.4 + .5) + .2 * Math.sin(at * 17 + 2.1)
-  return (
-    <motion.div aria-hidden="true" style={{ '--rise': rise } as never} className="pointer-events-none absolute inset-x-0 bottom-0 z-[15] flex h-[70%]">
-      {Array.from({ length: reeds }, (_, index) => <span key={index} className="-mr-px h-full flex-1 origin-bottom bg-[#161513]" style={{ transform: `scaleY(calc(var(--rise) * ${(.34 + .66 * wave(index / reeds)).toFixed(3)}))` }} />)}
-    </motion.div>
-  )
-}
+/** The white of the page climbs like a mist over the yellow while the hero leaves. */
+export const Floor = ({ rise }: { rise: MotionValue<number> }) => (
+  <motion.div aria-hidden="true" style={{ scaleY: rise }} className="pointer-events-none absolute inset-x-0 bottom-0 z-[15] h-[78%] origin-bottom bg-[linear-gradient(to_top,#ffffff_40%,rgba(255,255,255,.8)_58%,rgba(255,255,255,.34)_80%,transparent)]" />
+)
 
 /** Reeds that slide in front of a lamp. The lamp drifts, and a second one follows the mouse. */
 export function Reeds({ className }: { className: string }) {
   const box = useTorch<HTMLDivElement>()
   return (
     <div ref={box} aria-hidden="true" className={`pointer-events-none absolute overflow-hidden [mask-composite:intersect] [mask-image:linear-gradient(90deg,transparent,#000_26%_74%,transparent),linear-gradient(transparent,#000_20%_80%,transparent)] ${className}`}>
-      <div className="ld-lamp absolute inset-[7%] bg-[radial-gradient(closest-side,rgba(214,146,14,.36),rgba(214,146,14,.12)_58%,transparent)]" />
-      <div className="ld-torch size-[620px] bg-[radial-gradient(closest-side,rgba(249,190,31,.34),rgba(214,146,14,.1)_55%,transparent)]" />
-      <div className="ld-reeds absolute inset-y-0 -left-5 right-0 bg-[repeating-linear-gradient(90deg,#161513_0_2px,rgba(22,21,19,.35)_2px_7px,transparent_7px_20px)]" />
+      <div className="ld-lamp absolute inset-[7%] bg-[radial-gradient(closest-side,rgba(249,207,31,.55),rgba(249,207,31,.2)_58%,transparent)]" />
+      <div className="ld-torch size-[620px] bg-[radial-gradient(closest-side,rgba(249,207,31,.5),rgba(249,207,31,.16)_55%,transparent)]" />
+      <div className="ld-reeds absolute inset-y-0 -left-5 right-0 bg-[repeating-linear-gradient(90deg,#ffffff_0_2px,rgba(255,255,255,.45)_2px_7px,transparent_7px_20px)]" />
     </div>
   )
 }
@@ -63,7 +57,7 @@ export function Dust() {
       for (const { x, y, near, phase } of motes) {
         const down = (y - time * .012 * near - scrollY / innerHeight * .22 * near) % 1
         pen.globalAlpha = (.1 + .5 * (.5 + .5 * Math.sin(time * (.6 + near) + phase))) * near
-        pen.fillStyle = '#ffd75a'
+        pen.fillStyle = '#f2b705'
         pen.beginPath()
         pen.arc((x + .012 * Math.sin(time * .3 + phase)) * width, (down < 0 ? down + 1 : down) * height, near * 1.5 * ratio, 0, 6.29)
         pen.fill()
@@ -121,7 +115,7 @@ export function Statement() {
   const list = (found: boolean) => (
     <ul className="ld-climb">
       {[0, 1].map((copy) => rows.map(([label, amount, again]) => (
-        <li key={`${copy}${label}`} className={`mb-1 flex h-[29px] items-center justify-between rounded-[8px] px-2.5 text-[12.5px] tracking-[.01em] tabular-nums ${found && again ? 'bg-[rgba(249,207,31,.13)] font-medium text-[#f9cf1f]' : 'text-[#7d796e]'}`}>
+        <li key={`${copy}${label}`} className={`mb-1 flex h-[29px] items-center justify-between rounded-[8px] px-2.5 text-[12.5px] tracking-[.01em] tabular-nums ${found && again ? 'bg-[#ffe27a] font-medium text-[#161513]' : 'text-[#857648]'}`}>
           <span className="truncate">{label}</span><span>{amount.toFixed(2).replace('.', language === 'fr' ? ',' : '.')}</span>
         </li>
       )))}
@@ -134,8 +128,8 @@ export function Statement() {
         <div className="absolute inset-0 [clip-path:inset(0_0_44%)]">{list(true)}</div>
       </div>
       <div className="ld-scan absolute inset-x-0 top-[56%]">
-        <div className="absolute inset-x-0 bottom-0 h-14 bg-[linear-gradient(0deg,rgba(249,207,31,.2),transparent)] [mask-image:linear-gradient(90deg,transparent,#000_20%_80%,transparent)]" />
-        <div className="h-px bg-[linear-gradient(90deg,transparent,#ffe58a_22%_78%,transparent)] shadow-[0_0_14px_1px_rgba(249,207,31,.7)]" />
+        <div className="absolute inset-x-0 bottom-0 h-14 bg-[linear-gradient(0deg,rgba(249,207,31,.45),transparent)] [mask-image:linear-gradient(90deg,transparent,#000_20%_80%,transparent)]" />
+        <div className="h-px bg-[linear-gradient(90deg,transparent,#f2b705_22%_78%,transparent)] shadow-[0_0_14px_1px_rgba(249,207,31,.7)]" />
       </div>
     </div>
   )
@@ -161,17 +155,17 @@ export function Checklist() {
       <div className="flex items-center gap-3">
         <span className="relative grid h-[46px] w-[38px] overflow-hidden">
           <AnimatePresence initial={false}>
-            <motion.span key={left} className="absolute inset-0 grid place-items-center text-[46px] font-medium leading-none tracking-[-.04em] text-[#f9cf1f]" initial={{ y: '100%' }} animate={{ y: '0%' }} exit={{ y: '-100%' }} transition={{ duration: .7, ease: EASE }}>
+            <motion.span key={left} className="absolute inset-0 grid place-items-center text-[46px] font-medium leading-none tracking-[-.04em]" initial={{ y: '100%' }} animate={{ y: '0%' }} exit={{ y: '-100%' }} transition={{ duration: .7, ease: EASE }}>
               {left || <Check className="size-9" now />}
             </motion.span>
           </AnimatePresence>
         </span>
-        <span className="text-[14px] tracking-[-.01em] text-[#c9c5ba]">{caption}</span>
+        <span className="text-[14px] tracking-[-.01em] text-[#4d4636]">{caption}</span>
       </div>
       <ul className="grid gap-[clamp(7px,.75vw,14px)]">
         {steps.map((step, index) => (
-          <li key={step} className={`flex items-center gap-2.5 text-[clamp(13px,.94vw,17px)] tracking-[-.01em] transition-colors duration-500 ${index < done ? 'text-[#ffffff]' : 'text-[#7d796e]'}`}>
-            <span className={`relative grid size-[19px] flex-none place-items-center rounded-full transition-[background-color,box-shadow] duration-500 ${index < done ? 'bg-[#f9cf1f] text-[#161513]' : 'shadow-[inset_0_0_0_1.5px_#5b574c]'}`}>
+          <li key={step} className={`flex items-center gap-2.5 text-[clamp(13px,.94vw,17px)] tracking-[-.01em] transition-colors duration-500 ${index < done ? 'text-[#161513]' : 'text-[#857648]'}`}>
+            <span className={`relative grid size-[19px] flex-none place-items-center rounded-full transition-[background-color,box-shadow] duration-500 ${index < done ? 'bg-[#f9cf1f] text-[#161513]' : 'shadow-[inset_0_0_0_1.5px_#d9bf6c]'}`}>
               {index < done && <Check className="size-3" now={!still} />}
               {index === done - 1 && !still && <motion.span key={done} className="absolute inset-0 rounded-full bg-[#f9cf1f]" initial={{ scale: 1, opacity: .7 }} animate={{ scale: 2.7, opacity: 0 }} transition={{ duration: .9, ease: EASE }} />}
             </span>
@@ -201,7 +195,7 @@ export function Orbit({ radius, seen }: { radius: number; seen: boolean }) {
     <div aria-hidden="true" className="absolute inset-0">
       {!still && (
         <div className={`absolute inset-0 transition-opacity delay-700 duration-1000 ${seen ? '' : 'opacity-0'}`} style={{ mask: marks }}>
-          <div className="ld-turn absolute inset-0 bg-[conic-gradient(transparent_58%,rgba(255,244,196,.96)_99.4%,transparent)]" />
+          <div className="ld-turn absolute inset-0 bg-[conic-gradient(transparent_58%,rgba(168,106,0,.9)_99.4%,transparent)]" />
         </div>
       )}
       {PAID.map(([logo, at], index) => {
@@ -209,7 +203,7 @@ export function Orbit({ radius, seen }: { radius: number; seen: boolean }) {
         return (
           <motion.span key={logo} className="absolute size-[7.2%]" style={{ left: `${50 + Math.sin(angle) * reach - 3.6}%`, top: `${50 - Math.cos(angle) * reach - 3.6}%`, '--at': at } as CSSProperties} initial={still ? false : { scale: 0, rotate: -90 }} animate={seen ? { scale: 1, rotate: 0 } : undefined} transition={{ type: 'spring', stiffness: 260, damping: 15, delay: .5 + index * .16 }}>
             <span className="ld-ring absolute inset-0 rounded-full bg-[#f9cf1f] opacity-0" />
-            <span className="ld-ping absolute inset-0 grid place-items-center rounded-full bg-[#161513] shadow-[0_0_0_5px_#23211e]"><img src={`/logos/${logo}.svg`} alt="" className="size-[54%]" loading="lazy" /></span>
+            <span className="ld-ping absolute inset-0 grid place-items-center rounded-full bg-[#161513] shadow-[0_0_0_5px_#fffcf0]"><img src={`/logos/${logo}.svg`} alt="" className="size-[54%]" loading="lazy" /></span>
           </motion.span>
         )
       })}

@@ -5,7 +5,7 @@ const VERTEX = 'attribute vec2 p;void main(){gl_Position=vec4(p,0.,1.);}'
 
 /**
  * Banana light behind reeded glass. Each reed is a small lens: it squeezes a wide slice of the light into its own width,
- * which is what draws the fine dark and bright lines where the light meets the shade.
+ * which is what draws the fine pale and bright lines where the yellow meets the white.
  */
 const FRAGMENT = `
 precision highp float;
@@ -40,10 +40,10 @@ float sheet(vec2 p){
 }
 
 vec3 tone(float v){
-  vec3 c = mix(vec3(.100, .094, .082), vec3(.34, .205, .02), smoothstep(.02, .32, v));
-  c = mix(c, vec3(.88, .60, .02), smoothstep(.26, .56, v));
+  vec3 c = mix(vec3(1., .992, .955), vec3(1., .955, .77), smoothstep(.02, .32, v));
+  c = mix(c, vec3(1., .885, .46), smoothstep(.26, .56, v));
   c = mix(c, vec3(.976, .812, .122), smoothstep(.50, .78, v));
-  return mix(c, vec3(1., .915, .54), smoothstep(.86, 1.30, v));
+  return mix(c, vec3(.985, .765, .055), smoothstep(.86, 1.30, v));
 }
 
 vec3 look(vec2 px){

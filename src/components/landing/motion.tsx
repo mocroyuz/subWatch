@@ -100,8 +100,8 @@ export function useTorch<T extends HTMLElement>() {
   return box
 }
 
-/** The yellow of the headlines, from pale to deep. */
-export const gold = (at: number) => at < .48 ? `color-mix(in oklab, #ffe58a, #f9cf1f ${Math.round(at / .48 * 100)}%)` : `color-mix(in oklab, #f9cf1f, #dfa308 ${Math.round((at - .48) / .52 * 100)}%)`
+/** The gold of the headlines, deep enough to be read on white. */
+export const gold = (at: number) => at < .48 ? `color-mix(in oklab, #dd9d00, #cb8b00 ${Math.round(at / .48 * 100)}%)` : `color-mix(in oklab, #cb8b00, #b87900 ${Math.round((at - .48) / .52 * 100)}%)`
 
 /** A text cut into letters. They rise one by one from behind an edge, then lift under the mouse (with useNear). The heading around it needs an `aria-label`. */
 export function Letters({ text, show, delay = 0, step = .022, edge = true, loop = '', tint }: { text: string; show: boolean; delay?: number; step?: number; edge?: boolean; loop?: string; tint?: (at: number) => string }) {
@@ -185,14 +185,14 @@ function Word({ children, progress, from, color }: { children: string; progress:
   return <><motion.span className="inline-block" style={{ opacity, y, filter }}><span className={color && 'ld-glimmer'} style={{ '--i': Math.round(from * 60), '--tone': color, color } as CSSProperties}>{children}</span></motion.span> </>
 }
 
-/** A sentence that lights up word by word, at the pace of the scroll. Strong words go from pale to deep yellow. */
+/** A sentence that lights up word by word, at the pace of the scroll. Strong words are in gold. */
 export function Lit({ parts, className }: { parts: { text: string; strong?: boolean }[]; className?: string }) {
   const still = useReducedMotion()
   const box = useRef<HTMLParagraphElement>(null)
   const { scrollYProgress } = useScroll({ target: box, offset: ['start 86%', 'end 52%'] })
   const words = parts.flatMap(({ text, strong }) => {
     const list = text.trim().split(' ')
-    return list.map((word, index) => ({ word, color: strong ? `color-mix(in oklab, #ffe58a, #f2b705 ${Math.round(index / Math.max(list.length - 1, 1) * 100)}%)` : undefined }))
+    return list.map((word, index) => ({ word, color: strong ? `color-mix(in oklab, #cb8b00, #b87900 ${Math.round(index / Math.max(list.length - 1, 1) * 100)}%)` : undefined }))
   })
   return (
     <p ref={box} className={className}>
