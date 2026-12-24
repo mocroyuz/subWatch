@@ -1,6 +1,6 @@
 import { useEffect, type ReactNode } from 'react'
 import { Link, useLocation } from 'react-router-dom'
-import { anonymousPublisher, legal } from '../../data/legal'
+import { privatePublisher, legal } from '../../data/legal'
 import { useLanguage } from '../../context/LanguageContext'
 import { useSeo } from '../../seo/seo'
 import { cleanPath } from '../../seo/site'
@@ -71,8 +71,8 @@ export function LegalDocument({ title, intro, sections }: LegalDocumentProps) {
   useHashScroll()
   useSeo({
     path, language, title: `${title} | ${legal.productName}`, description: intro.length > 158 ? `${intro.slice(0, intro.lastIndexOf(' ', 155))}…` : intro,
-    // The terms of sale name no seller yet: they stay out of search results until legal.ts does. So does a legal notice with fields to complete.
-    noindex: !legal.editor.name && ((path === '/legal-notice' && !anonymousPublisher) || path === '/sales-terms'),
+    // The terms of sale give no full seller identity yet: they stay out of search results until legal.ts does. So does a legal notice with fields to complete.
+    noindex: !legal.editor.address && (path === '/sales-terms' || (path === '/legal-notice' && !privatePublisher)),
   })
 
   return (

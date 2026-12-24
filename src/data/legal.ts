@@ -19,12 +19,12 @@ export const legal = {
   /** The publisher of the site and controller of personal data (GDPR art. 4(7)). */
   editor: {
     /**
-     * The publisher is a private individual, without a business, who keeps their name off the legal notice (LCEN, art. 1-1, II).
-     * Two conditions: the host must hold their real identity, and nothing may be sold. The pages ignore this once `paymentMode` is `live`.
+     * The publisher is a private individual without a business: their address and phone number stay off the site (LCEN, art. 1-1, II).
+     * Two conditions: the host must hold their full identity, and nothing may be sold. The pages ignore this once `paymentMode` is `live`.
      */
-    anonymous: true,
+    privateIndividual: true,
     /** REQUIRED. Legal name of the person or company. A trading handle is not enough once paid plans are sold. */
-    name: '',
+    name: 'Yassir Rim',
     /** REQUIRED for paid plans. e.g. "Sole proprietor (entrepreneur individuel)", "SAS with a share capital of €1,000". */
     status: '',
     /** REQUIRED. Country where the editor is established; it also sets the governing law and the supervisory authority below. */
@@ -79,8 +79,8 @@ export const legal = {
   },
 }
 
-/** True while the legal notice may leave the publisher unnamed: never once something is sold. */
-export const anonymousPublisher = legal.editor.anonymous && !legal.editor.name && legal.paymentMode === 'test'
+/** True while the address and the phone number of the publisher may stay off the site: never once something is sold. */
+export const privatePublisher = legal.editor.privateIndividual && legal.paymentMode === 'test'
 
 if (import.meta.env.DEV) {
   const missing: string[] = []
