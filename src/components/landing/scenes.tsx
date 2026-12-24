@@ -73,7 +73,7 @@ export function Alerts({ show, className }: { show: boolean; className: string }
   const [turn, setTurn] = useState(-1)
   useEffect(() => {
     if (!show || still) return
-    const first = window.setTimeout(() => setTurn(0), 3000)
+    const first = window.setTimeout(() => setTurn(0), 3400)
     const next = window.setInterval(() => { if (!document.hidden && scrollY < innerHeight) setTurn((value) => value + 1) }, 4600)
     return () => { window.clearTimeout(first); window.clearInterval(next) }
   }, [show, still])

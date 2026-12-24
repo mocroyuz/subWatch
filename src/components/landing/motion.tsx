@@ -11,20 +11,22 @@ export const EASE = CALM
 /** Invisible, yet drawn: at a true 0 the browser prepares the pictures only when they start to show, and the first frames of the entrance are lost. */
 export const HIDDEN = .001
 
-/** The opening of the page, in seconds after the curtain: the navbar (in `Header`, without this library, which the guides do not load), the form, then the phone. Each one starts before the last has settled. */
+/** The opening of the page, in seconds after the curtain: the navbar (in `Header`, without this library, which the guides do not load), the words and the form from the left, then the phone from the top of the screen.
+ * Each one starts before the last has settled. `near` is the start on a narrow screen, `less` the one for a visitor who asked for less motion. */
 const ARRIVALS = {
-  form: { from: 'translateX(-40px)', to: 'translateX(0px)', delay: .35, duration: 1.9, fade: 1.3 },
-  phone: { from: 'translateY(-11%)', to: 'translateY(0%)', delay: .7, duration: 2.4, fade: 1.5 },
+  copy: { axis: 'X', from: '-30vw', near: '-55vw', less: '-16px', delay: .3, duration: 2.3, fade: 1.2 },
+  phone: { axis: 'Y', from: '-68%', near: '-34%', less: '-20px', delay: .65, duration: 2.8, fade: 1.1 },
 } as const
 
 /** Motion props of one arrival. The whole `transform` is animated, not `x` or `y`, so that the browser plays it off the main thread while the page loads.
- * It must sit on an element of its own: the parallax and the lean of the mouse live on its parents. With less motion, only the fade stays. */
-export function arrive(who: keyof typeof ARRIVALS, show: boolean, still: boolean) {
-  const { from, to, delay, duration, fade } = ARRIVALS[who]
+ * It must sit on an element of its own: the parallax and the lean of the mouse live on its parents. */
+export function arrive(who: keyof typeof ARRIVALS, show: boolean, still: boolean, wide = true) {
+  const { axis, from, near, less, delay, duration, fade } = ARRIVALS[who]
+  const start = still ? less : wide ? from : near
   return {
-    initial: still ? { opacity: HIDDEN } : { opacity: HIDDEN, transform: from },
-    animate: show ? still ? { opacity: 1 } : { opacity: 1, transform: to } : undefined,
-    transition: still ? { duration: .9, delay: delay / 2, ease: CALM } : { delay, duration, ease: CALM, opacity: { delay, duration: fade, ease: CALM } },
+    initial: { opacity: HIDDEN, transform: `translate${axis}(${start})` },
+    animate: show ? { opacity: 1, transform: `translate${axis}(0${start.replace(/^-[\d.]+/, '')})` } : undefined,
+    transition: { delay, duration: still ? 1.4 : duration, ease: CALM, opacity: { delay, duration: fade, ease: CALM } },
   }
 }
 
