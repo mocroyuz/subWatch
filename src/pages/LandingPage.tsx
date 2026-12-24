@@ -82,7 +82,7 @@ function Header({ show }: { show: boolean }) {
     <header className="fixed inset-x-0 top-0 z-40 pl-[max(8px,env(safe-area-inset-left))] pr-[max(8px,env(safe-area-inset-right))] pt-2 sm:pl-[max(16px,env(safe-area-inset-left))] sm:pr-[max(16px,env(safe-area-inset-right))] sm:pt-3">
       {/* A translucent white pill that floats over the page: logo, links, then the black button. */}
       {/* The fade sits on the pill itself: on a parent, it would switch the frosted glass off until the end. */}
-      <motion.div initial={still ? false : { opacity: 0 }} animate={show ? { opacity: 1 } : undefined} transition={{ duration: .8, delay: .35, ease: 'easeInOut' }} className="relative mx-auto flex h-[60px] w-full max-w-[940px] items-center justify-between rounded-full bg-[rgba(255,255,255,.66)] pl-5 pr-1.5 text-[#161513] backdrop-blur-[22px] backdrop-saturate-[1.6] shadow-[inset_0_0_0_1px_rgba(255,255,255,.6),0_14px_34px_-18px_rgba(110,74,0,.55),0_1px_3px_rgba(110,74,0,.1)]">
+      <motion.div initial={{ opacity: 0 }} animate={show ? { opacity: 1 } : undefined} transition={{ duration: still ? .4 : .8, delay: .35, ease: 'easeInOut' }} className="relative mx-auto flex h-[60px] w-full max-w-[940px] items-center justify-between rounded-full bg-[rgba(255,255,255,.66)] pl-5 pr-1.5 text-[#161513] backdrop-blur-[22px] backdrop-saturate-[1.6] shadow-[inset_0_0_0_1px_rgba(255,255,255,.6),0_14px_34px_-18px_rgba(110,74,0,.55),0_1px_3px_rgba(110,74,0,.1)]">
         <Link to="/" aria-label="Banana Sub" className="flex flex-none items-center gap-2.5 rounded-full">
           <img src="/banana_logo.png" alt="" width={39} height={24} draggable={false} className="ld-peel h-6 w-auto" />
           <span className="whitespace-nowrap text-[18.5px] font-semibold tracking-[-.035em]">Banana Sub</span>
@@ -154,7 +154,7 @@ function Hero({ show }: { show: boolean }) {
     return () => removeEventListener('pointermove', move)
   }, [still, aimX, aimY])
 
-  const enter = (delay: number, from: Record<string, number | string> = { opacity: 0, y: 10 }) => ({ initial: still ? false as const : from, animate: show ? { opacity: 1, y: 0 } : undefined, transition: { duration: .8, delay, ease: CALM } })
+  const enter = (delay: number, from: Record<string, number | string> = { opacity: 0, y: 10 }) => ({ initial: still ? { opacity: 0 } : from, animate: show ? { opacity: 1, y: 0 } : undefined, transition: { duration: still ? .4 : .8, delay, ease: CALM } })
   const lines = [text('Earn by', 'Gagnez en'), text('saving', 'économisant')]
   // Composed like the cover of a magazine: the name across the top, the phone in front of it, the story on the left and the facts on the right.
   return (
@@ -177,7 +177,7 @@ function Hero({ show }: { show: boolean }) {
           <h1 ref={title} aria-label={lines.join(' ')} className={`flex w-fit flex-col font-medium [--lean:-5deg] [--lift:-.19em] leading-[.98] tracking-[-.045em] lg:pointer-events-auto text-[clamp(44px,14.4vw,96px)] lg:text-[calc(var(--p)*5.2)]`}>{lines.map((line, index) => <span key={line} className="block"><Letters text={line} show={show} delay={.5 + index * .13} /></span>)}</h1>
           <div className="mt-5 flex max-w-[400px] flex-col gap-5 lg:pointer-events-auto lg:mt-[calc(var(--p)*1.5)] lg:w-[min(29vw,390px)] lg:gap-[calc(var(--p)*1.4)]">
             <p className="text-[16.5px] font-medium leading-[1.36] tracking-[-.012em] text-pretty lg:text-[clamp(15.5px,1.1vw,19px)]"><motion.span {...enter(.55)} className="block">{text('All your subscriptions in one place.', 'Tous vos abonnements au même endroit.')}</motion.span> <motion.span {...enter(.62)} className="block">{text('An alert before each payment.', 'Une alerte avant chaque prélèvement.')}</motion.span></p>
-            <motion.div initial={still ? false : { opacity: 0, x: -56 }} animate={show ? { opacity: 1, x: 0 } : undefined} transition={{ duration: .9, delay: .65, ease: CALM }}><QuickSignup /></motion.div>
+            <motion.div initial={still ? { opacity: 0 } : { opacity: 0, x: -56 }} animate={show ? { opacity: 1, x: 0 } : undefined} transition={{ duration: still ? .4 : .9, delay: .65, ease: CALM }}><QuickSignup /></motion.div>
           </div>
         </motion.div>
       </div>
@@ -190,7 +190,7 @@ function Hero({ show }: { show: boolean }) {
         <motion.div style={still ? undefined : { y: phoneY, x: phoneX }} className="pointer-events-none absolute left-[-2vw] top-0 w-[108vw] origin-[50%_90%] sm:left-[10vw] sm:w-[76vw] lg:left-[calc(50%-var(--p)*17.2)] lg:top-[calc(var(--p)*8)] lg:w-[calc(var(--p)*50)]">
           <motion.div style={still ? undefined : { rotate: phoneTilt, rotateX: leanX, rotateY: leanY, transformPerspective: 1700 }} className="origin-[50%_70%]">
             {/* It comes down from above while it fades in. */}
-            <motion.div initial={still ? false : { opacity: 0, y: '-12%' }} animate={show ? { opacity: 1, y: '0%' } : undefined} transition={{ duration: 1.1, delay: .35, ease: CALM }} className="origin-[50%_90%]">
+            <motion.div initial={still ? { opacity: 0 } : { opacity: 0, y: '-12%' }} animate={show ? { opacity: 1, y: '0%' } : undefined} transition={{ duration: still ? .45 : 1.1, delay: .35, ease: CALM }} className="origin-[50%_90%]">
               <div className="ld-float relative origin-[50%_80%]">
                 <img src={`/landing/phone-${language}.webp`} width={1800} height={2037} fetchPriority="high" draggable={false} alt={text('The calendar of the app on a phone: sample subscriptions, each with its past payments and its next one', 'Le calendrier de l’app sur un téléphone : des abonnements d’exemple, avec leurs paiements passés et le prochain')} className="block h-auto w-full select-none" />
               </div>
