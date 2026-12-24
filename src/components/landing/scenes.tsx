@@ -2,22 +2,14 @@
 import { useEffect, useRef, useState, type CSSProperties } from 'react'
 import { AnimatePresence, motion, useInView, useReducedMotion, type MotionValue } from 'motion/react'
 import { useText } from '../tools/kit'
-import { EASE, useTorch } from './motion'
+import { CALM, EASE, useTorch } from './motion'
 
-/** The page opens like a blind, from the middle. The black is the one of the opening splash. */
+/** The black of the opening splash fades away. */
 export function Blinds({ open }: { open: boolean }) {
   const still = useReducedMotion()
   const [gone, setGone] = useState(false)
   if (still || gone) return null
-  const slats = 14
-  return (
-    <div aria-hidden="true" className="pointer-events-none fixed inset-0 z-50 flex">
-      {Array.from({ length: slats }, (_, index) => {
-        const far = Math.abs(index - (slats - 1) / 2)
-        return <motion.span key={index} className={`h-full flex-1 bg-[#080808] ${index < slats / 2 ? 'origin-left' : 'origin-right'}`} initial={{ scaleX: 1.03 }} animate={open ? { scaleX: 0 } : undefined} transition={{ duration: .9, delay: far * .05, ease: [.76, 0, .24, 1] }} onAnimationComplete={index === 0 ? () => setGone(true) : undefined} />
-      })}
-    </div>
-  )
+  return <motion.div aria-hidden="true" className="pointer-events-none fixed inset-0 z-50 bg-[#080808]" initial={{ opacity: 1 }} animate={open ? { opacity: 0 } : undefined} transition={{ duration: .6, ease: 'easeInOut' }} onAnimationComplete={() => setGone(true)} />
 }
 
 /** The white of the page climbs like a mist over the yellow while the hero leaves. */
@@ -32,7 +24,7 @@ export function Reeds({ className }: { className: string }) {
     <div ref={box} aria-hidden="true" className={`pointer-events-none absolute overflow-hidden [mask-composite:intersect] [mask-image:linear-gradient(90deg,transparent,#000_26%_74%,transparent),linear-gradient(transparent,#000_20%_80%,transparent)] ${className}`}>
       <div className="ld-lamp absolute inset-[7%] bg-[radial-gradient(closest-side,rgba(249,207,31,.55),rgba(249,207,31,.2)_58%,transparent)]" />
       <div className="ld-torch size-[620px] bg-[radial-gradient(closest-side,rgba(249,207,31,.5),rgba(249,207,31,.16)_55%,transparent)]" />
-      <div className="ld-reeds absolute inset-y-0 -left-5 right-0 bg-[repeating-linear-gradient(90deg,#ffffff_0_2px,rgba(255,255,255,.45)_2px_7px,transparent_7px_20px)]" />
+      <div className="absolute inset-y-0 -left-5 right-0 bg-[repeating-linear-gradient(90deg,#ffffff_0_2px,rgba(255,255,255,.45)_2px_7px,transparent_7px_20px)]" />
     </div>
   )
 }
@@ -81,8 +73,8 @@ export function Alerts({ show, className }: { show: boolean; className: string }
   const [turn, setTurn] = useState(-1)
   useEffect(() => {
     if (!show || still) return
-    const first = window.setTimeout(() => setTurn(0), 1500)
-    const next = window.setInterval(() => { if (!document.hidden && scrollY < innerHeight) setTurn((value) => value + 1) }, 2900)
+    const first = window.setTimeout(() => setTurn(0), 1700)
+    const next = window.setInterval(() => { if (!document.hidden && scrollY < innerHeight) setTurn((value) => value + 1) }, 4600)
     return () => { window.clearTimeout(first); window.clearInterval(next) }
   }, [show, still])
   const live = still ? [0] : [turn, turn - 1].filter((value) => value >= 0)
@@ -92,7 +84,7 @@ export function Alerts({ show, className }: { show: boolean; className: string }
         {live.map((value, index) => {
           const [name, logo, days] = SOON[value % SOON.length]!
           return (
-            <motion.li key={value} layout initial={{ opacity: 0, x: -150, y: 26, scale: .62, rotate: -13 }} animate={{ opacity: index ? .92 : 1, x: 0, y: 0, scale: index ? .94 : 1, rotate: 0 }} exit={{ opacity: 0, y: -34, scale: .8, filter: 'blur(6px)' }} transition={{ type: 'spring', stiffness: 190, damping: 21 }}
+            <motion.li key={value} layout initial={{ opacity: 0, y: 14 }} animate={{ opacity: index ? .92 : 1, y: 0, scale: index ? .96 : 1 }} exit={{ opacity: 0, y: -10 }} transition={{ duration: .6, ease: CALM }}
               className="flex origin-right items-center gap-3 rounded-[19px] bg-[rgba(255,253,244,.9)] p-2 pr-5 text-[#161513] shadow-[inset_0_0_0_1px_rgba(255,255,255,.6),0_22px_44px_-20px_rgba(92,62,0,.6)] backdrop-blur-[14px] max-sm:[&:nth-child(n+2)]:hidden">
               <span className="grid size-[42px] place-items-center rounded-[13px] bg-[#161513]"><img src={`/logos/${logo}.svg`} alt="" width={22} height={22} /></span>
               <span className="grid text-[14px] font-medium leading-[1.25] tracking-[-.015em]"><span className="font-semibold">{name}</span>{text(`renews in ${days} days`, `se renouvelle dans ${days} jours`)}</span>
@@ -201,9 +193,8 @@ export function Orbit({ radius, seen }: { radius: number; seen: boolean }) {
       {PAID.map(([logo, at], index) => {
         const angle = at * 2 * Math.PI, reach = radius / 6
         return (
-          <motion.span key={logo} className="absolute size-[7.2%]" style={{ left: `${50 + Math.sin(angle) * reach - 3.6}%`, top: `${50 - Math.cos(angle) * reach - 3.6}%`, '--at': at } as CSSProperties} initial={still ? false : { scale: 0, rotate: -90 }} animate={seen ? { scale: 1, rotate: 0 } : undefined} transition={{ type: 'spring', stiffness: 260, damping: 15, delay: .5 + index * .16 }}>
-            <span className="ld-ring absolute inset-0 rounded-full bg-[#f9cf1f] opacity-0" />
-            <span className="ld-ping absolute inset-0 grid place-items-center rounded-full bg-[#161513] shadow-[0_0_0_5px_#fffcf0]"><img src={`/logos/${logo}.svg`} alt="" className="size-[54%]" loading="lazy" /></span>
+          <motion.span key={logo} className="absolute size-[7.2%]" style={{ left: `${50 + Math.sin(angle) * reach - 3.6}%`, top: `${50 - Math.cos(angle) * reach - 3.6}%`, '--at': at } as CSSProperties} initial={still ? false : { opacity: 0 }} animate={seen ? { opacity: 1 } : undefined} transition={{ duration: .6, delay: .2 + index * .07, ease: CALM }}>
+            <span className="absolute inset-0 grid place-items-center rounded-full bg-[#161513] shadow-[0_0_0_5px_#fffcf0]"><img src={`/logos/${logo}.svg`} alt="" className="size-[54%]" loading="lazy" /></span>
           </motion.span>
         )
       })}

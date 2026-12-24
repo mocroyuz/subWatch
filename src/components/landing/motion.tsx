@@ -1,8 +1,10 @@
 /** Movement of the landing page. Everything here stands still when the visitor asked for less motion. */
-import { Fragment, useEffect, useRef, useState, type CSSProperties, type PointerEvent as Pointer, type ReactNode } from 'react'
-import { motion, useInView, useReducedMotion, useScroll, useSpring, useTransform, type MotionValue } from 'motion/react'
+import { Fragment, useEffect, useRef, useState, type PointerEvent as Pointer, type ReactNode } from 'react'
+import { motion, useReducedMotion, useScroll, useSpring, useTransform, type MotionValue } from 'motion/react'
 
 export const EASE = [.19, 1, .22, 1] as const
+/** Every arrival of the page uses this one: short, small, and even from start to end. */
+export const CALM = [.3, .1, .2, 1] as const
 
 /** True once the opening splash of the site is leaving: the entrance must not play behind it. */
 export function useCurtain() {
@@ -22,16 +24,13 @@ export function useCurtain() {
   return open
 }
 
-/** Softer than EASE, for things that appear one after the other. */
-const SOFT = [.22, 1, .36, 1] as const
-
-/** Comes softly into focus. As it enters the screen, or when `show` says so: what sits at the very end of the page cannot wait to be scrolled past. */
+/** Fades in. As it enters the screen, or when `show` says so: what sits at the very end of the page cannot wait to be scrolled past. */
 export function Focus({ children, className, delay = 0, show }: { children: ReactNode; className?: string; delay?: number; show?: boolean }) {
   const still = useReducedMotion()
-  const seen = { opacity: 1, y: 0, filter: 'blur(0px)' }
+  const seen = { opacity: 1, y: 0 }
   return (
-    <motion.div className={className} initial={still ? false : { opacity: 0, y: 30, filter: 'blur(8px)' }} {...(show === undefined ? { whileInView: seen, viewport: { once: true, margin: '0px 0px -10% 0px' } } : { animate: show ? seen : undefined })}
-      transition={{ duration: 1.3, delay, ease: SOFT }}>{children}</motion.div>
+    <motion.div className={className} initial={still ? false : { opacity: 0, y: 12 }} {...(show === undefined ? { whileInView: seen, viewport: { once: true, margin: '0px 0px -10% 0px' } } : { animate: show ? seen : undefined })}
+      transition={{ duration: .7, delay, ease: CALM }}>{children}</motion.div>
   )
 }
 
@@ -95,8 +94,8 @@ export function useTorch<T extends HTMLElement>() {
 /** The gold of the headlines, deep enough to be read on white. */
 export const gold = (at: number) => at < .48 ? `color-mix(in oklab, #dd9d00, #cb8b00 ${Math.round(at / .48 * 100)}%)` : `color-mix(in oklab, #cb8b00, #b87900 ${Math.round((at - .48) / .52 * 100)}%)`
 
-/** A text cut into letters. They rise one by one from behind an edge, then lift under the mouse (with useNear). The heading around it needs an `aria-label`. */
-export function Letters({ text, show, delay = 0, step = .022, edge = true, loop = '', tint }: { text: string; show: boolean; delay?: number; step?: number; edge?: boolean; loop?: string; tint?: (at: number) => string }) {
+/** A text cut into letters. They fade in almost together, then lift under the mouse (with useNear). The heading around it needs an `aria-label`. */
+export function Letters({ text, show, delay = 0, step = .008, edge = true, tint }: { text: string; show: boolean; delay?: number; step?: number; edge?: boolean; tint?: (at: number) => string }) {
   const still = useReducedMotion()
   const words = text.split(' ')
   const starts = words.map((_, at) => words.slice(0, at).reduce((sum, word) => sum + word.length + 1, 0))
@@ -109,8 +108,8 @@ export function Letters({ text, show, delay = 0, step = .022, edge = true, loop 
             {[...word].map((letter, spot) => {
               const index = starts[at]! + spot
               return (
-                <motion.span key={spot} className="inline-block origin-bottom-left" initial={still ? false : { y: '128%', rotate: 10 }} animate={show ? { y: '0%', rotate: 0 } : undefined} transition={{ duration: 1.25, delay: delay + index * step, ease: EASE }}>
-                  <span className={`ld-letter ${loop} ${letter === '’' ? '-mx-[.035em]' : ''}`} style={{ '--i': index, '--tone': tint?.(index / Math.max(text.length - 1, 1)), color: tint && 'var(--tone)' } as CSSProperties}>{letter}</span>
+                <motion.span key={spot} className="inline-block origin-bottom-left" initial={still ? false : { y: '16%', opacity: 0 }} animate={show ? { y: '0%', opacity: 1 } : undefined} transition={{ duration: .7, delay: delay + index * step, ease: CALM }}>
+                  <span className={`ld-letter ${letter === '’' ? '-mx-[.035em]' : ''}`} style={{ color: tint?.(index / Math.max(text.length - 1, 1)) }}>{letter}</span>
                 </motion.span>
               )
             })}
@@ -121,10 +120,10 @@ export function Letters({ text, show, delay = 0, step = .022, edge = true, loop 
   )
 }
 
-/** Capitals that light up in no particular order. */
-export function Scatter({ text, show }: { text: string; show: boolean }) {
+/** A small line of text that fades in. */
+export function Fade({ text, show }: { text: string; show: boolean }) {
   const still = useReducedMotion()
-  return [...text].map((letter, index) => <span key={index} style={still ? undefined : { opacity: show ? 1 : 0, transition: `opacity .6s ${index * 7919 % 97 / 97 * .9}s` }}>{letter}</span>)
+  return <span style={still ? undefined : { opacity: show ? 1 : 0, transition: 'opacity .7s' }}>{text}</span>
 }
 
 /** Leans towards the mouse. What sits inside reads the place of the pointer in `--mx` and `--my`. */
@@ -152,15 +151,14 @@ export const Roll = ({ children }: { children: string }) => <span className="ld-
 export function Rise({ children, className, delay = 0 }: { children: ReactNode; className?: string; delay?: number }) {
   const still = useReducedMotion()
   return (
-    <motion.div className={`origin-bottom ${className}`} initial={still ? false : { opacity: 0, y: 72, scale: .965 }} whileInView={{ opacity: 1, y: 0, scale: 1 }}
-      viewport={{ once: true, margin: '0px 0px -8% 0px' }} transition={{ duration: 1.5, delay, ease: SOFT }}>{children}</motion.div>
+    <motion.div className={`origin-bottom ${className}`} initial={still ? false : { opacity: 0, y: 22 }} whileInView={{ opacity: 1, y: 0 }}
+      viewport={{ once: true, margin: '0px 0px -8% 0px' }} transition={{ duration: .8, delay, ease: CALM }}>{children}</motion.div>
   )
 }
 
 function Word({ children, progress, from, color }: { children: string; progress: MotionValue<number>; from: number; color?: string }) {
-  const opacity = useTransform(progress, [from, from + .13], [.13, 1]), y = useTransform(progress, [from, from + .13], ['.42em', '0em'])
-  const filter = useTransform(progress, [from, from + .13], ['blur(5px)', 'blur(0px)'])
-  return <><motion.span className="inline-block" style={{ opacity, y, filter }}><span className={color && 'ld-glimmer'} style={{ '--i': Math.round(from * 60), '--tone': color, color } as CSSProperties}>{children}</span></motion.span> </>
+  const opacity = useTransform(progress, [from, from + .13], [.16, 1])
+  return <><motion.span className="inline-block" style={{ opacity }}><span style={{ color }}>{children}</span></motion.span> </>
 }
 
 /** A sentence that lights up word by word, at the pace of the scroll. Strong words are in gold. */
@@ -181,23 +179,5 @@ export function Lit({ parts, className }: { parts: { text: string; strong?: bool
   )
 }
 
-/** Digits that roll into place, like the counter of a car. `down` goes from 9 to the value. */
-export function Counter({ value, down = false, pad = 1, cell = '' }: { value: number; down?: boolean; pad?: number; cell?: string }) {
-  const still = useReducedMotion()
-  const box = useRef<HTMLSpanElement>(null)
-  const seen = useInView(box, { once: true, margin: '0px 0px -8% 0px' })
-  return (
-    <span ref={box} className="inline-flex">
-      <span className="sr-only">{value}</span>
-      {[...String(value).padStart(pad, '0')].map((digit, index) => {
-        const strip = down ? Array.from({ length: 10 - Number(digit) }, (_, at) => 9 - at) : Array.from({ length: index * 10 + Number(digit) + 1 }, (_, at) => at % 10)
-        return (
-          <span key={index} aria-hidden="true" className="relative inline-block overflow-y-clip">
-            <span className={still ? cell : 'invisible'}>{digit}</span>
-            {!still && <motion.span className="absolute inset-x-0 top-0 flex flex-col items-center" initial={{ y: '0%' }} animate={seen ? { y: `${-100 + 100 / strip.length}%` } : undefined} transition={{ duration: 2, delay: .15 + index * .12, ease: EASE }}>{strip.map((step, at) => <span key={at} className={cell}>{step}</span>)}</motion.span>}
-          </span>
-        )
-      })}
-    </span>
-  )
-}
+/** A large figure, padded with zeros. */
+export const Figure = ({ value, pad = 1, cell = '' }: { value: number; pad?: number; cell?: string }) => <span className={cell}>{String(value).padStart(pad, '0')}</span>
