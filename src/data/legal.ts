@@ -14,7 +14,7 @@ export const legal = {
   lastUpdated: '24 December 2026',
 
   /** Stored with each acceptance. Change it when the Terms change, to ask users to accept again. */
-  termsVersion: '2026-12-23',
+  termsVersion: '2026-12-24',
 
   /** The publisher of the site and controller of personal data (GDPR art. 4(7)). */
   editor: {

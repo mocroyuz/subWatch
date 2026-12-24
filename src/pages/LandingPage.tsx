@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import '@fontsource-variable/wix-madefor-display'
 import Lenis from 'lenis'
@@ -6,7 +6,7 @@ import 'lenis/dist/lenis.css'
 import { motion, useInView, useMotionValue, useReducedMotion, useScroll, useSpring, useTransform } from 'motion/react'
 import '../components/landing/landing.css'
 import { arrive, CALM, Figure, Focus, Glow, gold, HIDDEN, Letters, Lit, Rise, Fade, Tilt, useCurtain, useNear, useTorch } from '../components/landing/motion'
-import { Alerts, Blinds, Checklist, Dust, Findings, Floor, Orbit, Reeds } from '../components/landing/scenes'
+import { Alerts, Blinds, Checklist, Dust, Findings, Floor, Orbit, Reeds, Banana, Wide } from '../components/landing/scenes'
 import { Reeded } from '../components/landing/Reeded'
 import { matches } from '../lib/matches'
 import { useText } from '../components/tools/kit'
@@ -14,7 +14,7 @@ import { useLanguage } from '../context/LanguageContext'
 import { Header } from '../components/landing/Header'
 import { QuickSignup } from '../components/landing/QuickSignup'
 import { Roll } from '../components/landing/Roll'
-import { footerLinks, phonePicture, shell, useLightPage } from '../components/landing/chrome'
+import { footerLinks, phonePicture, shell, useLightPage, paper } from '../components/landing/chrome'
 import { useSeo } from '../seo/seo'
 import { homeSeo } from '../seo/pages'
 
@@ -58,13 +58,6 @@ export function LandingPage() {
   )
 }
 
-/** The banana of the logo, reduced to its outline. */
-const Banana = ({ className, style }: { className: string; style?: CSSProperties }) => (
-  <span aria-hidden="true" className={`pointer-events-none block aspect-[715/433] ${className}`} style={{ mask: 'url(/banana_logo.webp) center / contain no-repeat', ...style }} />
-)
-
-/** Wide figures, as in the headlines of the page. */
-const Wide = ({ children, className = '' }: { children: ReactNode; className?: string }) => <span className={`inline-block scale-x-[1.2] font-medium leading-none tracking-[-.045em] ${className}`}>{children}</span>
 
 
 function Hero({ show }: { show: boolean }) {
@@ -172,9 +165,6 @@ function Hero({ show }: { show: boolean }) {
     </section>
   )
 }
-
-/** The cards: white, warmed by a drop of yellow. */
-const paper = 'bg-[#fffcf0] shadow-[inset_0_0_0_1px_rgba(214,158,10,.24)]'
 
 /** A tall card. It swings up from the floor, plays its scene, and its number slides in from the edge while it crosses the screen. */
 function Step({ number, title, children, image, scene, delay }: { number: number; title: string; children: ReactNode; image?: string; scene?: ReactNode; delay: number }) {

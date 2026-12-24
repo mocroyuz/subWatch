@@ -1,5 +1,5 @@
 /** The small scenes of the landing page. They are decoration: hidden from screen readers, and still when less motion is asked for. */
-import { useEffect, useRef, useState, type CSSProperties } from 'react'
+import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { AnimatePresence, motion, useInView, useReducedMotion, type MotionValue } from 'motion/react'
 import { useText } from '../tools/kit'
 import { CALM, EASE, useTorch } from './motion'
@@ -203,3 +203,11 @@ export function Orbit({ radius, seen }: { radius: number; seen: boolean }) {
     </div>
   )
 }
+
+/** The banana of the logo, reduced to its outline. */
+export const Banana = ({ className, style }: { className: string; style?: CSSProperties }) => (
+  <span aria-hidden="true" className={`pointer-events-none block aspect-[715/433] ${className}`} style={{ mask: 'url(/banana_logo.webp) center / contain no-repeat', ...style }} />
+)
+
+/** Wide figures, as in the headlines of the page. */
+export const Wide = ({ children, className = '' }: { children: ReactNode; className?: string }) => <span className={`inline-block scale-x-[1.2] font-medium leading-none tracking-[-.045em] ${className}`}>{children}</span>

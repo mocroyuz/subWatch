@@ -34,8 +34,7 @@ export function PrivacyPage() {
             {!editor.name && 'Les coordonnées du responsable doivent être complétées avant la publication du service.'}
           </p>
           <p className="text-ink-3">
-            Aucun délégué à la protection des données n’est identifié dans les informations actuellement configurées.
-            Si la désignation d’un DPO devient obligatoire, ses coordonnées seront ajoutées ici.
+            Aucun délégué à la protection des données n’a été désigné : l’adresse ci-dessus reçoit toutes les demandes. Si une désignation devient obligatoire, ses coordonnées seront ajoutées ici.
           </p>
         </>
       ),
@@ -151,7 +150,7 @@ export function PrivacyPage() {
               ['Prévenir les abus, protéger les comptes et diagnostiquer les erreurs', 'Journaux techniques et données de sécurité', 'Intérêt légitime à sécuriser le service (art. 6(1)(f))'],
             ]}
           />
-          <p>Nous n’utilisons pas vos données pour vendre des profils publicitaires. Nous n’envoyons pas de messages
+          <p>Nous ne vendons pas vos données et ne les utilisons pas à des fins publicitaires. Nous n’envoyons pas de messages
             marketing par e-mail dans la version actuelle. Les messages liés au fonctionnement du compte et aux
             fonctionnalités demandées ne sont pas des newsletters promotionnelles.</p>
         </>
@@ -167,7 +166,8 @@ export function PrivacyPage() {
             <li><strong className="font-medium text-ink">Supabase</strong> : authentification, base de données, stockage des photos et fonctions serveur. La base du projet est configurée dans la région Paris (eu-west-3).</li>
             <li><strong className="font-medium text-ink">Render</strong> : hébergement et diffusion du site Web.</li>
             <li><strong className="font-medium text-ink">Google</strong> : authentification Google, uniquement si vous choisissez cette méthode.</li>
-            {PAYMENTS_ENABLED && <li><strong className="font-medium text-ink">Stripe</strong> : traitement des paiements et gestion des abonnements Banana Sub.{!LIVE_PAYMENTS && ' À la date de mise à jour, le parcours est en environnement de test et ne doit pas prélever de paiement réel.'}</li>}
+            {PAYMENTS_ENABLED && <li><strong className="font-medium text-ink">Stripe</strong> : traitement des paiements et gestion des abonnements Banana Sub.{!LIVE_PAYMENTS && ' Pour le moment, les paiements sont en mode test : aucun paiement réel n’est prélevé.'}</li>}
+            <li><strong className="font-medium text-ink">Logos des services</strong> : dans l’application, certains logos sont chargés depuis des sites externes (par exemple jsDelivr, Simple Icons, Google, Amazon ou Canva). Comme pour toute image affichée sur le Web, ces sites reçoivent l’adresse IP et les informations techniques de votre navigateur, et peuvent savoir quel logo est affiché. Ils ne reçoivent ni votre nom, ni vos montants, ni vos dates.</li>
           </LegalList>
           <p>
             Les fournisseurs d’abonnements que vous suivez ne reçoivent pas
@@ -214,8 +214,7 @@ export function PrivacyPage() {
               ['Données des anciennes fonctions de foyer et de partage', 'Jusqu’à la suppression du compte ou jusqu’à votre demande de suppression.'],
             ]}
           />
-          <p>Les durées exactes des journaux techniques et des archives doivent être configurées avec les prestataires et
-            réexaminées régulièrement. Les obligations légales de conservation prévalent lorsqu’elles s’appliquent.</p>
+          <p>La durée des journaux techniques dépend des réglages de nos prestataires. Les obligations légales de conservation prévalent lorsqu’elles s’appliquent.</p>
         </>
       ),
     },
@@ -235,9 +234,10 @@ export function PrivacyPage() {
             <li>retirer votre consentement lorsque le traitement repose sur celui-ci.</li>
           </LegalList>
           <p>
-            Vous pouvez modifier certaines informations de profil et supprimer des abonnements depuis l’application.
-            L’application ne propose pas actuellement un outil complet d’export et de suppression de toutes les données :
-            pour demander une copie, une rectification ou la fermeture du compte, contactez-nous à
+            Une partie de ces droits s’exerce directement dans l’application. Dans les réglages, la rubrique « Compte et données » permet de télécharger les données enregistrées sur votre compte dans un fichier JSON, ou de supprimer définitivement votre compte. La suppression efface les données du compte et arrête aussitôt l’offre payante. Les demandes de résiliation ou de rétractation déjà envoyées sont conservées séparément, comme indiqué plus haut.
+          </p>
+          <p>
+            Pour toute autre demande, écrivez-nous à
             {' '}<ContactEmail subject="Exercice de mes droits RGPD" fallback="l’adresse de contact à publier avant le lancement" />.
             Nous répondrons dans le délai prévu par le RGPD, en principe un mois.
           </p>
@@ -255,7 +255,7 @@ export function PrivacyPage() {
         <>
           <p>
             L’authentification utilise le stockage local ou de session du navigateur pour conserver votre session selon
-            votre choix « Remember me ». L’application conserve également certaines préférences d’interface, notamment
+            votre choix « Remember me » (rester connecté). L’application conserve également certaines préférences d’interface, notamment
             le thème et l’état de visite du guide de démarrage. Ces éléments sont nécessaires au fonctionnement ou à
             la personnalisation que vous demandez.
           </p>
@@ -333,8 +333,7 @@ export function PrivacyPage() {
             {!editor.name && 'The controller’s identity and contact details must be completed before the service is publicly launched.'}
           </p>
           <p className="text-ink-3">
-            No Data Protection Officer is currently identified in the configured publisher details. If appointing a
-            DPO becomes legally required, their contact details will be added here.
+            No Data Protection Officer has been appointed: the address above receives every request. If an appointment becomes legally required, their contact details will be added here.
           </p>
         </>
       ),
@@ -447,7 +446,7 @@ export function PrivacyPage() {
               ['Prevent abuse, protect accounts and diagnose errors', 'Technical and security logs', 'Legitimate interest in service security (Art. 6(1)(f))'],
             ]}
           />
-          <p>We do not use your data to sell advertising profiles. The current version does not send promotional
+          <p>We do not sell your data and do not use it for advertising. The current version does not send promotional
             marketing emails. Account and service messages are not promotional newsletters.</p>
         </>
       ),
@@ -462,7 +461,8 @@ export function PrivacyPage() {
             <li><strong className="font-medium text-ink">Supabase</strong>: authentication, database, photo storage and server functions. The project database is configured in the Paris (eu-west-3) region.</li>
             <li><strong className="font-medium text-ink">Render</strong>: website hosting and delivery.</li>
             <li><strong className="font-medium text-ink">Google</strong>: Google sign-in, only if you choose that method.</li>
-            {PAYMENTS_ENABLED && <li><strong className="font-medium text-ink">Stripe</strong>: payment processing and management of Banana Sub plans.{!LIVE_PAYMENTS && ' As of the update date, checkout is in test mode and should not collect real payments.'}</li>}
+            {PAYMENTS_ENABLED && <li><strong className="font-medium text-ink">Stripe</strong>: payment processing and management of Banana Sub plans.{!LIVE_PAYMENTS && ' For now, payments are in test mode: no real payment is collected.'}</li>}
+            <li><strong className="font-medium text-ink">Service logos</strong>: in the application, some logos are loaded from external websites (for example jsDelivr, Simple Icons, Google, Amazon or Canva). As with any picture shown on the Web, those websites receive your IP address and your browser’s technical information, and can tell which logo is shown. They receive neither your name, nor your amounts, nor your dates.</li>
           </LegalList>
           <p>
             Subscription providers you track do not automatically receive your Banana Sub account data.
@@ -505,8 +505,7 @@ export function PrivacyPage() {
               ['Data of the former household and sharing features', 'Until the account is deleted or until you ask for its deletion.'],
             ]}
           />
-          <p>Exact retention settings for technical logs and archives must be configured with the providers and reviewed
-            regularly. Statutory retention duties take priority where they apply.</p>
+          <p>How long technical logs are kept depends on our providers’ settings. Statutory retention duties take priority where they apply.</p>
         </>
       ),
     },
@@ -526,9 +525,10 @@ export function PrivacyPage() {
             <li>withdrawal of consent where processing relies on consent.</li>
           </LegalList>
           <p>
-            You can edit some profile information and delete subscriptions in the application. There is currently no
-            complete self-service tool to export and erase all account data. To request a copy, correction or account
-            closure, contact us at <ContactEmail subject="GDPR rights request" fallback="the contact address to be published before launch" />.
+            You can use some of these rights directly in the application. In the settings, “Account and data” lets you download the data stored in your account as a JSON file, or delete your account for good. Deletion erases the account’s data and stops the paid plan right away. Cancellation or withdrawal requests that you already sent are kept separately, as described above.
+          </p>
+          <p>
+            For any other request, contact us at <ContactEmail subject="GDPR rights request" fallback="the contact address to be published before launch" />.
             We will respond within the GDPR time limit, generally one month.
           </p>
           <p>
@@ -610,6 +610,15 @@ export function PrivacyPage() {
       intro={fr
         ? 'Cette politique explique quelles données personnelles ' + productName + ' traite, pourquoi, avec quels prestataires, pendant combien de temps et comment exercer vos droits.'
         : 'This policy explains what personal data ' + productName + ' processes, why, which providers receive it, how long it is kept and how you can exercise your rights.'}
+            essentials={fr ? [
+        { title: 'rien n’est vendu', text: 'pas de publicité, pas de traceur publicitaire, et vos données ne sont pas vendues.', part: 'purposes' },
+        { title: 'accès à votre banque', text: 'vous donnez un relevé, lu sur votre appareil, ou vous saisissez. seules les lignes que vous confirmez sont enregistrées.', part: 'data', figure: '0' },
+        { title: 'tout reprendre, tout effacer', text: 'dans les réglages, téléchargez vos données ou supprimez votre compte quand vous le voulez.', part: 'rights' },
+      ] : [
+        { title: 'nothing is sold', text: 'no advertising, no advertising trackers, and your data is not sold.', part: 'purposes' },
+        { title: 'access to your bank', text: 'you give a statement, read on your device, or you type it in. only the rows you confirm are saved.', part: 'data', figure: '0' },
+        { title: 'take it all, erase it all', text: 'in the settings, download your data or delete your account whenever you like.', part: 'rights' },
+      ]}
       sections={sections}
     />
   )

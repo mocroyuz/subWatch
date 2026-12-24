@@ -11,8 +11,8 @@ import { footerLinks, shell, useLightPage } from './chrome'
 
 export const longDate = (iso: string) => new Intl.DateTimeFormat('fr-FR', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' }).format(new Date(iso))
 
-/** `start` is the last line of the page, next to the sign-up field. */
-export function Reading({ start = 'Voyez ce que vous payez vraiment', children }: { start?: string; children: ReactNode }) {
+/** `start` is the last line of the page, next to the sign-up field. `end` takes the place of both. */
+export function Reading({ start = 'Voyez ce que vous payez vraiment', end, children }: { start?: string; end?: ReactNode; children: ReactNode }) {
   const { text } = useText()
   useLightPage()
   return (
@@ -21,16 +21,16 @@ export function Reading({ start = 'Voyez ce que vous payez vraiment', children }
       <Header />
       <main>
         {children}
-        <section aria-labelledby="start-title" className={`${shell} flex flex-col gap-8 pb-16 pt-28 lg:flex-row lg:items-end lg:justify-between lg:pt-40`}>
+        {end ?? <section aria-labelledby="start-title" className={`${shell} flex flex-col gap-8 pb-16 pt-28 lg:flex-row lg:items-end lg:justify-between lg:pt-40`}>
           <h2 id="start-title" className="max-w-[16ch] text-balance text-[clamp(34px,4.6vw,68px)] font-medium leading-[1.02] tracking-[-.05em]">{start}</h2>
           <div className="w-full max-w-[400px] flex-none lg:pb-2"><QuickSignup /></div>
-        </section>
+        </section>}
       </main>
 
       <footer className="relative pb-8">
         <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 bottom-0 -z-10 h-[calc(100%+460px)] bg-[linear-gradient(rgba(255,227,110,0),#ffe683_45%,#f9cf1f)]" />
         <div className={shell}>
-          <nav aria-label="Pied de page" className="rounded-[30px] bg-[rgba(255,255,255,.6)] p-6 shadow-[inset_0_0_0_1px_rgba(255,255,255,.65),0_30px_60px_-34px_rgba(110,74,0,.6)] sm:p-9">
+          <nav aria-label={text('Footer', 'Pied de page')} className="rounded-[30px] bg-[rgba(255,255,255,.6)] p-6 shadow-[inset_0_0_0_1px_rgba(255,255,255,.65),0_30px_60px_-34px_rgba(110,74,0,.6)] sm:p-9">
             <div className="grid grid-cols-1 gap-8 min-[430px]:grid-cols-2 lg:grid-cols-4">
               {footerLinks(text).map((group) => (
                 <div key={group.title}>

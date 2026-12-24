@@ -156,10 +156,7 @@ export function TermsPage() {
             options du plan Custom et leur prix total doivent être affichés avant toute commande. Le prix applicable est
             celui récapitulé avant la validation du paiement, avec les taxes applicables.</p>
           {PAYMENTS_ENABLED && paymentInTestMode ? (
-            <p><strong className="font-medium text-ink">Mode de paiement à la date de mise à jour :</strong> le parcours
-              Stripe est configuré en environnement de test. Aucun paiement réel ne doit être prélevé dans cet
-              environnement. Les offres payantes ne doivent pas être considérées comme commercialisées tant que le
-              paiement en mode réel, les prix, les factures et les conditions de vente n’ont pas été activés et vérifiés.</p>
+            <p><strong className="font-medium text-ink">Pour le moment, rien n’est vendu.</strong> Les paiements sont en mode test : aucun paiement réel n’est prélevé, et les prix affichés ne constituent pas encore une offre de vente.</p>
           ) : PAYMENTS_ENABLED ? (
             <p>Les paiements des offres payantes sont traités par Stripe. Sauf indication différente au moment de la
               commande, l’abonnement est facturé mensuellement et se renouvelle automatiquement jusqu’à sa résiliation.
@@ -180,7 +177,7 @@ export function TermsPage() {
         <>
           <p>
             Lorsque des offres payantes sont commercialisées, vous pouvez demander la résiliation de votre abonnement
-            Banana Sub en ligne depuis l’espace de facturation Stripe lorsqu’il est proposé, ou à l’aide du formulaire
+            Banana Sub en ligne depuis les réglages de votre compte ou l’espace de facturation Stripe, ou à l’aide du formulaire
             <LegalLink to="/cancel-subscription"> Résilier votre contrat</LegalLink>. Le formulaire enregistre votre
             demande et fournit un reçu téléchargeable ; il ne résilie pas automatiquement les abonnements que vous
             suivez dans Banana Sub ni les contrats conclus auprès de tiers. La date effective et les conséquences de
@@ -193,8 +190,7 @@ export function TermsPage() {
             commence avant la fin du délai, une somme proportionnelle au service fourni peut être due dans les
             conditions prévues par la loi. Aucun droit légal de rétractation ne peut être supprimé par les présentes CGU.
           </p>
-          <p>La suppression de votre compte Banana Sub est distincte de la résiliation de votre plan payant et des
-            abonnements que vous avez chez des fournisseurs tiers. Pensez à résilier séparément les contrats concernés.</p>
+          <p>Supprimer votre compte Banana Sub arrête aussitôt votre offre payante, sans attendre la fin de la période en cours. Cela n’arrête pas les abonnements que vous avez chez d’autres fournisseurs : résiliez-les séparément auprès d’eux.</p>
         </>
       ),
     },
@@ -258,8 +254,7 @@ export function TermsPage() {
       id: 'termination',
       title: 'Suspension et fermeture du compte',
       body: (
-        <p>Vous pouvez cesser d’utiliser le service et demander la fermeture de votre compte en contactant l’éditeur
-          à l’adresse indiquée dans la rubrique Éditeur et contact. Nous pouvons suspendre l’accès en cas d’utilisation
+        <p>Vous pouvez supprimer votre compte à tout moment dans les réglages de l’application, rubrique « Compte et données ». Cette suppression est définitive. Vous pouvez aussi la demander à l’adresse indiquée dans la rubrique Éditeur et contact. Nous pouvons suspendre l’accès en cas d’utilisation
           illicite, de risque sérieux pour la sécurité ou de manquement grave aux CGU, dans la mesure permise par la loi
           et après information lorsque cela est raisonnablement possible. Les données sont ensuite traitées conformément
           à la <LegalLink to="/privacy">Politique de confidentialité</LegalLink>.</p>
@@ -283,11 +278,10 @@ export function TermsPage() {
           <p>Les CGU sont soumises au droit français, sans priver un consommateur des dispositions impératives plus
             protectrices du pays dans lequel il réside. En cas de difficulté, contactez d’abord l’éditeur afin de
             rechercher une solution amiable.</p>
-          <p>Le professionnel doit désigner un médiateur de la consommation compétent et communiquer gratuitement ses
-            coordonnées aux consommateurs avant toute vente. {legal.consumerMediator.name ? (
-              <>Le médiateur désigné est <a href={legal.consumerMediator.url} target="_blank" rel="noopener noreferrer" className={legalLinkClass}>{legal.consumerMediator.name}</a>.</>
+          <p>{legal.consumerMediator.name ? (
+              <>Si aucune solution n’est trouvée, un consommateur peut recourir gratuitement au médiateur de la consommation : <a href={legal.consumerMediator.url} target="_blank" rel="noopener noreferrer" className={legalLinkClass}>{legal.consumerMediator.name}</a>.</>
             ) : (
-              <strong className="font-medium text-ink">Les coordonnées du médiateur sont à compléter avant toute commercialisation en France.</strong>
+              paymentInTestMode ? 'Rien n’est vendu pour le moment. Les coordonnées du médiateur de la consommation seront indiquées ici avant toute vente.' : <strong className="font-medium text-ink">Les coordonnées du médiateur sont à compléter avant toute commercialisation en France.</strong>
             )}</p>
           <p>Vous pouvez également saisir les juridictions compétentes conformément aux règles applicables aux consommateurs.</p>
         </>
@@ -371,10 +365,7 @@ export function TermsPage() {
             resulting total must be displayed before an order is placed. The applicable price is the amount shown in
             the order summary before payment, including applicable taxes.</p>
           {PAYMENTS_ENABLED && paymentInTestMode ? (
-            <p><strong className="font-medium text-ink">Payment status as of the update date:</strong> the Stripe
-              checkout flow is configured in test mode. No real payment should be collected in this environment.
-              Paid plans should not be treated as commercially available until live payments, prices, invoices and
-              Terms of Sale have been activated and checked.</p>
+            <p><strong className="font-medium text-ink">Nothing is sold for now.</strong> Payments are in test mode: no real payment is collected, and the prices shown are not an offer for sale yet.</p>
           ) : PAYMENTS_ENABLED ? (
             <p>Paid plans are processed through Stripe. Unless the order summary says otherwise, plans are billed monthly
               and renew automatically until cancelled. The amount, billing period, taxes and renewal date are shown
@@ -392,8 +383,7 @@ export function TermsPage() {
       title: 'Cancellation and right of withdrawal',
       body: (
         <>
-          <p>When paid plans are offered, you can request cancellation of your {productName} plan online through the
-            Stripe billing portal when available, or through the <LegalLink to="/cancel-subscription">online cancellation form</LegalLink>.
+          <p>When paid plans are offered, you can request cancellation of your {productName} plan online from your account settings or the Stripe billing portal, or through the <LegalLink to="/cancel-subscription">online cancellation form</LegalLink>.
             The form records your request and provides a downloadable receipt; it does not cancel the third-party
             subscriptions you track in {productName}. The effective cancellation date and consequences must be confirmed
             to you on a durable medium.</p>
@@ -402,8 +392,7 @@ export function TermsPage() {
             Where you expressly asked for the service to start during the withdrawal period, a proportionate amount for
             the service already supplied may be due in the circumstances set by law. These Terms do not remove any
             statutory withdrawal right.</p>
-          <p>Deleting your {productName} account is separate from cancelling a paid plan and from cancelling subscriptions
-            you have with third-party providers. You must cancel each relevant contract separately.</p>
+          <p>Deleting your {productName} account stops your paid plan right away, without waiting for the end of the current period. It does not stop the subscriptions you have with other providers: cancel those with them separately.</p>
         </>
       ),
     },
@@ -465,8 +454,7 @@ export function TermsPage() {
       id: 'termination',
       title: 'Suspension and account closure',
       body: (
-        <p>You may stop using the service and request account closure by contacting the publisher at the address listed
-          under Publisher and contact. We may suspend access for unlawful use, a serious security risk or a material
+        <p>You can delete your account at any time in the application settings, under “Account and data”. This deletion is permanent. You can also request it at the address listed under Publisher and contact. We may suspend access for unlawful use, a serious security risk or a material
           breach of these Terms, to the extent permitted by law and after giving notice where reasonably possible.
           Data will then be handled in accordance with the <LegalLink to="/privacy">Privacy Policy</LegalLink>.</p>
       ),
@@ -487,11 +475,10 @@ export function TermsPage() {
         <>
           <p>These Terms are governed by French law, without depriving consumers of mandatory protections available in
             their country of residence. Please contact the publisher first so that we can try to resolve a dispute amicably.</p>
-          <p>A French trader must appoint a competent consumer mediator and provide consumers with the mediator’s
-            contact details free of charge before sales begin. {legal.consumerMediator.name ? (
-              <>The appointed mediator is <a href={legal.consumerMediator.url} target="_blank" rel="noopener noreferrer" className={legalLinkClass}>{legal.consumerMediator.name}</a>.</>
+          <p>{legal.consumerMediator.name ? (
+              <>If no solution is found, a consumer may refer the matter free of charge to the consumer mediator: <a href={legal.consumerMediator.url} target="_blank" rel="noopener noreferrer" className={legalLinkClass}>{legal.consumerMediator.name}</a>.</>
             ) : (
-              <strong className="font-medium text-ink">The consumer mediator’s details must be completed before any consumer sales begin.</strong>
+              paymentInTestMode ? 'Nothing is sold for now. The details of the consumer mediator will be given here before any sale.' : <strong className="font-medium text-ink">The consumer mediator’s details must be completed before any consumer sales begin.</strong>
             )}</p>
           <p>You may also bring a claim before the courts with jurisdiction under applicable consumer-protection rules.</p>
         </>
@@ -501,10 +488,19 @@ export function TermsPage() {
 
   return (
     <LegalDocument
-      title={fr ? 'Conditions générales d’utilisation' : 'Terms of Service'}
+      title={fr ? 'Conditions d’utilisation' : 'Terms of Service'}
       intro={fr
         ? 'Les présentes conditions expliquent le fonctionnement de ' + productName + ', les règles d’utilisation du service et les droits des utilisateurs.'
         : 'These Terms explain how ' + productName + ' works, the rules for using the service and the rights of its users.'}
+            essentials={fr ? [
+        { title: 'un outil, pas un intermédiaire', text: 'Banana Sub réunit vos abonnements, vos dates et vos totaux. il ne paie rien et ne résilie rien à votre place.', part: 'service' },
+        { title: 'accès à votre banque', text: 'l’app ne se connecte pas à votre compte et n’a pas vos identifiants bancaires.', part: 'service', figure: '0' },
+        { title: 'vous partez quand vous voulez', text: 'supprimez votre compte dans les réglages : votre offre payante s’arrête aussitôt.', part: 'termination' },
+      ] : [
+        { title: 'a tool, not a middleman', text: 'Banana Sub gathers your subscriptions, your dates and your totals. it pays nothing and cancels nothing for you.', part: 'service' },
+        { title: 'access to your bank', text: 'the app does not connect to your account and does not have your banking credentials.', part: 'service', figure: '0' },
+        { title: 'leave whenever you like', text: 'delete your account in the settings: your paid plan stops right away.', part: 'termination' },
+      ]}
       sections={sections}
     />
   )

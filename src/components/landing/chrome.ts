@@ -26,3 +26,6 @@ export function useLightPage() {
     return () => { root.style.colorScheme = scheme; root.dataset.theme = theme }
   }, [])
 }
+
+/** The cards: white, warmed by a drop of yellow. */
+export const paper = 'bg-[#fffcf0] shadow-[inset_0_0_0_1px_rgba(214,158,10,.24)]'

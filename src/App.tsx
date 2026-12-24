@@ -205,17 +205,17 @@ export function AppRoutes() {
               </Route>
               <Route path="features" element={<FeaturesPage />} />
               <Route path="about" element={<InfoPage content={aboutContent} seo={aboutSeo} />} />
-              <Route path="terms" element={<TermsPage />} />
-              <Route path="privacy" element={<PrivacyPage />} />
               <Route path="help/:articleId?" element={<HelpPage />} />
-              <Route path="legal-notice" element={<LegalNoticePage />} />
-              <Route path="sales-terms" element={<SalesTermsPage />} />
               <Route path="cancel-subscription" element={<PlanRequestPage key="cancellation" kind="cancellation" />} />
               <Route path="withdraw" element={<PlanRequestPage key="withdrawal" kind="withdrawal" />} />
               <Route path="support" element={<Navigate to="/help" replace />} />
             </Route>
 
-            {/* The guides have the look of the landing page, not the plain layout above. */}
+            {/* The legal documents and the guides have the look of the landing page, not the plain layout above. */}
+            <Route path="terms" element={<TermsPage />} />
+            <Route path="privacy" element={<PrivacyPage />} />
+            <Route path="legal-notice" element={<LegalNoticePage />} />
+            <Route path="sales-terms" element={<SalesTermsPage />} />
             <Route path="subscription-tracker" element={<TrackerPage />} />
             <Route path="manage-subscriptions" element={<ManagePage />} />
             <Route path="best-subscription-trackers" element={<ComparisonPage />} />
