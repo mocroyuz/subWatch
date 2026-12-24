@@ -34,13 +34,16 @@ export function useCurtain(picture: string) {
   return open
 }
 
-/** Fades in. As it enters the screen, or when `show` says so: what sits at the very end of the page cannot wait to be scrolled past. */
+/** Stone-style entrance: alternating side movement, a soft blur that clears, and a once-only reveal. */
 export function Focus({ children, className, delay = 0, show }: { children: ReactNode; className?: string; delay?: number; show?: boolean }) {
   const still = useReducedMotion()
-  const seen = { opacity: 1, y: 0 }
+  const direction = Math.round(delay / .065) % 2 === 0 ? -1 : 1
+  const seen = { opacity: 1, x: 0, y: 0, filter: 'blur(0px)' }
   return (
-    <motion.div className={className} initial={still ? false : { opacity: 0, y: 12 }} {...(show === undefined ? { whileInView: seen, viewport: { once: true, margin: '0px 0px -10% 0px' } } : { animate: show ? seen : undefined })}
-      transition={{ duration: .7, delay, ease: CALM }}>{children}</motion.div>
+    <motion.div className={className}
+      initial={still ? false : { opacity: 0, x: direction * 34, y: 8, filter: 'blur(7px)' }}
+      {...(show === undefined ? { whileInView: seen, viewport: { once: true, margin: '0px 0px -10% 0px' } } : { animate: show ? seen : undefined })}
+      transition={{ duration: .84, delay, ease: EASE }}>{children}</motion.div>
   )
 }
 
@@ -157,12 +160,16 @@ export const Glow = ({ className = 'bg-[radial-gradient(circle_at_var(--mx,50%)_
 /** A label that rolls over when its link or button is hovered. */
 export const Roll = ({ children }: { children: string }) => <span className="ld-roll"><span>{children}</span><span aria-hidden="true">{children}</span></span>
 
-/** Rises softly as it enters the screen. */
+/** Stone-style scroll reveal: alternating left/right entrances with a subtle blur and a smooth settle. */
 export function Rise({ children, className, delay = 0 }: { children: ReactNode; className?: string; delay?: number }) {
   const still = useReducedMotion()
+  const direction = Math.round(delay / .065) % 2 === 0 ? -1 : 1
   return (
-    <motion.div className={`origin-bottom ${className}`} initial={still ? false : { opacity: 0, y: 22 }} whileInView={{ opacity: 1, y: 0 }}
-      viewport={{ once: true, margin: '0px 0px -8% 0px' }} transition={{ duration: .8, delay, ease: CALM }}>{children}</motion.div>
+    <motion.div className={`origin-bottom ${className}`}
+      initial={still ? false : { opacity: 0, x: direction * 34, y: 10, filter: 'blur(7px)' }}
+      whileInView={{ opacity: 1, x: 0, y: 0, filter: 'blur(0px)' }}
+      viewport={{ once: true, margin: '0px 0px -8% 0px' }}
+      transition={{ duration: .86, delay, ease: EASE }}>{children}</motion.div>
   )
 }
 
