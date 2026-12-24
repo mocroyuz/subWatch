@@ -6,7 +6,7 @@ import 'lenis/dist/lenis.css'
 import { motion, useInView, useMotionValue, useReducedMotion, useScroll, useSpring, useTransform, useVelocity } from 'motion/react'
 import { Menu, X } from 'lucide-react'
 import '../components/landing/landing.css'
-import { Counter, EASE, Focus, Glow, gold, Letters, Lit, Magnet, Rise, Roll, Scatter, Sheen, Tilt, useCurtain, useNear, useScrolled, useTorch } from '../components/landing/motion'
+import { Counter, EASE, Focus, Glow, gold, Letters, Lit, Magnet, Rise, Roll, Scatter, Sheen, Tilt, useCurtain, useNear, useTorch } from '../components/landing/motion'
 import { Alerts, Blinds, Checklist, Dust, Floor, Orbit, Reeds, Statement } from '../components/landing/scenes'
 import { Reeded } from '../components/landing/Reeded'
 import { useText } from '../components/tools/kit'
@@ -65,9 +65,6 @@ const Wide = ({ children, className = '' }: { children: ReactNode; className?: s
 function Header({ show }: { show: boolean }) {
   const { text } = useText()
   const still = useReducedMotion()
-  const scrolled = useScrolled()
-  const { scrollYProgress } = useScroll()
-  const read = useSpring(scrollYProgress, { stiffness: 130, damping: 30, mass: .4 })
   const [open, setOpen] = useState(false)
   const box = useRef<HTMLDivElement>(null)
   useEffect(() => {
@@ -77,32 +74,32 @@ function Header({ show }: { show: boolean }) {
     addEventListener('keydown', key); addEventListener('pointerdown', outside)
     return () => { removeEventListener('keydown', key); removeEventListener('pointerdown', outside) }
   }, [open])
-  const link = 'flex h-11 items-center px-3.5 text-[15.5px] font-medium tracking-[-.015em] opacity-90 transition-opacity duration-300 hover:opacity-100'
-  const row = 'flex min-h-12 items-center rounded-[10px] px-3.5 text-[17px] font-medium transition-colors hover:bg-[#fff3c4]'
-  const how = text('how it works', 'comment ça marche'), help = text('help', 'aide'), login = text('log in', 'connexion'), signup = text('Get started', 'Commencer')
+  const link = 'flex h-11 items-center whitespace-nowrap rounded-full px-3 text-[15.5px] font-medium tracking-[-.015em] lg:px-4'
+  const row = 'flex min-h-12 items-center rounded-full px-4 text-[17px] font-medium transition-colors hover:bg-[#fff3c4]'
+  const how = text('How it works', 'Comment ça marche'), features = text('Features', 'Fonctionnalités'), help = text('Help', 'Aide'), login = text('Log in', 'Connexion'), signup = text('Get started', 'Commencer')
   return (
     <motion.header initial={still ? false : { y: -28, opacity: 0 }} animate={show ? { y: 0, opacity: 1 } : undefined} transition={{ duration: 1.1, delay: .5, ease: EASE }} className="fixed inset-x-0 top-0 z-40 pl-[max(8px,env(safe-area-inset-left))] pr-[max(8px,env(safe-area-inset-right))] pt-2 sm:pl-[max(16px,env(safe-area-inset-left))] sm:pr-[max(16px,env(safe-area-inset-right))] sm:pt-3">
-      <div className={`relative mx-auto flex h-[58px] w-full items-center justify-between rounded-[18px] transition-[max-width,background-color,box-shadow,color,padding,backdrop-filter] duration-700 ease-[cubic-bezier(.19,1,.22,1)] ${scrolled ? 'max-w-[980px] bg-[rgba(255,255,255,.92)] pl-4 pr-[5px] shadow-[inset_0_0_0_1px_rgba(150,104,0,.16),0_18px_40px_-22px_rgba(120,82,0,.5)] backdrop-blur-[18px]' : 'max-w-[1603px] px-3 sm:px-6 lg:w-[min(100vw-80px,max(83.5vw,1120px))] lg:px-0'}`}>
-        <motion.span aria-hidden="true" style={{ scaleX: read }} className={`absolute inset-x-[18px] bottom-0 h-[2px] origin-left rounded-full bg-[#f9cf1f] transition-opacity duration-500 ${scrolled ? '' : 'opacity-0'}`} />
-        <Link to="/" aria-label="Banana Sub" className="flex items-center gap-2.5">
-          <img src="/banana_logo.png" alt="" width={39} height={24} draggable={false} className={`ld-peel h-6 w-auto transition-[filter] duration-500 ${scrolled ? '' : 'brightness-0'}`} />
-          <span className="text-[17.5px] font-semibold tracking-[-.035em]">Banana Sub</span>
+      {/* A white pill that floats over the page: logo, links, then the black button. */}
+      <div className="relative mx-auto flex h-[60px] w-full max-w-[940px] items-center justify-between rounded-full bg-[#ffffff] pl-5 pr-1.5 text-[#161513] shadow-[0_14px_34px_-18px_rgba(110,74,0,.55),0_1px_3px_rgba(110,74,0,.1)]">
+        <Link to="/" aria-label="Banana Sub" className="flex flex-none items-center gap-2.5 rounded-full">
+          <img src="/banana_logo.png" alt="" width={39} height={24} draggable={false} className="ld-peel h-6 w-auto" />
+          <span className="whitespace-nowrap text-[18.5px] font-semibold tracking-[-.035em]">Banana Sub</span>
         </Link>
         <nav aria-label={text('Main', 'Principale')} className="hidden items-center md:flex">
-          <a href="#how" className={link}><Roll>{how}</Roll></a>
+          <a href="#how" className={`${link} max-lg:hidden`}><Roll>{how}</Roll></a>
+          <Link to="/features" className={link}><Roll>{features}</Roll></Link>
           <Link to="/help" className={link}><Roll>{help}</Roll></Link>
           <Link to="/login" className={link}><Roll>{login}</Roll></Link>
-          <div inert={!scrolled} className={`grid transition-[grid-template-columns,opacity] duration-700 ease-[cubic-bezier(.19,1,.22,1)] ${scrolled ? 'grid-cols-[1fr]' : 'grid-cols-[0fr] opacity-0'}`}>
-            <div className="overflow-hidden"><Link to="/signup" className="relative ml-2 flex h-12 items-center overflow-hidden whitespace-nowrap rounded-[13px] bg-[#f9cf1f] px-5 text-[15.5px] font-medium tracking-[-.015em] text-[#161513] transition-colors duration-300 hover:bg-[#ffe06a]"><Roll>{signup}</Roll><Sheen className="via-[rgba(255,255,255,.65)]" /></Link></div>
-          </div>
         </nav>
+        <Link to="/signup" className="relative hidden h-12 flex-none items-center overflow-hidden whitespace-nowrap rounded-full bg-[#000000] px-6 text-[15.5px] font-medium tracking-[-.015em] text-[#ffffff] transition-[background-color,transform] duration-300 hover:bg-[#34302a] active:scale-[.98] md:flex"><Roll>{signup}</Roll></Link>
         <div ref={box} className="relative md:hidden">
           <button type="button" aria-expanded={open} aria-controls="landing-menu" aria-label={text('Menu', 'Menu')} onClick={() => setOpen(!open)} className="grid size-12 place-items-center">{open ? <X size={23} aria-hidden="true" /> : <Menu size={23} aria-hidden="true" />}</button>
-          <div id="landing-menu" inert={!open} className={`absolute right-0 top-[56px] w-[248px] origin-top-right rounded-[18px] bg-[#ffffff] p-2 text-[#161513] shadow-[inset_0_0_0_1px_rgba(150,104,0,.16),0_24px_60px_-16px_rgba(120,82,0,.5)] transition-[opacity,transform] duration-300 ease-[cubic-bezier(.19,1,.22,1)] ${open ? '' : '-translate-y-2 scale-[.97] opacity-0'}`}>
+          <div id="landing-menu" inert={!open} className={`absolute right-0 top-[60px] w-[256px] origin-top-right rounded-[26px] bg-[#ffffff] p-2 text-[#161513] shadow-[inset_0_0_0_1px_rgba(150,104,0,.16),0_24px_60px_-16px_rgba(120,82,0,.5)] transition-[opacity,transform] duration-300 ease-[cubic-bezier(.19,1,.22,1)] ${open ? '' : '-translate-y-2 scale-[.97] opacity-0'}`}>
             <a href="#how" onClick={() => setOpen(false)} className={row}>{how}</a>
+            <Link to="/features" className={row}>{features}</Link>
             <Link to="/help" className={row}>{help}</Link>
             <Link to="/login" className={row}>{login}</Link>
-            <Link to="/signup" className={`${button} mt-1 w-full bg-[#f9cf1f] text-[#161513]`}>{signup}</Link>
+            <Link to="/signup" className={`${button} mt-1 w-full !rounded-full bg-[#000000] text-[#ffffff]`}>{signup}</Link>
           </div>
         </div>
       </div>
@@ -158,7 +155,7 @@ function Hero({ show }: { show: boolean }) {
   }, [still, aimX, aimY])
 
   const enter = (delay: number, from: Record<string, number | string> = { opacity: 0, y: 26, filter: 'blur(8px)' }) => ({ initial: still ? false as const : from, animate: show ? { opacity: 1, y: 0, rotate: 0, scale: 1, filter: 'blur(0px)' } : undefined, transition: { duration: 1.3, delay, ease: EASE } })
-  const lines = [text('your subscriptions', 'vos abonnements'), text('have nothing left', 'n’ont plus rien'), text('to hide from you', 'à vous cacher')]
+  const lines = [text('Earn by', 'Gagnez en'), text('saving', 'économisant')]
   // Composed like the cover of a magazine: the name across the top, the phone in front of it, the story on the left and the facts on the right.
   return (
     <section ref={section} className="relative isolate overflow-hidden bg-[#f9cf1f] text-[#161513] [--u:min(1vw,19.2px)] [--p:min(var(--u),max(100svh,640px)/62)] lg:h-[min(100svh,max(calc(var(--u)*64),780px))] lg:min-h-[640px]">
@@ -168,7 +165,7 @@ function Hero({ show }: { show: boolean }) {
         <div className="ld-torch size-[560px] bg-[radial-gradient(closest-side,rgba(255,253,236,.62),transparent)]" />
       </div>
 
-      <div ref={giant} aria-hidden="true" className="pointer-events-none relative z-0 mt-[78px] flex h-[.86em] select-none items-end justify-center whitespace-nowrap text-[18.7vw] font-semibold leading-[.86] tracking-[-.065em] [--lean:-4deg] [--lift:-.12em] lg:absolute lg:inset-x-0 lg:top-[clamp(58px,7.4svh,84px)] lg:mt-0 lg:text-[calc(var(--u)*18.9)]">
+      <div ref={giant} aria-hidden="true" className="pointer-events-none relative z-0 mt-[88px] flex h-[.86em] select-none items-end justify-center whitespace-nowrap text-[18.7vw] font-semibold leading-[.86] tracking-[-.065em] [--lean:-4deg] [--lift:-.12em] lg:absolute lg:inset-x-0 lg:top-[clamp(72px,8.8svh,96px)] lg:mt-0 lg:text-[calc(var(--u)*18.9)]">
         <motion.p style={still ? undefined : { y: nameY, scaleY: pull }} className="-ml-[.06em] origin-top"><Letters text="banana sub" show={show} delay={.2} step={.05} edge={false} /></motion.p>
       </div>
 
@@ -177,13 +174,10 @@ function Hero({ show }: { show: boolean }) {
 
       <div className={`${shell} relative z-20 pt-9 lg:pointer-events-none lg:absolute lg:inset-x-0 lg:bottom-[clamp(24px,5svh,56px)] lg:pt-0`}>
         <motion.div style={still ? undefined : { y: copyY, opacity: copyFade }}>
-          <h1 ref={title} aria-label={lines.join(' ')} className={`flex w-fit flex-col font-medium [--lean:-5deg] [--lift:-.19em] leading-[.98] tracking-[-.045em] lg:pointer-events-auto lg:text-[calc(var(--p)*4.1)] ${language === 'fr' ? 'text-[clamp(34px,10.9vw,68px)]' : 'text-[clamp(31px,10.4vw,66px)]'}`}>{lines.map((line, index) => <span key={line} className="block"><Letters text={line} show={show} delay={.5 + index * .13} /></span>)}</h1>
+          <h1 ref={title} aria-label={lines.join(' ')} className={`flex w-fit flex-col font-medium [--lean:-5deg] [--lift:-.19em] leading-[.98] tracking-[-.045em] lg:pointer-events-auto text-[clamp(44px,14.4vw,96px)] lg:text-[calc(var(--p)*5.2)]`}>{lines.map((line, index) => <span key={line} className="block"><Letters text={line} show={show} delay={.5 + index * .13} /></span>)}</h1>
           <motion.div {...enter(.8)} className="mt-5 flex max-w-[400px] flex-col gap-5 lg:pointer-events-auto lg:mt-[calc(var(--p)*1.5)] lg:w-[min(29vw,390px)] lg:gap-[calc(var(--p)*1.4)]">
-            <p className="text-[16.5px] font-medium leading-[1.36] tracking-[-.012em] text-pretty lg:text-[clamp(15.5px,1.1vw,19px)]">{text('everything you pay each month in one place, an alert before each payment, and help to cancel.', 'tout ce que vous payez chaque mois au même endroit, une alerte avant chaque prélèvement et de l’aide pour résilier.')}</p>
-            <div>
-              <QuickSignup />
-              <p className="mt-2.5 pl-6 text-[15px] font-medium tracking-[-.012em]">{text('from €4.99 a month', 'dès 4,99 € par mois')}</p>
-            </div>
+            <p className="text-[16.5px] font-medium leading-[1.36] tracking-[-.012em] text-pretty lg:text-[clamp(15.5px,1.1vw,19px)]"><span className="block">{text('All your subscriptions in one place.', 'Tous vos abonnements au même endroit.')}</span> <span className="block">{text('An alert before each payment.', 'Une alerte avant chaque prélèvement.')}</span></p>
+            <QuickSignup />
           </motion.div>
         </motion.div>
       </div>

@@ -22,18 +22,6 @@ export function useCurtain() {
   return open
 }
 
-/** True as soon as the page has left its top. */
-export function useScrolled(from = 24) {
-  const [scrolled, setScrolled] = useState(false)
-  useEffect(() => {
-    const read = () => setScrolled(scrollY > from)
-    read()
-    addEventListener('scroll', read, { passive: true })
-    return () => removeEventListener('scroll', read)
-  }, [from])
-  return scrolled
-}
-
 /** Comes into focus as it enters the screen. */
 export function Focus({ children, className, delay = 0 }: { children: ReactNode; className?: string; delay?: number }) {
   const still = useReducedMotion()
