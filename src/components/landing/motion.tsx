@@ -6,6 +6,27 @@ export const EASE = [.22, .61, .36, 1] as const
 /** Every arrival of the page uses this one: short, small, and even from start to end. */
 export const CALM = [.22, .61, .36, 1] as const
 
+/** Leaves slowly and settles for a long time: the movement is still going on once the element can be seen. */
+const SETTLE = [.33, .12, .2, 1] as const
+
+/** The opening of the page, in seconds after the curtain: the navbar, the form, then the phone. Each one starts before the last has settled. */
+const ARRIVALS = {
+  navbar: { from: 'translateY(-14px)', to: 'translateY(0px)', delay: 0, duration: 1, fade: .8 },
+  form: { from: 'translateX(-64px)', to: 'translateX(0px)', delay: .3, duration: 1.2, fade: .75 },
+  phone: { from: 'translateY(-18%)', to: 'translateY(0%)', delay: .6, duration: 1.6, fade: .85 },
+} as const
+
+/** Motion props of one arrival. The whole `transform` is animated, not `x` or `y`, so that the browser plays it off the main thread while the page loads.
+ * It must sit on an element of its own: the parallax and the lean of the mouse live on its parents. With less motion, only the fade stays. */
+export function arrive(who: keyof typeof ARRIVALS, show: boolean, still: boolean) {
+  const { from, to, delay, duration, fade } = ARRIVALS[who]
+  return {
+    initial: still ? { opacity: 0 } : { opacity: 0, transform: from },
+    animate: show ? still ? { opacity: 1 } : { opacity: 1, transform: to } : undefined,
+    transition: still ? { duration: .4, delay: delay / 2 } : { delay, duration, ease: SETTLE, opacity: { delay, duration: fade, ease: 'easeOut' as const } },
+  }
+}
+
 /** True when the entrance can play: the opening splash is leaving or, for a visitor who sees none, the typeface and the picture are there. */
 export function useCurtain(picture: string) {
   const [open, setOpen] = useState(false)
