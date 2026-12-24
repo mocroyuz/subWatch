@@ -20,6 +20,9 @@ const PLANS = {
   premium: { name: "Banana Sub Premium", amount: 899 },
 } as const;
 
+/** What customers read on their bank statement (5 to 22 letters). On a subscription, it comes before the label of the Stripe account. */
+const BANK_LABEL = "BANANA SUB";
+
 const BASE_CUSTOM_AMOUNT = 699;
 const CUSTOM_FEATURES = {
   cheaper_alternatives: { name: "Cheaper alternatives", amount: 30 },
@@ -99,6 +102,7 @@ async function getPriceId(planKey: keyof typeof PLANS) {
     unit_amount: String(plan.amount),
     "recurring[interval]": "month",
     "product_data[name]": plan.name,
+    "product_data[statement_descriptor]": BANK_LABEL,
     lookup_key: lookupKey,
   }));
   return created.id as string;
@@ -287,8 +291,13 @@ Deno.serve(async (req: Request) => {
         params.set("line_items[0][price_data][currency]", "eur");
         params.set("line_items[0][price_data][unit_amount]", String(customAmount));
         params.set("line_items[0][price_data][recurring][interval]", "month");
-        params.set("line_items[0][price_data][product_data][name]", "Banana Sub Custom");
-        params.set("line_items[0][price_data][product_data][description]", description.slice(0, 500));
+        // A product described inside the checkout cannot carry a bank label: it is created first.
+        const product = await stripeRequest("products", "POST", new URLSearchParams({
+          name: "Banana Sub Custom",
+          description: description.slice(0, 500),
+          statement_descriptor: BANK_LABEL,
+        }), idempotencyKey + "-product");
+        params.set("line_items[0][price_data][product]", product.id);
       } else {
         const priceId = await getPriceId(planKey);
         params.set("line_items[0][price]", priceId);
@@ -394,6 +403,7 @@ Deno.serve(async (req: Request) => {
             unit_amount: String(amount),
             "recurring[interval]": "month",
             "product_data[name]": "Banana Sub Custom",
+            "product_data[statement_descriptor]": BANK_LABEL,
           }))).id;
         } else {
           priceId = await getPriceId(planKey);
