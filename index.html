@@ -158,7 +158,7 @@
         if (other || (english && !root.hasAttribute('data-one-language'))) document.getElementById('root').textContent = '';
       })();
     </script>
-    <noscript><style>#root [style*="opacity:0"] { opacity: 1 !important; transform: none !important; } #initial-boot { display: none !important; }</style></noscript>
+    <noscript><style>#root [style*="opacity:0"] { opacity: 1 !important; transform: none !important; filter: none !important; } header > .opacity-0 { opacity: 1 !important; translate: none !important; } #initial-boot { display: none !important; }</style></noscript>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

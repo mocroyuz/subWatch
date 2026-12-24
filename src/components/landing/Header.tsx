@@ -6,7 +6,7 @@ import { Roll } from './Roll'
 
 const menuButton = 'relative inline-flex h-[52px] overflow-hidden items-center justify-center whitespace-nowrap rounded-full px-7 text-[16px] font-medium tracking-[-.015em] transition-[background-color,transform] duration-300 active:scale-[.98]'
 
-/** The white pill that floats over the public pages. `show` starts its fade; `home` is the page that holds the “How it works” section. */
+/** The white pill that floats over the public pages. `show` starts its arrival, the first of the page; `home` is the page that holds the “How it works” section. */
 export function Header({ show = true, home = false }: { show?: boolean; home?: boolean }) {
   const { text } = useText()
   const [open, setOpen] = useState(false)
@@ -25,7 +25,7 @@ export function Header({ show = true, home = false }: { show?: boolean; home?: b
     <header className="fixed inset-x-0 top-0 z-40 pl-[max(8px,env(safe-area-inset-left))] pr-[max(8px,env(safe-area-inset-right))] pt-2 sm:pl-[max(16px,env(safe-area-inset-left))] sm:pr-[max(16px,env(safe-area-inset-right))] sm:pt-3">
       {/* A translucent white pill that floats over the page: logo, links, then the black button. */}
       {/* The fade sits on the pill itself: on a parent, it would switch the frosted glass off until the end. */}
-      <div className={`relative mx-auto flex h-[60px] w-full max-w-[940px] items-center justify-between rounded-full bg-[rgba(255,255,255,.66)] pl-5 pr-1.5 text-[#161513] backdrop-blur-[22px] backdrop-saturate-[1.6] shadow-[inset_0_0_0_1px_rgba(255,255,255,.6),0_14px_34px_-18px_rgba(110,74,0,.55),0_1px_3px_rgba(110,74,0,.1)] transition-opacity delay-[.35s] duration-[.8s] ease-in-out ${show ? '' : 'opacity-0'}`}>
+      <div className={`relative mx-auto flex h-[60px] w-full max-w-[940px] items-center justify-between rounded-full bg-[rgba(255,255,255,.66)] pl-5 pr-1.5 text-[#161513] backdrop-blur-[22px] backdrop-saturate-[1.6] shadow-[inset_0_0_0_1px_rgba(255,255,255,.6),0_14px_34px_-18px_rgba(110,74,0,.55),0_1px_3px_rgba(110,74,0,.1)] transition-[opacity,translate] [transition-duration:.8s,1s] [transition-timing-function:ease-out,cubic-bezier(.33,.12,.2,1)] ${show ? '' : 'opacity-0 motion-safe:-translate-y-3.5'}`}>
         <Link to="/" aria-label="Banana Sub" className="flex flex-none items-center gap-2.5 rounded-full">
           <img src="/banana_logo.webp" alt="" width={39} height={24} draggable={false} className="ld-peel h-6 w-auto" />
           <span className="whitespace-nowrap text-[18.5px] font-semibold tracking-[-.035em]">Banana Sub</span>

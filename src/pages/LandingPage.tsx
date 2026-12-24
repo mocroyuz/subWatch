@@ -5,7 +5,7 @@ import Lenis from 'lenis'
 import 'lenis/dist/lenis.css'
 import { motion, useInView, useMotionValue, useReducedMotion, useScroll, useSpring, useTransform } from 'motion/react'
 import '../components/landing/landing.css'
-import { CALM, Figure, Focus, Glow, gold, Letters, Lit, Rise, Fade, Tilt, useCurtain, useNear, useTorch } from '../components/landing/motion'
+import { arrive, CALM, Figure, Focus, Glow, gold, Letters, Lit, Rise, Fade, Tilt, useCurtain, useNear, useTorch } from '../components/landing/motion'
 import { Alerts, Blinds, Checklist, Dust, Floor, Orbit, Reeds, Statement } from '../components/landing/scenes'
 import { Reeded } from '../components/landing/Reeded'
 import { matches } from '../lib/matches'
@@ -28,7 +28,7 @@ export function LandingPage() {
   useEffect(() => {
     if (still) return
     // Wheel and trackpad only. Touch screens keep their own scrolling, which is already smooth.
-    const lenis = new Lenis({ autoRaf: true, lerp: .085, anchors: true })
+    const lenis = new Lenis({ autoRaf: true, lerp: .075, anchors: true, smoothWheel: true })
     return () => lenis.destroy()
   }, [still])
   useEffect(() => {
@@ -96,7 +96,7 @@ function Hero({ show }: { show: boolean }) {
     return () => removeEventListener('pointermove', move)
   }, [still, aimX, aimY])
 
-  const enter = (delay: number, from: Record<string, number | string> = { opacity: 0, y: 10 }) => ({ initial: still ? false as const : from, animate: show ? { opacity: 1, y: 0 } : undefined, transition: { duration: .8, delay, ease: CALM } })
+  const enter = (delay: number, from: Record<string, number | string> = { opacity: 0, y: 10 }) => ({ initial: still ? { opacity: 0 } : from, animate: show ? { opacity: 1, y: 0 } : undefined, transition: { duration: still ? .4 : .8, delay, ease: CALM } })
   const lines = [text('Earn by', 'Gagnez en'), text('saving', 'économisant')]
   // Composed like the cover of a magazine: the name across the top, the phone in front of it, the story on the left and the facts on the right.
   return (
@@ -116,10 +116,10 @@ function Hero({ show }: { show: boolean }) {
 
       <div className={`${shell} relative z-20 pt-9 lg:pointer-events-none lg:absolute lg:inset-x-0 lg:bottom-[clamp(24px,5svh,56px)] lg:pt-0`}>
         <motion.div style={still ? undefined : { y: copyY, opacity: copyFade }}>
-          <h1 ref={title} aria-label={lines.join(' ')} className={`flex w-fit flex-col font-medium [--lean:-5deg] [--lift:-.19em] leading-[.98] tracking-[-.045em] lg:pointer-events-auto text-[clamp(44px,14.4vw,96px)] lg:text-[calc(var(--p)*5.2)]`}>{lines.map((line, index) => <span key={line} className="block"><Letters text={line} show={show} delay={.5 + index * .13} /></span>)}</h1>
+          <h1 ref={title} aria-label={lines.join(' ')} className={`flex w-fit flex-col font-medium [--lean:-5deg] [--lift:-.19em] leading-[.98] tracking-[-.045em] lg:pointer-events-auto text-[clamp(44px,14.4vw,96px)] lg:text-[calc(var(--p)*5.2)]`}>{lines.map((line, index) => <span key={line} className="block"><Letters text={line} show={show} delay={.2 + index * .1} /></span>)}</h1>
           <div className="mt-5 flex max-w-[400px] flex-col gap-5 lg:pointer-events-auto lg:mt-[calc(var(--p)*1.5)] lg:w-[min(29vw,390px)] lg:gap-[calc(var(--p)*1.4)]">
-            <p className="text-[16.5px] font-medium leading-[1.36] tracking-[-.012em] text-pretty lg:text-[clamp(15.5px,1.1vw,19px)]"><motion.span {...enter(.55)} className="block">{text('All your subscriptions in one place.', 'Tous vos abonnements au même endroit.')}</motion.span> <motion.span {...enter(.62)} className="block">{text('An alert before each payment.', 'Une alerte avant chaque prélèvement.')}</motion.span></p>
-            <motion.div initial={still ? false : { opacity: 0, x: -56 }} animate={show ? { opacity: 1, x: 0 } : undefined} transition={{ duration: .9, delay: .65, ease: CALM }}><QuickSignup /></motion.div>
+            <p className="text-[16.5px] font-medium leading-[1.36] tracking-[-.012em] text-pretty lg:text-[clamp(15.5px,1.1vw,19px)]"><motion.span {...enter(.28)} className="block">{text('All your subscriptions in one place.', 'Tous vos abonnements au même endroit.')}</motion.span> <motion.span {...enter(.34)} className="block">{text('An alert before each payment.', 'Une alerte avant chaque prélèvement.')}</motion.span></p>
+            <motion.div {...arrive('form', show, still)}><QuickSignup /></motion.div>
           </div>
         </motion.div>
       </div>
@@ -127,12 +127,12 @@ function Hero({ show }: { show: boolean }) {
       {/* The app itself, in place of a photograph. It stands in front of the name. */}
       <div className="relative z-[2] mx-auto mt-2 h-[112vw] sm:h-[88vw] lg:absolute lg:inset-0 lg:mt-0 lg:h-auto">
         {/* Light between the phone and the name, so that black does not touch black. */}
-        <motion.div aria-hidden="true" {...enter(.6, { opacity: 0 })} className="absolute -z-20 hidden bg-[radial-gradient(closest-side,rgba(251,212,46,.96)_30%,rgba(251,212,46,.7)_62%,transparent)] lg:left-[calc(50%-var(--p)*8)] lg:top-[calc(var(--p)*4)] lg:block lg:h-[calc(var(--p)*30)] lg:w-[calc(var(--p)*32)]" />
-        <motion.img src="/landing/phone-shadow.webp" alt="" draggable={false} {...enter(.8, { opacity: 0 })} style={still ? undefined : { x: shadowX, translateY: shadowY }} className="pointer-events-none absolute left-[2vw] top-0 -z-10 w-[118vw] max-w-none select-none sm:left-[14vw] sm:w-[84vw] lg:left-[calc(50%-var(--p)*19.6)] lg:top-[calc(var(--p)*9)] lg:w-[calc(var(--p)*57)]" />
+        <motion.div aria-hidden="true" {...enter(.95, { opacity: 0 })} className="absolute -z-20 hidden bg-[radial-gradient(closest-side,rgba(251,212,46,.96)_30%,rgba(251,212,46,.7)_62%,transparent)] lg:left-[calc(50%-var(--p)*8)] lg:top-[calc(var(--p)*4)] lg:block lg:h-[calc(var(--p)*30)] lg:w-[calc(var(--p)*32)]" />
+        <motion.img src="/landing/phone-shadow.webp" alt="" draggable={false} {...enter(1.25, { opacity: 0 })} style={still ? undefined : { x: shadowX, translateY: shadowY }} className="pointer-events-none absolute left-[2vw] top-0 -z-10 w-[118vw] max-w-none select-none sm:left-[14vw] sm:w-[84vw] lg:left-[calc(50%-var(--p)*19.6)] lg:top-[calc(var(--p)*9)] lg:w-[calc(var(--p)*57)]" />
         <motion.div style={still ? undefined : { y: phoneY, x: phoneX }} className="pointer-events-none absolute left-[-2vw] top-0 w-[108vw] origin-[50%_90%] sm:left-[10vw] sm:w-[76vw] lg:left-[calc(50%-var(--p)*17.2)] lg:top-[calc(var(--p)*8)] lg:w-[calc(var(--p)*50)]">
           <motion.div style={still ? undefined : { rotate: phoneTilt, rotateX: leanX, rotateY: leanY, transformPerspective: 1700 }} className="origin-[50%_70%]">
             {/* It comes down from above while it fades in. */}
-            <motion.div initial={still ? false : { opacity: 0, y: '-12%' }} animate={show ? { opacity: 1, y: '0%' } : undefined} transition={{ duration: 1.1, delay: .35, ease: CALM }} className="origin-[50%_90%]">
+            <motion.div {...arrive('phone', show, still)} className="origin-[50%_90%]">
               <div className="ld-float relative origin-[50%_80%]">
                 <img {...phonePicture(language)} width={1800} height={2037} fetchPriority="high" draggable={false} alt={text('The calendar of the app on a phone: sample subscriptions, each with its past payments and its next one', 'Le calendrier de l’app sur un téléphone : des abonnements d’exemple, avec leurs paiements passés et le prochain')} className="block h-auto w-full select-none" />
               </div>
@@ -148,7 +148,7 @@ function Hero({ show }: { show: boolean }) {
             { value: 25, label: text('services compared with cheaper offers', 'services comparés à moins cher'), light: true },
             { value: 24, label: text('guides to cancel in time', 'guides pour résilier à temps'), light: false },
           ].map(({ value, label, light }, index) => (
-            <motion.div key={value} {...enter(.75 + index * .1, { opacity: 0, y: 16 })}>
+            <motion.div key={value} {...enter(1 + index * .1, { opacity: 0, y: 16 })}>
               <Tilt turn={9} className={`relative overflow-hidden rounded-[22px] p-[clamp(15px,1.3vw,24px)] max-lg:size-[clamp(132px,38vw,146px)] sm:max-lg:size-[clamp(146px,21vw,190px)] lg:h-[calc(var(--p)*9.4)] lg:w-[calc(var(--p)*19.5)] lg:rounded-[26px] lg:px-[calc(var(--p)*1.6)] lg:py-0 ${light ? 'bg-[#ffffff] text-[#161513] shadow-[0_22px_44px_-24px_rgba(92,62,0,.55)]' : 'bg-[#161513] text-[#ffffff]'}`}>
                 {light && <Banana className="ld-swing absolute -bottom-[9%] -right-[14%] w-[62%] bg-[#fbe08a] lg:-right-[7%] lg:w-[38%]" />}
                 <Glow className={light ? 'bg-[radial-gradient(circle_at_var(--mx,50%)_var(--my,50%),rgba(249,207,31,.42),transparent_60%)]' : undefined} />

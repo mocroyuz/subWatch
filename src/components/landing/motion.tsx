@@ -4,9 +4,29 @@ import { motion, useReducedMotion, useScroll, useSpring, useTransform, type Moti
 
 import { matches } from '../../lib/matches'
 
-export const EASE = [.19, 1, .22, 1] as const
+export const EASE = [.22, .61, .36, 1] as const
 /** Every arrival of the page uses this one: short, small, and even from start to end. */
-export const CALM = [.3, .1, .2, 1] as const
+export const CALM = [.22, .61, .36, 1] as const
+
+/** Leaves slowly and settles for a long time: the movement is still going on once the element can be seen. */
+const SETTLE = [.33, .12, .2, 1] as const
+
+/** The opening of the page, in seconds after the curtain: the navbar (in `Header`, without this library, which the guides do not load), the form, then the phone. Each one starts before the last has settled. */
+const ARRIVALS = {
+  form: { from: 'translateX(-64px)', to: 'translateX(0px)', delay: .3, duration: 1.2, fade: .75 },
+  phone: { from: 'translateY(-18%)', to: 'translateY(0%)', delay: .6, duration: 1.6, fade: .85 },
+} as const
+
+/** Motion props of one arrival. The whole `transform` is animated, not `x` or `y`, so that the browser plays it off the main thread while the page loads.
+ * It must sit on an element of its own: the parallax and the lean of the mouse live on its parents. With less motion, only the fade stays. */
+export function arrive(who: keyof typeof ARRIVALS, show: boolean, still: boolean) {
+  const { from, to, delay, duration, fade } = ARRIVALS[who]
+  return {
+    initial: still ? { opacity: 0 } : { opacity: 0, transform: from },
+    animate: show ? still ? { opacity: 1 } : { opacity: 1, transform: to } : undefined,
+    transition: still ? { duration: .4, delay: delay / 2 } : { delay, duration, ease: SETTLE, opacity: { delay, duration: fade, ease: 'easeOut' as const } },
+  }
+}
 
 /** True when the entrance can play: the opening splash is leaving or, for a visitor who sees none, the typeface and the picture are there. */
 export function useCurtain(picture: { src: string; srcSet: string; sizes: string }) {
@@ -38,13 +58,16 @@ export function useCurtain(picture: { src: string; srcSet: string; sizes: string
   return open
 }
 
-/** Fades in. As it enters the screen, or when `show` says so: what sits at the very end of the page cannot wait to be scrolled past. */
+/** Stone-style entrance: alternating side movement, a soft blur that clears, and a once-only reveal. */
 export function Focus({ children, className, delay = 0, show }: { children: ReactNode; className?: string; delay?: number; show?: boolean }) {
   const still = useReducedMotion()
-  const seen = { opacity: 1, y: 0 }
+  const direction = Math.round(delay / .065) % 2 === 0 ? -1 : 1
+  const seen = { opacity: 1, x: 0, y: 0, filter: 'blur(0px)' }
   return (
-    <motion.div className={className} initial={still ? false : { opacity: 0, y: 12 }} {...(show === undefined ? { whileInView: seen, viewport: { once: true, margin: '0px 0px -10% 0px' } } : { animate: show ? seen : undefined })}
-      transition={{ duration: .7, delay, ease: CALM }}>{children}</motion.div>
+    <motion.div className={className}
+      initial={still ? { opacity: 0 } : { opacity: 0, x: direction * 22, y: 7, filter: 'blur(4px)' }}
+      {...(show === undefined ? { whileInView: seen, viewport: { once: true, margin: '0px 0px -10% 0px' } } : { animate: show ? seen : undefined })}
+      transition={{ duration: still ? .4 : 1.05, delay, ease: EASE }}>{children}</motion.div>
   )
 }
 
@@ -125,7 +148,7 @@ export function Letters({ text, show, delay = 0, step = .008, edge = true, tint 
             {(WHOLE_WORDS ? [word] : [...word]).map((letter, spot) => {
               const index = starts[at]! + spot
               return (
-                <motion.span key={spot} className="inline-block origin-bottom-left" initial={still ? false : { y: '16%', opacity: 0 }} animate={show ? { y: '0%', opacity: 1 } : undefined} transition={{ duration: .7, delay: delay + index * step, ease: CALM }}>
+                <motion.span key={spot} className="inline-block origin-bottom-left" initial={still ? { opacity: 0 } : { y: '12%', opacity: 0 }} animate={show ? { y: '0%', opacity: 1 } : undefined} transition={{ duration: still ? .35 : .85, delay: delay + index * step, ease: CALM }}>
                   <span className={`ld-letter ${letter === '’' ? '-mx-[.035em]' : ''}`} style={{ color: tint?.(index / Math.max(text.length - 1, 1)) }}>{letter}</span>
                 </motion.span>
               )
@@ -146,7 +169,7 @@ export function Fade({ text, show }: { text: string; show: boolean }) {
 /** Leans towards the mouse. What sits inside reads the place of the pointer in `--mx` and `--my`. */
 export function Tilt({ children, className = '', turn = 6 }: { children: ReactNode; className?: string; turn?: number }) {
   const mouse = useMouse()
-  const x = useSpring(0, { stiffness: 170, damping: 17 }), y = useSpring(0, { stiffness: 170, damping: 17 })
+  const x = useSpring(0, { stiffness: 120, damping: 24, mass: .8 }), y = useSpring(0, { stiffness: 170, damping: 17 })
   const rotateY = useTransform(x, (value) => value * turn), rotateX = useTransform(y, (value) => value * -turn)
   const move = (event: Pointer<HTMLDivElement>) => {
     const { left, top, width, height } = event.currentTarget.getBoundingClientRect()
@@ -161,12 +184,16 @@ export function Tilt({ children, className = '', turn = 6 }: { children: ReactNo
 /** The light under the pointer, on a card that leans. */
 export const Glow = ({ className = 'bg-[radial-gradient(circle_at_var(--mx,50%)_var(--my,50%),rgba(249,207,31,.22),transparent_56%)]' }: { className?: string }) => <span aria-hidden="true" className={`pointer-events-none absolute inset-0 opacity-0 transition-opacity duration-500 group-hover/tilt:opacity-100 ${className}`} />
 
-/** Rises softly as it enters the screen. */
+/** Stone-style scroll reveal: alternating left/right entrances with a subtle blur and a smooth settle. */
 export function Rise({ children, className, delay = 0 }: { children: ReactNode; className?: string; delay?: number }) {
   const still = useReducedMotion()
+  const direction = Math.round(delay / .065) % 2 === 0 ? -1 : 1
   return (
-    <motion.div className={`origin-bottom ${className}`} initial={still ? false : { opacity: 0, y: 22 }} whileInView={{ opacity: 1, y: 0 }}
-      viewport={{ once: true, margin: '0px 0px -8% 0px' }} transition={{ duration: .8, delay, ease: CALM }}>{children}</motion.div>
+    <motion.div className={`origin-bottom ${className}`}
+      initial={still ? { opacity: 0 } : { opacity: 0, x: direction * 22, y: 8, filter: 'blur(4px)' }}
+      whileInView={{ opacity: 1, x: 0, y: 0, filter: 'blur(0px)' }}
+      viewport={{ once: true, margin: '0px 0px -8% 0px' }}
+      transition={{ duration: still ? .4 : 1.05, delay, ease: EASE }}>{children}</motion.div>
   )
 }
 
