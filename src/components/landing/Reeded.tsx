@@ -107,6 +107,8 @@ function start(canvas: HTMLCanvasElement, still: boolean, even: boolean) {
     canvas.style.opacity = '1'
   }
   const tick = (stamp: number) => {
+    // The light moves slowly: every other frame is enough, and half the work for the graphics chip.
+    if (last && stamp - last < 28) { frame = requestAnimationFrame(tick); return }
     const step = Math.min((stamp - (last || stamp)) / 1000, .05)
     last = stamp; clock += step
     const pull = Math.min(step * 3, 1)

@@ -1,0 +1,84 @@
+/* Loops and hover effects of the landing page. Entrances and scroll effects live in motion.tsx. */
+
+/* A letter lifts when the mouse comes near: `--near` goes from 0 to 1 (see useNear). */
+.ld-letter {
+  display: inline-block;
+  transform: translateY(calc(var(--near, 0) * var(--lift, -.13em))) rotate(calc(var(--near, 0) * var(--lean, 0deg)));
+  transition: transform .8s cubic-bezier(.19, 1, .22, 1);
+}
+
+/* The band of light of a button waits outside of it. */
+.ld-sheen { transform: translate3d(-160%, 0, 0) skewX(-18deg); }
+.ld-glare { transform: translate3d(-100%, 0, 0); }
+
+/* A label that rolls over. */
+.ld-roll { display: inline-grid; overflow: clip; overflow-clip-margin: .1em; line-height: 1.3; }
+.ld-roll > span { grid-area: 1 / 1; transition: transform .7s cubic-bezier(.19, 1, .22, 1); }
+.ld-roll > span + span { transform: translateY(125%); }
+
+/* The lamp that follows the mouse behind the reeds, and over the yellow. */
+.ld-torch {
+  position: absolute; left: 0; top: 0; border-radius: 50%;
+  translate: calc(var(--tx, 0px) - 50%) calc(var(--ty, 0px) - 50%);
+  opacity: var(--on, 0);
+  transition: translate .9s cubic-bezier(.19, 1, .22, 1), opacity .7s;
+}
+
+/* Nothing runs in a section that is out of sight. */
+[data-away] * { animation-play-state: paused !important; }
+
+@media (prefers-reduced-motion: no-preference) {
+  @media (hover: hover) {
+    :is(a, button):hover .ld-roll > span { transform: translateY(-125%); }
+    :is(a, button):hover .ld-roll > span + span { transform: none; }
+    a:hover .ld-peel { animation: ld-peel .9s cubic-bezier(.3, 1.4, .5, 1); }
+  }
+
+  .ld-wave { animation: ld-wave 7s calc(3.4s + var(--i) * 85ms) infinite; }
+  .ld-float { animation: ld-float 5.6s ease-in-out infinite alternate; }
+  .ld-breathe { animation: ld-breathe 5.6s ease-in-out infinite alternate; }
+  .ld-hover-a { animation: ld-hover 4.6s ease-in-out infinite alternate; }
+  .ld-hover-b { animation: ld-hover 5.4s -2.4s ease-in-out infinite alternate-reverse; }
+  .ld-swing { animation: ld-swing 4.8s ease-in-out infinite alternate; }
+
+  .ld-sun { animation: ld-sun 11s ease-in-out infinite alternate; }
+  .ld-dusk { animation: ld-dusk 14s ease-in-out infinite alternate; }
+  .ld-beam { animation: ld-beam 13s ease-in-out infinite alternate; }
+  .ld-lamp { animation: ld-lamp 12s ease-in-out infinite alternate; }
+  .ld-reeds { animation: ld-reeds 4.5s linear infinite; }
+  .ld-ribs { animation: ld-ribs 2.4s linear infinite; }
+  .ld-zoom { animation: ld-zoom 9s ease-in-out infinite alternate; }
+
+  .ld-glare { animation: ld-glare 6.5s 2.4s cubic-bezier(.45, 0, .2, 1) infinite backwards; }
+  .ld-sheen { animation: ld-sheen 5s 2.2s cubic-bezier(.45, 0, .2, 1) infinite backwards; }
+  .ld-climb { animation: ld-climb 15s linear infinite; }
+  .ld-scan { animation: ld-scan 1.7s ease-in-out infinite alternate; }
+  .ld-turn { animation: ld-turn 8s linear infinite; }
+  .ld-ping { animation: ld-ping 8s calc(var(--at) * 8s) infinite backwards; }
+  .ld-ring { animation: ld-ring 8s calc(var(--at) * 8s) infinite backwards; }
+  .ld-glimmer { animation: ld-glimmer 6s calc(var(--i) * 80ms) infinite; }
+}
+
+@keyframes ld-wave { 0%, 14%, 100% { translate: 0 0 } 6% { translate: 0 -.11em } }
+@keyframes ld-float { from { translate: 0 1%; rotate: -.5deg } to { translate: 0 -1.5%; rotate: .7deg } }
+@keyframes ld-breathe { from { scale: 1; opacity: 1 } to { scale: 1.035; opacity: .78 } }
+@keyframes ld-hover { from { translate: 0 5px } to { translate: 0 -7px } }
+@keyframes ld-swing { from { rotate: -7deg } to { rotate: 8deg } }
+@keyframes ld-peel { 0%, 100% { rotate: 0deg } 30% { rotate: -22deg } 62% { rotate: 14deg } }
+
+@keyframes ld-sun { from { transform: translate3d(-3%, 5%, 0) scale(.94) } to { transform: translate3d(9%, -9%, 0) scale(1.14) } }
+@keyframes ld-dusk { from { transform: translate3d(5%, -5%, 0) scale(1.06) } to { transform: translate3d(-5%, 8%, 0) scale(.92) } }
+@keyframes ld-beam { from { transform: translate3d(-26%, 0, 0) } to { transform: translate3d(20%, 0, 0) } }
+@keyframes ld-lamp { from { transform: translate3d(-9%, 5%, 0) scale(.92) } to { transform: translate3d(9%, -5%, 0) scale(1.06) } }
+@keyframes ld-reeds { to { transform: translate3d(20px, 0, 0) } }
+@keyframes ld-ribs { to { transform: translate3d(12.577px, 0, 0) } }
+@keyframes ld-zoom { from { scale: 1 } to { scale: 1.09 } }
+
+@keyframes ld-glare { 0% { transform: translate3d(-80%, 0, 0) } 42%, 100% { transform: translate3d(80%, 0, 0) } }
+@keyframes ld-sheen { 0% { transform: translate3d(-160%, 0, 0) skewX(-18deg) } 30%, 100% { transform: translate3d(420%, 0, 0) skewX(-18deg) } }
+@keyframes ld-climb { to { transform: translate3d(0, -50%, 0) } }
+@keyframes ld-scan { from { opacity: .55 } to { opacity: 1 } }
+@keyframes ld-turn { to { transform: rotate(360deg) } }
+@keyframes ld-ping { 0%, 9%, 100% { scale: 1 } 2.5% { scale: 1.32 } }
+@keyframes ld-ring { 0% { scale: 1; opacity: .9 } 12%, 100% { scale: 2.1; opacity: 0 } }
+@keyframes ld-glimmer { 0%, 13%, 100% { color: var(--tone) } 5% { color: #fffdf2 } }
