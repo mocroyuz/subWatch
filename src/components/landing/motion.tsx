@@ -41,9 +41,9 @@ export function Focus({ children, className, delay = 0, show }: { children: Reac
   const seen = { opacity: 1, x: 0, y: 0, filter: 'blur(0px)' }
   return (
     <motion.div className={className}
-      initial={still ? false : { opacity: 0, x: direction * 34, y: 8, filter: 'blur(7px)' }}
+      initial={still ? { opacity: 0 } : { opacity: 0, x: direction * 34, y: 8, filter: 'blur(7px)' }}
       {...(show === undefined ? { whileInView: seen, viewport: { once: true, margin: '0px 0px -10% 0px' } } : { animate: show ? seen : undefined })}
-      transition={{ duration: .84, delay, ease: EASE }}>{children}</motion.div>
+      transition={{ duration: still ? .45 : .84, delay, ease: EASE }}>{children}</motion.div>
   )
 }
 
@@ -121,7 +121,7 @@ export function Letters({ text, show, delay = 0, step = .008, edge = true, tint 
             {[...word].map((letter, spot) => {
               const index = starts[at]! + spot
               return (
-                <motion.span key={spot} className="inline-block origin-bottom-left" initial={still ? false : { y: '16%', opacity: 0 }} animate={show ? { y: '0%', opacity: 1 } : undefined} transition={{ duration: .7, delay: delay + index * step, ease: CALM }}>
+                <motion.span key={spot} className="inline-block origin-bottom-left" initial={still ? { opacity: 0 } : { y: '16%', opacity: 0 }} animate={show ? { y: '0%', opacity: 1 } : undefined} transition={{ duration: still ? .35 : .7, delay: delay + index * step, ease: CALM }}>
                   <span className={`ld-letter ${letter === '’' ? '-mx-[.035em]' : ''}`} style={{ color: tint?.(index / Math.max(text.length - 1, 1)) }}>{letter}</span>
                 </motion.span>
               )
@@ -166,10 +166,10 @@ export function Rise({ children, className, delay = 0 }: { children: ReactNode; 
   const direction = Math.round(delay / .065) % 2 === 0 ? -1 : 1
   return (
     <motion.div className={`origin-bottom ${className}`}
-      initial={still ? false : { opacity: 0, x: direction * 34, y: 10, filter: 'blur(7px)' }}
+      initial={still ? { opacity: 0 } : { opacity: 0, x: direction * 34, y: 10, filter: 'blur(7px)' }}
       whileInView={{ opacity: 1, x: 0, y: 0, filter: 'blur(0px)' }}
       viewport={{ once: true, margin: '0px 0px -8% 0px' }}
-      transition={{ duration: .86, delay, ease: EASE }}>{children}</motion.div>
+      transition={{ duration: still ? .45 : .86, delay, ease: EASE }}>{children}</motion.div>
   )
 }
 
