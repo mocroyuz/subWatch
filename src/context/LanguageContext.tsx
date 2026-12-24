@@ -54,7 +54,8 @@ export function LanguageProvider({ children }: { children: ReactNode }) {
     if (path === "/" && next === "en") navigate("/en", { replace: true, preventScrollReset: true });
   }, [navigate]);
 
-  const suggestEnglish = !chosen && language === "fr" && cleanPath(pathname) === "/" && browserLanguage() === "en";
+  // Never in the pages written by the build: Node has a language of its own, and it is not the one of the visitor.
+  const suggestEnglish = !import.meta.env.SSR && !chosen && language === "fr" && cleanPath(pathname) === "/" && browserLanguage() === "en";
   const value = useMemo(() => ({ language, setLanguage, suggestEnglish }), [language, setLanguage, suggestEnglish]);
   return <LanguageContext.Provider value={value}>{children}</LanguageContext.Provider>;
 }

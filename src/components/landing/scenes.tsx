@@ -73,7 +73,7 @@ export function Alerts({ show, className }: { show: boolean; className: string }
   const [turn, setTurn] = useState(-1)
   useEffect(() => {
     if (!show || still) return
-    const first = window.setTimeout(() => setTurn(0), 1700)
+    const first = window.setTimeout(() => setTurn(0), 3000)
     const next = window.setInterval(() => { if (!document.hidden && scrollY < innerHeight) setTurn((value) => value + 1) }, 4600)
     return () => { window.clearTimeout(first); window.clearInterval(next) }
   }, [show, still])
@@ -84,7 +84,7 @@ export function Alerts({ show, className }: { show: boolean; className: string }
         {live.map((value, index) => {
           const [name, logo, days] = SOON[value % SOON.length]!
           return (
-            <motion.li key={value} layout initial={{ opacity: 0, y: 14 }} animate={{ opacity: index ? .92 : 1, y: 0, scale: index ? .96 : 1 }} exit={{ opacity: 0, y: -10 }} transition={{ duration: .6, ease: CALM }}
+            <motion.li key={value} layout initial={{ opacity: 0, y: 14 }} animate={{ opacity: index ? .92 : 1, y: 0, scale: index ? .96 : 1 }} exit={{ opacity: 0, y: -10 }} transition={{ duration: 1.1, ease: CALM }}
               className="flex origin-right items-center gap-3 rounded-[19px] bg-[rgba(255,253,244,.9)] p-2 pr-5 text-[#161513] shadow-[inset_0_0_0_1px_rgba(255,255,255,.6),0_22px_44px_-20px_rgba(92,62,0,.6)] backdrop-blur-[14px] max-sm:[&:nth-child(n+2)]:hidden">
               <span className="grid size-[42px] place-items-center rounded-[13px] bg-[#161513]"><img src={`/logos/${logo}.svg`} alt="" width={22} height={22} /></span>
               <span className="grid text-[14px] font-medium leading-[1.25] tracking-[-.015em]"><span className="font-semibold">{name}</span>{text(`renews in ${days} days`, `se renouvelle dans ${days} jours`)}</span>

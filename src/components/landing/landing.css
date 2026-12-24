@@ -28,7 +28,7 @@
   @media (hover: hover) {
     :is(a, button):hover .ld-roll > span { transform: translateY(-125%); }
     :is(a, button):hover .ld-roll::after { transform: none; }
-    a:hover .ld-peel { animation: ld-peel .9s cubic-bezier(.3, 1.4, .5, 1); }
+    a:hover .ld-peel { animation: ld-peel 1.3s ease-in-out; }
   }
 
   .ld-float { animation: ld-float 7s ease-in-out infinite alternate; }
@@ -45,7 +45,7 @@
 
 @keyframes ld-float { from { translate: 0 .4% } to { translate: 0 -.6% } }
 @keyframes ld-swing { from { rotate: -2deg } to { rotate: 2deg } }
-@keyframes ld-peel { 0%, 100% { rotate: 0deg } 30% { rotate: -22deg } 62% { rotate: 14deg } }
+@keyframes ld-peel { 0%, 100% { rotate: 0deg } 35% { rotate: -10deg } 70% { rotate: 6deg } }
 
 @keyframes ld-sun { from { transform: translate3d(-3%, 5%, 0) scale(.94) } to { transform: translate3d(9%, -9%, 0) scale(1.14) } }
 @keyframes ld-dusk { from { transform: translate3d(5%, -5%, 0) scale(1.06) } to { transform: translate3d(-5%, 8%, 0) scale(.92) } }
